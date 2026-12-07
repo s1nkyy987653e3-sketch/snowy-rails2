@@ -17,6 +17,8 @@ import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Collections;
+
 /**
  * 27-slot working railway storage container shared by Soviet cargo crates, metal lockers,
  * locomotive coal bins, and kitchen buffet cupboards. Persists cleanly across VS2 ship assembly.
@@ -40,7 +42,7 @@ public class TrainStorageBlockEntity extends RandomizableContainerBlockEntity {
     public void setSurvivorLocked(boolean locked) {
         this.survivorLocked = locked;
         if (locked) {
-            this.items.clear();
+            Collections.fill(this.items, ItemStack.EMPTY);
             this.setLootTable(null, 0L);
         }
         setChanged();

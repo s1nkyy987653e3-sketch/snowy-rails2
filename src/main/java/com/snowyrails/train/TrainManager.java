@@ -106,7 +106,7 @@ public final class TrainManager {
                         && Math.abs(player.getZ()) < 31.0
                         && player.getY() >= SnowyPlainsChunkGenerator.GROUND_Y
                         && player.getY() <= SnowyPlainsChunkGenerator.GROUND_Y + 2.0
-                        && !isPlayerInsideTrain(player))) {
+                        && !isPlayerInsideTrain(player, overworld))) {
                     double sy = SnowyPlainsChunkGenerator.GROUND_Y + 1.1;
                     player.teleportTo(overworld, 6.5, sy, 19.5, 90.0F, 0.0F);
                 }

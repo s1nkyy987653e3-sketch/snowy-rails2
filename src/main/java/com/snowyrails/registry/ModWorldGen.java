@@ -16,7 +16,7 @@ public final class ModWorldGen {
     public static final DeferredRegister<Codec<? extends ChunkGenerator>> CHUNK_GENERATORS =
             DeferredRegister.create(Registries.CHUNK_GENERATOR, SnowyRailsMod.MOD_ID);
 
-    public static final RegistryObject<Codec<SnowyPlainsChunkGenerator>> SNOWY_PLAINS =
+    public static final RegistryObject<Codec<? extends ChunkGenerator>> SNOWY_PLAINS =
             CHUNK_GENERATORS.register("snowy_plains", () -> SnowyPlainsChunkGenerator.CODEC);
 
     private ModWorldGen() {
