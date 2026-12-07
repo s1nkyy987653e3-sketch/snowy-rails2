@@ -241,12 +241,26 @@ public class SnowyTerrainGameTests {
         var level = helper.getLevel();
         int ox = 512, bed = SnowyPlainsChunkGenerator.GROUND_Y, depotZ = 512;
         int routeOriginZ = depotZ - 20000;
+        System.out.println("SNOWYRAILS_DEPOT_TEST preparing ground");
+        // The test server is superflat far below Y=63. Supply the real preset's solid
+        // terrace so the depot doesn't build 10-block deep foundations into empty air.
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int z = depotZ - 50; z <= depotZ + 56; z++) {
+            for (int x = ox - 24; x <= ox + 24; x++) {
+                level.setBlock(p.set(x, bed - 1, z), Blocks.STONE.defaultBlockState(),
+                        Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+                level.setBlock(p.set(x, bed, z), Blocks.SNOW_BLOCK.defaultBlockState(),
+                        Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+            }
+        }
+        System.out.println("SNOWYRAILS_DEPOT_TEST building station");
         var warmShelters = new ArrayList<RouteConstants.ShelterBox>();
         StationBuilder.buildCampaignStation(level, ox, bed, depotZ, 4, new ArrayList<>(), warmShelters);
+        System.out.println("SNOWYRAILS_DEPOT_TEST installing approach");
         SnowyPlainsChunkGenerator.placePowerLineSpan(level, ox, bed, routeOriginZ,
                 depotZ - 64, depotZ - 34);
 
-        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        System.out.println("SNOWYRAILS_DEPOT_TEST checking geometry");
         // Verify every conductor position on the last span, including the guard-tower roof.
         // The final two rows are solid insulators rather than chains.
         for (int relZ = 19937; relZ <= 19964; relZ++) {
