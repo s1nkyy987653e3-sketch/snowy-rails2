@@ -21,6 +21,7 @@ import com.snowyrails.registry.ModBlocks;
 import com.snowyrails.registry.ModEntities;
 import com.snowyrails.registry.ModItems;
 import com.snowyrails.train.vs.ValkyrienSkiesBridge;
+import com.snowyrails.world.RouteConstants;
 import com.snowyrails.world.RouteManager;
 import com.snowyrails.world.RouteSavedData;
 import com.snowyrails.world.StationBuilder;
@@ -129,8 +130,12 @@ public final class TrainBuilder {
 
         boolean flatWorld = SnowyPlainsChunkGenerator.isSnowyRailsWorld(level);
         if (flatWorld) {
-            // In the independent flat world preset, railway, train & ALL structures share exact GROUND_Y!
+            // This preset's chunk generator lays the railway, bridges, terraces and line at a
+            // fixed world anchor. The item and command may be used anywhere, so align every
+            // newly deployed train to that anchor rather than creating a second broken route.
+            originX = 0;
             trackBedY = SnowyPlainsChunkGenerator.GROUND_Y;
+            originZ = 0;
         }
 
         int minZ = originZ - TrainConstants.INITIAL_TRACK_BACK;
@@ -281,24 +286,28 @@ public final class TrainBuilder {
         BlockState sleeper = Blocks.DARK_OAK_PLANKS.defaultBlockState();
         BlockState railNS = Blocks.RAIL.defaultBlockState().setValue(RailBlock.SHAPE, RailShape.NORTH_SOUTH);
         BlockState snow = Blocks.SNOW.defaultBlockState().setValue(SnowLayerBlock.LAYERS, 1);
-        BlockState post = ModBlocks.HULL_PILLAR.get().defaultBlockState();
-        BlockState fence = ModBlocks.TRAIN_PARTITION.get().defaultBlockState();
         BlockState air = Blocks.AIR.defaultBlockState();
 
         boolean flatWorld = SnowyPlainsChunkGenerator.isSnowyRailsWorld(level);
+        RouteSavedData route = RouteSavedData.get(level);
+        int routeOriginZ = route.isInitialized() ? route.getOriginZ() : 0;
         double bufferStopZ = RouteManager.getBufferStopWorldZ(level);
         BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
         for (int z = zStart; z <= zEnd; z++) {
             boolean isSleeper = Math.floorMod(z, 2) == 0;
-            boolean isPillar = !flatWorld && Math.floorMod(z, 16) == 0;
-            boolean inSpecialZone = RouteManager.isZInSpecialZone(level, z);
+            // Legacy saves may have deployed this preset off the generator's X=0 railway.
+            // Provide supports for those streamed tracks rather than leaving a new river span floating.
+            boolean isPillar = (!flatWorld || originX != 0) && Math.floorMod(z, 16) == 0;
             boolean builtStation = RouteManager.isBuiltStationAtZ(level, z);
             // Never overwrite Station 4's end-of-line buffer stop or anything behind it inside the Depot!
             if (builtStation && z >= bufferStopZ) {
                 continue;
             }
-            boolean isLampPost = !flatWorld && !inSpecialZone && Math.floorMod(z, 24) == 0;
-            int clearHalf = builtStation ? 4 : 5;
+            // The generated bridge has load-bearing trusses at x = +/-5. Never clear them
+            // when the forward track streamer revisits this span.
+            boolean isBridge = flatWorld && originX == 0 && bedY == SnowyPlainsChunkGenerator.GROUND_Y
+                    && RouteConstants.isBridgeSpanZ(level.getSeed(), z);
+            int clearHalf = (builtStation || isBridge) ? 4 : 5;
 
             for (int dx = -clearHalf; dx <= clearHalf; dx++) {
                 int wx = originX + dx;
@@ -340,7 +349,10 @@ public final class TrainBuilder {
                     for (int y = bedY - 2; y >= Math.max(level.getMinBuildHeight(), bedY - 24); y--) {
                         cursor.set(originX + dx, y, z);
                         BlockState existing = level.getBlockState(cursor);
-                        if (!existing.isAir() && existing.getFluidState().isEmpty()) {
+                        if (!existing.isAir() && existing.getFluidState().isEmpty()
+                                && !existing.is(Blocks.SNOW) && !existing.is(Blocks.SNOW_BLOCK)
+                                && !existing.is(Blocks.ICE) && !existing.is(Blocks.PACKED_ICE)
+                                && !existing.is(Blocks.BLUE_ICE)) {
                             break;
                         }
                         level.setBlock(cursor, deepslate, PLACE_FLAGS);
@@ -351,26 +363,16 @@ public final class TrainBuilder {
             level.setBlock(new BlockPos(originX - 2, bedY + 1, z), railNS, PLACE_FLAGS);
             level.setBlock(new BlockPos(originX + 2, bedY + 1, z), railNS, PLACE_FLAGS);
 
-            if (!builtStation && !isLampPost && Math.floorMod(z, 3) != 0) {
+            if (!builtStation && !isBridge && Math.floorMod(z, 3) != 0) {
                 level.setBlock(new BlockPos(originX - 4, bedY + 1, z), snow, PLACE_FLAGS);
                 level.setBlock(new BlockPos(originX + 4, bedY + 1, z), snow, PLACE_FLAGS);
             }
-
-            if (isLampPost) {
-                // Bleak unlit Soviet railway telegraph pole (no electric glow outside — only the train is cozy!)
-                int side = 5;
-                level.setBlock(new BlockPos(originX + side, bedY, z), post, PLACE_FLAGS);
-                level.setBlock(new BlockPos(originX + side, bedY + 1, z), fence, PLACE_FLAGS);
-                level.setBlock(new BlockPos(originX + side, bedY + 2, z), fence, PLACE_FLAGS);
-                level.setBlock(new BlockPos(originX + side, bedY + 3, z), fence, PLACE_FLAGS);
-                level.setBlock(new BlockPos(originX + side, bedY + 4, z), fence, PLACE_FLAGS);
-                level.setBlock(new BlockPos(originX + side, bedY + 5, z), Blocks.SPRUCE_SLAB.defaultBlockState(), PLACE_FLAGS);
-                level.setBlock(new BlockPos(originX + side + 1, bedY + 4, z), Blocks.IRON_BARS.defaultBlockState(), Block.UPDATE_ALL);
-            }
         }
 
-        // Blanket nearby embankments in soft white snow & plant Siberian spruce pines
+        // Classic-world vegetation must not grow into the electrical corridor. The custom
+        // world already has its own terrain, trees, bridges and power line at chunk generation.
         StationBuilder.decorateTrackCorridorWinter(level, originX, bedY, zStart, zEnd);
+        SnowyPlainsChunkGenerator.placePowerLineSpan(level, originX, bedY, routeOriginZ, zStart, zEnd);
     }
 
     public static void layRailsOnly(ServerLevel level, int originX, int bedY, int zStart, int zEnd) {

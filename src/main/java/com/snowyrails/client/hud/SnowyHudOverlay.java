@@ -5,6 +5,7 @@ import com.snowyrails.SnowyRailsMod;
 import com.snowyrails.client.ClientColdState;
 import com.snowyrails.client.ClientProgressionState;
 import com.snowyrails.client.ClientTrainState;
+import com.snowyrails.client.ClientWinterAtmosphere;
 import com.snowyrails.cold.ColdConstants;
 import com.snowyrails.cold.CozyReason;
 import com.snowyrails.item.WinterArmorItem;
@@ -106,6 +107,15 @@ public final class SnowyHudOverlay {
 
         // Crystalline creeping ice vignette while outside on frost
         if (cold > 0.02F) {
+            // A very light steel-blue edge wash links the freezing HUD to the outdoor fog,
+            // while leaving the crosshair and the warm train interior unobscured.
+            gg.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+            int washAlpha = Math.round(cold * (8.0F + 20.0F * ClientWinterAtmosphere.getBlizzardGust()));
+            int wash = (washAlpha << 24) | 0x31526B;
+            int washBand = Math.max(12, height / 5);
+            gg.fillGradient(0, 0, width, washBand, wash, 0x0031526B);
+            gg.fillGradient(0, height - washBand, width, height, 0x0031526B, wash);
+
             float dispTicks = ClientColdState.getDisplayColdTicks(partialTick);
             float maxTicks = Math.max(1.0F, self.maxColdTicks());
             float remainingRatio = Mth.clamp(dispTicks / maxTicks, 0.0F, 1.0F);

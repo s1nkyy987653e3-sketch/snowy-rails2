@@ -387,6 +387,8 @@ final class StationSetpieces {
     static void buildStation2AbandonedVillage(ServerLevel level, int ox, int by, int sz, List<ShelterBox> coldRuins) {
         Canvas c = new Canvas(level, ox, by, sz, 0x2200A802L);
         c.clearAir(-50, 1, -66, 50, 16, 66);
+        // Paths, wells and detached buildings need the same grounded terrace as their houses.
+        c.supportDown(-50, -66, 50, 66, -1, 24, Blocks.STONE.defaultBlockState());
 
         // Simple low snowy wooden halt plank crossing near center (flush at Y = by)
         for (int z = -12; z <= 12; z++) {
@@ -754,7 +756,8 @@ final class StationSetpieces {
 
         // Dead unlit Soviet avenue streetlamp poles along both side streets (ZERO light!)
         for (int lz : new int[]{-58, -42, -8, 8, 42, 58}) {
-            for (int lx : new int[]{-12, 12}) {
+            // The west lamp sits beyond the X=-12 conductor; it must not cut a wire at full sag.
+            for (int lx : new int[]{-13, 12}) {
                 c.set(lx, 1, lz, Blocks.COBBLESTONE_WALL);
                 for (int y = 2; y <= 6; y++) c.setConn(lx, y, lz, Blocks.IRON_BARS);
                 int arm = lx < 0 ? -1 : 1;
@@ -1477,6 +1480,33 @@ final class StationSetpieces {
             c.set(-2, 1, z, railNS);
             c.set(2, 1, z, railNS);
         }
+
+        buildDepotIntake(c, zFront);
+    }
+
+    /** Adds the intake without rebuilding (and destroying progress in) an older finished depot. */
+    static void restoreDepotIntake(ServerLevel level, int ox, int by, int sz) {
+        buildDepotIntake(new Canvas(level, ox, by, sz, 0x4400DE90L), -34);
+    }
+
+    private static void buildDepotIntake(Canvas c, int zFront) {
+        // Substation intake at Z=19966: the three incoming wires end on ceramic
+        // insulators on the depot wall, rather than disappearing in mid-air.
+        // The last sagging span approaches at dy 7/12 and ends at dy 8/13.
+        for (int x = -12; x <= -6; x++) {
+            c.setConn(x, 10, zFront - 1, Blocks.IRON_BARS);
+        }
+        for (int x : new int[]{-12, -6}) {
+            c.set(x, 7, zFront - 1, Blocks.QUARTZ_BLOCK);
+            c.set(x, 8, zFront - 1, Blocks.QUARTZ_BLOCK);
+            c.set(x, 8, zFront, Blocks.QUARTZ_BLOCK);
+            c.set(x, 9, zFront - 1, Blocks.POLISHED_ANDESITE);
+        }
+        for (int y = 11; y <= 12; y++) c.setConn(-9, y, zFront - 1, Blocks.IRON_BARS);
+        c.set(-9, 12, zFront - 1, Blocks.QUARTZ_BLOCK);
+        c.set(-9, 13, zFront - 1, Blocks.QUARTZ_BLOCK);
+        c.set(-9, 13, zFront, Blocks.QUARTZ_BLOCK);
+        c.set(-10, 11, zFront - 1, Blocks.SHROOMLIGHT); // one subdued amber intake indicator
     }
 
     private static void buildDieselGenerator(Canvas c, int cx, int cz, Direction front) {

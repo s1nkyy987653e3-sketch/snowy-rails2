@@ -38,6 +38,42 @@ public final class RouteConstants {
     /** Legacy lateral reference retained for compatibility. */
     public static final int FLAT_STATION_SIDE_X = 52;
 
+    /** Continuous overhead power line (ЛЭП) accompanying the railway along the west side straight into the Depot. */
+    public static final int POWER_LINE_X = -9;
+    public static final int POWER_LINE_STEP = 32;
+    public static final int POWER_LINE_START_Z = -32;
+    /** Connects directly to the Station 4 Depot front intake gantry (20000 - 34 = 19966). */
+    public static final int POWER_LINE_END_Z = 19966;
+
+    /** Frozen river crossing specification (carves river valley + triggers an iron truss railway bridge). */
+    public record RiverSpec(
+            int index,
+            int centerZ,
+            float halfWidth,
+            float angleSlope,
+            float waveAmp,
+            float waveFreq,
+            float phase
+    ) {
+        /** Smoothly meandering river centerline Z at world X (straightens gently right under the railway bridge). */
+        public float centerZAtX(int wx) {
+            float absX = Math.abs(wx);
+            float straightBlend = smoothstep((absX - 8.0F) / 22.0F);
+            float skew = wx * angleSlope * straightBlend;
+            float meander = ((float) Math.sin(wx * waveFreq + phase) * waveAmp
+                    + (float) Math.sin(wx * waveFreq * 2.13F + phase * 1.67F) * (waveAmp * 0.30F)) * straightBlend;
+            return centerZ + skew + meander;
+        }
+
+        public int bridgeMinZ() {
+            return Math.round(centerZ - halfWidth) - 5;
+        }
+
+        public int bridgeMaxZ() {
+            return Math.round(centerZ + halfWidth) + 5;
+        }
+    }
+
     public record StationSpec(
             int number,
             int zOffset,
@@ -251,8 +287,13 @@ public final class RouteConstants {
     private static final int CORRIDOR_BLEND = 56;
     private static final float FOREST_THRESHOLD = 0.08F;
 
-    private static volatile long cachedFlatSeed = Long.MIN_VALUE;
-    private static volatile List<PoiSpec> cachedFlatPois = List.of();
+    // Publish each seed together with its immutable data. Chunk generation can run in parallel,
+    // including for different worlds; separate volatile seed/list fields could return the wrong layout.
+    private record PoiCache(long seed, List<PoiSpec> pois) { }
+    private record RiverCache(long seed, List<RiverSpec> rivers) { }
+    private static volatile PoiCache flatPoiCache;
+    private static volatile PoiCache legacyFlatPoiCache;
+    private static volatile RiverCache riverCache;
 
     private RouteConstants() {
     }
@@ -276,13 +317,30 @@ public final class RouteConstants {
     }
 
     public static List<PoiSpec> getFlatWorldPoisCached(long seed) {
-        if (cachedFlatSeed == seed) {
-            return cachedFlatPois;
+        PoiCache cache = flatPoiCache;
+        if (cache != null && cache.seed() == seed) return cache.pois();
+        synchronized (RouteConstants.class) {
+            cache = flatPoiCache;
+            if (cache == null || cache.seed() != seed) {
+                cache = new PoiCache(seed, generatePois(seed, true, false));
+                flatPoiCache = cache;
+            }
+            return cache.pois();
         }
-        List<PoiSpec> built = generatePois(seed, true);
-        cachedFlatPois = built;
-        cachedFlatSeed = seed;
-        return built;
+    }
+
+    /** Preserve the exact 0.9.0 POI IDs and positions when loading an existing save. */
+    public static List<PoiSpec> getLegacyFlatWorldPoisCached(long seed) {
+        PoiCache cache = legacyFlatPoiCache;
+        if (cache != null && cache.seed() == seed) return cache.pois();
+        synchronized (RouteConstants.class) {
+            cache = legacyFlatPoiCache;
+            if (cache == null || cache.seed() != seed) {
+                cache = new PoiCache(seed, generatePois(seed, true, true));
+                legacyFlatPoiCache = cache;
+            }
+            return cache.pois();
+        }
     }
 
     // ==================== UNIFIED PLAINS VS FOREST MATH ====================
@@ -344,25 +402,234 @@ public final class RouteConstants {
     }
 
     /**
-     * Returns true ONLY if the entire footprint of a candidate POI (+ buffer margin) lies on open Plains
-     * with ZERO Forest overlap. Guarantees no building or POI ever spawns inside a Forest.
+     * Returns true when a ground power-line mast at route-relative {@code relZ} should be omitted
+     * so vehicles/crossings/gates remain unobstructed (overhead cables still span continuously above!).
+     */
+    public static boolean isPowerLinePoleSuppressed(int relZ) {
+        // Station 3 Dead City transverse asphalt level crossings (15000 - 25 and 15000 + 27)
+        if (Math.abs(relZ - 14975) <= 6 || Math.abs(relZ - 15027) <= 6) {
+            return true;
+        }
+        // Progression semaphore gate frames
+        for (GateSpec g : GATES) {
+            if (Math.abs(relZ - g.zOffset()) <= 3) {
+                return true;
+            }
+        }
+        // Directly inside Station 4 Depot perimeter (intake gantry receives the wires at 19966)
+        return relZ > POWER_LINE_END_Z - 2;
+    }
+
+    /** Height above the track bed of the two lower conductors at this route-relative Z. */
+    public static int powerLinePhaseOffsetY(int relZ) {
+        float u = Math.floorMod(relZ, POWER_LINE_STEP) / (float) POWER_LINE_STEP;
+        float sag = 4.0F * u * (1.0F - u);
+        return 8 - Math.round(sag * 2.0F);
+    }
+
+    /** Height above the track bed of the upper shield wire at this route-relative Z. */
+    public static int powerLineShieldOffsetY(int relZ) {
+        float u = Math.floorMod(relZ, POWER_LINE_STEP) / (float) POWER_LINE_STEP;
+        float sag = 4.0F * u * (1.0F - u);
+        return 13 - Math.round(sag * 1.6F);
+    }
+
+    /**
+     * Deterministic list of 12 meandering frozen rivers crossing the railway (3 per 5,000-block leg).
+     * First river bridge arrives early (~Z=620..780) so players experience a dramatic crossing right away.
+     */
+    public static List<RiverSpec> getFlatRiverCrossings(long seed) {
+        RiverCache cache = riverCache;
+        if (cache != null && cache.seed() == seed) return cache.rivers();
+        synchronized (RouteConstants.class) {
+            cache = riverCache;
+            if (cache == null || cache.seed() != seed) {
+                cache = new RiverCache(seed, buildFlatRiverCrossings(seed));
+                riverCache = cache;
+            }
+            return cache.rivers();
+        }
+    }
+
+    private static List<RiverSpec> buildFlatRiverCrossings(long seed) {
+        Random rng = new Random(seed ^ 0x317E8B21D90455A1L);
+        List<RiverSpec> list = new ArrayList<>(12);
+        int[][] baseZones = {
+                {640, 2240, 3820},
+                {5960, 7560, 9040},
+                {10960, 12580, 14060},
+                {15940, 17520, 18980}
+        };
+        int idx = 0;
+        for (int leg = 0; leg < 4; leg++) {
+            for (int slot = 0; slot < 3; slot++) {
+                int centerZ = baseZones[leg][slot] + rng.nextInt(220) - 110;
+                // Keep exact clearance away from semaphore gates & station aprons
+                float halfW = 9.5F + rng.nextFloat() * 5.0F; // 19..29 blocks water width (~30..40 block bridge!)
+                float slope = (rng.nextFloat() - 0.5F) * 0.42F;
+                float amp = 10.0F + rng.nextFloat() * 14.0F;
+                float freq = 0.014F + rng.nextFloat() * 0.012F;
+                float phase = rng.nextFloat() * (float) (Math.PI * 2.0);
+                list.add(new RiverSpec(idx++, centerZ, halfW, slope, amp, freq, phase));
+            }
+        }
+        return Collections.unmodifiableList(list);
+    }
+
+    /**
+     * Normalized frozen-river channel depth in {@code [0, 1]} at world {@code (wx, wz)}.
+     * {@code 0.0} = solid upland; {@code 0.01..0.38} = sloped snowy/gravel riverbank; {@code >0.38} = frozen channel.
+     */
+    public static float sampleRiverDepth(long seed, int wx, int wz) {
+        // Never carve inside start pad or any major station plateau
+        if (Math.abs(wz) < 160) return 0.0F;
+        for (StationSpec st : STATIONS) {
+            if (Math.abs(wz - st.zOffset()) < st.halfLengthZ() + 90) {
+                return 0.0F;
+            }
+        }
+        float best = 0.0F;
+        for (RiverSpec r : getFlatRiverCrossings(seed)) {
+            // Include the possible skew in the cheap rejection test: rivers must not abruptly
+            // terminate when the player travels far to either side of the railway.
+            if (Math.abs((long) wz - r.centerZ()) > 170.0 + Math.abs((double) wx * r.angleSlope())) continue;
+            float cz = r.centerZAtX(wx);
+            float dist = Math.abs(wz - cz);
+            float bankOuter = r.halfWidth() + 8.5F;
+            if (dist >= bankOuter) continue;
+            float d = 1.0F - smoothstep((dist - (r.halfWidth() * 0.45F)) / (bankOuter - r.halfWidth() * 0.45F));
+            if (d > best) {
+                best = d;
+            }
+        }
+        return best;
+    }
+
+    @Nullable
+    public static RiverSpec findBridgeRiverAtZ(long seed, int wz) {
+        for (RiverSpec r : getFlatRiverCrossings(seed)) {
+            if (wz >= r.bridgeMinZ() && wz <= r.bridgeMaxZ()) {
+                return r;
+            }
+        }
+        return null;
+    }
+
+    public static boolean isBridgeSpanZ(long seed, int wz) {
+        return findBridgeRiverAtZ(seed, wz) != null;
+    }
+
+    /**
+     * Raw frozen-lake depression factor in {@code [0, 1]} (independent of POI cache so POI generation
+     * can safely reject lakes with zero circular recursion!).
+     */
+    public static float sampleLakeRawFactor(long seed, int wx, int wz) {
+        int absX = Math.abs(wx);
+        if (absX < 20) return 0.0F;
+        if (Math.abs(wz) < 120) return 0.0F;
+        for (StationSpec st : STATIONS) {
+            if (Math.abs(wz - st.zOffset()) < st.halfLengthZ() + 45) {
+                return 0.0F;
+            }
+        }
+
+        final int cell = 160;
+        int gx = Math.floorDiv(wx, cell);
+        int gz = Math.floorDiv(wz, cell);
+        float best = 0.0F;
+
+        for (int dz = -1; dz <= 1; dz++) {
+            for (int dx = -1; dx <= 1; dx++) {
+                int cxCell = gx + dx;
+                int czCell = gz + dz;
+                float exists = hashFloat(seed ^ 0x51A7E001L, cxCell, czCell);
+                if (exists > 0.40F) continue; // ~40% of 160x160 cells have a scenic frozen lake
+
+                int lcx = cxCell * cell + 34 + (int) (hashFloat(seed ^ 0x51A7E002L, cxCell, czCell) * (cell - 68));
+                int lcz = czCell * cell + 34 + (int) (hashFloat(seed ^ 0x51A7E003L, cxCell, czCell) * (cell - 68));
+                if (Math.abs(lcx) < 38 || Math.abs(lcx) > 132) continue;
+
+                float rx = 13.0F + hashFloat(seed ^ 0x51A7E004L, cxCell, czCell) * 12.0F;
+                float rz = 15.0F + hashFloat(seed ^ 0x51A7E005L, cxCell, czCell) * 14.0F;
+                float ox = (wx - lcx) / rx;
+                float oz = (wz - lcz) / rz;
+                float dist2 = ox * ox + oz * oz;
+                if (dist2 > 2.2F) continue;
+
+                // Keep lakes from colliding weirdly into station zones or rivers
+                if (sampleRiverDepth(seed, lcx, lcz) > 0.05F) continue;
+
+                // Organic shoreline wobble using low-frequency value noise
+                float wobble = (smoothValueNoise(seed ^ 0x51A7E009L, wx / 14.0F, wz / 14.0F) - 0.5F) * 0.46F;
+                float eff = (float) Math.sqrt(dist2) + wobble;
+                if (eff >= 1.25F) continue;
+
+                float factor = 1.0F - smoothstep((eff - 0.62F) / 0.63F);
+                if (factor > best) {
+                    best = factor;
+                }
+            }
+        }
+        return best;
+    }
+
+    /**
+     * Smooth 2D value noise in {@code [0, 1]} shared across terrain, lakes, hills &amp; mountains.
+     */
+    public static float smoothValueNoise(long seed, float x, float z) {
+        int ix = (int) Math.floor(x);
+        int iz = (int) Math.floor(z);
+        float fx = x - ix;
+        float fz = z - iz;
+        float ux = fx * fx * (3.0F - 2.0F * fx);
+        float uz = fz * fz * (3.0F - 2.0F * fz);
+        float a = hashFloat(seed, ix, iz);
+        float b = hashFloat(seed, ix + 1, iz);
+        float c = hashFloat(seed, ix, iz + 1);
+        float d = hashFloat(seed, ix + 1, iz + 1);
+        return (a + (b - a) * ux) + ((c + (d - c) * ux) - (a + (b - a) * ux)) * uz;
+    }
+
+    /**
+     * Returns true ONLY if the entire footprint of a candidate POI (+ buffer margin) lies on dry open Plains
+     * with ZERO Forest, ZERO frozen river, and ZERO frozen lake overlap!
      */
     public static boolean isPlainsAreaForPoi(long seed, int sideX, int zOffset, int halfZ, int depthX) {
         int sign = sideX >= 0 ? 1 : -1;
         int fx = sideX;
         int bx = sideX + sign * depthX;
-        int minX = Math.min(fx, bx) - 8;
-        int maxX = Math.max(fx, bx) + 8;
-        int midX = (minX + maxX) / 2;
-        int minZ = zOffset - halfZ - 8;
-        int maxZ = zOffset + halfZ + 8;
-        int[] xs = {minX, midX, maxX};
-        int[] zs = {minZ, zOffset, maxZ};
-        for (int x : xs) {
-            for (int z : zs) {
-                if (sampleFlatTreeDensityAt(seed, x, z) > 0.05F) {
+        int minX = Math.min(fx, bx) - 10;
+        int maxX = Math.max(fx, bx) + 10;
+        int minZ = zOffset - halfZ - 10;
+        int maxZ = zOffset + halfZ + 10;
+        // Nine corner/centre samples can miss a lake or a river that crosses the middle of
+        // a large building. Check a bounded grid including both edges; the 10-block apron is
+        // wider than the maximum 6-block sampling gap.
+        for (int x = minX; ; x = Math.min(maxX, x + 6)) {
+            for (int z = minZ; ; z = Math.min(maxZ, z + 6)) {
+                if (sampleFlatTreeDensityAt(seed, x, z) > 0.05F
+                        || sampleRiverDepth(seed, x, z) > 0.01F
+                        || sampleLakeRawFactor(seed, x, z) > 0.04F) {
                     return false;
                 }
+                if (z == maxZ) break;
+            }
+            if (x == maxX) break;
+        }
+        return true;
+    }
+
+    /** The original 0.9.0 test, retained only for the deterministic layouts of existing saves. */
+    public static boolean isLegacyPlainsAreaForPoi(long seed, int sideX, int zOffset, int halfZ, int depthX) {
+        int sign = sideX >= 0 ? 1 : -1;
+        int back = sideX + sign * depthX;
+        int minX = Math.min(sideX, back) - 8;
+        int maxX = Math.max(sideX, back) + 8;
+        int[] xs = {minX, (minX + maxX) / 2, maxX};
+        int[] zs = {zOffset - halfZ - 8, zOffset, zOffset + halfZ + 8};
+        for (int x : xs) {
+            for (int z : zs) {
+                if (sampleFlatTreeDensityAt(seed, x, z) > 0.05F) return false;
             }
         }
         return true;
@@ -373,62 +640,97 @@ public final class RouteConstants {
      * where trees, boulders, snowdrifts, and random fences must NOT spawn.
      */
     public static boolean isFlatWorldClearing(long seed, int wx, int wz) {
-        return flatReliefFade(seed, wx, wz) <= 0.001F;
+        return distanceToAnyFlatClearing(seed, wx, wz) <= 0;
     }
 
     /**
-     * Smooth terrain-relief mask in {@code [0, 1]}:
-     * {@code 0.0} = strictly flat {@code Y = 63} (track corridor, stations, roads, crossings, POI footprints);
-     * {@code 1.0} = full Plains snowdrifts, mounds, boulders, lone trees &amp; micro-decor allowed.
+     * Minimum Chebyshev distance in blocks outside the nearest reserved level footprint
+     * (railway corridor, power-line shoulder, start pad, semaphore gates, all 4 stations, and all POIs).
+     * Guarantees every structure sits cleanly on a solid, level {@code Y = 63} terrace!
      */
-    public static float flatReliefFade(long seed, int wx, int wz) {
-        // Central railway track corridor — NEVER blocked by stones, trees, or snowdrifts
-        int absX = Math.abs(wx);
-        if (absX <= 8) {
-            return 0.0F;
+    public static int distanceToAnyFlatClearing(long seed, int wx, int wz) {
+        // Central railway track corridor (|X| <= 8) + west overhead power line strip (X = -12..-6)
+        int minDist;
+        if (wx >= -12 && wx <= 8) {
+            return 0;
         }
-        int minDist = absX - 8;
+        minDist = wx < -12 ? (-12 - wx) : (wx - 8);
 
         // Starting pad at Z=0
-        if (wx >= -14 && wx <= 24 && wz >= -52 && wz <= 30) {
-            int dx = wx < -10 ? (-10 - wx) : (wx > 18 ? (wx - 18) : 0);
-            int dz = wz < -46 ? (-46 - wz) : (wz > 24 ? (wz - 24) : 0);
+        if (wx >= -48 && wx <= 56 && wz >= -86 && wz <= 64) {
+            int dx = wx < -12 ? (-12 - wx) : (wx > 20 ? (wx - 20) : 0);
+            int dz = wz < -48 ? (-48 - wz) : (wz > 26 ? (wz - 26) : 0);
             minDist = Math.min(minDist, Math.max(dx, dz));
-            if (minDist == 0) return 0.0F;
+            if (minDist == 0) return 0;
         }
 
         // Semaphore gate towers
-        if (absX <= 16) {
+        if (Math.abs(wx) <= 44) {
             for (GateSpec g : GATES) {
-                int dz = Math.max(0, Math.abs(wz - g.zOffset()) - 9);
-                int dx = Math.max(0, absX - 10);
+                if (Math.abs(wz - g.zOffset()) > 44) continue;
+                int dz = Math.max(0, Math.abs(wz - g.zOffset()) - 10);
+                int dx = Math.max(0, Math.abs(wx) - 11);
                 minDist = Math.min(minDist, Math.max(dx, dz));
-                if (minDist == 0) return 0.0F;
+                if (minDist == 0) return 0;
             }
         }
 
-        // Major campaign stations (exact cleared rectangles matching StationSetpieces footprints!)
+        // Major campaign stations (exact cleared rectangles + generous terrace apron!)
         for (StationSpec st : STATIONS) {
-            int hz = st.halfLengthZ() + 8;
-            if (Math.abs(wz - st.zOffset()) <= hz + 8) {
+            int hz = st.halfLengthZ() + 10;
+            if (Math.abs(wz - st.zOffset()) <= hz + 36) {
                 int dz = Math.max(0, Math.abs(wz - st.zOffset()) - hz);
-                int dx = wx < st.clearMinX() ? (st.clearMinX() - wx)
-                        : (wx > st.clearMaxX() ? (wx - st.clearMaxX()) : 0);
+                int dx = wx < (st.clearMinX() - 4) ? ((st.clearMinX() - 4) - wx)
+                        : (wx > (st.clearMaxX() + 4) ? (wx - (st.clearMaxX() + 4)) : 0);
                 minDist = Math.min(minDist, Math.max(dx, dz));
-                if (minDist == 0) return 0.0F;
+                if (minDist == 0) return 0;
             }
         }
 
         // All deterministic POIs (both distant major POIs and roadside Plains micro-ruins)
         for (PoiSpec poi : getFlatWorldPoisCached(seed)) {
-            int d = poi.distanceOutsideClearing(0, 0, wx, wz, 4);
+            if (Math.abs(wz - poi.zOffset()) > poi.clearHalfZ() + 44) continue;
+            int d = poi.distanceOutsideClearing(0, 0, wx, wz, 6);
             if (d < minDist) {
                 minDist = d;
-                if (minDist == 0) return 0.0F;
+                if (minDist == 0) return 0;
             }
         }
 
-        return smoothstep(minDist / 6.0F);
+        return minDist;
+    }
+
+    /**
+     * Smooth terrain-relief mask in {@code [0, 1]} for near-ground snowdrifts &amp; small details (10-block transition).
+     */
+    public static float flatReliefFade(long seed, int wx, int wz) {
+        return smoothstep(distanceToAnyFlatClearing(seed, wx, wz) / 10.0F);
+    }
+
+    /**
+     * Broad, gentle transition mask in {@code [0, 1]} for rolling hills (22-block graded slopes around structures).
+     */
+    public static float terrainHillFade(long seed, int wx, int wz) {
+        return smoothstep(distanceToAnyFlatClearing(seed, wx, wz) / 22.0F);
+    }
+
+    /**
+     * Wide horizon mask in {@code [0, 1]} for dramatic distant snow-capped mountain ridges
+     * ({@code |X| >= 56}, graded smoothly around distant POIs so every building sits in a clean level basin).
+     */
+    public static float terrainMountainFade(long seed, int wx, int wz) {
+        return terrainMountainFade(wx, distanceToAnyFlatClearing(seed, wx, wz));
+    }
+
+    /** Reuse a single clearing lookup for all three terrain masks in each generated column. */
+    public static float reliefFadeForDistance(int distance, float transitionWidth) {
+        return smoothstep(distance / transitionWidth);
+    }
+
+    public static float terrainMountainFade(int wx, int clearingDistance) {
+        float absX = Math.abs((float) wx);
+        if (absX <= 54.0F) return 0.0F;
+        return smoothstep((absX - 54.0F) / 36.0F) * reliefFadeForDistance(clearingDistance, 30.0F);
     }
 
     public static List<PoiSpec> generatePois(long seed) {
@@ -440,6 +742,10 @@ public final class RouteConstants {
      * ZERO buildings or POIs are placed inside Forest zones!
      */
     public static List<PoiSpec> generatePois(long seed, boolean flatWorld) {
+        return generatePois(seed, flatWorld, false);
+    }
+
+    private static List<PoiSpec> generatePois(long seed, boolean flatWorld, boolean legacyLayout) {
         Random rng = new Random(seed ^ (flatWorld ? 0x77FA7510E00D1901L : 0x5E0E7A11C0FFEE27L));
         List<PoiSpec> list = new ArrayList<>(180);
         int id = 0;
@@ -486,9 +792,9 @@ public final class RouteConstants {
                     int depthX = depthXForKind(kind);
 
                     int chosenSide = 0;
-                    if (isPlainsAreaForPoi(seed, prefSide * dist, z, halfZ, depthX)) {
+                    if (poiAllowed(seed, prefSide * dist, z, halfZ, depthX, legacyLayout)) {
                         chosenSide = prefSide;
-                    } else if (isPlainsAreaForPoi(seed, -prefSide * dist, z, halfZ, depthX)) {
+                    } else if (poiAllowed(seed, -prefSide * dist, z, halfZ, depthX, legacyLayout)) {
                         chosenSide = -prefSide;
                     }
 
@@ -514,13 +820,13 @@ public final class RouteConstants {
                 int tier = leg + 1;
                 int z = legStarts[leg] + 40 + rng.nextInt(60);
                 while (z <= legEnds[leg]) {
-                    int dist = 15 + rng.nextInt(24); // 15..38 blocks off center (well clear of track |X|<=8)
+                    int dist = legacyLayout ? 15 + rng.nextInt(24) : 17 + rng.nextInt(22);
                     int prefSide = -prevMicroSide;
                     int chosenSide = 0;
-                    if (isPlainsAreaForPoi(seed, prefSide * dist, z, 6, 8)
+                    if (poiAllowed(seed, prefSide * dist, z, 6, 8, legacyLayout)
                             && !conflictsWithExisting(list, prefSide * dist, z, 18)) {
                         chosenSide = prefSide;
-                    } else if (isPlainsAreaForPoi(seed, -prefSide * dist, z, 6, 8)
+                    } else if (poiAllowed(seed, -prefSide * dist, z, 6, 8, legacyLayout)
                             && !conflictsWithExisting(list, -prefSide * dist, z, 18)) {
                         chosenSide = -prefSide;
                     }
@@ -574,6 +880,12 @@ public final class RouteConstants {
         return Collections.unmodifiableList(list);
     }
 
+    private static boolean poiAllowed(long seed, int sideX, int z, int halfZ, int depthX, boolean legacyLayout) {
+        return legacyLayout
+                ? isLegacyPlainsAreaForPoi(seed, sideX, z, halfZ, depthX)
+                : isPlainsAreaForPoi(seed, sideX, z, halfZ, depthX);
+    }
+
     private static boolean conflictsWithExisting(List<PoiSpec> existing, int sideX, int z, int pad) {
         for (PoiSpec p : existing) {
             if (Math.abs(p.zOffset() - z) <= p.clearHalfZ() + pad) {
@@ -611,7 +923,7 @@ public final class RouteConstants {
             case POI_KIND_SURVIVOR_HOUSE -> 54 + rng.nextInt(22); // 54..75 blocks (warm glowing beacon!)
             case POI_KIND_PANEL_BLOCK -> 58 + rng.nextInt(22);    // 58..79 blocks
             case POI_KIND_RUINED_CITY -> 62 + rng.nextInt(20);    // 62..81 blocks
-            case POI_KIND_MICRO_RUIN -> 15 + rng.nextInt(24);     // 15..38 blocks
+            case POI_KIND_MICRO_RUIN -> 17 + rng.nextInt(22);     // 17..38 blocks
             default -> 58;
         };
     }

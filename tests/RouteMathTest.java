@@ -1,0 +1,134 @@
+import com.snowyrails.world.RouteConstants;
+import com.snowyrails.world.RouteConstants.PoiSpec;
+import com.snowyrails.world.RouteConstants.RiverSpec;
+
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.util.HashMap;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+
+/** Dependency-light invariants for deterministic route math, run by tests/test-route-math.sh. */
+public final class RouteMathTest {
+    private static final long[] SEEDS = {0L, 1L, 42L, -1L, 123456789L, Long.MIN_VALUE, Long.MAX_VALUE};
+    // Captured from RouteConstants.generatePois(seed, true) in the shipped 0.9.0 commit b12e9e6.
+    private static final String[] LEGACY = {
+            "3c08191c5e3243fa70bb0d53c5a0aa82f1bb967d6c36c20e8078169a04bd4a00",
+            "75ef308d8bd68d378562b7e8afd1b9a641010202537f04d897a3dc3863624ae6",
+            "fb40caa0ba64b48b11c53b7753945040b0aac75931dfb2518be858450226f7ea",
+            "d0ee5ee4cb5e675f016d0649f1904b71bbe651f891eea82373ddb28faa81029b",
+            "7f6249bc406d1deebd58789d448a259a5d9fb8ab99ecf0e93c16036acefba187",
+            "cd9918b82ea0de6d9a24fc0d828210046b674240f561fa42232fe6c40123e0d4",
+            "b1c4be3ce16ae3691eabc489dba5d074d3643489f3dd70af458399d58ae7f951"
+    };
+
+    private static void check(boolean condition, String message) {
+        if (!condition) throw new AssertionError(message);
+    }
+
+    private static String digest(List<PoiSpec> pois) throws Exception {
+        byte[] bytes = MessageDigest.getInstance("SHA-256")
+                .digest(pois.toString().getBytes(StandardCharsets.UTF_8));
+        return HexFormat.of().formatHex(bytes);
+    }
+
+    private static void testSavedLayouts() throws Exception {
+        for (int i = 0; i < SEEDS.length; i++) {
+            long seed = SEEDS[i];
+            List<PoiSpec> legacy = RouteConstants.getLegacyFlatWorldPoisCached(seed);
+            check(digest(legacy).equals(LEGACY[i]), "0.9.0 POI layout changed for seed " + seed);
+            check(legacy.equals(RouteConstants.getLegacyFlatWorldPoisCached(seed)), "legacy cache differs");
+            List<PoiSpec> current = RouteConstants.getFlatWorldPoisCached(seed);
+            check(current.equals(RouteConstants.generatePois(seed, true)), "nondeterministic current layout: " + seed);
+            for (int n = 0; n < current.size(); n++) {
+                PoiSpec p = current.get(n);
+                check(p.id() == n, "non-sequential POI ID");
+                check(RouteConstants.isPlainsAreaForPoi(seed, p.sideX(), p.zOffset(), p.clearHalfZ(), p.depthOutwardX()),
+                        "accepted POI failed its own placement predicate: " + p);
+                int endX = p.sideX() + Integer.signum(p.sideX()) * p.depthOutwardX();
+                for (int x = Math.min(p.sideX(), endX); x <= Math.max(p.sideX(), endX); x++) {
+                    for (int z = p.zOffset() - p.clearHalfZ(); z <= p.zOffset() + p.clearHalfZ(); z++) {
+                        check(RouteConstants.sampleFlatTreeDensityAt(seed, x, z) <= 0.05F,
+                                "forest in POI footprint: " + seed + " " + p + " at " + x + "," + z);
+                        check(RouteConstants.sampleRiverDepth(seed, x, z) <= 0.01F,
+                                "river in POI footprint: " + seed + " " + p + " at " + x + "," + z);
+                        check(RouteConstants.sampleLakeRawFactor(seed, x, z) <= 0.04F,
+                                "lake in POI footprint: " + seed + " " + p + " at " + x + "," + z);
+                        check(RouteConstants.distanceToAnyFlatClearing(seed, x, z) == 0,
+                                "POI lacks terrain clearing: " + seed + " " + p);
+                    }
+                }
+                if (p.kind() == RouteConstants.POI_KIND_MICRO_RUIN) {
+                    check(Math.abs(p.sideX()) >= 17, "micro POI overlaps power corridor");
+                }
+            }
+        }
+    }
+
+    private static void testRiversAndPowerLine() {
+        for (long seed : SEEDS) {
+            List<RiverSpec> rivers = RouteConstants.getFlatRiverCrossings(seed);
+            check(rivers.size() == 12, "expected three bridges per leg");
+            for (RiverSpec river : rivers) {
+                check(RouteConstants.findBridgeRiverAtZ(seed, river.centerZ()) != null, "missing bridge");
+                check(RouteConstants.sampleRiverDepth(seed, 0, river.centerZ()) > 0.99F, "river misses tracks");
+                check(river.bridgeMaxZ() - river.bridgeMinZ() >= 28, "bridge too short");
+                for (var station : RouteConstants.STATIONS) {
+                    check(Math.abs(river.centerZ() - station.zOffset()) > station.halfLengthZ() + 90,
+                            "river intersects station apron");
+                }
+            }
+        }
+        check(RouteConstants.POWER_LINE_X + 3 <= -6, "conductor overlaps train clearance");
+        check(RouteConstants.POWER_LINE_END_Z == RouteConstants.STATIONS.get(3).zOffset() - 34,
+                "line does not end at depot intake");
+        for (int z = RouteConstants.POWER_LINE_START_Z; z <= RouteConstants.POWER_LINE_END_Z; z++) {
+            int phase = RouteConstants.powerLinePhaseOffsetY(z);
+            int shield = RouteConstants.powerLineShieldOffsetY(z);
+            check(phase >= 6 && phase <= 8 && shield >= 11 && shield <= 13, "invalid wire sag");
+            if (Math.floorMod(z, RouteConstants.POWER_LINE_STEP) == 0) {
+                check(phase == 8 && shield == 13, "wire does not meet pole insulators");
+            }
+        }
+        for (int crossing : new int[]{14975, 15027}) {
+            for (int z = crossing - 6; z <= crossing + 6; z++) {
+                check(RouteConstants.isPowerLinePoleSuppressed(z), "pole blocks crossing at " + z);
+            }
+        }
+    }
+
+    private static void testConcurrentCaches() throws Exception {
+        Map<Long, List<PoiSpec>> expected = new HashMap<>();
+        for (long seed : SEEDS) expected.put(seed, RouteConstants.generatePois(seed, true));
+        ExecutorService pool = Executors.newFixedThreadPool(4);
+        try {
+            @SuppressWarnings("unchecked") Future<Void>[] tasks = new Future[4];
+            for (int worker = 0; worker < tasks.length; worker++) {
+                final int w = worker;
+                tasks[worker] = pool.submit(() -> {
+                    for (int i = 0; i < 5; i++) {
+                        long seed = SEEDS[(w + i) % SEEDS.length];
+                        check(RouteConstants.getFlatWorldPoisCached(seed).equals(expected.get(seed)),
+                                "cross-seed POI cache race: " + seed);
+                        check(RouteConstants.getFlatRiverCrossings(seed).size() == 12, "cross-seed river cache race");
+                    }
+                    return null;
+                });
+            }
+            for (Future<Void> task : tasks) task.get();
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    public static void main(String[] args) throws Exception {
+        testSavedLayouts();
+        testRiversAndPowerLine();
+        testConcurrentCaches();
+        System.out.println("Route math, legacy compatibility, bridge/line and concurrent cache invariants passed.");
+    }
+}

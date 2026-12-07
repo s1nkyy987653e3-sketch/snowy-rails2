@@ -2,6 +2,7 @@ package com.snowyrails.client.audio;
 
 import com.snowyrails.client.ClientColdState;
 import com.snowyrails.client.ClientTrainState;
+import com.snowyrails.client.ClientWinterAtmosphere;
 import com.snowyrails.cold.CozyReason;
 import com.snowyrails.registry.ModSounds;
 import net.minecraft.client.Minecraft;
@@ -21,7 +22,6 @@ import net.minecraft.world.level.Level;
  */
 public class ClientWindSoundInstance extends AbstractTickableSoundInstance {
     private float currentVol = 0.01F;
-    private float gustPhase = 0.0F;
 
     public ClientWindSoundInstance() {
         super(ModSounds.WINTER_WIND.get(), SoundSource.AMBIENT, SoundInstance.createUnseededRandom());
@@ -50,18 +50,19 @@ public class ClientWindSoundInstance extends AbstractTickableSoundInstance {
             return;
         }
 
-        gustPhase += 0.012F;
-        float gustMod = 0.88F + 0.14F * Mth.sin(gustPhase) + 0.06F * Mth.sin(gustPhase * 2.7F + 1.1F);
+        float gust = ClientWinterAtmosphere.getBlizzardGust();
+        float gustMod = 0.70F + 0.55F * gust;
 
         ClientColdState.Snapshot snap = ClientColdState.get(player.getId());
         boolean insideTrain = snap != null && snap.cozyReason() == CozyReason.TRAIN_AURA;
-        boolean sealedIndoors = snap != null && snap.cozyReason() == CozyReason.INDOORS;
+        boolean sealedIndoors = snap != null && (snap.cozyReason() == CozyReason.INDOORS
+                || snap.cozyReason() == CozyReason.STATION_SHELTER);
 
         BlockPos headPos = BlockPos.containing(player.getX(), player.getEyeY(), player.getZ());
         boolean seesSky = mc.level.isLoaded(headPos) && mc.level.canSeeSky(headPos);
 
         float targetVol;
-        float targetPitch = 0.96F + 0.06F * Mth.sin(gustPhase * 0.65F);
+        float targetPitch = 0.93F + 0.09F * gust;
 
         if (insideTrain) {
             // Very soft cozy distant wind whisper behind warm train windows
@@ -74,13 +75,14 @@ public class ClientWindSoundInstance extends AbstractTickableSoundInstance {
             // Full howling winter wind outdoors (slightly stronger if riding open rear balcony at speed!)
             float spdBoost = Math.min(0.14F, Math.abs(ClientTrainState.getCurrentSpeed()) * 0.009F);
             boolean nearTrain = ClientTrainState.hasTrain()
+                    && Math.abs(player.getX() - ClientTrainState.getTrackOriginX()) < 12.0
                     && Math.abs(player.getZ() - ClientTrainState.getTrainWorldZ()) < 34.0;
             targetVol = (0.44F + (nearTrain ? spdBoost : 0.0F)) * gustMod;
-            targetPitch = 0.98F + (nearTrain ? spdBoost * 0.45F : 0.0F) + 0.05F * Mth.sin(gustPhase * 0.7F);
+            targetPitch = 0.94F + 0.08F * gust + (nearTrain ? spdBoost * 0.45F : 0.0F);
         } else {
             // Inside abandoned dark Khrushchyovka with broken windows: hollow drafty wind!
             targetVol = 0.24F * gustMod;
-            targetPitch = 0.90F + 0.04F * Mth.sin(gustPhase * 0.55F);
+            targetPitch = 0.88F + 0.05F * gust;
         }
 
         if (!ClientTrainState.isSnowfallEnabled()) {

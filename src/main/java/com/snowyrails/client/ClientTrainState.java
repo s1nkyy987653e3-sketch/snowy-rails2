@@ -18,6 +18,7 @@ public final class ClientTrainState {
     private static int throttleLevel = 0;
     private static boolean brakeEngaged = true;
     private static float trainWorldZ = 0.0F;
+    private static int trackOriginX = 0;
     private static boolean routeInitialized = false;
     private static int routeOriginZ = 0;
     private static boolean snowfallEnabled = true;
@@ -40,6 +41,7 @@ public final class ClientTrainState {
         throttleLevel = pkt.throttleLevel();
         brakeEngaged = pkt.brakeEngaged();
         trainWorldZ = pkt.trainWorldZ();
+        trackOriginX = pkt.trackOriginX();
         routeInitialized = pkt.routeInitialized();
         routeOriginZ = pkt.routeOriginZ();
         snowfallEnabled = pkt.snowfallEnabled();
@@ -77,6 +79,7 @@ public final class ClientTrainState {
         throttleLevel = 0;
         brakeEngaged = true;
         trainWorldZ = 0.0F;
+        trackOriginX = 0;
         routeInitialized = false;
         routeOriginZ = 0;
         snowfallEnabled = true;
@@ -90,6 +93,7 @@ public final class ClientTrainState {
     public static int getThrottleLevel() { return throttleLevel; }
     public static boolean isBrakeEngaged() { return brakeEngaged; }
     public static float getTrainWorldZ() { return trainWorldZ; }
+    public static int getTrackOriginX() { return trackOriginX; }
     public static boolean isRouteInitialized() { return routeInitialized; }
     public static int getRouteOriginZ() { return routeOriginZ; }
     public static boolean isSnowfallEnabled() { return snowfallEnabled; }

@@ -29,6 +29,10 @@ jobs:
       - name: Make Gradle wrapper executable
         run: chmod +x ./gradlew
 
+      - name: Check route math and saved-layout compatibility
+        shell: bash
+        run: bash tests/test-route-math.sh
+
       - name: Build mod JAR
         shell: bash
         run: |

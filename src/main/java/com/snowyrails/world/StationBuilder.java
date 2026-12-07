@@ -133,7 +133,9 @@ public final class StationBuilder {
                         if (wy <= level.getMinBuildHeight() + 2) break;
                         cursor.set(ox + x, wy, oz + z);
                         BlockState existing = level.getBlockState(cursor);
-                        if (existing.isSolidRender(level, cursor) && !existing.is(Blocks.SNOW_BLOCK)) {
+                        if (existing.isSolidRender(level, cursor) && existing.getFluidState().isEmpty()
+                                && !existing.is(Blocks.SNOW_BLOCK) && !existing.is(Blocks.ICE)
+                                && !existing.is(Blocks.PACKED_ICE) && !existing.is(Blocks.BLUE_ICE)) {
                             break;
                         }
                         level.setBlock(cursor, fillState, FLAGS_FAST);
@@ -1802,6 +1804,11 @@ public final class StationBuilder {
         }
     }
 
+    /** Retrofit just the terminal hardware in a depot that was already built before 0.10.0. */
+    public static void restoreDepotPowerIntake(ServerLevel level, int ox, int by, int sz) {
+        StationSetpieces.restoreDepotIntake(level, ox, by, sz);
+    }
+
     // ==================== FLAT-WORLD DISTANT CAMPAIGN STATIONS (LEGACY DELEGATE) ====================
 
     public static void buildFlatDistantStation(ServerLevel level, int ox, int by, int sz,
@@ -1829,6 +1836,10 @@ public final class StationBuilder {
                 baseDy = Math.max(-3, Math.min(4, surfY - by));
             }
         }
+
+        // Level only the planned footprint, remove terrain above its floor and fill underneath
+        // down to solid ground. This also protects 0.9.0 saved POIs in newly generated terrain.
+        preparePoiGround(c, poi, baseDy);
 
         switch (poi.kind()) {
             case RouteConstants.POI_KIND_MICRO_RUIN -> {
@@ -1889,6 +1900,49 @@ public final class StationBuilder {
 
         if (!poi.distant() && Math.abs(baseX) <= 28) {
             c.ensureTrackCorridorClear(-14, 14);
+        }
+    }
+
+    private static void preparePoiGround(Canvas c, PoiSpec poi, int baseDy) {
+        int sign = poi.sideX() >= 0 ? 1 : -1;
+        int front = poi.sideX() - sign * 2;
+        int back = poi.sideX() + sign * (poi.depthOutwardX() + 2);
+        int x0 = Math.min(front, back);
+        int x1 = Math.max(front, back);
+        int halfZ = poi.clearHalfZ() + 2;
+        // Never cut the railway or the west-side power-line corridor.
+        if (sign < 0) x1 = Math.min(x1, RouteConstants.POWER_LINE_X - 3);
+        else x0 = Math.max(x0, 9);
+        if (x0 > x1) return;
+
+        BlockState air = Blocks.AIR.defaultBlockState();
+        int routeZ = c.oz - poi.zOffset();
+        for (int z = -halfZ; z <= halfZ; z++) {
+            for (int x = x0; x <= x1; x++) {
+                int wx = c.ox + x;
+                int wz = c.oz + z;
+                int top = c.level.getHeight(Heightmap.Types.WORLD_SURFACE, wx, wz);
+                for (int y = c.by + baseDy + 1; y < top && y < c.level.getMaxBuildHeight(); y++) {
+                    c.cursor.set(wx, y, wz);
+                    BlockState existing = c.level.getBlockState(c.cursor);
+                    boolean powerConductor = sign < 0 && x == RouteConstants.POWER_LINE_X - 3
+                            && y == c.by + RouteConstants.powerLinePhaseOffsetY(wz - routeZ)
+                            && (existing.is(Blocks.CHAIN) || existing.is(Blocks.COBBLESTONE_WALL));
+                    if (!powerConductor && !existing.isAir()) c.level.setBlock(c.cursor, air, FLAGS_FAST);
+                }
+            }
+        }
+        int foundationDepth = Math.min(128, c.by + baseDy - c.level.getMinBuildHeight() - 2);
+        c.supportDown(x0, -halfZ, x1, halfZ, baseDy - 1, foundationDepth, Blocks.STONE.defaultBlockState());
+        for (int z = -halfZ; z <= halfZ; z++) {
+            for (int x = x0; x <= x1; x++) {
+                c.cursor.set(c.ox + x, c.by + baseDy, c.oz + z);
+                BlockState ground = c.level.getBlockState(c.cursor);
+                if (!ground.isSolidRender(c.level, c.cursor) || !ground.getFluidState().isEmpty()
+                        || ground.is(Blocks.ICE) || ground.is(Blocks.PACKED_ICE) || ground.is(Blocks.BLUE_ICE)) {
+                    c.level.setBlock(c.cursor, Blocks.SNOW_BLOCK.defaultBlockState(), FLAGS_FAST);
+                }
+            }
         }
     }
 
@@ -2007,31 +2061,31 @@ public final class StationBuilder {
                     int nearAttempts = nearD > 0.45F ? 3 : 1;
                     for (int a = 0; a < nearAttempts; a++) {
                         if (rng.nextFloat() < nearD * 0.62F) {
-                            int dx = side * (9 + rng.nextInt(17));
+                            int dx = side * ((side < 0 ? 16 : 10) + rng.nextInt(side < 0 ? 11 : 16));
                             int wx = ox + dx;
                             int ty = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, wx, z);
                             boolean tall = nearD > 0.5F;
-                            plantDarkSpruce(level, wx, ty, z, rng, tall ? (9 + rng.nextInt(8)) : (6 + rng.nextInt(4)));
+                            plantDarkSpruce(level, ox, wx, ty, z, rng, tall ? (9 + rng.nextInt(8)) : (6 + rng.nextInt(4)));
                         }
                     }
                     // Fallen snowy dark log on dense forest floor
                     if (nearD > 0.60F && rng.nextFloat() < 0.14F) {
-                        int wx = ox + side * (10 + rng.nextInt(14));
+                        int wx = ox + side * ((side < 0 ? 18 : 11) + rng.nextInt(13));
                         int ty = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, wx, z);
-                        placeFallenLog(level, wx, ty, z, rng.nextBoolean());
+                        placeFallenLog(level, ox, wx, ty, z, rng.nextBoolean());
                     }
                     // Plains corridor detailing in classic worlds (boulders, dead trees, broken fences — strictly |dx| >= 10!)
                     if (nearD <= 0.10F) {
-                        if (rng.nextFloat() < 0.22F) {
-                            int wx = ox + side * (10 + rng.nextInt(14));
+                        if (rng.nextFloat() < 0.055F) {
+                            int wx = ox + side * ((side < 0 ? 16 : 11) + rng.nextInt(14));
                             int ty = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, wx, z);
                             placeClassicBoulder(level, wx, ty, z, rng);
-                        } else if (rng.nextFloat() < 0.08F) {
+                        } else if (rng.nextFloat() < 0.022F) {
                             int wx = ox + side * (16 + rng.nextInt(16));
                             int ty = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, wx, z);
                             placeClassicDeadTree(level, wx, ty, z, rng);
                         } else if (rng.nextFloat() < 0.06F) {
-                            int wx = ox + side * (11 + rng.nextInt(10));
+                            int wx = ox + side * ((side < 0 ? 15 : 11) + rng.nextInt(10));
                             int ty = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, wx, z);
                             for (int f = 0; f < 3; f++) {
                                 if (rng.nextFloat() < 0.75F) {
@@ -2053,14 +2107,15 @@ public final class StationBuilder {
                         int dx = side * (28 + rng.nextInt(25));
                         int wx = ox + dx;
                         int ty = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, wx, z);
-                        plantDarkSpruce(level, wx, ty, z, rng, farD > 0.5F ? (11 + rng.nextInt(8)) : (6 + rng.nextInt(4)));
+                        plantDarkSpruce(level, ox, wx, ty, z, rng, farD > 0.5F ? (11 + rng.nextInt(8)) : (6 + rng.nextInt(4)));
                     }
                 }
             }
         }
     }
 
-    private static void plantDarkSpruce(ServerLevel level, int wx, int wy, int wz, Random rng, int height) {
+    private static void plantDarkSpruce(ServerLevel level, int ox, int wx, int wy, int wz, Random rng, int height) {
+        if (wx - ox >= -15 && wx - ox <= 9) return;
         if (wy <= level.getMinBuildHeight() + 5 || wy + height + 3 >= level.getMaxBuildHeight()) return;
         BlockPos base = new BlockPos(wx, wy - 1, wz);
         BlockState under = level.getBlockState(base);
@@ -2089,6 +2144,8 @@ public final class StationBuilder {
             else rad = Math.min(3, 1 + ((fromTop + ((y & 1) == 0 ? 1 : 0)) / 3));
 
             for (int dx = -rad; dx <= rad; dx++) {
+                int relX = wx + dx - ox;
+                if (relX >= -12 && relX <= 8) continue;
                 for (int dz = -rad; dz <= rad; dz++) {
                     if (dx == 0 && dz == 0 && y < height) continue;
                     if (Math.abs(dx) == rad && Math.abs(dz) == rad && rad >= 2) continue;
@@ -2107,7 +2164,7 @@ public final class StationBuilder {
         }
     }
 
-    private static void placeFallenLog(ServerLevel level, int wx, int wy, int wz, boolean alongX) {
+    private static void placeFallenLog(ServerLevel level, int ox, int wx, int wy, int wz, boolean alongX) {
         if (wy <= level.getMinBuildHeight() + 5 || wy >= level.getMaxBuildHeight() - 4) return;
         BlockState log = Blocks.SPRUCE_LOG.defaultBlockState()
                 .setValue(RotatedPillarBlock.AXIS, alongX ? Direction.Axis.X : Direction.Axis.Z);
@@ -2115,6 +2172,7 @@ public final class StationBuilder {
         for (int i = 0; i < 4; i++) {
             int x = alongX ? wx + i : wx;
             int z = alongX ? wz : wz + i;
+            if (x - ox >= -13 && x - ox <= 9) return;
             BlockPos ground = new BlockPos(x, wy - 1, z);
             if (!level.getBlockState(ground).isSolidRender(level, ground)) return;
             BlockPos lp = new BlockPos(x, wy, z);

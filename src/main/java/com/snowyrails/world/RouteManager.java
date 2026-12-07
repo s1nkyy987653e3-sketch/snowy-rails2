@@ -113,6 +113,9 @@ public final class RouteManager {
         }
 
         buildDepotIfNeeded(level, route);
+        if (route.needsPowerLineRetrofit() && !level.players().isEmpty()) {
+            retrofitLoadedPowerLine(level, route, shipWorldZ);
+        }
 
         double frontZ = shipWorldZ + 30.0;
         streamNearbyFeatures(level, route, train, frontZ, 1);
@@ -138,6 +141,46 @@ public final class RouteManager {
         }
     }
 
+    /**
+     * Upgrade old saves a couple of already-loaded chunks at a time. Never force-load the
+     * entire 20 km route, and never repeatedly replace a player's later modifications.
+     */
+    private static void retrofitLoadedPowerLine(ServerLevel level, RouteSavedData route, double trainZ) {
+        int budget = restorePowerChunksNear(level, route, (int) Math.floor(trainZ), 2);
+        if (budget <= 0) return;
+        for (ServerPlayer player : level.players()) {
+            if (Math.abs(player.getX() - route.getOriginX()) > 140.0) continue;
+            budget = restorePowerChunksNear(level, route, (int) Math.floor(player.getZ()), budget);
+            if (budget <= 0) break;
+        }
+    }
+
+    private static int restorePowerChunksNear(ServerLevel level, RouteSavedData route, int anchorZ, int budget) {
+        int center = Math.floorDiv(anchorZ, 16);
+        int lineX = route.getOriginX() + RouteConstants.POWER_LINE_X;
+        int westChunk = Math.floorDiv(lineX - 3, 16);
+        int eastChunk = Math.floorDiv(lineX + 3, 16);
+        int firstZ = route.getOriginZ() + RouteConstants.POWER_LINE_START_Z;
+        int finalZ = route.getOriginZ() + RouteConstants.POWER_LINE_END_Z;
+        for (int i = 0; i <= 14 && budget > 0; i++) {
+            int offset = i == 0 ? 0 : ((i + 1) / 2) * ((i & 1) == 1 ? 1 : -1);
+            int chunkZ = center + offset;
+            int z0 = chunkZ * 16;
+            int z1 = z0 + 15;
+            if (z1 < firstZ || z0 > finalZ || route.isPowerChunkRestored(chunkZ)) continue;
+            if (!level.hasChunk(westChunk, chunkZ) || !level.hasChunk(eastChunk, chunkZ)) continue;
+            if (z0 <= finalZ && z1 >= finalZ && route.isStationBuilt(4)) {
+                StationBuilder.restoreDepotPowerIntake(level, route.getOriginX(), route.getBedY(),
+                        route.getOriginZ() + 20000);
+            }
+            SnowyPlainsChunkGenerator.placePowerLineSpan(level, route.getOriginX(), route.getBedY(),
+                    route.getOriginZ(), z0, z1);
+            route.markPowerChunkRestored(chunkZ);
+            budget--;
+        }
+        return budget;
+    }
+
     private static void buildDepotIfNeeded(ServerLevel level, RouteSavedData route) {
         if (route.isDepotBuilt()) {
             return;
@@ -151,6 +194,8 @@ public final class RouteManager {
         for (ShelterBox b : ruins) {
             route.addColdRuin(b);
         }
+        SnowyPlainsChunkGenerator.placePowerLineSpan(level, route.getOriginX(), route.getBedY(), route.getOriginZ(),
+                route.getOriginZ() - 32, route.getOriginZ() + 32);
         route.setDepotBuilt(true);
     }
 
@@ -218,6 +263,9 @@ public final class RouteManager {
         List<ShelterBox> ruins = new ArrayList<>();
         List<ShelterBox> warm = new ArrayList<>();
         StationBuilder.buildCampaignStation(level, ox, by, sz, st.number(), ruins, warm);
+        // Station clear-air boxes overlap the west-side cables. Restore them only after the
+        // buildings are complete; the Depot's intake gantry terminates the final span.
+        SnowyPlainsChunkGenerator.placePowerLineSpan(level, ox, by, route.getOriginZ(), spanStart, spanEnd);
         for (ShelterBox b : ruins) {
             route.addColdRuin(b);
         }
@@ -231,7 +279,7 @@ public final class RouteManager {
                 : sz + st.halfLengthZ() + 2;
         TrainBuilder.layRailsOnly(level, ox, by, railStart, railEnd);
         route.markStationBuilt(st.number());
-        SnowyRailsMod.LOGGER.info("Built Snowy Rails 0.9.0 Station {} at Z={} (flat={}, warmZones={})",
+        SnowyRailsMod.LOGGER.info("Built Snowy Rails 0.10.0 Station {} at Z={} (flat={}, warmZones={})",
                 st.number(), sz, route.isFlatWorld(), warm.size());
     }
 
@@ -245,8 +293,12 @@ public final class RouteManager {
 
         // Strict ZERO-structures-in-Forest guarantee (both flat custom worlds & classic vanilla worlds!)
         if (route.isFlatWorld()) {
-            if (!RouteConstants.isPlainsAreaForPoi(level.getSeed(), poi.sideX(), poi.zOffset(),
-                    poi.clearHalfZ(), poi.depthOutwardX())) {
+            boolean valid = route.isLegacyPoiLayout()
+                    ? RouteConstants.isLegacyPlainsAreaForPoi(level.getSeed(), poi.sideX(), poi.zOffset(),
+                            poi.clearHalfZ(), poi.depthOutwardX())
+                    : RouteConstants.isPlainsAreaForPoi(level.getSeed(), poi.sideX(), poi.zOffset(),
+                            poi.clearHalfZ(), poi.depthOutwardX());
+            if (!valid) {
                 route.markPoiBuilt(poi.id());
                 return;
             }
@@ -258,6 +310,10 @@ public final class RouteManager {
         List<ShelterBox> ruins = new ArrayList<>();
         List<ShelterBox> warm = new ArrayList<>();
         StationBuilder.buildRandomPoi(level, ox, by, pz, poi, route.isFlatWorld(), ruins, warm);
+        if (poi.sideX() < 0 && Math.abs(poi.sideX()) <= 22) {
+            SnowyPlainsChunkGenerator.placePowerLineSpan(level, ox, by, route.getOriginZ(),
+                    pz - poi.clearHalfZ() - 6, pz + poi.clearHalfZ() + 6);
+        }
         for (ShelterBox b : ruins) {
             route.addColdRuin(b);
         }

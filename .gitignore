@@ -16,9 +16,10 @@ out/
 # VS Code
 .vscode/
 
-# Gradle
+# Gradle and local scratch tools
 build/
 .gradle/
+.cache/
 
 # Forge / runtime directories
 eclipse/

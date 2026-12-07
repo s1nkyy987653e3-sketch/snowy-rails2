@@ -24,6 +24,7 @@ import com.snowyrails.train.vs.ValkyrienSkiesBridge;
 import com.snowyrails.world.RouteConstants;
 import com.snowyrails.world.RouteManager;
 import com.snowyrails.world.RouteSavedData;
+import com.snowyrails.world.gen.SnowyPlainsChunkGenerator;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
@@ -123,6 +124,11 @@ public final class ModCommands {
                                                                 .withStyle(ChatFormatting.GOLD),
                                                         true
                                                 );
+                                            }
+                                            if (SnowyPlainsChunkGenerator.isSnowyRailsWorld(level)) {
+                                                ctx.getSource().sendSuccess(
+                                                        () -> Component.translatable("message.snowyrails.train.fixed_route")
+                                                                .withStyle(ChatFormatting.GRAY), false);
                                             }
                                             ctx.getSource().sendSuccess(
                                                     () -> Component.translatable("message.snowyrails.train.tp_hint")

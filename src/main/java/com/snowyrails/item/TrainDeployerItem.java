@@ -58,6 +58,10 @@ public class TrainDeployerItem extends Item {
                 player.sendSystemMessage(Component.translatable("message.snowyrails.train.spawned_static")
                         .withStyle(ChatFormatting.GOLD));
             }
+            if (SnowyPlainsChunkGenerator.isSnowyRailsWorld(serverLevel)) {
+                player.sendSystemMessage(Component.translatable("message.snowyrails.train.fixed_route")
+                        .withStyle(ChatFormatting.GRAY));
+            }
             player.sendSystemMessage(Component.translatable("message.snowyrails.train.tp_hint")
                     .withStyle(ChatFormatting.GRAY));
         }

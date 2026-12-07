@@ -170,6 +170,7 @@
   "message.snowyrails.train.overworld_only": "The train can only be spawned in the Overworld.",
   "message.snowyrails.train.spawned_vs": "4-car train spawned and assembled with Valkyrien Skies 2 (ship #%s)!",
   "message.snowyrails.train.spawned_static": "4-car train spawned in static mode (install Valkyrien Skies 2 + Kotlin for Forge for movement).",
+  "message.snowyrails.train.fixed_route": "In this world the train is deployed at the fixed railway origin: X 0, Y 63, Z 0.",
   "message.snowyrails.train.tp_hint": "Tip: /snowyrails train tp — teleport directly into the Locomotive Cab.",
   "message.snowyrails.train.not_spawned": "No active train found. Run /snowyrails train spawn first.",
   "message.snowyrails.train.removed": "Train removed.",

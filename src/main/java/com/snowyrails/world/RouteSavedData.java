@@ -37,6 +37,13 @@ public class RouteSavedData extends SavedData {
     private int gatesOpenMask = 0;
     private final Set<Integer> builtPoiIds = new HashSet<>();
     private boolean snowfallEnabled = true;
+    // 0 = existing 0.9.0 route, 1 = river/lake-aware 0.10.0 layout. Persist this so
+    // built-POI IDs never silently change meaning after upgrading an existing world.
+    private int poiLayoutVersion = 1;
+    // Existing 0.9.0 chunks have no power line. They are upgraded lazily only while loaded,
+    // never by force-loading the entire 20 km route. One entry per restored Z-chunk.
+    private int powerLineLayoutVersion = 1;
+    private final Set<Integer> restoredPowerChunks = new HashSet<>();
 
     private final List<ShelterBox> coldRuins = new ArrayList<>();
     private final List<ShelterBox> warmShelters = new ArrayList<>();
@@ -61,6 +68,11 @@ public class RouteSavedData extends SavedData {
         d.gatesBuiltMask = tag.getInt("GatesBuilt");
         d.gatesOpenMask = tag.getInt("GatesOpen");
         d.snowfallEnabled = !tag.contains("Snowfall") || tag.getBoolean("Snowfall");
+        d.poiLayoutVersion = tag.contains("PoiLayoutVersion") ? tag.getInt("PoiLayoutVersion") : 0;
+        d.powerLineLayoutVersion = tag.contains("PowerLineLayoutVersion") ? tag.getInt("PowerLineLayoutVersion") : 0;
+        if (tag.contains("RestoredPowerChunks", Tag.TAG_INT_ARRAY)) {
+            for (int chunkZ : tag.getIntArray("RestoredPowerChunks")) d.restoredPowerChunks.add(chunkZ);
+        }
 
         if (tag.contains("BuiltPois", Tag.TAG_INT_ARRAY)) {
             for (int id : tag.getIntArray("BuiltPois")) {
@@ -113,6 +125,9 @@ public class RouteSavedData extends SavedData {
         tag.putInt("GatesBuilt", gatesBuiltMask);
         tag.putInt("GatesOpen", gatesOpenMask);
         tag.putBoolean("Snowfall", snowfallEnabled);
+        tag.putInt("PoiLayoutVersion", poiLayoutVersion);
+        tag.putInt("PowerLineLayoutVersion", powerLineLayoutVersion);
+        tag.putIntArray("RestoredPowerChunks", restoredPowerChunks.stream().mapToInt(Integer::intValue).toArray());
 
         int[] arr = new int[builtPoiIds.size()];
         int idx = 0;
@@ -140,6 +155,9 @@ public class RouteSavedData extends SavedData {
         this.builtPoiIds.clear();
         this.coldRuins.clear();
         this.warmShelters.clear();
+        this.poiLayoutVersion = 1;
+        this.powerLineLayoutVersion = 1;
+        this.restoredPowerChunks.clear();
         this.cachedPois = null;
         setDirty();
     }
@@ -160,12 +178,18 @@ public class RouteSavedData extends SavedData {
     public int getBedY() { return bedY; }
     public int getOriginZ() { return originZ; }
     public long getRouteSeed() { return routeSeed; }
+    public boolean isLegacyPoiLayout() { return flatWorld && poiLayoutVersion == 0; }
+    public boolean needsPowerLineRetrofit() { return powerLineLayoutVersion == 0; }
+    public boolean isPowerChunkRestored(int chunkZ) { return restoredPowerChunks.contains(chunkZ); }
+    public void markPowerChunkRestored(int chunkZ) {
+        if (restoredPowerChunks.add(chunkZ)) setDirty();
+    }
 
     public List<PoiSpec> getPois() {
         if (cachedPois == null) {
-            cachedPois = flatWorld
-                    ? RouteConstants.getFlatWorldPoisCached(routeSeed)
-                    : RouteConstants.generatePois(routeSeed, false);
+            cachedPois = !flatWorld ? RouteConstants.generatePois(routeSeed, false)
+                    : isLegacyPoiLayout() ? RouteConstants.getLegacyFlatWorldPoisCached(routeSeed)
+                    : RouteConstants.getFlatWorldPoisCached(routeSeed);
         }
         return cachedPois;
     }

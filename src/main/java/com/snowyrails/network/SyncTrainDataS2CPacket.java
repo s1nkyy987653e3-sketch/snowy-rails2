@@ -23,6 +23,7 @@ public record SyncTrainDataS2CPacket(
         byte throttleLevel,
         boolean brakeEngaged,
         float trainWorldZ,
+        int trackOriginX,
         boolean routeInitialized,
         int routeOriginZ,
         boolean snowfallEnabled
@@ -39,6 +40,7 @@ public record SyncTrainDataS2CPacket(
                 (byte) data.getThrottleLevel(),
                 data.isBrakeEngaged(),
                 (float) data.getLastShipWorldZ(),
+                data.getTrackOriginX(),
                 route.isInitialized(),
                 route.getOriginZ(),
                 route.isSnowfallEnabled()
@@ -55,6 +57,7 @@ public record SyncTrainDataS2CPacket(
         buf.writeByte(msg.throttleLevel);
         buf.writeBoolean(msg.brakeEngaged);
         buf.writeFloat(msg.trainWorldZ);
+        buf.writeVarInt(msg.trackOriginX);
         buf.writeBoolean(msg.routeInitialized);
         buf.writeVarInt(msg.routeOriginZ);
         buf.writeBoolean(msg.snowfallEnabled);
@@ -71,6 +74,7 @@ public record SyncTrainDataS2CPacket(
                 buf.readByte(),
                 buf.readBoolean(),
                 buf.readFloat(),
+                buf.readVarInt(),
                 buf.readBoolean(),
                 buf.readVarInt(),
                 buf.readBoolean()
