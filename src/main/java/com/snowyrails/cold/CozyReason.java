@@ -4,7 +4,8 @@ public enum CozyReason {
     NONE((byte) 0, "none"),
     INDOORS((byte) 1, "indoors"),
     HEAT_SOURCE((byte) 2, "heat_source"),
-    TRAIN_AURA((byte) 3, "train_aura");
+    TRAIN_AURA((byte) 3, "train_aura"),
+    STATION_SHELTER((byte) 4, "station");
 
     private final byte id;
     private final String translationSuffix;

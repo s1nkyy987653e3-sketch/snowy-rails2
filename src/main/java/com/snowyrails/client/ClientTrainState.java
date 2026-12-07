@@ -4,8 +4,8 @@ import com.snowyrails.network.SyncTrainDataS2CPacket;
 import net.minecraft.util.Mth;
 
 /**
- * Client-side synced train telemetry with smooth needle interpolation for the
- * 3D Cab Speedometer and Coal Gauge renderers.
+ * Client-side synced train telemetry & winter route coordinates with smooth needle interpolation
+ * for the 3D Cab Speedometer and Coal Gauge renderers plus the top-right Route HUD badge.
  */
 public final class ClientTrainState {
     private static boolean hasTrain = false;
@@ -17,6 +17,10 @@ public final class ClientTrainState {
     private static int maxCoalTicks = 24000;
     private static int throttleLevel = 0;
     private static boolean brakeEngaged = true;
+    private static float trainWorldZ = 0.0F;
+    private static boolean routeInitialized = false;
+    private static int routeOriginZ = 0;
+    private static boolean snowfallEnabled = true;
 
     private static float displaySpeedFraction = 0.0F;
     private static float prevSpeedFraction = 0.0F;
@@ -35,6 +39,10 @@ public final class ClientTrainState {
         maxCoalTicks = Math.max(1, pkt.maxCoalTicks());
         throttleLevel = pkt.throttleLevel();
         brakeEngaged = pkt.brakeEngaged();
+        trainWorldZ = pkt.trainWorldZ();
+        routeInitialized = pkt.routeInitialized();
+        routeOriginZ = pkt.routeOriginZ();
+        snowfallEnabled = pkt.snowfallEnabled();
 
         float maxSpd = Math.max(0.1F, pkt.maxSpeed());
         targetSpeedFraction = Mth.clamp(Math.abs(pkt.currentSpeed()) / maxSpd, 0.0F, 1.0F);
@@ -68,6 +76,10 @@ public final class ClientTrainState {
         prevCoalFraction = 0.0F;
         throttleLevel = 0;
         brakeEngaged = true;
+        trainWorldZ = 0.0F;
+        routeInitialized = false;
+        routeOriginZ = 0;
+        snowfallEnabled = true;
     }
 
     public static boolean hasTrain() { return hasTrain; }
@@ -77,6 +89,10 @@ public final class ClientTrainState {
     public static int getMaxCoalTicks() { return maxCoalTicks; }
     public static int getThrottleLevel() { return throttleLevel; }
     public static boolean isBrakeEngaged() { return brakeEngaged; }
+    public static float getTrainWorldZ() { return trainWorldZ; }
+    public static boolean isRouteInitialized() { return routeInitialized; }
+    public static int getRouteOriginZ() { return routeOriginZ; }
+    public static boolean isSnowfallEnabled() { return snowfallEnabled; }
 
     public static float getInterpolatedSpeedFraction(float partialTick) {
         return Mth.clamp(Mth.lerp(partialTick, prevSpeedFraction, displaySpeedFraction), 0.0F, 1.0F);

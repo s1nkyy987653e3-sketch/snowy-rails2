@@ -155,7 +155,7 @@ public final class ModBlocks {
             () -> new FlickeringLampBlock(true, metalProps(MapColor.GOLD, 1.2F)
                     .noOcclusion()
                     .lightLevel(s -> !s.getValue(FlickeringLampBlock.ENABLED) ? 0
-                            : (s.getValue(FlickeringLampBlock.LIT) ? 15 : 11)))
+                            : (s.getValue(FlickeringLampBlock.LIT) ? 15 : 2)))
     );
     public static final RegistryObject<Block> TRAIN_DESK_LAMP = BLOCKS.register(
             "train_desk_lamp",

@@ -11,6 +11,9 @@
     "minecraft:blast_furnace",
     "minecraft:smoker",
     "minecraft:magma_block",
-    "snowyrails:train_firebox"
+    "snowyrails:train_firebox",
+    "snowyrails:train_stove",
+    "snowyrails:train_forge",
+    "snowyrails:train_radiator"
   ]
 }

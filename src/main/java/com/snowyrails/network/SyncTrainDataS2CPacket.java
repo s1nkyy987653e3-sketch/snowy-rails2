@@ -4,7 +4,9 @@ import com.snowyrails.client.ClientTrainPackets;
 import com.snowyrails.train.TrainConstants;
 import com.snowyrails.train.TrainSavedData;
 import com.snowyrails.train.vs.ValkyrienSkiesBridge;
+import com.snowyrails.world.RouteSavedData;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.network.NetworkEvent;
@@ -19,9 +21,14 @@ public record SyncTrainDataS2CPacket(
         int coalTicks,
         int maxCoalTicks,
         byte throttleLevel,
-        boolean brakeEngaged
+        boolean brakeEngaged,
+        float trainWorldZ,
+        boolean routeInitialized,
+        int routeOriginZ,
+        boolean snowfallEnabled
 ) {
-    public static SyncTrainDataS2CPacket from(TrainSavedData data) {
+    public static SyncTrainDataS2CPacket from(ServerLevel level, TrainSavedData data) {
+        RouteSavedData route = RouteSavedData.get(level);
         return new SyncTrainDataS2CPacket(
                 data.hasTrain(),
                 data.isVsAssembled() && ValkyrienSkiesBridge.isAvailable(),
@@ -30,7 +37,11 @@ public record SyncTrainDataS2CPacket(
                 data.getCoalTicks(),
                 TrainConstants.MAX_COAL_TICKS,
                 (byte) data.getThrottleLevel(),
-                data.isBrakeEngaged()
+                data.isBrakeEngaged(),
+                (float) data.getLastShipWorldZ(),
+                route.isInitialized(),
+                route.getOriginZ(),
+                route.isSnowfallEnabled()
         );
     }
 
@@ -43,6 +54,10 @@ public record SyncTrainDataS2CPacket(
         buf.writeVarInt(msg.maxCoalTicks);
         buf.writeByte(msg.throttleLevel);
         buf.writeBoolean(msg.brakeEngaged);
+        buf.writeFloat(msg.trainWorldZ);
+        buf.writeBoolean(msg.routeInitialized);
+        buf.writeVarInt(msg.routeOriginZ);
+        buf.writeBoolean(msg.snowfallEnabled);
     }
 
     public static SyncTrainDataS2CPacket decode(FriendlyByteBuf buf) {
@@ -54,6 +69,10 @@ public record SyncTrainDataS2CPacket(
                 buf.readVarInt(),
                 buf.readVarInt(),
                 buf.readByte(),
+                buf.readBoolean(),
+                buf.readFloat(),
+                buf.readBoolean(),
+                buf.readVarInt(),
                 buf.readBoolean()
         );
     }

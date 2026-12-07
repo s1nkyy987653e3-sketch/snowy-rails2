@@ -3,9 +3,12 @@ package com.snowyrails.client.hud;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.snowyrails.SnowyRailsMod;
 import com.snowyrails.client.ClientColdState;
+import com.snowyrails.client.ClientProgressionState;
+import com.snowyrails.client.ClientTrainState;
 import com.snowyrails.cold.ColdConstants;
 import com.snowyrails.cold.CozyReason;
 import com.snowyrails.item.WinterArmorItem;
+import com.snowyrails.world.RouteConstants;
 import net.minecraft.client.AttackIndicatorStatus;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -482,6 +485,14 @@ public final class SnowyHudOverlay {
             renderThermalGauge(mc.font, gg, self, partialTick, cx, cold, time);
         }
 
+        // Top-right vintage-brass Route & Station distance badge (Overworld while train/route exists)
+        if (mc.level != null && mc.level.dimension() == net.minecraft.world.level.Level.OVERWORLD
+                && ClientTrainState.hasTrain() && ClientTrainState.isRouteInitialized()
+                && (self == null || !self.knockedDown())) {
+            int effectOffset = player.getActiveEffects().isEmpty() ? 0 : 28;
+            renderRouteWidget(mc.font, gg, player, width, 9 + effectOffset, cold, time);
+        }
+
         // Center-bottom Co-op Revive Badge when hovering / reviving a knocked-down teammate
         if (self == null || !self.knockedDown()) {
             int hoveredId = ClientColdState.getHoveredDownedPlayerId();
@@ -493,6 +504,137 @@ public final class SnowyHudOverlay {
                 }
             }
         }
+    }
+
+    private static void renderRouteWidget(
+            Font font,
+            GuiGraphics gg,
+            LocalPlayer player,
+            int screenW,
+            int panelY,
+            float cold,
+            float time
+    ) {
+        int originZ = ClientTrainState.getRouteOriginZ();
+        double refZ = ClientTrainState.getTrainWorldZ();
+        // When exploring far from the train on foot, compute distance from player's own position
+        if (Math.abs(player.getZ() - refZ) > 55.0) {
+            refZ = player.getZ();
+        }
+
+        RouteConstants.StationSpec docked = null;
+        RouteConstants.StationSpec nextStation = null;
+        for (RouteConstants.StationSpec st : RouteConstants.STATIONS) {
+            int sz = st.worldZ(originZ);
+            if (Math.abs(refZ - sz) <= RouteConstants.STATION_AT_DIST) {
+                docked = st;
+                break;
+            }
+            if (sz > refZ) {
+                nextStation = st;
+                break;
+            }
+        }
+        if (docked == null && nextStation == null) {
+            docked = RouteConstants.STATIONS.get(RouteConstants.STATIONS.size() - 1);
+        }
+
+        int stage = ClientProgressionState.getStageLevel();
+        RouteConstants.StationSpec target = docked != null ? docked : nextStation;
+        Component topLine;
+        int topCol;
+        if (docked != null) {
+            topLine = Component.translatable(
+                    "hud.snowyrails.route.docked",
+                    Component.translatable(docked.shortNameKey())
+            );
+            topCol = 0xFFFFDC7A;
+        } else {
+            int dist = Math.max(1, (int) Math.round(nextStation.worldZ(originZ) - refZ));
+            topLine = Component.translatable(
+                    "hud.snowyrails.route.next",
+                    Component.translatable(nextStation.shortNameKey()),
+                    dist
+            );
+            topCol = cold > 0.5F ? 0xFFE3F4FF : 0xFFFFE5A3;
+        }
+
+        // Check if next station ahead (when docked or en route) is behind a locked semaphore gate
+        RouteConstants.GateSpec lockedGate = null;
+        if (nextStation != null && stage < nextStation.requiredStage()) {
+            lockedGate = RouteConstants.getGateForTargetStation(nextStation.number());
+        } else if (docked != null && docked.number() < 4) {
+            RouteConstants.GateSpec aheadGate = RouteConstants.getGateForTargetStation(docked.number() + 1);
+            if (aheadGate != null && stage < aheadGate.requiredStage()) {
+                lockedGate = aheadGate;
+            }
+        }
+
+        int coalPct = Mth.clamp(Math.round(ClientTrainState.getCoalTicks() * 100.0F / Math.max(1, ClientTrainState.getMaxCoalTicks())), 0, 100);
+        int kmh = Math.round(Math.abs(ClientTrainState.getCurrentSpeed()) * 3.6F);
+
+        Component subLine;
+        int subCol;
+        if (lockedGate != null) {
+            int owned = ClientProgressionState.getTierCount(lockedGate.requiredArmorTier());
+            subLine = Component.translatable(
+                    "hud.snowyrails.route.gate_req",
+                    lockedGate.requiredArmorTier(),
+                    owned,
+                    coalPct
+            );
+            subCol = 0xFFFFB86B;
+        } else if (target.isFinale() && docked != null) {
+            subLine = Component.translatable("hud.snowyrails.route.finale_ready");
+            subCol = 0xFFB8F5C8;
+        } else {
+            subLine = Component.translatable("hud.snowyrails.route.telemetry", kmh, coalPct);
+            subCol = cold > 0.5F ? 0xFFBBDDF2 : 0xFFE8CFA8;
+        }
+
+        float topScale = 0.86F;
+        float subScale = 0.76F;
+        int textW = Math.max(
+                Math.round(font.width(topLine) * topScale),
+                Math.round(font.width(subLine) * subScale)
+        );
+        int panelW = Mth.clamp(28 + textW + 8, 122, 186);
+        int panelH = 26;
+        int panelX = screenW - panelW - 8;
+
+        // Avoid overlapping top-center thermal plaque on narrow windows
+        if (panelX < screenW / 2 + 104) {
+            return;
+        }
+
+        HudTheme.drawThemedPanel(gg, panelX, panelY, panelW, panelH, cold, true);
+        if (cold > 0.12F) {
+            HudTheme.drawFrostTrim(gg, panelX, panelY, panelW, panelH, cold * 0.65F, false, 19);
+        }
+
+        // Locomotive icon (48, 0) when en route, warm Cabin icon (32, 0) when docked at station
+        int iconU = docked != null ? 32 : 48;
+        HudTheme.drawIcon16(gg, panelX + 5, panelY + 5, iconU, 0, 0.96F);
+
+        int tx = panelX + 24;
+        int availW = panelW - 30;
+        float effTopScale = Math.min(topScale, availW / (float) Math.max(1, font.width(topLine)));
+        float effSubScale = Math.min(subScale, availW / (float) Math.max(1, font.width(subLine)));
+        drawScaledLeftShadowText(gg, font, topLine, tx, panelY + 5.0F, effTopScale, topCol);
+        drawScaledLeftShadowText(gg, font, subLine, tx, panelY + 14.5F, effSubScale, subCol);
+
+        // Tiny glowing route progress strip along bottom edge (0 -> Camp Nadezhda)
+        float routeFrac = Mth.clamp((float) ((refZ - originZ) / (double) RouteConstants.BUFFER_STOP_OFFSET), 0.0F, 1.0F);
+        float pulse = 0.5F + 0.5F * Mth.sin(time * 0.08F);
+        int stripCol = lockedGate != null
+                ? HudTheme.lerpColor(0xFFD97A2B, 0xFFFFB25E, pulse)
+                : (cold > 0.5F ? 0xFF7FD6FF : 0xFFFFD068);
+        int barX = panelX + 4;
+        int barW = panelW - 8;
+        int barY = panelY + panelH - 3;
+        gg.fill(barX, barY, barX + barW, barY + 1, 0x66120B06);
+        int filled = Math.max(1, Math.round(barW * routeFrac));
+        gg.fill(barX, barY, barX + filled, barY + 1, stripCol);
     }
 
     private static void renderThermalGauge(
@@ -551,10 +693,10 @@ public final class SnowyHudOverlay {
             float contentAlpha = Mth.clamp(1.0F - cold * 1.9F, 0.0F, 1.0F);
             int alphaByte = Math.round(contentAlpha * 255.0F);
 
-            // Context icon: Cabin (indoors), Campfire (heat source), Locomotive (train), Lantern (default)
+            // Context icon: Cabin (indoors / heated station refuge), Campfire (heat source), Locomotive (train), Lantern (default)
             int iconU = 0;
             int iconV = 0;
-            if (self.cozyReason() == CozyReason.INDOORS) {
+            if (self.cozyReason() == CozyReason.INDOORS || self.cozyReason() == CozyReason.STATION_SHELTER) {
                 iconU = 32;
                 iconV = 0;
             } else if (self.cozyReason() == CozyReason.HEAT_SOURCE) {

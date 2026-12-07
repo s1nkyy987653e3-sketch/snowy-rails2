@@ -20,6 +20,9 @@ import com.snowyrails.registry.ModBlocks;
 import com.snowyrails.registry.ModEntities;
 import com.snowyrails.registry.ModItems;
 import com.snowyrails.train.vs.ValkyrienSkiesBridge;
+import com.snowyrails.world.RouteManager;
+import com.snowyrails.world.RouteSavedData;
+import com.snowyrails.world.StationBuilder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -125,6 +128,9 @@ public final class TrainBuilder {
         int minZ = originZ - TrainConstants.INITIAL_TRACK_BACK;
         int maxZ = originZ + TrainConstants.INITIAL_TRACK_AHEAD;
 
+        // Anchor the winter route BEFORE laying track so depot/station zones stay clear of stray side lamps & pines
+        RouteSavedData.get(level).reset(originX, trackBedY, originZ);
+
         // 1. Lay straight snowy railway track & clear overhead corridor
         layTrackSegment(level, originX, trackBedY, minZ, maxZ, true);
 
@@ -209,6 +215,9 @@ public final class TrainBuilder {
         // 4. Spawn the sleeping black cat snugly on the Wagon 2 sofa
         spawnSleepingCat(level, data);
 
+        // 5. Build the cozy Starting Depot platform & stream nearby winter route vignettes
+        RouteManager.initForNewTrain(level, originX, trackBedY, originZ);
+
         TrainManager.broadcastTrainState(level, data);
         BlockPos cabWorld = computeWorldPos(level, data, TrainConstants.CAB_TP_X, TrainConstants.CAB_TP_Y, TrainConstants.CAB_TP_Z);
         return new SpawnResult(assembledWithVS, data.getShipId(), cabWorld);
@@ -256,9 +265,12 @@ public final class TrainBuilder {
         for (int z = zStart; z <= zEnd; z++) {
             boolean isSleeper = Math.floorMod(z, 2) == 0;
             boolean isPillar = Math.floorMod(z, 16) == 0;
-            boolean isLampPost = Math.floorMod(z, 24) == 0;
+            boolean inSpecialZone = RouteManager.isZInSpecialZone(level, z);
+            boolean builtStation = RouteManager.isBuiltStationAtZ(level, z);
+            boolean isLampPost = !inSpecialZone && Math.floorMod(z, 24) == 0;
+            int clearHalf = builtStation ? 4 : 5;
 
-            for (int dx = -5; dx <= 5; dx++) {
+            for (int dx = -clearHalf; dx <= clearHalf; dx++) {
                 int wx = originX + dx;
                 if (clearCorridor) {
                     for (int dy = 1; dy <= 9; dy++) {
@@ -320,9 +332,12 @@ public final class TrainBuilder {
                 level.setBlock(new BlockPos(originX + side, bedY + 4, z), lamp, PLACE_FLAGS);
             }
         }
+
+        // Blanket nearby embankments in soft white snow & plant Siberian spruce pines
+        StationBuilder.decorateTrackCorridorWinter(level, originX, bedY, zStart, zEnd);
     }
 
-    private static void layRailsOnly(ServerLevel level, int originX, int bedY, int zStart, int zEnd) {
+    public static void layRailsOnly(ServerLevel level, int originX, int bedY, int zStart, int zEnd) {
         BlockState railNS = Blocks.RAIL.defaultBlockState().setValue(RailBlock.SHAPE, RailShape.NORTH_SOUTH);
         for (int z = zStart; z <= zEnd; z++) {
             level.setBlock(new BlockPos(originX - 2, bedY + 1, z), railNS, PLACE_FLAGS);

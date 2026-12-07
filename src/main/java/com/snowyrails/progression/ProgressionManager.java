@@ -137,6 +137,7 @@ public final class ProgressionManager {
                         SoundSource.PLAYERS, 0.9F, cur >= 3 ? 1.0F : 1.15F);
             }
             SnowyRailsMod.LOGGER.info("Team progression advanced: stage {} -> {}", prevStage, cur);
+            com.snowyrails.world.RouteManager.syncAllBuiltGates(overworld, cur, true);
         }
     }
 

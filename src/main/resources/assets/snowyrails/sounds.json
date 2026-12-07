@@ -43,6 +43,12 @@
       { "name": "snowyrails:samovar_pour", "volume": 0.72, "attenuation_distance": 10 }
     ]
   },
+  "station_bell": {
+    "subtitle": "subtitle.snowyrails.station_bell",
+    "sounds": [
+      { "name": "snowyrails:station_bell", "volume": 0.85, "attenuation_distance": 48 }
+    ]
+  },
   "train_clack_muffled": {
     "subtitle": "subtitle.snowyrails.train_ride",
     "sounds": [

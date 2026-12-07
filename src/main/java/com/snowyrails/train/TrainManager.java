@@ -10,6 +10,9 @@ import com.snowyrails.network.ModNetwork;
 import com.snowyrails.network.SyncTrainDataS2CPacket;
 import com.snowyrails.registry.ModSounds;
 import com.snowyrails.train.vs.ValkyrienSkiesBridge;
+import com.snowyrails.world.RouteConstants;
+import com.snowyrails.world.RouteManager;
+import com.snowyrails.world.RouteSavedData;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -69,6 +72,7 @@ public final class TrainManager {
             globalLampSoundCooldown = 140;
             railClackCooldown = 0;
             railRollCooldown = 0;
+            RouteManager.resetRuntimeState();
         }
     }
 
@@ -78,7 +82,8 @@ public final class TrainManager {
             ServerLevel overworld = player.server.getLevel(Level.OVERWORLD);
             if (overworld != null) {
                 TrainSavedData data = TrainSavedData.get(overworld);
-                ModNetwork.sendToPlayer(player, SyncTrainDataS2CPacket.from(data));
+                RouteManager.ensureInitialized(overworld, data);
+                ModNetwork.sendToPlayer(player, SyncTrainDataS2CPacket.from(overworld, data));
             }
         }
     }
@@ -159,29 +164,56 @@ public final class TrainManager {
             speed = moveToward(speed, 0.0, TrainConstants.COAST_DECEL_PER_TICK);
         }
 
-        // Clamp against track ends (and extend forward track automatically if enabled)
+        // Clamp against track ends, locked progression semaphore gates & buffer-stop (plus lazy winter route streaming)
+        double currentTrainZ = data.getLastShipWorldZ();
         if (vsReady) {
             Vector3d shipPos = ValkyrienSkiesBridge.getShipWorldPosition(level, data.getShipId());
             if (shipPos != null) {
+                currentTrainZ = shipPos.z;
                 data.setLastShipWorldZ(shipPos.z);
 
                 double frontZ = shipPos.z + 30.0;
                 double rearZ = shipPos.z - 28.0;
 
-                if (data.isAutoExtendTrack() && speed > 0.1 && frontZ + TrainConstants.TRACK_EXTEND_THRESHOLD > data.getTrackMaxZ()) {
+                RouteSavedData route = RouteManager.ensureInitialized(level, data);
+                int maxRouteTrackZ = route.isInitialized()
+                        ? route.getOriginZ() + RouteConstants.MAX_TRACK_OFFSET
+                        : Integer.MAX_VALUE;
+
+                if (data.isAutoExtendTrack() && speed > 0.1
+                        && frontZ + TrainConstants.TRACK_EXTEND_THRESHOLD > data.getTrackMaxZ()
+                        && data.getTrackMaxZ() < maxRouteTrackZ) {
                     int newStart = data.getTrackMaxZ() + 1;
-                    int newEnd = data.getTrackMaxZ() + TrainConstants.TRACK_EXTEND_CHUNK;
-                    TrainBuilder.layTrackSegment(level, data.getTrackOriginX(), data.getTrackBedY(), newStart, newEnd, true);
-                    data.setTrackMaxZ(newEnd);
+                    int newEnd = Math.min(maxRouteTrackZ, data.getTrackMaxZ() + TrainConstants.TRACK_EXTEND_CHUNK);
+                    if (newEnd >= newStart) {
+                        TrainBuilder.layTrackSegment(level, data.getTrackOriginX(), data.getTrackBedY(), newStart, newEnd, true);
+                        data.setTrackMaxZ(newEnd);
+                    }
                 }
 
-                if (speed > 0.0 && frontZ >= data.getTrackMaxZ() - 4.0) {
+                // Enforce progression-gated semaphore barriers (gently brakes train right in front of closed red gate!)
+                if (speed > 0.0) {
+                    RouteConstants.GateSpec blocking = RouteManager.findBlockingGate(level, frontZ);
+                    if (blocking != null) {
+                        speed = 0.0;
+                        data.setThrottleLevel(0);
+                        data.setBrakeEngaged(true);
+                        syncCabControlBlocks(level, data);
+                        RouteManager.warnGateLocked(level, blocking);
+                        dirtyForSync = true;
+                    }
+                }
+
+                double bufferStopZ = RouteManager.getBufferStopWorldZ(level);
+                if (speed > 0.0 && (frontZ >= data.getTrackMaxZ() - 4.0 || frontZ >= bufferStopZ - 4.0)) {
                     speed = 0.0;
                     data.setThrottleLevel(0);
                     data.setBrakeEngaged(true);
                     syncCabControlBlocks(level, data);
                     notifyNearbyPlayers(level, data,
-                            Component.translatable("message.snowyrails.train.track_end").withStyle(ChatFormatting.YELLOW));
+                            Component.translatable(frontZ >= bufferStopZ - 4.0
+                                    ? "message.snowyrails.train.buffer_stop"
+                                    : "message.snowyrails.train.track_end").withStyle(ChatFormatting.GOLD));
                     dirtyForSync = true;
                 } else if (speed < 0.0 && rearZ <= data.getTrackMinZ() + 4.0) {
                     speed = 0.0;
@@ -194,6 +226,7 @@ public final class TrainManager {
                 }
             }
         }
+        RouteManager.tickRoute(level, data, currentTrainZ, tickCounter);
 
         if (Math.abs(speed) < 0.015 && (brake || targetSpeed == 0.0)) {
             speed = 0.0;
@@ -695,7 +728,7 @@ public final class TrainManager {
     }
 
     public static void broadcastTrainState(ServerLevel level, TrainSavedData data) {
-        SyncTrainDataS2CPacket pkt = SyncTrainDataS2CPacket.from(data);
+        SyncTrainDataS2CPacket pkt = SyncTrainDataS2CPacket.from(level, data);
         for (ServerPlayer player : level.players()) {
             ModNetwork.sendToPlayer(player, pkt);
         }

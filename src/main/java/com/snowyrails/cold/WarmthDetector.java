@@ -1,6 +1,7 @@
 package com.snowyrails.cold;
 
 import com.snowyrails.SnowyRailsMod;
+import com.snowyrails.world.RouteManager;
 import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.core.BlockPos;
@@ -58,6 +59,10 @@ public final class WarmthDetector {
 
         if (CozyZoneRegistry.isInsideCozyZone(player, level)) {
             return CozyReason.TRAIN_AURA;
+        }
+
+        if (RouteManager.isPlayerInStationShelter(player, level)) {
+            return CozyReason.STATION_SHELTER;
         }
 
         if (isNearHeatSource(level, player)) {

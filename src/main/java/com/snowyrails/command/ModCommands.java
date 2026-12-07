@@ -18,8 +18,12 @@ import com.snowyrails.train.TrainConstants;
 import com.snowyrails.train.TrainManager;
 import com.snowyrails.train.TrainSavedData;
 import com.snowyrails.train.vs.ValkyrienSkiesBridge;
+import com.snowyrails.world.RouteConstants;
+import com.snowyrails.world.RouteManager;
+import com.snowyrails.world.RouteSavedData;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.Commands;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -308,6 +312,7 @@ public final class ModCommands {
                                             if (overworld == null) return 0;
                                             ProgressionSavedData prog = ProgressionSavedData.get(overworld);
                                             prog.forceSetStage(0);
+                                            RouteManager.syncAllBuiltGates(overworld, 0, false);
                                             ProgressionManager.broadcastAll(ctx.getSource().getServer(), prog);
                                             ctx.getSource().sendSuccess(
                                                     () -> Component.translatable("command.snowyrails.prog.set",
@@ -326,6 +331,7 @@ public final class ModCommands {
                                                     int st = IntegerArgumentType.getInteger(ctx, "stage");
                                                     ProgressionSavedData prog = ProgressionSavedData.get(overworld);
                                                     prog.forceSetStage(st);
+                                                    RouteManager.syncAllBuiltGates(overworld, st, true);
                                                     ProgressionManager.broadcastAll(ctx.getSource().getServer(), prog);
                                                     ctx.getSource().sendSuccess(
                                                             () -> Component.translatable("command.snowyrails.prog.set",
@@ -417,6 +423,116 @@ public final class ModCommands {
                                             );
                                             return Command.SINGLE_SUCCESS;
                                         })))
+                        .then(Commands.literal("station")
+                                .then(Commands.literal("list")
+                                        .executes(ctx -> {
+                                            ServerLevel overworld = ctx.getSource().getServer().getLevel(Level.OVERWORLD);
+                                            if (overworld == null) return 0;
+                                            TrainSavedData train = TrainSavedData.get(overworld);
+                                            RouteSavedData route = RouteManager.ensureInitialized(overworld, train);
+                                            int stage = ProgressionSavedData.get(overworld).getStageLevel();
+                                            ctx.getSource().sendSuccess(
+                                                    () -> Component.translatable("command.snowyrails.station.list_header")
+                                                            .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD),
+                                                    false
+                                            );
+                                            for (RouteConstants.StationSpec st : RouteConstants.STATIONS) {
+                                                int wz = route.isInitialized() ? st.worldZ(route.getOriginZ()) : st.zOffset();
+                                                boolean built = route.isStationBuilt(st.number());
+                                                boolean unlocked = stage >= st.requiredStage();
+                                                String statusKey = built
+                                                        ? "command.snowyrails.station.status.built"
+                                                        : (unlocked
+                                                            ? "command.snowyrails.station.status.open"
+                                                            : "command.snowyrails.station.status.locked");
+                                                ChatFormatting col = built ? ChatFormatting.GREEN : (unlocked ? ChatFormatting.YELLOW : ChatFormatting.RED);
+                                                ctx.getSource().sendSuccess(
+                                                        () -> Component.translatable(
+                                                                "command.snowyrails.station.list_row",
+                                                                st.number(),
+                                                                Component.translatable(st.nameKey()),
+                                                                wz,
+                                                                Component.translatable(statusKey)
+                                                        ).withStyle(col),
+                                                        false
+                                                );
+                                            }
+                                            return Command.SINGLE_SUCCESS;
+                                        }))
+                                .then(Commands.literal("build")
+                                        .requires(src -> src.hasPermission(2))
+                                        .then(Commands.argument("num", IntegerArgumentType.integer(1, 4))
+                                                .executes(ctx -> {
+                                                    ServerLevel overworld = ctx.getSource().getServer().getLevel(Level.OVERWORLD);
+                                                    if (overworld == null) return 0;
+                                                    int num = IntegerArgumentType.getInteger(ctx, "num");
+                                                    BlockPos pos = RouteManager.forceBuildStation(overworld, num);
+                                                    RouteConstants.StationSpec st = RouteConstants.getStation(num);
+                                                    if (pos == null || st == null) return 0;
+                                                    TrainManager.broadcastTrainState(overworld, TrainSavedData.get(overworld));
+                                                    ctx.getSource().sendSuccess(
+                                                            () -> Component.translatable(
+                                                                    "command.snowyrails.station.built",
+                                                                    num,
+                                                                    Component.translatable(st.nameKey()),
+                                                                    pos.getX(), pos.getY(), pos.getZ()
+                                                            ).withStyle(ChatFormatting.GREEN),
+                                                            true
+                                                    );
+                                                    return Command.SINGLE_SUCCESS;
+                                                })))
+                                .then(Commands.literal("tp")
+                                        .requires(src -> src.hasPermission(2))
+                                        .then(Commands.argument("num", IntegerArgumentType.integer(1, 4))
+                                                .executes(ctx -> {
+                                                    ServerPlayer p = ctx.getSource().getPlayerOrException();
+                                                    ServerLevel overworld = ctx.getSource().getServer().getLevel(Level.OVERWORLD);
+                                                    if (overworld == null) return 0;
+                                                    int num = IntegerArgumentType.getInteger(ctx, "num");
+                                                    BlockPos pos = RouteManager.forceBuildStation(overworld, num);
+                                                    RouteConstants.StationSpec st = RouteConstants.getStation(num);
+                                                    if (pos == null || st == null) return 0;
+                                                    TrainManager.broadcastTrainState(overworld, TrainSavedData.get(overworld));
+                                                    p.teleportTo(overworld, pos.getX() + 0.5, pos.getY() + 0.1, pos.getZ() + 0.5, 90.0F, 0.0F);
+                                                    ctx.getSource().sendSuccess(
+                                                            () -> Component.translatable(
+                                                                    "command.snowyrails.station.teleported",
+                                                                    num,
+                                                                    Component.translatable(st.nameKey())
+                                                            ).withStyle(ChatFormatting.GOLD),
+                                                            true
+                                                    );
+                                                    return Command.SINGLE_SUCCESS;
+                                                }))))
+                        .then(Commands.literal("world")
+                                .then(Commands.literal("snowfall")
+                                        .requires(src -> src.hasPermission(2))
+                                        .then(Commands.literal("on")
+                                                .executes(ctx -> {
+                                                    ServerLevel overworld = ctx.getSource().getServer().getLevel(Level.OVERWORLD);
+                                                    if (overworld == null) return 0;
+                                                    RouteSavedData.get(overworld).setSnowfallEnabled(true);
+                                                    TrainManager.broadcastTrainState(overworld, TrainSavedData.get(overworld));
+                                                    ctx.getSource().sendSuccess(
+                                                            () -> Component.translatable("command.snowyrails.world.snowfall_on")
+                                                                    .withStyle(ChatFormatting.AQUA),
+                                                            true
+                                                    );
+                                                    return Command.SINGLE_SUCCESS;
+                                                }))
+                                        .then(Commands.literal("off")
+                                                .executes(ctx -> {
+                                                    ServerLevel overworld = ctx.getSource().getServer().getLevel(Level.OVERWORLD);
+                                                    if (overworld == null) return 0;
+                                                    RouteSavedData.get(overworld).setSnowfallEnabled(false);
+                                                    TrainManager.broadcastTrainState(overworld, TrainSavedData.get(overworld));
+                                                    ctx.getSource().sendSuccess(
+                                                            () -> Component.translatable("command.snowyrails.world.snowfall_off")
+                                                                    .withStyle(ChatFormatting.GRAY),
+                                                            true
+                                                    );
+                                                    return Command.SINGLE_SUCCESS;
+                                                }))))
         );
     }
 
