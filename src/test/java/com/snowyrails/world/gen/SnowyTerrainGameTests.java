@@ -46,7 +46,7 @@ public class SnowyTerrainGameTests {
         var generator = new SnowyPlainsChunkGenerator(level.getChunkSource().getGenerator().getBiomeSource());
         int riverZ = RouteConstants.getFlatRiverCrossings(SEED).get(0).centerZ();
         int[] lake = findLake();
-        int[][] points = {{0, 0}, {0, riverZ}, {lake[0], lake[1]}, {160, 1100}, {-240, 2250}};
+        int[][] points = {{0, 0}, {0, riverZ}, {-1, riverZ}, {lake[0], lake[1]}, {160, 1100}, {-240, 2250}};
         int lowest = Integer.MAX_VALUE;
         int highest = Integer.MIN_VALUE;
 
@@ -79,6 +79,23 @@ public class SnowyTerrainGameTests {
                         if (type == Heightmap.Types.WORLD_SURFACE_WG) {
                             lowest = Math.min(lowest, actual);
                             highest = Math.max(highest, actual);
+                        }
+                    }
+                }
+            }
+            if (point[1] == riverZ && (point[0] == 0 || point[0] == -1)) {
+                // The bridge fixture below assumes the preset leaves the train envelope open.
+                // Verify the actual sculpted columns on both sides of the chunk boundary.
+                for (int lz = 0; lz < 16; lz++) {
+                    for (int lx = 0; lx < 16; lx++) {
+                        int worldX = pos.getMinBlockX() + lx;
+                        if (Math.abs(worldX) > 4) continue;
+                        for (int y = 64; y <= 73; y++) {
+                            var state = chunk.getBlockState(cursor.set(lx, y, lz));
+                            if (!state.isAir()) {
+                                throw new IllegalStateException("terrain obstructs bridge clearance at "
+                                        + worldX + "," + y + "," + (pos.getMinBlockZ() + lz) + ": " + state);
+                            }
                         }
                     }
                 }
@@ -253,17 +270,32 @@ public class SnowyTerrainGameTests {
                         Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
             }
         }
+        // This remote fixture is outside the GameTest structure's automatically cleared box.
+        // Provide the preset's empty approach *before* building the station, so the test still
+        // detects anything the actual station puts in the way of a conductor.
+        int obstacles = 0;
+        String firstObstacle = "none";
+        for (int relZ = 19937; relZ <= 19964; relZ++) {
+            for (int x : new int[]{-12, -9, -6}) {
+                int offsetY = x == -9 ? RouteConstants.powerLineShieldOffsetY(relZ)
+                        : RouteConstants.powerLinePhaseOffsetY(relZ);
+                BlockPos pos = new BlockPos(ox + x, bed + offsetY, routeOriginZ + relZ);
+                var existing = level.getBlockState(pos);
+                if (!existing.isAir()) {
+                    if (obstacles++ == 0) firstObstacle = pos + ": " + existing;
+                    level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+                }
+            }
+        }
+        System.out.println("SNOWYRAILS_TEST_FIXTURE depot generator="
+                + level.getChunkSource().getGenerator().getClass().getSimpleName()
+                + " cleared=" + obstacles + " first=" + firstObstacle);
         System.out.println("SNOWYRAILS_DEPOT_TEST building station");
         var warmShelters = new ArrayList<RouteConstants.ShelterBox>();
         StationBuilder.buildCampaignStation(level, ox, bed, depotZ, 4, new ArrayList<>(), warmShelters);
         System.out.println("SNOWYRAILS_DEPOT_TEST installing approach");
-        int inspectRelZ = 19939;
-        BlockPos inspect = new BlockPos(ox - 12, bed + RouteConstants.powerLinePhaseOffsetY(inspectRelZ),
-                routeOriginZ + inspectRelZ);
-        System.out.println("SNOWYRAILS_DEPOT_TEST before wire: " + level.getBlockState(inspect));
         SnowyPlainsChunkGenerator.placePowerLineSpan(level, ox, bed, routeOriginZ,
                 depotZ - 64, depotZ - 34);
-        System.out.println("SNOWYRAILS_DEPOT_TEST after wire: " + level.getBlockState(inspect));
 
         System.out.println("SNOWYRAILS_DEPOT_TEST checking geometry");
         // Verify every conductor position on the last span, including the guard-tower roof.
@@ -318,20 +350,38 @@ public class SnowyTerrainGameTests {
     public static void bridgeSurvivesTrackStreaming(GameTestHelper helper) {
         var level = helper.getLevel();
         var river = RouteConstants.getFlatRiverCrossings(level.getSeed()).get(0);
+        // This bridge is constructed far outside the GameTest template. Its +10 layer is
+        // supplied as air by the winter terrain (checked above), not by the bridge builder.
+        int obstacles = 0;
+        String firstObstacle = "none";
+        for (int z = river.bridgeMinZ(); z <= river.bridgeMaxZ(); z++) {
+            for (int x = -4; x <= 4; x++) {
+                BlockPos pos = new BlockPos(x, SnowyPlainsChunkGenerator.GROUND_Y + 10, z);
+                var existing = level.getBlockState(pos);
+                if (!existing.isAir()) {
+                    if (obstacles++ == 0) firstObstacle = pos + ": " + existing;
+                    level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+                }
+            }
+        }
+        System.out.println("SNOWYRAILS_TEST_FIXTURE bridge generator="
+                + level.getChunkSource().getGenerator().getClass().getSimpleName()
+                + " cleared=" + obstacles + " first=" + firstObstacle);
         BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
         for (int z = river.bridgeMinZ(); z <= river.bridgeMaxZ(); z++) {
             // Railway straddles the X=-1/0 chunk boundary: exercise both halves.
             SnowyPlainsChunkGenerator.buildBridgeRowInChunk(level, cursor, -16, z, river);
             SnowyPlainsChunkGenerator.buildBridgeRowInChunk(level, cursor, 0, z, river);
         }
-        assertBridge(level, river);
+        assertBridge(level, river, "after construction");
         TrackStreamingTestAccess.layCustomWorldTrack(level, SnowyPlainsChunkGenerator.GROUND_Y,
                 river.bridgeMinZ(), river.bridgeMaxZ());
-        assertBridge(level, river);
+        assertBridge(level, river, "after streaming");
         succeedAndLog(helper, "bridgeSurvivesTrackStreaming");
     }
 
-    private static void assertBridge(net.minecraft.server.level.ServerLevel level, RouteConstants.RiverSpec river) {
+    private static void assertBridge(net.minecraft.server.level.ServerLevel level, RouteConstants.RiverSpec river,
+                                     String stage) {
         int bed = SnowyPlainsChunkGenerator.GROUND_Y;
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         for (int z = river.bridgeMinZ(); z <= river.bridgeMaxZ(); z++) {
@@ -344,7 +394,7 @@ public class SnowyTerrainGameTests {
                     boolean rail = Math.abs(x) == 2 && dy == 1;
                     if (rail ? (!state.is(Blocks.RAIL) || state.getValue(RailBlock.SHAPE) != RailShape.NORTH_SOUTH)
                             : !state.isAir()) {
-                        throw new IllegalStateException("blocked bridge clearance or missing rail at " + p + ": " + state);
+                        throw new IllegalStateException("blocked bridge clearance or missing rail " + stage + " at " + p + ": " + state);
                     }
                 }
             }

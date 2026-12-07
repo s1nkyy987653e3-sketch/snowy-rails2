@@ -81,6 +81,9 @@ jobs:
               exit 1
             fi
           done
+          grep -F 'SNOWYRAILS_TEST_FIXTURE ' "$LOG" | while IFS= read -r line; do
+            echo "::notice title=GameTest fixture::${line}"
+          done || true
           echo '::notice title=Snowy Rails GameTests::All 7 required terrain, column, telemetry, power-line, depot, bridge-streaming and legacy-route tests ran and passed.'
 
       - name: Verify built JAR

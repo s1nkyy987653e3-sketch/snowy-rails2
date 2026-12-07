@@ -168,7 +168,10 @@ public final class RouteManager {
             int z0 = chunkZ * 16;
             int z1 = z0 + 15;
             if (z1 < firstZ || z0 > finalZ || route.isPowerChunkRestored(chunkZ)) continue;
-            if (!level.hasChunk(westChunk, chunkZ) || !level.hasChunk(eastChunk, chunkZ)) continue;
+            // hasChunk only checks the holder/ticket level; its FULL future can still be
+            // pending. getChunkNow avoids waiting for or loading those chunks during retrofit.
+            if (level.getChunkSource().getChunkNow(westChunk, chunkZ) == null
+                    || level.getChunkSource().getChunkNow(eastChunk, chunkZ) == null) continue;
             if (z0 <= finalZ && z1 >= finalZ && route.isStationBuilt(4)) {
                 StationBuilder.restoreDepotPowerIntake(level, route.getOriginX(), route.getBedY(),
                         route.getOriginZ() + 20000);
