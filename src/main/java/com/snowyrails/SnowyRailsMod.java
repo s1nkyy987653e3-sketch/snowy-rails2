@@ -1,0 +1,30 @@
+package com.snowyrails;
+
+import com.mojang.logging.LogUtils;
+import com.snowyrails.registry.ModCreativeTabs;
+import com.snowyrails.registry.ModItems;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import org.slf4j.Logger;
+
+@Mod(SnowyRailsMod.MOD_ID)
+public class SnowyRailsMod {
+    public static final String MOD_ID = "snowyrails";
+    public static final Logger LOGGER = LogUtils.getLogger();
+
+    @SuppressWarnings("removal")
+    public SnowyRailsMod() {
+        IEventBus modEventBus = FMLJavaModLoadingContext.get().getModEventBus();
+
+        ModItems.register(modEventBus);
+        ModCreativeTabs.register(modEventBus);
+
+        modEventBus.addListener(this::onCommonSetup);
+    }
+
+    private void onCommonSetup(final FMLCommonSetupEvent event) {
+        LOGGER.info("Snowy Rails initialized (mod_id={})", MOD_ID);
+    }
+}

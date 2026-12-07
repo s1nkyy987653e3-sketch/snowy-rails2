@@ -1,0 +1,121 @@
+name: Build and Release Mod
+
+on:
+  push:
+    branches:
+      - '**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Set up Gradle caching
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Make Gradle wrapper executable
+        run: chmod +x ./gradlew
+
+      - name: Build mod JAR
+        run: ./gradlew build --no-daemon
+
+      - name: Verify built JAR
+        id: verify
+        shell: bash
+        run: |
+          set -euo pipefail
+          MOD_VERSION="$(grep -E '^mod_version=' gradle.properties | cut -d'=' -f2- | tr -d '\r')"
+          MC_VERSION="$(grep -E '^minecraft_version=' gradle.properties | cut -d'=' -f2- | tr -d '\r')"
+          FORGE_VERSION="$(grep -E '^forge_version=' gradle.properties | cut -d'=' -f2- | tr -d '\r')"
+          JAR_PATH="$(find build/libs -maxdepth 1 -type f -name '*.jar' ! -name '*-sources.jar' ! -name '*-javadoc.jar' ! -name '*-dev.jar' | sort | head -n 1)"
+
+          if [[ -z "${JAR_PATH}" || ! -s "${JAR_PATH}" ]]; then
+            echo "ERROR: Built mod JAR not found in build/libs"
+            ls -la build/libs || true
+            exit 1
+          fi
+
+          echo "Found JAR: ${JAR_PATH}"
+          ls -lh "${JAR_PATH}"
+          jar tf "${JAR_PATH}"
+
+          if unzip -p "${JAR_PATH}" META-INF/mods.toml | grep -q '\${'; then
+            echo "ERROR: Unexpanded placeholder found in META-INF/mods.toml"
+            unzip -p "${JAR_PATH}" META-INF/mods.toml
+            exit 1
+          fi
+
+          if unzip -p "${JAR_PATH}" pack.mcmeta | grep -q '\${'; then
+            echo "ERROR: Unexpanded placeholder found in pack.mcmeta"
+            unzip -p "${JAR_PATH}" pack.mcmeta
+            exit 1
+          fi
+
+          SHORT_SHA="${GITHUB_SHA::7}"
+          TAG="v${MOD_VERSION}-build.${GITHUB_RUN_NUMBER}-${SHORT_SHA}"
+          JAR_NAME="$(basename "${JAR_PATH}")"
+
+          {
+            echo "mod_version=${MOD_VERSION}"
+            echo "mc_version=${MC_VERSION}"
+            echo "forge_version=${FORGE_VERSION}"
+            echo "jar_path=${JAR_PATH}"
+            echo "jar_name=${JAR_NAME}"
+            echo "tag=${TAG}"
+            echo "short_sha=${SHORT_SHA}"
+          } >> "${GITHUB_OUTPUT}"
+
+      - name: Upload JAR workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.verify.outputs.jar_name }}
+          path: ${{ steps.verify.outputs.jar_path }}
+          if-no-files-found: error
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.verify.outputs.tag }}
+          JAR_PATH: ${{ steps.verify.outputs.jar_path }}
+          JAR_NAME: ${{ steps.verify.outputs.jar_name }}
+          MOD_VERSION: ${{ steps.verify.outputs.mod_version }}
+          MC_VERSION: ${{ steps.verify.outputs.mc_version }}
+          FORGE_VERSION: ${{ steps.verify.outputs.forge_version }}
+          SHORT_SHA: ${{ steps.verify.outputs.short_sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          COMMIT_MSG="$(git log -1 --pretty=%s)"
+          NOTES_FILE="$(mktemp)"
+          {
+            printf 'Автоматическая сборка **Snowy Rails** (`%s`).\n\n' "${JAR_NAME}"
+            printf -- '- **Minecraft:** %s\n' "${MC_VERSION}"
+            printf -- '- **Forge:** %s (рекомендуется 47.3.0–47.4.0 для совместимости с Valkyrien Skies 2)\n' "${FORGE_VERSION}"
+            printf -- '- **Ветка:** `%s`\n' "${GITHUB_REF_NAME}"
+            printf -- '- **Коммит:** `%s` — %s\n\n' "${SHORT_SHA}" "${COMMIT_MSG}"
+            printf '### Установка\n'
+            printf 'Скачайте `%s` и поместите файл в папку `mods/` вашего клиента/сервера Minecraft Forge %s.\n' "${JAR_NAME}" "${MC_VERSION}"
+          } > "${NOTES_FILE}"
+
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" "${JAR_PATH}" --clobber
+          else
+            gh release create "${TAG}" "${JAR_PATH}" \
+              --target "${GITHUB_SHA}" \
+              --title "Snowy Rails v${MOD_VERSION} (build #${GITHUB_RUN_NUMBER})" \
+              --notes-file "${NOTES_FILE}"
+          fi
+          rm -f "${NOTES_FILE}"
