@@ -19,6 +19,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.FogType;
@@ -248,6 +249,13 @@ public final class ClientWinterAtmosphere {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_SKY) return;
         Minecraft mc = Minecraft.getInstance();
         if (!isWinterWorld(mc) || event.getCamera().getFluidInCamera() != FogType.NONE) return;
+        // AFTER_SKY also fires when vanilla suppresses the sky. Match those guards rather
+        // than drawing glowing ribbons through blindness, darkness or boss/dimension fog.
+        if (event.getCamera().getEntity() instanceof LivingEntity cameraEntity
+                && (cameraEntity.hasEffect(MobEffects.BLINDNESS) || cameraEntity.hasEffect(MobEffects.DARKNESS))) return;
+        Vec3 skyCamera = event.getCamera().getPosition();
+        if (mc.level.effects().isFoggyAt(Mth.floor(skyCamera.x), Mth.floor(skyCamera.y))
+                || mc.gui.getBossOverlay().shouldCreateWorldFog()) return;
         float night = Mth.clamp(mc.level.getStarBrightness(event.getPartialTick()) * 1.8F, 0.0F, 1.0F);
         if (night < 0.03F) return;
 

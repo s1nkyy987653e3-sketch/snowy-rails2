@@ -280,6 +280,13 @@ public final class TrainBuilder {
     // ==================== WORLD TRACK GENERATOR (TERRAIN) ====================
 
     public static void layTrackSegment(ServerLevel level, int originX, int bedY, int zStart, int zEnd, boolean clearCorridor) {
+        layTrackSegment(level, originX, bedY, zStart, zEnd, clearCorridor,
+                SnowyPlainsChunkGenerator.isSnowyRailsWorld(level));
+    }
+
+    // The explicit preset mode also lets headless GameTests exercise this branch in their flat test level.
+    static void layTrackSegment(ServerLevel level, int originX, int bedY, int zStart, int zEnd,
+                                boolean clearCorridor, boolean flatWorld) {
         BlockState gravel = Blocks.GRAVEL.defaultBlockState();
         BlockState stone = Blocks.COBBLESTONE.defaultBlockState();
         BlockState deepslate = Blocks.DEEPSLATE_BRICKS.defaultBlockState();
@@ -288,7 +295,6 @@ public final class TrainBuilder {
         BlockState snow = Blocks.SNOW.defaultBlockState().setValue(SnowLayerBlock.LAYERS, 1);
         BlockState air = Blocks.AIR.defaultBlockState();
 
-        boolean flatWorld = SnowyPlainsChunkGenerator.isSnowyRailsWorld(level);
         RouteSavedData route = RouteSavedData.get(level);
         int routeOriginZ = route.isInitialized() ? route.getOriginZ() : 0;
         double bufferStopZ = RouteManager.getBufferStopWorldZ(level);
@@ -371,7 +377,7 @@ public final class TrainBuilder {
 
         // Classic-world vegetation must not grow into the electrical corridor. The custom
         // world already has its own terrain, trees, bridges and power line at chunk generation.
-        StationBuilder.decorateTrackCorridorWinter(level, originX, bedY, zStart, zEnd);
+        if (!flatWorld) StationBuilder.decorateTrackCorridorWinter(level, originX, bedY, zStart, zEnd);
         SnowyPlainsChunkGenerator.placePowerLineSpan(level, originX, bedY, routeOriginZ, zStart, zEnd);
     }
 

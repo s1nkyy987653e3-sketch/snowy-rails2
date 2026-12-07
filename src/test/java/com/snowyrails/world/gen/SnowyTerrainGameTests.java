@@ -1,6 +1,7 @@
 package com.snowyrails.world.gen;
 
 import com.snowyrails.network.SyncTrainDataS2CPacket;
+import com.snowyrails.train.TrackStreamingTestAccess;
 import com.snowyrails.world.RouteConstants;
 import com.snowyrails.world.RouteSavedData;
 import com.snowyrails.world.StationBuilder;
@@ -18,6 +19,8 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.RailBlock;
+import net.minecraft.world.level.block.state.properties.RailShape;
 import net.minecraft.world.level.chunk.ChunkStatus;
 import net.minecraft.world.level.chunk.ProtoChunk;
 import net.minecraft.world.level.chunk.UpgradeData;
@@ -191,10 +194,30 @@ public class SnowyTerrainGameTests {
         assertTestChest(level, wireChest);
 
         int depotZ = originZ + 100;
-        BlockPos depotChest = new BlockPos(originX - 12, bedY + 8, depotZ - 34);
+        int frontZ = depotZ - 34;
+        BlockPos depotChest = new BlockPos(originX - 12, bedY + 8, frontZ);
+        BlockPos innerIntake = new BlockPos(originX - 6, bedY + 8, frontZ);
+        BlockPos shieldIntake = new BlockPos(originX - 9, bedY + 13, frontZ);
+        BlockPos shieldRoof = shieldIntake.north();
         putTestChest(level, depotChest);
+        level.setBlock(innerIntake, Blocks.DEEPSLATE_BRICKS.defaultBlockState(), Block.UPDATE_ALL);
+        level.setBlock(shieldIntake, Blocks.DEEPSLATE_BRICKS.defaultBlockState(), Block.UPDATE_ALL);
+        level.setBlock(shieldRoof, Blocks.GRAY_CONCRETE.defaultBlockState(), Block.UPDATE_ALL);
         StationBuilder.restoreDepotPowerIntake(level, originX, bedY, depotZ);
+        // This synthetic route origin makes the test front correspond to route Z=19966.
+        SnowyPlainsChunkGenerator.placePowerLineSpan(level, originX, bedY, depotZ - 20000,
+                frontZ - 2, frontZ);
         assertTestChest(level, depotChest);
+        if (!level.getBlockState(innerIntake).is(Blocks.QUARTZ_BLOCK)
+                || !level.getBlockState(innerIntake.north()).is(Blocks.QUARTZ_BLOCK)
+                || !level.getBlockState(innerIntake.north().below()).is(Blocks.QUARTZ_BLOCK)
+                || !level.getBlockState(innerIntake.north(2).below()).is(Blocks.CHAIN)
+                || !level.getBlockState(shieldIntake).is(Blocks.QUARTZ_BLOCK)
+                || !level.getBlockState(shieldRoof).is(Blocks.QUARTZ_BLOCK)
+                || !level.getBlockState(shieldRoof.below()).is(Blocks.QUARTZ_BLOCK)
+                || !level.getBlockState(shieldIntake.north(2).below()).is(Blocks.CHAIN)) {
+            throw new IllegalStateException("depot insulators and sagging wires do not meet");
+        }
         succeedAndLog(helper, "powerLineDoesNotOverwriteStoredItems");
     }
 
@@ -209,6 +232,55 @@ public class SnowyTerrainGameTests {
                 || !(level.getBlockEntity(pos) instanceof Container chest)
                 || !chest.getItem(0).is(Items.DIAMOND) || chest.getItem(0).getCount() != 3) {
             throw new IllegalStateException("power-line migration replaced an inventory at " + pos);
+        }
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void bridgeSurvivesTrackStreaming(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var river = RouteConstants.getFlatRiverCrossings(level.getSeed()).get(0);
+        BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+        for (int z = river.bridgeMinZ(); z <= river.bridgeMaxZ(); z++) {
+            // Railway straddles the X=-1/0 chunk boundary: exercise both halves.
+            SnowyPlainsChunkGenerator.buildBridgeRowInChunk(level, cursor, -16, z, river);
+            SnowyPlainsChunkGenerator.buildBridgeRowInChunk(level, cursor, 0, z, river);
+        }
+        assertBridge(level, river);
+        TrackStreamingTestAccess.layCustomWorldTrack(level, SnowyPlainsChunkGenerator.GROUND_Y,
+                river.bridgeMinZ(), river.bridgeMaxZ());
+        assertBridge(level, river);
+        succeedAndLog(helper, "bridgeSurvivesTrackStreaming");
+    }
+
+    private static void assertBridge(net.minecraft.server.level.ServerLevel level, RouteConstants.RiverSpec river) {
+        int bed = SnowyPlainsChunkGenerator.GROUND_Y;
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int z = river.bridgeMinZ(); z <= river.bridgeMaxZ(); z++) {
+            for (int x = -4; x <= 4; x++) {
+                if (!level.getBlockState(p.set(x, bed, z)).isSolid()) {
+                    throw new IllegalStateException("missing bridge bed at " + p);
+                }
+                for (int dy = 1; dy <= 10; dy++) {
+                    var state = level.getBlockState(p.set(x, bed + dy, z));
+                    boolean rail = Math.abs(x) == 2 && dy == 1;
+                    if (rail ? (!state.is(Blocks.RAIL) || state.getValue(RailBlock.SHAPE) != RailShape.NORTH_SOUTH)
+                            : !state.isAir()) {
+                        throw new IllegalStateException("blocked bridge clearance or missing rail at " + p + ": " + state);
+                    }
+                }
+            }
+            for (int side : new int[]{-5, 5}) {
+                if (!level.getBlockState(p.set(side, bed + 1, z)).is(Blocks.DEEPSLATE_BRICKS)) {
+                    throw new IllegalStateException("bridge truss was lost at " + p);
+                }
+            }
+        }
+        int centerZ = river.centerZ();
+        if (!level.getBlockState(p.set(0, bed + 11, centerZ)).is(Blocks.DEEPSLATE_BRICKS)
+                || !level.getBlockState(p.set(-5, bed + 10, centerZ)).is(Blocks.DEEPSLATE_BRICKS)
+                || !level.getBlockState(p.set(5, bed + 10, centerZ)).is(Blocks.DEEPSLATE_BRICKS)
+                || !level.getBlockState(p.set(0, 50, centerZ)).is(Blocks.DEEPSLATE_BRICKS)) {
+            throw new IllegalStateException("bridge portal or river pier was lost");
         }
     }
 

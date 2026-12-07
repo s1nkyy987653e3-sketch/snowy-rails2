@@ -603,8 +603,9 @@ public class SnowyPlainsChunkGenerator extends ChunkGenerator {
      * Builds one Z-row of a heavy post-Soviet riveted iron-truss railway bridge over a frozen river.
      * Train clearance ({@code |X| <= 4, Y = 64..72}) stays 100% open air! Overhead portal beams sit at {@code Y = 74}.
      */
-    private static void buildBridgeRowInChunk(WorldGenLevel level, BlockPos.MutableBlockPos cursor,
-                                              int baseX, int wz, RiverSpec river) {
+    // Package-visible to exercise actual world block placement in a headless GameTest.
+    static void buildBridgeRowInChunk(WorldGenLevel level, BlockPos.MutableBlockPos cursor,
+                                      int baseX, int wz, RiverSpec river) {
         int minZ = river.bridgeMinZ();
         int maxZ = river.bridgeMaxZ();
         int distEdge = Math.min(wz - minZ, maxZ - wz);
