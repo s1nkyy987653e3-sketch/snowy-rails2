@@ -24,6 +24,8 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> TRAIN_CLACK_LOUD = register("train_clack_loud");
     public static final RegistryObject<SoundEvent> TRAIN_ROLL_MUFFLED = register("train_roll_muffled");
     public static final RegistryObject<SoundEvent> TRAIN_ROLL_LOUD = register("train_roll_loud");
+    public static final RegistryObject<SoundEvent> TRAIN_CHUG = register("train_chug");
+    public static final RegistryObject<SoundEvent> WINTER_WIND = register("winter_wind");
 
     private ModSounds() {
     }

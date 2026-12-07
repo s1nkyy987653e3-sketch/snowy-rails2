@@ -231,6 +231,12 @@ public final class ModItems {
     public static final RegistryObject<Item> TRAIN_TOOLBOX = registerTrainBlockItem("train_toolbox", ModBlocks.TRAIN_TOOLBOX);
     public static final RegistryObject<Item> TRAIN_TOOL_RACK = registerTrainBlockItem("train_tool_rack", ModBlocks.TRAIN_TOOL_RACK);
     public static final RegistryObject<Item> TRAIN_COAL_PILE = registerTrainBlockItem("train_coal_pile", ModBlocks.TRAIN_COAL_PILE);
+    public static final RegistryObject<Item> TRAIN_LADDER = registerTrainBlockItem("train_ladder", ModBlocks.TRAIN_LADDER);
+    public static final RegistryObject<Item> STATION_CAMPFIRE = registerTrainBlockItem("station_campfire", ModBlocks.STATION_CAMPFIRE);
+    public static final RegistryObject<Item> BANDIT_SPAWN_EGG = ITEMS.register(
+            "bandit_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.BANDIT, 0x2A2D32, 0x7A3634, new Item.Properties())
+    );
 
     public static List<RegistryObject<Item>> getTrainDecorItems() {
         return Collections.unmodifiableList(TRAIN_DECOR_ITEMS);

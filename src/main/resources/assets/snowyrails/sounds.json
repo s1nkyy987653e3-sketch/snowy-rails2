@@ -72,5 +72,18 @@
     "sounds": [
       { "name": "snowyrails:train_roll_loud", "volume": 0.95, "attenuation_distance": 36 }
     ]
+  },
+  "train_chug": {
+    "subtitle": "subtitle.snowyrails.train_ride",
+    "sounds": [
+      { "name": "snowyrails:train_chug1", "volume": 0.88, "attenuation_distance": 32 },
+      { "name": "snowyrails:train_chug2", "volume": 0.88, "attenuation_distance": 32 }
+    ]
+  },
+  "winter_wind": {
+    "subtitle": "subtitle.snowyrails.winter_wind",
+    "sounds": [
+      { "name": "snowyrails:winter_wind", "stream": true, "volume": 0.72 }
+    ]
   }
 }

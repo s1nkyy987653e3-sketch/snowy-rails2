@@ -61,15 +61,12 @@ public final class WarmthDetector {
             return CozyReason.TRAIN_AURA;
         }
 
-        if (RouteManager.isPlayerInStationShelter(player, level)) {
-            return CozyReason.STATION_SHELTER;
-        }
-
         if (isNearHeatSource(level, player)) {
             return CozyReason.HEAT_SOURCE;
         }
 
-        if (isIndoors(level, player)) {
+        // Abandoned stations & grim POIs have broken windows and no heating — only lit 30s campfires warm them!
+        if (!RouteManager.isPlayerInColdRuin(player, level) && isIndoors(level, player)) {
             return CozyReason.INDOORS;
         }
 

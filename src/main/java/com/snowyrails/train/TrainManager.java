@@ -60,6 +60,7 @@ public final class TrainManager {
     private static boolean lampsInitialized = false;
     private static int railClackCooldown = 0;
     private static int railRollCooldown = 0;
+    private static int railChugCooldown = 0;
 
     private TrainManager() {
     }
@@ -72,6 +73,7 @@ public final class TrainManager {
             globalLampSoundCooldown = 140;
             railClackCooldown = 0;
             railRollCooldown = 0;
+            railChugCooldown = 0;
             RouteManager.resetRuntimeState();
         }
     }
@@ -131,7 +133,7 @@ public final class TrainManager {
         if (!brake && throttle != 0) {
             if (hasCoal) {
                 targetSpeed = TrainConstants.targetSpeedForThrottle(throttle);
-                int burn = TrainConstants.coalBurnPerTick(throttle);
+                int burn = TrainConstants.coalBurnForTick(throttle, tickCounter);
                 int nextCoal = Math.max(0, data.getCoalTicks() - burn);
                 data.setCoalTicks(nextCoal);
                 if (nextCoal == 0 && !data.isOutOfCoalNotified()) {
@@ -173,7 +175,7 @@ public final class TrainManager {
                 data.setLastShipWorldZ(shipPos.z);
 
                 double frontZ = shipPos.z + 30.0;
-                double rearZ = shipPos.z - 28.0;
+                double rearZ = shipPos.z - 29.0;
 
                 RouteSavedData route = RouteManager.ensureInitialized(level, data);
                 int maxRouteTrackZ = route.isInitialized()
@@ -357,13 +359,25 @@ public final class TrainManager {
             railRollCooldown--;
         }
 
-        if (!fireClack && !fireRoll) {
+        boolean fireChug = false;
+        if (railChugCooldown <= 0) {
+            fireChug = true;
+            // Warm soft rhythmic steam locomotive "чух-чух" breathing along with throttle & wheel rhythm
+            railChugCooldown = Math.max(13, (int) Math.round(31.0 - speedFrac * 18.0));
+        } else {
+            railChugCooldown--;
+        }
+
+        if (!fireClack && !fireRoll && !fireChug) {
             return;
         }
 
         // Gentle volume ramp during startup so starting from 0 m/s never pops in abruptly
         float ramp = Math.min(1.0F, (float) ((absSpeed - 0.25) / 2.2));
-        float gainScale = 0.45F + 0.55F * speedFrac;
+        float gainScale = 0.50F + 0.50F * speedFrac;
+        float chugPitch = 0.86F + speedFrac * 0.26F + (level.random.nextFloat() - 0.5F) * 0.03F;
+        boolean underSteam = !data.isBrakeEngaged() && data.getThrottleLevel() != 0 && data.hasCoal();
+        float chugSteamFactor = underSteam ? 1.0F : 0.42F;
 
         for (ServerPlayer sp : level.players()) {
             Vector3d local = worldToLocal(level, data, sp.getX(), sp.getY() + 0.9, sp.getZ());
@@ -375,7 +389,7 @@ public final class TrainManager {
             double lz = local.z;
 
             // Quick reject players far from the entire 58-block train
-            if (Math.abs(lx - 0.5) > 36.0 || Math.abs(ly - 2.5) > 26.0 || lz < -62.0 || lz > 64.0) {
+            if (Math.abs(lx - 0.5) > 36.0 || Math.abs(ly - 2.5) > 26.0 || lz < -64.0 || lz > 64.0) {
                 continue;
             }
 
@@ -388,51 +402,62 @@ public final class TrainManager {
             double sz = sp.getZ();
 
             if (inGangway) {
-                // Between wagons (accordion tambour): LOUD raw metallic rail clack + coupler rattle + wind!
+                // Between wagons (accordion tambour): crisp resonant rail clack + warm steam chug
                 if (fireClack) {
                     sendPersonalSound(level, sp, ModSounds.TRAIN_CLACK_LOUD.get(),
-                            sx, sy, sz, 0.88F * ramp * gainScale, clackPitch);
+                            sx, sy, sz, 0.58F * ramp * gainScale, clackPitch);
                 }
                 if (fireRoll) {
                     sendPersonalSound(level, sp, ModSounds.TRAIN_ROLL_LOUD.get(),
-                            sx, sy, sz, 0.68F * ramp * gainScale, rollPitch);
+                            sx, sy, sz, 0.40F * ramp * gainScale, rollPitch);
+                }
+                if (fireChug) {
+                    sendPersonalSound(level, sp, ModSounds.TRAIN_CHUG.get(),
+                            sx, sy, sz, 0.34F * chugSteamFactor * ramp * gainScale, chugPitch);
                 }
             } else if (onBalcony) {
-                // Open snowy rear observation deck: loud crisp outdoor rail clack!
+                // Open snowy rear balcony: slightly quieter than inside so howling winter wind breathes outside
                 if (fireClack) {
                     sendPersonalSound(level, sp, ModSounds.TRAIN_CLACK_LOUD.get(),
-                            sx, sy, sz, 0.78F * ramp * gainScale, clackPitch);
+                            sx, sy, sz, 0.32F * ramp * gainScale, clackPitch);
                 }
                 if (fireRoll) {
                     sendPersonalSound(level, sp, ModSounds.TRAIN_ROLL_LOUD.get(),
-                            sx, sy, sz, 0.56F * ramp * gainScale, rollPitch);
+                            sx, sy, sz, 0.24F * ramp * gainScale, rollPitch);
+                }
+                if (fireChug) {
+                    sendPersonalSound(level, sp, ModSounds.TRAIN_CHUG.get(),
+                            sx, sy, sz, 0.20F * chugSteamFactor * ramp * gainScale, chugPitch * 0.95F);
                 }
             } else if (insideWagon) {
-                // Inside ANY of the 4 heated wagons (Cab, Kitchen, Bedroom, Workshop):
-                // audible all the way from front to back, cozy & muffled, gently swelling near gangway doors!
+                // Inside all 4 cozy wagons: warm pleasant background, slightly LOUDER than outside & never harsh!
                 double distDoor = TrainConstants.distanceToNearestGangwayZ(lz);
                 float doorBoost = distDoor < 2.2 ? (float) (1.0 - distDoor / 2.2) : 0.0F;
-                float roomBase = (lz >= -12.0 && lz <= -1.0) ? 0.21F : (lz >= 17.0 ? 0.28F : 0.24F);
-                float clackVol = (roomBase + doorBoost * 0.22F) * ramp * gainScale;
-                float rollVol = (roomBase * 0.72F + doorBoost * 0.16F) * ramp * gainScale;
+                float cabFactor = lz >= 17.0 ? 1.12F : (lz >= -12.0 && lz <= -1.0 ? 0.92F : 1.0F);
+                float clackVol = (0.44F * cabFactor + doorBoost * 0.14F) * ramp * gainScale;
+                float rollVol = (0.31F * cabFactor + doorBoost * 0.08F) * ramp * gainScale;
+                float chugVol = (0.32F * (lz >= 17.0 ? 1.22F : 0.95F)) * chugSteamFactor * ramp * gainScale;
 
                 if (fireClack) {
                     sendPersonalSound(level, sp, ModSounds.TRAIN_CLACK_MUFFLED.get(),
                             sx, sy, sz, clackVol, clackPitch * 0.96F);
-                    if (doorBoost > 0.25F) {
-                        // Subtle bleed of raw metallic tambour clack right beside the gangway doorway
+                    if (doorBoost > 0.30F) {
                         sendPersonalSound(level, sp, ModSounds.TRAIN_CLACK_LOUD.get(),
-                                sx, sy, sz, doorBoost * 0.24F * ramp * gainScale, clackPitch);
+                                sx, sy, sz, doorBoost * 0.14F * ramp * gainScale, clackPitch);
                     }
                 }
                 if (fireRoll) {
                     sendPersonalSound(level, sp, ModSounds.TRAIN_ROLL_MUFFLED.get(),
                             sx, sy, sz, rollVol, rollPitch);
                 }
+                if (fireChug) {
+                    sendPersonalSound(level, sp, ModSounds.TRAIN_CHUG.get(),
+                            sx, sy, sz, chugVol, chugPitch * 0.96F);
+                }
             } else {
-                // Standing outside next to the passing train: emit from the nearest point along the hull
+                // Standing outside next to the passing train: slightly softer than inside wagons + smooth falloff
                 double nearX = Math.max(-3.0, Math.min(3.5, lx));
-                double nearZ = Math.max(-27.0, Math.min(30.0, lz));
+                double nearZ = Math.max(-28.0, Math.min(30.0, lz));
                 double dx = lx - nearX;
                 double dy = ly - 1.5;
                 double dz = lz - nearZ;
@@ -442,11 +467,15 @@ public final class TrainManager {
                     float falloff = (float) Math.max(0.0, 1.0 - dist / 32.0);
                     if (fireClack) {
                         sendPersonalSound(level, sp, ModSounds.TRAIN_CLACK_LOUD.get(),
-                                nearW.x, nearW.y, nearW.z, 0.80F * falloff * ramp * gainScale, clackPitch);
+                                nearW.x, nearW.y, nearW.z, 0.30F * falloff * ramp * gainScale, clackPitch);
                     }
                     if (fireRoll) {
                         sendPersonalSound(level, sp, ModSounds.TRAIN_ROLL_LOUD.get(),
-                                nearW.x, nearW.y, nearW.z, 0.55F * falloff * ramp * gainScale, rollPitch);
+                                nearW.x, nearW.y, nearW.z, 0.21F * falloff * ramp * gainScale, rollPitch);
+                    }
+                    if (fireChug) {
+                        sendPersonalSound(level, sp, ModSounds.TRAIN_CHUG.get(),
+                                nearW.x, nearW.y, nearW.z, 0.22F * chugSteamFactor * falloff * ramp * gainScale, chugPitch);
                     }
                 }
             }

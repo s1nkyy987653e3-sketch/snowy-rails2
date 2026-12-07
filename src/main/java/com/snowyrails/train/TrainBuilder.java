@@ -11,6 +11,7 @@ import com.snowyrails.block.TrainChairBlock;
 import com.snowyrails.block.TrainDecoBlock;
 import com.snowyrails.block.TrainFireboxBlock;
 import com.snowyrails.block.TrainGaugeBlock;
+import com.snowyrails.block.TrainLadderBlock;
 import com.snowyrails.block.TrainSofaBlock;
 import com.snowyrails.block.TrainStorageBlock;
 import com.snowyrails.block.TrainWorkbenchBlock;
@@ -128,8 +129,8 @@ public final class TrainBuilder {
         int minZ = originZ - TrainConstants.INITIAL_TRACK_BACK;
         int maxZ = originZ + TrainConstants.INITIAL_TRACK_AHEAD;
 
-        // Anchor the winter route BEFORE laying track so depot/station zones stay clear of stray side lamps & pines
-        RouteSavedData.get(level).reset(originX, trackBedY, originZ);
+        // Anchor the winter route BEFORE laying track so depot/station zones stay clear of stray side poles & pines
+        RouteSavedData.get(level).reset(originX, trackBedY, originZ, level.getSeed());
 
         // 1. Lay straight snowy railway track & clear overhead corridor
         layTrackSegment(level, originX, trackBedY, minZ, maxZ, true);
@@ -166,9 +167,28 @@ public final class TrainBuilder {
         data.setCurrentSpeed(0.0);
         data.setCoalTicks(TrainConstants.STARTER_COAL_TICKS);
 
-        int worldMinX = originX + TrainConstants.LOCAL_MIN_X;
-        int worldMinY = baseY + TrainConstants.LOCAL_MIN_Y;
-        int worldMinZ = originZ + TrainConstants.LOCAL_MIN_Z;
+        int actualMinX = Integer.MAX_VALUE;
+        int actualMinY = Integer.MAX_VALUE;
+        int actualMinZ = Integer.MAX_VALUE;
+        int actualMaxX = Integer.MIN_VALUE;
+        int actualMaxY = Integer.MIN_VALUE;
+        int actualMaxZ = Integer.MIN_VALUE;
+        for (BlockPos bp : trainBlocks) {
+            if (bp.getX() < actualMinX) actualMinX = bp.getX();
+            if (bp.getY() < actualMinY) actualMinY = bp.getY();
+            if (bp.getZ() < actualMinZ) actualMinZ = bp.getZ();
+            if (bp.getX() > actualMaxX) actualMaxX = bp.getX();
+            if (bp.getY() > actualMaxY) actualMaxY = bp.getY();
+            if (bp.getZ() > actualMaxZ) actualMaxZ = bp.getZ();
+        }
+        if (actualMinX == Integer.MAX_VALUE) {
+            actualMinX = originX + TrainConstants.LOCAL_MIN_X;
+            actualMinY = baseY + TrainConstants.LOCAL_MIN_Y;
+            actualMinZ = originZ + TrainConstants.LOCAL_MIN_Z;
+            actualMaxX = originX + TrainConstants.LOCAL_MAX_X;
+            actualMaxY = baseY + TrainConstants.LOCAL_MAX_Y;
+            actualMaxZ = originZ + TrainConstants.LOCAL_MAX_Z;
+        }
 
         // 3. Assemble into a real Valkyrien Skies 2 physics ship if VS2 is installed
         BlockPos centerPos = new BlockPos(originX, baseY + 2, originZ + 2);
@@ -177,9 +197,9 @@ public final class TrainBuilder {
 
         boolean assembledWithVS = shipInfo != null;
         if (assembledWithVS) {
-            int offsetX = shipInfo.minX() - worldMinX;
-            int offsetY = shipInfo.minY() - worldMinY;
-            int offsetZ = shipInfo.minZ() - worldMinZ;
+            int offsetX = shipInfo.minX() - actualMinX;
+            int offsetY = shipInfo.minY() - actualMinY;
+            int offsetZ = shipInfo.minZ() - actualMinZ;
 
             data.setHasTrain(true);
             data.setShipId(shipInfo.shipId());
@@ -204,10 +224,8 @@ public final class TrainBuilder {
             data.setShipId(-1L);
             data.setShipOrigin(originX, baseY, originZ);
             data.setShipBounds(
-                    worldMinX, worldMinY, worldMinZ,
-                    originX + TrainConstants.LOCAL_MAX_X,
-                    baseY + TrainConstants.LOCAL_MAX_Y,
-                    originZ + TrainConstants.LOCAL_MAX_Z
+                    actualMinX, actualMinY, actualMinZ,
+                    actualMaxX, actualMaxY, actualMaxZ
             );
             data.setRailCenter(originX + 0.5, baseY + 2.5, originZ + 0.5);
         }
@@ -324,12 +342,15 @@ public final class TrainBuilder {
             }
 
             if (isLampPost) {
-                int side = Math.floorMod(z / 24, 2) == 0 ? 5 : -5;
+                // Bleak unlit Soviet railway telegraph pole (no electric glow outside — only the train is cozy!)
+                int side = 5;
                 level.setBlock(new BlockPos(originX + side, bedY, z), post, PLACE_FLAGS);
                 level.setBlock(new BlockPos(originX + side, bedY + 1, z), fence, PLACE_FLAGS);
                 level.setBlock(new BlockPos(originX + side, bedY + 2, z), fence, PLACE_FLAGS);
                 level.setBlock(new BlockPos(originX + side, bedY + 3, z), fence, PLACE_FLAGS);
-                level.setBlock(new BlockPos(originX + side, bedY + 4, z), lamp, PLACE_FLAGS);
+                level.setBlock(new BlockPos(originX + side, bedY + 4, z), fence, PLACE_FLAGS);
+                level.setBlock(new BlockPos(originX + side, bedY + 5, z), Blocks.SPRUCE_SLAB.defaultBlockState(), PLACE_FLAGS);
+                level.setBlock(new BlockPos(originX + side + 1, bedY + 4, z), Blocks.IRON_BARS.defaultBlockState(), Block.UPDATE_ALL);
             }
         }
 
@@ -613,9 +634,11 @@ public final class TrainBuilder {
         b.set(-3, 2, 21, facing(ModBlocks.HULL_CRIMSON_SIGN.get(), Direction.WEST));
         b.set(3, 2, 21, facing(ModBlocks.HULL_CRIMSON_SIGN.get(), Direction.EAST));
 
-        // Clear panoramic front windshields flanking boiler bulkhead (z = 25)
-        b.set(-2, 3, 25, window(false, Direction.SOUTH));
-        b.set(2, 3, 25, window(false, Direction.SOUTH));
+        // Raised twin narrow front lookout windshields above the boiler shoulders (z = 25, y = 4 -> clear view ahead!)
+        b.set(-2, 3, 25, facing(ModBlocks.HULL_CRIMSON.get(), Direction.SOUTH));
+        b.set(2, 3, 25, facing(ModBlocks.HULL_CRIMSON.get(), Direction.SOUTH));
+        b.set(-2, 4, 25, window(false, Direction.SOUTH));
+        b.set(2, 4, 25, window(false, Direction.SOUTH));
 
         // Armored riveted boiler bulkhead center (z = 25)
         BlockState bulkhead = ModBlocks.HULL_BOILER_BULKHEAD.get().defaultBlockState();
@@ -690,6 +713,19 @@ public final class TrainBuilder {
         // Heavy dark-green Soviet boarding tambour doors (left & right, z = 19)
         carveDoorwayWithDoor(b, -3, 19, Direction.EAST);
         carveDoorwayWithDoor(b, 3, 19, Direction.WEST);
+
+        // Functional riveted steel boarding ladders directly beneath BOTH exterior side doors
+        BlockState stepBacking = ModBlocks.HULL_CHASSIS.get().defaultBlockState();
+        b.set(-3, 0, 19, stepBacking);
+        b.set(3, 0, 19, stepBacking);
+        BlockState ladderWest = ModBlocks.TRAIN_LADDER.get().defaultBlockState()
+                .setValue(TrainLadderBlock.FACING, Direction.WEST);
+        BlockState ladderEast = ModBlocks.TRAIN_LADDER.get().defaultBlockState()
+                .setValue(TrainLadderBlock.FACING, Direction.EAST);
+        b.set(-4, 0, 19, ladderWest);
+        b.set(-4, 1, 19, ladderWest);
+        b.set(4, 0, 19, ladderEast);
+        b.set(4, 1, 19, ladderEast);
 
         // Rear gangway doorway to Wagon 2 (Kitchen)
         carveDoorwayWithDoor(b, 0, 17, Direction.SOUTH);
@@ -1007,12 +1043,20 @@ public final class TrainBuilder {
                 b.set(x, 1, z, Math.abs(x) == 3 ? brass : deck);
             }
         }
-        // Side & rear riveted dark-iron balcony handrails
+        // Side & rear riveted dark-iron balcony handrails (center gate opening at x=0 for boarding ladder!)
         b.set(-3, 2, -26, facing(ModBlocks.TRAIN_RAILING.get(), Direction.WEST));
         b.set(3, 2, -26, facing(ModBlocks.TRAIN_RAILING.get(), Direction.EAST));
         for (int x = -2; x <= 2; x++) {
+            if (x == 0) {
+                continue;
+            }
             b.set(x, 2, -27, facing(ModBlocks.TRAIN_RAILING.get(), Direction.NORTH));
         }
+        // Functional rear boarding ladder from ground up onto the open rear balcony
+        BlockState ladderNorth = ModBlocks.TRAIN_LADDER.get().defaultBlockState()
+                .setValue(TrainLadderBlock.FACING, Direction.NORTH);
+        b.set(0, 0, -28, ladderNorth);
+        b.set(0, 1, -28, ladderNorth);
         b.set(-3, 2, -27, facing(ModBlocks.TRAIN_RAILING_CORNER.get(), Direction.NORTH));
         b.set(3, 2, -27, facing(ModBlocks.TRAIN_RAILING_CORNER.get(), Direction.EAST));
         // Twin glowing ruby-red Soviet railway marker taillights

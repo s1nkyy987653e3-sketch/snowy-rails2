@@ -29,7 +29,7 @@ public final class TrainConstants {
     public static final int COAL_BRIQUETTE_TICKS = 12000;  // 10x vanilla coal (50% of firebox)
     public static final int MAX_COAL_UNITS = 20;
     public static final int MAX_COAL_TICKS = MAX_COAL_UNITS * COAL_ITEM_TICKS; // 24000 ticks
-    public static final int STARTER_COAL_TICKS = 8 * COAL_ITEM_TICKS;          // 40% loaded on spawn
+    public static final int STARTER_COAL_TICKS = 12 * COAL_ITEM_TICKS;         // 60% loaded on spawn for 5000m legs
 
     // Blueprint local bounds relative to (originX, baseY, originZ)
     public static final int LOCAL_MIN_X = -3;
@@ -101,6 +101,21 @@ public final class TrainConstants {
             case 2 -> 2;
             case 3 -> 3;
             case 4 -> 4;
+            default -> 0;
+        };
+    }
+
+    /**
+     * Rebalanced fuel burn for 5,000-block station legs (~30% of the firebox per 5,000 m leg).
+     */
+    public static int coalBurnForTick(int throttle, int tickCounter) {
+        int step = Math.abs(throttle);
+        int phase = tickCounter & 3;
+        return switch (step) {
+            case 1 -> phase == 0 ? 1 : 0;          // 0.25/tick at 3.5 m/s
+            case 2 -> (phase & 1) == 0 ? 1 : 0;    // 0.50/tick at 7.0 m/s
+            case 3 -> phase != 3 ? 1 : 0;          // 0.75/tick at 10.5 m/s
+            case 4 -> 1;                           // 1.00/tick at 14.0 m/s (5000m = ~7140t = ~30% coal)
             default -> 0;
         };
     }

@@ -7,6 +7,7 @@ import com.snowyrails.block.FlickeringLampBlock;
 import com.snowyrails.block.SovietCarpetBlock;
 import com.snowyrails.block.TailorStationBlock;
 import com.snowyrails.block.ThrottleLeverBlock;
+import com.snowyrails.block.TimedCampfireBlock;
 import com.snowyrails.block.TrainBedBlock;
 import com.snowyrails.block.TrainChairBlock;
 import com.snowyrails.block.TrainDecoBlock;
@@ -16,6 +17,7 @@ import com.snowyrails.block.TrainDecoBlock.ShapePreset;
 import com.snowyrails.block.TrainDoorBlock;
 import com.snowyrails.block.TrainFireboxBlock;
 import com.snowyrails.block.TrainGaugeBlock;
+import com.snowyrails.block.TrainLadderBlock;
 import com.snowyrails.block.TrainRadioBlock;
 import com.snowyrails.block.TrainSofaBlock;
 import com.snowyrails.block.TrainStorageBlock;
@@ -262,6 +264,26 @@ public final class ModBlocks {
     public static final RegistryObject<Block> TRAIN_TOOL_RACK = deco("train_tool_rack", ShapePreset.TOOL_RACK, woodProps(MapColor.WOOD, 1.2F).noOcclusion().noCollission());
     public static final RegistryObject<Block> TRAIN_COAL_PILE = deco("train_coal_pile", ShapePreset.COAL_PILE, BlockBehaviour.Properties.of()
             .mapColor(MapColor.COLOR_BLACK).strength(2.5F, 5.0F).sound(SoundType.STONE).noOcclusion());
+
+    public static final RegistryObject<Block> TRAIN_LADDER = BLOCKS.register(
+            "train_ladder",
+            () -> new TrainLadderBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.METAL)
+                    .strength(1.8F, 4.0F)
+                    .sound(SoundType.LADDER)
+                    .noOcclusion()
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.NORMAL))
+    );
+
+    public static final RegistryObject<Block> STATION_CAMPFIRE = BLOCKS.register(
+            "station_campfire",
+            () -> new TimedCampfireBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.PODZOL)
+                    .strength(2.0F, 3.0F)
+                    .sound(SoundType.WOOD)
+                    .lightLevel(TimedCampfireBlock::lightLevelFor)
+                    .noOcclusion())
+    );
 
     private ModBlocks() {
     }

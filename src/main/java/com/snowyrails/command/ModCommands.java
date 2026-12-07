@@ -11,6 +11,8 @@ import com.snowyrails.network.ModNetwork;
 import com.snowyrails.network.RadioCommandS2CPacket;
 import com.snowyrails.progression.ProgressionManager;
 import com.snowyrails.progression.ProgressionSavedData;
+import com.snowyrails.entity.BanditEntity;
+import com.snowyrails.registry.ModEntities;
 import com.snowyrails.registry.ModItems;
 import com.snowyrails.train.ServerRadioManager;
 import com.snowyrails.train.TrainBuilder;
@@ -533,7 +535,90 @@ public final class ModCommands {
                                                     );
                                                     return Command.SINGLE_SUCCESS;
                                                 }))))
+                        .then(Commands.literal("poi")
+                                .then(Commands.literal("list")
+                                        .executes(ctx -> {
+                                            ServerLevel overworld = ctx.getSource().getServer().getLevel(Level.OVERWORLD);
+                                            if (overworld == null) return 0;
+                                            TrainSavedData train = TrainSavedData.get(overworld);
+                                            RouteSavedData route = RouteManager.ensureInitialized(overworld, train);
+                                            double refZ = ctx.getSource().getPosition().z;
+                                            int oz = route.isInitialized() ? route.getOriginZ() : 0;
+                                            ctx.getSource().sendSuccess(
+                                                    () -> Component.translatable("command.snowyrails.poi.list_header")
+                                                            .withStyle(ChatFormatting.GRAY, ChatFormatting.BOLD),
+                                                    false
+                                            );
+                                            int shown = 0;
+                                            for (RouteConstants.PoiSpec poi : route.getPois()) {
+                                                if (poi.distant()) continue;
+                                                int wz = poi.worldZ(oz);
+                                                if (wz < refZ - 600 && shown == 0) continue;
+                                                String kindKey = poi.kind() == RouteConstants.POI_KIND_PANEL_BLOCK
+                                                        ? "command.snowyrails.poi.kind.panel"
+                                                        : "command.snowyrails.poi.kind.hut";
+                                                boolean built = route.isPoiBuilt(poi.id());
+                                                ctx.getSource().sendSuccess(
+                                                        () -> Component.translatable(
+                                                                "command.snowyrails.poi.list_row",
+                                                                poi.id(),
+                                                                Component.translatable(kindKey),
+                                                                wz,
+                                                                poi.tier(),
+                                                                built ? "✓" : "…"
+                                                        ).withStyle(built ? ChatFormatting.GREEN : ChatFormatting.YELLOW),
+                                                        false
+                                                );
+                                                if (++shown >= 10) break;
+                                            }
+                                            return Command.SINGLE_SUCCESS;
+                                        }))
+                                .then(Commands.literal("tp")
+                                        .requires(src -> src.hasPermission(2))
+                                        .then(Commands.argument("id", IntegerArgumentType.integer(0, 200))
+                                                .executes(ctx -> {
+                                                    ServerPlayer p = ctx.getSource().getPlayerOrException();
+                                                    ServerLevel overworld = ctx.getSource().getServer().getLevel(Level.OVERWORLD);
+                                                    if (overworld == null) return 0;
+                                                    int id = IntegerArgumentType.getInteger(ctx, "id");
+                                                    BlockPos pos = RouteManager.forceBuildPoi(overworld, id);
+                                                    if (pos == null) {
+                                                        ctx.getSource().sendFailure(Component.translatable("command.snowyrails.poi.not_found", id));
+                                                        return 0;
+                                                    }
+                                                    TrainManager.broadcastTrainState(overworld, TrainSavedData.get(overworld));
+                                                    p.teleportTo(overworld, pos.getX() + 0.5, pos.getY() + 0.1, pos.getZ() + 0.5, 0.0F, 0.0F);
+                                                    ctx.getSource().sendSuccess(
+                                                            () -> Component.translatable("command.snowyrails.poi.teleported", id, pos.getX(), pos.getY(), pos.getZ())
+                                                                    .withStyle(ChatFormatting.GOLD),
+                                                            true
+                                                    );
+                                                    return Command.SINGLE_SUCCESS;
+                                                }))))
+                        .then(Commands.literal("bandit")
+                                .requires(src -> src.hasPermission(2))
+                                .then(Commands.literal("spawn")
+                                        .executes(ctx -> spawnBanditCmd(ctx.getSource(), 1))
+                                        .then(Commands.argument("tier", IntegerArgumentType.integer(1, 4))
+                                                .executes(ctx -> spawnBanditCmd(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "tier"))))))
         );
+    }
+
+    private static int spawnBanditCmd(net.minecraft.commands.CommandSourceStack source, int tier) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        ServerPlayer p = source.getPlayerOrException();
+        ServerLevel level = p.serverLevel();
+        BanditEntity bandit = ModEntities.BANDIT.get().create(level);
+        if (bandit == null) return 0;
+        net.minecraft.world.phys.Vec3 look = p.getLookAngle();
+        BlockPos pos = BlockPos.containing(p.getX() + look.x * 4.0, p.getY(), p.getZ() + look.z * 4.0);
+        bandit.moveTo(pos.getX() + 0.5, pos.getY() + 0.1, pos.getZ() + 0.5, p.getYRot() + 180.0F, 0.0F);
+        bandit.configureForStation(pos, 14, tier, level.random);
+        level.addFreshEntity(bandit);
+        source.sendSuccess(
+                () -> Component.translatable("command.snowyrails.bandit.spawned", tier).withStyle(ChatFormatting.RED),
+                true
+        );
+        return Command.SINGLE_SUCCESS;
     }
 
     private static void giveOrDrop(ServerPlayer player, ItemStack stack) {

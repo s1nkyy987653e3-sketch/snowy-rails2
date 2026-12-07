@@ -33,6 +33,9 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.TRAIN_WORKBENCH.get());
                         output.accept(ModItems.TAILOR_STATION.get());
                         output.accept(ModItems.TRAIN_CAT_SPAWN_EGG.get());
+                        output.accept(ModItems.BANDIT_SPAWN_EGG.get());
+                        output.accept(ModItems.STATION_CAMPFIRE.get());
+                        output.accept(ModItems.TRAIN_LADDER.get());
 
                         // Stage 5: Station Resources (Stations 1, 2, 3)
                         output.accept(ModItems.WOLF_PELT.get());

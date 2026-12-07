@@ -4,10 +4,13 @@ import com.snowyrails.SnowyRailsMod;
 import com.snowyrails.block.BrakeLeverBlock;
 import com.snowyrails.block.FlickeringLampBlock;
 import com.snowyrails.block.ThrottleLeverBlock;
+import com.snowyrails.block.TimedCampfireBlock;
 import com.snowyrails.block.TrainChairBlock;
 import com.snowyrails.block.TrainRadioBlock;
 import com.snowyrails.block.TrainSofaBlock;
+import com.snowyrails.blockentity.TimedCampfireBlockEntity;
 import com.snowyrails.client.audio.ClientRadioManager;
+import com.snowyrails.client.render.BanditRenderer;
 import com.snowyrails.registry.ModBlocks;
 import com.snowyrails.client.hud.HudTheme;
 import com.snowyrails.client.model.TrainCatModel;
@@ -57,6 +60,7 @@ public final class ClientModRenderers {
         event.registerBlockEntityRenderer(ModBlockEntities.TRAIN_GAUGE.get(), TrainGaugeRenderer::new);
         event.registerEntityRenderer(ModEntities.TRAIN_CAT.get(), TrainCatRenderer::new);
         event.registerEntityRenderer(ModEntities.TRAIN_SEAT.get(), NoopRenderer::new);
+        event.registerEntityRenderer(ModEntities.BANDIT.get(), BanditRenderer::new);
     }
 
     @SubscribeEvent
@@ -116,6 +120,22 @@ public final class ClientModRenderers {
         } else if (block instanceof FlickeringLampBlock) {
             text = Component.translatable("hud.snowyrails.hint.lamp");
             accentColor = 0xFFF6E2A2;
+        } else if (block instanceof TimedCampfireBlock) {
+            int stage = mc.level.getBlockState(blockHit.getBlockPos()).getValue(TimedCampfireBlock.BURN_STAGE);
+            int secs = 0;
+            if (mc.level.getBlockEntity(blockHit.getBlockPos()) instanceof TimedCampfireBlockEntity cbe) {
+                secs = cbe.getRemainingSeconds();
+            }
+            if (stage == 0) {
+                text = Component.translatable("hud.snowyrails.hint.campfire_light");
+                accentColor = 0xFFFFBA66;
+            } else if (stage == 3) {
+                text = Component.translatable("hud.snowyrails.hint.campfire_burning", Math.max(1, secs));
+                accentColor = 0xFFFFD884;
+            } else {
+                text = Component.translatable("hud.snowyrails.hint.campfire_fading", Math.max(1, secs));
+                accentColor = 0xFFF29A52;
+            }
         }
 
         if (text == null) {
