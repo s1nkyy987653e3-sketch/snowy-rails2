@@ -63,8 +63,8 @@ jobs:
           fi
           # GameTestServer can exit zero on startup failures or when no tests are found.
           # Require a non-vacuous success report before publishing a release.
-          if ! grep -Eq 'All ([6-9]|[1-9][0-9]+) required tests passed' "$LOG"; then
-            echo '::error::GameTestServer did not report at least 6 passing required tests.'
+          if ! grep -Eq 'All ([7-9]|[1-9][0-9]+) required tests passed' "$LOG"; then
+            echo '::error::GameTestServer did not report at least 7 passing required tests.'
             grep -Ei 'error|exception|failed|gametest|test.*passed' "$LOG" | tail -n 25 | while IFS= read -r line; do
               echo "::error::${line}"
             done || true
@@ -72,13 +72,14 @@ jobs:
           fi
           for test in sculptedTerrainMaintainsHeightmaps baseColumnIsIsolatedAndHeightBounded \
                       trainTelemetryPacketRoundTrips powerLineDoesNotOverwriteStoredItems \
-                      bridgeSurvivesTrackStreaming legacyRouteStateRoundTrips; do
+                      depotApproachPreservesWiresAndTrainClearance bridgeSurvivesTrackStreaming \
+                      legacyRouteStateRoundTrips; do
             if ! grep -Fq "SNOWYRAILS_GAME_TEST_PASS $test" "$LOG"; then
               echo "::error::Missing successful GameTest: $test"
               exit 1
             fi
           done
-          echo '::notice title=Snowy Rails GameTests::All 6 required terrain, column, telemetry, power-line, bridge-streaming and legacy-route tests ran and passed.'
+          echo '::notice title=Snowy Rails GameTests::All 7 required terrain, column, telemetry, power-line, depot, bridge-streaming and legacy-route tests ran and passed.'
 
       - name: Verify built JAR
         id: verify

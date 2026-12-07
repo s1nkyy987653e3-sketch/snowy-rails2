@@ -871,7 +871,8 @@ public class SnowyPlainsChunkGenerator extends ChunkGenerator {
         p.set(x, y, z);
         if (worldGen && !level.ensureCanWrite(p)) return;
         BlockState existing = level.getBlockState(p);
-        if (existing.isAir() || existing.is(Blocks.SNOW) || existing.is(BlockTags.LEAVES)) {
+        if (!existing.hasBlockEntity()
+                && (existing.isAir() || existing.is(Blocks.SNOW) || existing.is(BlockTags.LEAVES))) {
             level.setBlock(p, st, FAST_FLAGS);
         }
     }

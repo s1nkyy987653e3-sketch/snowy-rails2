@@ -1371,8 +1371,9 @@ final class StationSetpieces {
                     c.setConn(bx, 2, bz - 2, Blocks.IRON_BARS);
                 }
             }
-            // Illuminated wooden/brick guard tower beside entrance (x = +-13, z = zFront - 6)
-            int tx = side * 13;
+            // Keep the western tower's roof clear of the outer conductor at X=-12.
+            // The eastern tower stays closer to the entrance for the asymmetric courtyard.
+            int tx = side < 0 ? -16 : 13;
             int tz = zFront - 6;
             for (int y = 1; y <= 5; y++) {
                 c.set(tx - 1, y, tz - 1, Blocks.SPRUCE_LOG);

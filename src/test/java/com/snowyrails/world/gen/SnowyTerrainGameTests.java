@@ -28,6 +28,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 
 /** Headless integration coverage against Minecraft's actual 1.20.1 chunk implementation. */
@@ -235,6 +236,63 @@ public class SnowyTerrainGameTests {
         }
     }
 
+    @GameTest(template = "empty", timeoutTicks = 800)
+    public static void depotApproachPreservesWiresAndTrainClearance(GameTestHelper helper) {
+        var level = helper.getLevel();
+        int ox = 512, bed = SnowyPlainsChunkGenerator.GROUND_Y, depotZ = 512;
+        int routeOriginZ = depotZ - 20000;
+        var warmShelters = new ArrayList<RouteConstants.ShelterBox>();
+        StationBuilder.buildCampaignStation(level, ox, bed, depotZ, 4, new ArrayList<>(), warmShelters);
+        SnowyPlainsChunkGenerator.placePowerLineSpan(level, ox, bed, routeOriginZ,
+                depotZ - 64, depotZ - 34);
+
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        // Verify every conductor position on the last span, including the guard-tower roof.
+        // The final two rows are solid insulators rather than chains.
+        for (int relZ = 19937; relZ <= 19964; relZ++) {
+            int z = routeOriginZ + relZ;
+            for (int x : new int[]{-12, -6}) {
+                int y = bed + RouteConstants.powerLinePhaseOffsetY(relZ);
+                if (!level.getBlockState(p.set(ox + x, y, z)).is(Blocks.CHAIN)) {
+                    throw new IllegalStateException("depot phase conductor blocked at " + p);
+                }
+            }
+            int y = bed + RouteConstants.powerLineShieldOffsetY(relZ);
+            if (!level.getBlockState(p.set(ox - 9, y, z)).is(Blocks.CHAIN)) {
+                throw new IllegalStateException("depot shield conductor blocked at " + p);
+            }
+        }
+        int front = depotZ - 34;
+        for (int x : new int[]{-12, -6}) {
+            if (!level.getBlockState(p.set(ox + x, bed + 8, front)).is(Blocks.QUARTZ_BLOCK)
+                    || !level.getBlockState(p.set(ox + x, bed + 7, front - 1)).is(Blocks.QUARTZ_BLOCK)
+                    || !level.getBlockState(p.set(ox + x, bed + 8, front - 1)).is(Blocks.QUARTZ_BLOCK)) {
+                throw new IllegalStateException("missing depot phase terminal at x=" + x);
+            }
+        }
+        if (!level.getBlockState(p.set(ox - 9, bed + 13, front)).is(Blocks.QUARTZ_BLOCK)
+                || !level.getBlockState(p.set(ox - 9, bed + 13, front - 1)).is(Blocks.QUARTZ_BLOCK)
+                || !level.getBlockState(p.set(ox - 9, bed + 12, front - 1)).is(Blocks.QUARTZ_BLOCK)) {
+            throw new IllegalStateException("missing depot shield terminal");
+        }
+
+        for (int z = front - 14; z <= depotZ + 47; z++) {
+            for (int x = -4; x <= 4; x++) {
+                for (int dy = 1; dy <= 9; dy++) {
+                    var state = level.getBlockState(p.set(ox + x, bed + dy, z));
+                    boolean rail = Math.abs(x) == 2 && dy == 1;
+                    if (rail ? !state.is(Blocks.RAIL) : !state.isAir()) {
+                        throw new IllegalStateException("depot obstructs the train at " + p + ": " + state);
+                    }
+                }
+            }
+        }
+        if (warmShelters.isEmpty() || !warmShelters.get(0).contains(ox, bed + 2, depotZ)) {
+            throw new IllegalStateException("depot interior is not registered as a warm shelter");
+        }
+        succeedAndLog(helper, "depotApproachPreservesWiresAndTrainClearance");
+    }
+
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void bridgeSurvivesTrackStreaming(GameTestHelper helper) {
         var level = helper.getLevel();
@@ -298,6 +356,7 @@ public class SnowyTerrainGameTests {
         old.putInt("GatesOpen", 1);
         old.putIntArray("BuiltPois", new int[]{1, 3, 7});
         RouteSavedData loaded = RouteSavedData.load(old);
+        loaded.markPowerChunkRestored(-4);
         CompoundTag saved = loaded.save(new CompoundTag());
         if (saved.getInt("PoiLayoutVersion") != 0 || saved.getInt("PowerLineLayoutVersion") != 0
                 || saved.getInt("StationsBuilt") != 3 || saved.getInt("GatesOpen") != 1) {
@@ -310,8 +369,15 @@ public class SnowyTerrainGameTests {
             throw new IllegalStateException("legacy POI identity changed");
         }
         RouteSavedData again = RouteSavedData.load(saved);
-        if (!again.getPois().equals(loaded.getPois())) {
-            throw new IllegalStateException("legacy layout changed after save and reload");
+        if (!again.getPois().equals(loaded.getPois()) || !again.needsPowerLineRetrofit()
+                || !again.isPowerChunkRestored(-4)) {
+            throw new IllegalStateException("legacy layout or restored-chunk marker changed after reload");
+        }
+        // A deliberate route reset, unlike loading an old save, starts a fresh layout.
+        again.reset(0, 63, 0, SEED, true);
+        if (again.isLegacyPoiLayout() || again.needsPowerLineRetrofit()
+                || again.isPoiBuilt(1) || again.isPowerChunkRestored(-4)) {
+            throw new IllegalStateException("route reset did not clear old progress");
         }
         succeedAndLog(helper, "legacyRouteStateRoundTrips");
     }

@@ -844,8 +844,12 @@ public final class TrainManager {
     }
 
     public static void broadcastTrainState(ServerLevel level, TrainSavedData data) {
+        if (level.dimension() != Level.OVERWORLD) return;
         SyncTrainDataS2CPacket pkt = SyncTrainDataS2CPacket.from(level, data);
-        for (ServerPlayer player : level.players()) {
+        // The route and snowfall setting belong to the Overworld, but players can be in
+        // another dimension when an admin changes them. Keep their client state current
+        // so returning to the Overworld cannot revive stale weather or train coordinates.
+        for (ServerPlayer player : level.getServer().getPlayerList().getPlayers()) {
             ModNetwork.sendToPlayer(player, pkt);
         }
     }
