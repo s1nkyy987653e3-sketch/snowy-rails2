@@ -3,10 +3,12 @@ package com.snowyrails.world.gen;
 import com.snowyrails.network.SyncTrainDataS2CPacket;
 import com.snowyrails.train.TrackStreamingTestAccess;
 import com.snowyrails.world.RouteConstants;
+import com.snowyrails.world.RouteRetrofitTestAccess;
 import com.snowyrails.world.RouteSavedData;
 import com.snowyrails.world.StationBuilder;
 import io.netty.buffer.Unpooled;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -20,6 +22,7 @@ import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RailBlock;
+import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.state.properties.RailShape;
 import net.minecraft.world.level.chunk.ChunkStatus;
 import net.minecraft.world.level.chunk.ProtoChunk;
@@ -46,7 +49,8 @@ public class SnowyTerrainGameTests {
         var generator = new SnowyPlainsChunkGenerator(level.getChunkSource().getGenerator().getBiomeSource());
         int riverZ = RouteConstants.getFlatRiverCrossings(SEED).get(0).centerZ();
         int[] lake = findLake();
-        int[][] points = {{0, 0}, {0, riverZ}, {-1, riverZ}, {lake[0], lake[1]}, {160, 1100}, {-240, 2250}};
+        int[][] points = {{0, 0}, {0, riverZ}, {-1, riverZ}, {lake[0], lake[1]},
+                {160, 1100}, {-240, 2250}, {-12, 19937}, {-12, 19952}};
         int lowest = Integer.MAX_VALUE;
         int highest = Integer.MIN_VALUE;
 
@@ -96,6 +100,23 @@ public class SnowyTerrainGameTests {
                                 throw new IllegalStateException("terrain obstructs bridge clearance at "
                                         + worldX + "," + y + "," + (pos.getMinBlockZ() + lz) + ": " + state);
                             }
+                        }
+                    }
+                }
+            }
+            if (point[0] == -12 && (point[1] == 19937 || point[1] == 19952)) {
+                // The fixture's last span must also be empty in real generated terrain,
+                // before stations and power-line decorations are streamed into it.
+                for (int worldZ = Math.max(19937, pos.getMinBlockZ());
+                     worldZ <= Math.min(19964, pos.getMaxBlockZ()); worldZ++) {
+                    for (int worldX : new int[]{-12, -9, -6}) {
+                        int y = 63 + (worldX == -9 ? RouteConstants.powerLineShieldOffsetY(worldZ)
+                                : RouteConstants.powerLinePhaseOffsetY(worldZ));
+                        var state = chunk.getBlockState(cursor.set(Math.floorMod(worldX, 16), y,
+                                Math.floorMod(worldZ, 16)));
+                        if (!state.isAir()) {
+                            throw new IllegalStateException("terrain obstructs depot conductor at "
+                                    + worldX + "," + y + "," + worldZ + ": " + state);
                         }
                     }
                 }
@@ -175,6 +196,16 @@ public class SnowyTerrainGameTests {
         var level = helper.getLevel();
         BlockPos area = helper.absolutePos(new BlockPos(64, 0, 64));
         int px = area.getX(), bedY = 100, originZ = area.getZ(), originX = px - RouteConstants.POWER_LINE_X;
+        // GameTestServer may use ordinary noise terrain. Clear this test-only volume before
+        // placing the deliberate obstruction chests; otherwise mountains can obstruct a mast.
+        for (int offset : new int[]{0, 32, 64}) {
+            clearFixtureBox(level, px - 3, bedY - 1, originZ + offset,
+                    px + 3, bedY + 14, originZ + offset);
+        }
+        clearFixtureBox(level, px - 3, bedY + 6, originZ + 16,
+                px + 3, bedY + 13, originZ + 16);
+        clearFixtureBox(level, px - 3, bedY + 6, originZ + 64,
+                px + 3, bedY + 14, originZ + 66);
         BlockPos base = new BlockPos(px, bedY, originZ);
         level.setBlock(base, Blocks.SNOW_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
         level.setBlock(base.below(), Blocks.DIRT.defaultBlockState(), Block.UPDATE_ALL);
@@ -253,6 +284,21 @@ public class SnowyTerrainGameTests {
         }
     }
 
+    private static void clearFixtureBox(net.minecraft.server.level.ServerLevel level,
+                                        int x0, int y0, int z0, int x1, int y1, int z1) {
+        for (int z = z0; z <= z1; z++) {
+            for (int x = x0; x <= x1; x++) {
+                for (int y = y0; y <= y1; y++) {
+                    BlockPos pos = new BlockPos(x, y, z);
+                    if (!level.getBlockState(pos).isAir()) {
+                        level.setBlock(pos, Blocks.AIR.defaultBlockState(),
+                                Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+                    }
+                }
+            }
+        }
+    }
+
     @GameTest(template = "empty", timeoutTicks = 800)
     public static void depotApproachPreservesWiresAndTrainClearance(GameTestHelper helper) {
         var level = helper.getLevel();
@@ -273,6 +319,12 @@ public class SnowyTerrainGameTests {
         // This remote fixture is outside the GameTest structure's automatically cleared box.
         // Provide the preset's empty approach *before* building the station, so the test still
         // detects anything the actual station puts in the way of a conductor.
+        int mastZ = depotZ - 64;
+        clearFixtureBox(level, ox - 12, bed + 1, mastZ, ox - 6, bed + 14, mastZ);
+        level.setBlock(new BlockPos(ox - 9, bed - 1, mastZ), Blocks.STONE.defaultBlockState(),
+                Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        level.setBlock(new BlockPos(ox - 9, bed, mastZ), Blocks.SNOW_BLOCK.defaultBlockState(),
+                Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
         int obstacles = 0;
         String firstObstacle = "none";
         for (int relZ = 19937; relZ <= 19964; relZ++) {
@@ -298,6 +350,11 @@ public class SnowyTerrainGameTests {
                 depotZ - 64, depotZ - 34);
 
         System.out.println("SNOWYRAILS_DEPOT_TEST checking geometry");
+        if (!level.getBlockState(p.set(ox - 9, bed + 9, mastZ)).is(Blocks.DEEPSLATE_BRICKS)
+                || !level.getBlockState(p.set(ox - 12, bed + 8, mastZ)).is(Blocks.COBBLESTONE_WALL)
+                || !level.getBlockState(p.set(ox - 6, bed + 8, mastZ)).is(Blocks.COBBLESTONE_WALL)) {
+            throw new IllegalStateException("missing final approach mast or its phase insulators");
+        }
         // Verify every conductor position on the last span, including the guard-tower roof.
         // The final two rows are solid insulators rather than chains.
         for (int relZ = 19937; relZ <= 19964; relZ++) {
@@ -305,13 +362,13 @@ public class SnowyTerrainGameTests {
             for (int x : new int[]{-12, -6}) {
                 int y = bed + RouteConstants.powerLinePhaseOffsetY(relZ);
                 var state = level.getBlockState(p.set(ox + x, y, z));
-                if (!state.is(Blocks.CHAIN)) {
+                if (!state.is(Blocks.CHAIN) || state.getValue(RotatedPillarBlock.AXIS) != Direction.Axis.Z) {
                     throw new IllegalStateException("depot phase conductor blocked at " + p + ": " + state);
                 }
             }
             int y = bed + RouteConstants.powerLineShieldOffsetY(relZ);
             var state = level.getBlockState(p.set(ox - 9, y, z));
-            if (!state.is(Blocks.CHAIN)) {
+            if (!state.is(Blocks.CHAIN) || state.getValue(RotatedPillarBlock.AXIS) != Direction.Axis.Z) {
                 throw new IllegalStateException("depot shield conductor blocked at " + p + ": " + state);
             }
         }
@@ -411,6 +468,53 @@ public class SnowyTerrainGameTests {
                 || !level.getBlockState(p.set(0, 50, centerZ)).is(Blocks.DEEPSLATE_BRICKS)) {
             throw new IllegalStateException("bridge portal or river pier was lost");
         }
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void retrofitOnlyTouchesLoadedChunks(GameTestHelper helper) {
+        var level = helper.getLevel();
+        int ox = 8192, oz = 8192, bed = SnowyPlainsChunkGenerator.GROUND_Y;
+        int targetZ = oz + 16;
+        int chunkX = Math.floorDiv(ox - 12, 16);
+        int chunkZ = Math.floorDiv(targetZ, 16);
+        CompoundTag old = new CompoundTag();
+        old.putBoolean("Init", true);
+        old.putBoolean("FlatWorld", true);
+        old.putInt("OriginX", ox);
+        old.putInt("OriginZ", oz);
+        old.putInt("BedY", bed);
+        old.putLong("RouteSeed", SEED);
+        RouteSavedData route = RouteSavedData.load(old);
+
+        // Far outside the GameTest harness's forced chunks. The first call must not
+        // trigger a load, consume the budget, or mark the chunk as restored.
+        if (!route.needsPowerLineRetrofit() || level.getChunkSource().getChunkNow(chunkX, chunkZ) != null) {
+            throw new IllegalStateException("retrofit fixture was not an unloaded legacy chunk");
+        }
+        int remaining = RouteRetrofitTestAccess.restorePowerChunksNear(level, route, targetZ, 1);
+        if (remaining != 1 || route.isPowerChunkRestored(chunkZ)
+                || level.getChunkSource().getChunkNow(chunkX, chunkZ) != null) {
+            throw new IllegalStateException("retrofit loaded or marked an unavailable chunk");
+        }
+
+        // Once the chunk is available, one budget unit installs and records its segment.
+        level.getChunk(chunkX, chunkZ);
+        BlockPos wire = new BlockPos(ox - 6, bed + RouteConstants.powerLinePhaseOffsetY(16), targetZ);
+        level.setBlock(wire, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        remaining = RouteRetrofitTestAccess.restorePowerChunksNear(level, route, targetZ, 1);
+        var state = level.getBlockState(wire);
+        if (remaining != 0 || !route.isPowerChunkRestored(chunkZ) || !state.is(Blocks.CHAIN)
+                || state.getValue(RotatedPillarBlock.AXIS) != Direction.Axis.Z) {
+            throw new IllegalStateException("loaded retrofit segment or budget incorrect: " + state);
+        }
+        RouteSavedData reloaded = RouteSavedData.load(route.save(new CompoundTag()));
+        if (!reloaded.isPowerChunkRestored(chunkZ)) {
+            throw new IllegalStateException("restored chunk marker was not saved");
+        }
+        putTestChest(level, wire);
+        RouteRetrofitTestAccess.restorePowerChunksNear(level, reloaded, targetZ, 1);
+        assertTestChest(level, wire);
+        succeedAndLog(helper, "retrofitOnlyTouchesLoadedChunks");
     }
 
     @GameTest(template = "empty")

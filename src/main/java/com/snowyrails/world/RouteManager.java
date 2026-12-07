@@ -155,7 +155,8 @@ public final class RouteManager {
         }
     }
 
-    private static int restorePowerChunksNear(ServerLevel level, RouteSavedData route, int anchorZ, int budget) {
+    // Package-visible so the headless integration test can verify the loaded-chunk budget.
+    static int restorePowerChunksNear(ServerLevel level, RouteSavedData route, int anchorZ, int budget) {
         int center = Math.floorDiv(anchorZ, 16);
         int lineX = route.getOriginX() + RouteConstants.POWER_LINE_X;
         int westChunk = Math.floorDiv(lineX - 3, 16);
