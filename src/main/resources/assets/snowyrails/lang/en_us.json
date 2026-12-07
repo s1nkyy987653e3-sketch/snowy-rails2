@@ -299,5 +299,6 @@
   "block.snowyrails.train_vice": "Anvil & Bench Vise",
   "block.snowyrails.train_toolbox": "Red Steel Toolbox",
   "block.snowyrails.train_tool_rack": "Wall Tool Pegboard",
-  "block.snowyrails.train_coal_pile": "Anthracite Coal Pile"
+  "block.snowyrails.train_coal_pile": "Anthracite Coal Pile",
+  "subtitle.snowyrails.train_ride": "Train wheels clack on rails"
 }

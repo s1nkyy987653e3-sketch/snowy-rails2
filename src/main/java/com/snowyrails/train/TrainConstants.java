@@ -128,10 +128,47 @@ public final class TrainConstants {
         }
 
         // Narrower horizontal check at the 3 enclosed accordion gangway bridges
-        boolean inGangway = (lz > -14.85 && lz < -12.15)
-                || (lz > -0.85 && lz < 1.85)
-                || (lz > 14.15 && lz < 16.85);
+        boolean inGangway = isLocalZInGangway(lz);
         double halfWidth = inGangway ? 1.85 : 2.85;
         return Math.abs(lx - 0.5) <= halfWidth;
+    }
+
+    /**
+     * Returns true when local Z falls inside one of the 3 inter-car accordion gangway tambours.
+     */
+    public static boolean isLocalZInGangway(double lz) {
+        return (lz > -14.85 && lz < -12.15)
+                || (lz > -0.85 && lz < 1.85)
+                || (lz > 14.15 && lz < 16.85);
+    }
+
+    /**
+     * Returns true when local coordinates lie inside one of the 3 enclosed gangways between wagons.
+     */
+    public static boolean isLocalPosInGangway(double lx, double ly, double lz) {
+        return ly >= 1.3 && ly <= 5.4 && isLocalZInGangway(lz) && Math.abs(lx - 0.5) <= 2.25;
+    }
+
+    /**
+     * Returns true when local coordinates lie on the open snowy rear observation balcony (Wagon 4).
+     */
+    public static boolean isLocalPosOnRearBalcony(double lx, double ly, double lz) {
+        return ly >= 1.2 && ly <= 5.6 && lz >= -27.5 && lz <= -24.85 && Math.abs(lx - 0.5) <= 3.3;
+    }
+
+    /**
+     * Distance along Z to the nearest inter-car gangway tambour edge (0 when inside a gangway).
+     */
+    public static double distanceToNearestGangwayZ(double lz) {
+        double d1 = intervalDist(lz, -14.85, -12.15);
+        double d2 = intervalDist(lz, -0.85, 1.85);
+        double d3 = intervalDist(lz, 14.15, 16.85);
+        return Math.min(d1, Math.min(d2, d3));
+    }
+
+    private static double intervalDist(double v, double lo, double hi) {
+        if (v < lo) return lo - v;
+        if (v > hi) return v - hi;
+        return 0.0;
     }
 }

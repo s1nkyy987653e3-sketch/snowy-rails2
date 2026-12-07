@@ -2,21 +2,45 @@
   "lamp_flicker": {
     "subtitle": "subtitle.snowyrails.lamp_flicker",
     "sounds": [
-      { "name": "snowyrails:lamp_flicker1", "volume": 0.85, "attenuation_distance": 14 },
-      { "name": "snowyrails:lamp_flicker2", "volume": 0.90, "attenuation_distance": 14 },
-      { "name": "snowyrails:lamp_flicker3", "volume": 0.82, "attenuation_distance": 14 }
+      { "name": "snowyrails:lamp_flicker1", "volume": 0.55, "attenuation_distance": 9 },
+      { "name": "snowyrails:lamp_flicker2", "volume": 0.55, "attenuation_distance": 9 },
+      { "name": "snowyrails:lamp_flicker3", "volume": 0.52, "attenuation_distance": 9 }
     ]
   },
   "radio_static": {
     "subtitle": "subtitle.snowyrails.radio_static",
     "sounds": [
-      { "name": "snowyrails:radio_static", "volume": 0.78, "attenuation_distance": 12 }
+      { "name": "snowyrails:radio_static", "volume": 0.72, "attenuation_distance": 12 }
     ]
   },
   "samovar_pour": {
     "subtitle": "subtitle.snowyrails.samovar_pour",
     "sounds": [
-      { "name": "snowyrails:samovar_pour", "volume": 0.75, "attenuation_distance": 10 }
+      { "name": "snowyrails:samovar_pour", "volume": 0.72, "attenuation_distance": 10 }
+    ]
+  },
+  "train_clack_muffled": {
+    "subtitle": "subtitle.snowyrails.train_ride",
+    "sounds": [
+      { "name": "snowyrails:train_clack_muffled", "volume": 0.90, "attenuation_distance": 24 },
+      { "name": "snowyrails:train_clack_muffled2", "volume": 0.90, "attenuation_distance": 24 }
+    ]
+  },
+  "train_clack_loud": {
+    "subtitle": "subtitle.snowyrails.train_ride",
+    "sounds": [
+      { "name": "snowyrails:train_clack_loud", "volume": 1.00, "attenuation_distance": 36 },
+      { "name": "snowyrails:train_clack_loud2", "volume": 1.00, "attenuation_distance": 36 }
+    ]
+  },
+  "train_roll_muffled": {
+    "sounds": [
+      { "name": "snowyrails:train_roll_muffled", "volume": 0.80, "attenuation_distance": 24 }
+    ]
+  },
+  "train_roll_loud": {
+    "sounds": [
+      { "name": "snowyrails:train_roll_loud", "volume": 0.95, "attenuation_distance": 36 }
     ]
   }
 }

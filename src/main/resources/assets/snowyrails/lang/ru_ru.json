@@ -299,5 +299,6 @@
   "block.snowyrails.train_vice": "Наковальня с тисками",
   "block.snowyrails.train_toolbox": "Красный ящик с инструментами",
   "block.snowyrails.train_tool_rack": "Стенд с инструментами",
-  "block.snowyrails.train_coal_pile": "Куча антрацита"
+  "block.snowyrails.train_coal_pile": "Куча антрацита",
+  "subtitle.snowyrails.train_ride": "Стук колёс поезда по рельсам"
 }

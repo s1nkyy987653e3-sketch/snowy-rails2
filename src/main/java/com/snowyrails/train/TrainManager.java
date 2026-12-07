@@ -13,9 +13,12 @@ import com.snowyrails.train.vs.ValkyrienSkiesBridge;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
@@ -50,7 +53,10 @@ public final class TrainManager {
     private static final int[] lampCooldown = new int[TrainConstants.FLICKER_LAMPS.length];
     private static final int[] lampPatternIdx = new int[TrainConstants.FLICKER_LAMPS.length];
     private static final int[] lampStepIdx = new int[TrainConstants.FLICKER_LAMPS.length];
+    private static int globalLampSoundCooldown = 140;
     private static boolean lampsInitialized = false;
+    private static int railClackCooldown = 0;
+    private static int railRollCooldown = 0;
 
     private TrainManager() {
     }
@@ -60,6 +66,9 @@ public final class TrainManager {
         if (event.getLevel() instanceof ServerLevel level && level.dimension() == Level.OVERWORLD) {
             ValkyrienSkiesBridge.clearPhysTarget(level);
             lampsInitialized = false;
+            globalLampSoundCooldown = 140;
+            railClackCooldown = 0;
+            railRollCooldown = 0;
         }
     }
 
@@ -266,12 +275,9 @@ public final class TrainManager {
                     0.025
             );
         }
-        if (Math.abs(speed) > 0.8) {
-            int chugPeriod = Math.max(5, (int) Math.round(18.0 - Math.abs(speed) * 0.9));
-            if (tickCounter % chugPeriod == 0) {
-                playCabSound(level, data, SoundEvents.MINECART_RIDING, 0.22F, 0.72F + (float) (Math.abs(speed) * 0.025));
-            }
-        }
+        // 5b. Full-train moving audio: softer muffled rail-clack inside all 4 wagons,
+        //     distinctly louder & metallic in the 3 gangways between wagons & on the open rear balcony!
+        tickTrainMovementAudio(level, data, speed);
 
         // 6. Keep firebox LIT state matched with coal level
         if (tickCounter % 20 == 0) {
@@ -287,15 +293,162 @@ public final class TrainManager {
         }
     }
 
+    private static void tickTrainMovementAudio(ServerLevel level, TrainSavedData data, double speed) {
+        double absSpeed = Math.abs(speed);
+        if (absSpeed < 0.35) {
+            railClackCooldown = 0;
+            railRollCooldown = 0;
+            return;
+        }
+
+        // Normalized speed ratio 0..1 across 0..14 m/s
+        float speedFrac = (float) Math.min(1.0, absSpeed / TrainConstants.MAX_FORWARD_SPEED);
+        float clackPitch = 0.84F + speedFrac * 0.32F + (level.random.nextFloat() - 0.5F) * 0.04F;
+        float rollPitch = 0.80F + speedFrac * 0.35F;
+
+        boolean fireClack = false;
+        if (railClackCooldown <= 0) {
+            fireClack = true;
+            // Hypnotic slow "ту-дук... ту-дук..." when cruising slowly; brisk rhythm at full steam
+            railClackCooldown = Math.max(12, (int) Math.round(29.0 - speedFrac * 17.0));
+        } else {
+            railClackCooldown--;
+        }
+
+        boolean fireRoll = false;
+        if (railRollCooldown <= 0) {
+            fireRoll = true;
+            // Smooth overlapping low steel-on-rail wheelbed (1.35s cosine-faded clip re-triggered every 0.9s)
+            railRollCooldown = 18;
+        } else {
+            railRollCooldown--;
+        }
+
+        if (!fireClack && !fireRoll) {
+            return;
+        }
+
+        // Gentle volume ramp during startup so starting from 0 m/s never pops in abruptly
+        float ramp = Math.min(1.0F, (float) ((absSpeed - 0.25) / 2.2));
+        float gainScale = 0.45F + 0.55F * speedFrac;
+
+        for (ServerPlayer sp : level.players()) {
+            Vector3d local = worldToLocal(level, data, sp.getX(), sp.getY() + 0.9, sp.getZ());
+            if (local == null) {
+                continue;
+            }
+            double lx = local.x;
+            double ly = local.y;
+            double lz = local.z;
+
+            // Quick reject players far from the entire 58-block train
+            if (Math.abs(lx - 0.5) > 36.0 || Math.abs(ly - 2.5) > 26.0 || lz < -62.0 || lz > 64.0) {
+                continue;
+            }
+
+            boolean inGangway = TrainConstants.isLocalPosInGangway(lx, ly, lz);
+            boolean onBalcony = TrainConstants.isLocalPosOnRearBalcony(lx, ly, lz);
+            boolean insideWagon = TrainConstants.isLocalPosInsideWagons(lx, ly, lz) && !inGangway;
+
+            double sx = sp.getX();
+            double sy = sp.getY() - 0.6;
+            double sz = sp.getZ();
+
+            if (inGangway) {
+                // Between wagons (accordion tambour): LOUD raw metallic rail clack + coupler rattle + wind!
+                if (fireClack) {
+                    sendPersonalSound(level, sp, ModSounds.TRAIN_CLACK_LOUD.get(),
+                            sx, sy, sz, 0.88F * ramp * gainScale, clackPitch);
+                }
+                if (fireRoll) {
+                    sendPersonalSound(level, sp, ModSounds.TRAIN_ROLL_LOUD.get(),
+                            sx, sy, sz, 0.68F * ramp * gainScale, rollPitch);
+                }
+            } else if (onBalcony) {
+                // Open snowy rear observation deck: loud crisp outdoor rail clack!
+                if (fireClack) {
+                    sendPersonalSound(level, sp, ModSounds.TRAIN_CLACK_LOUD.get(),
+                            sx, sy, sz, 0.78F * ramp * gainScale, clackPitch);
+                }
+                if (fireRoll) {
+                    sendPersonalSound(level, sp, ModSounds.TRAIN_ROLL_LOUD.get(),
+                            sx, sy, sz, 0.56F * ramp * gainScale, rollPitch);
+                }
+            } else if (insideWagon) {
+                // Inside ANY of the 4 heated wagons (Cab, Kitchen, Bedroom, Workshop):
+                // audible all the way from front to back, cozy & muffled, gently swelling near gangway doors!
+                double distDoor = TrainConstants.distanceToNearestGangwayZ(lz);
+                float doorBoost = distDoor < 2.2 ? (float) (1.0 - distDoor / 2.2) : 0.0F;
+                float roomBase = (lz >= -12.0 && lz <= -1.0) ? 0.21F : (lz >= 17.0 ? 0.28F : 0.24F);
+                float clackVol = (roomBase + doorBoost * 0.22F) * ramp * gainScale;
+                float rollVol = (roomBase * 0.72F + doorBoost * 0.16F) * ramp * gainScale;
+
+                if (fireClack) {
+                    sendPersonalSound(level, sp, ModSounds.TRAIN_CLACK_MUFFLED.get(),
+                            sx, sy, sz, clackVol, clackPitch * 0.96F);
+                    if (doorBoost > 0.25F) {
+                        // Subtle bleed of raw metallic tambour clack right beside the gangway doorway
+                        sendPersonalSound(level, sp, ModSounds.TRAIN_CLACK_LOUD.get(),
+                                sx, sy, sz, doorBoost * 0.24F * ramp * gainScale, clackPitch);
+                    }
+                }
+                if (fireRoll) {
+                    sendPersonalSound(level, sp, ModSounds.TRAIN_ROLL_MUFFLED.get(),
+                            sx, sy, sz, rollVol, rollPitch);
+                }
+            } else {
+                // Standing outside next to the passing train: emit from the nearest point along the hull
+                double nearX = Math.max(-3.0, Math.min(3.5, lx));
+                double nearZ = Math.max(-27.0, Math.min(30.0, lz));
+                double dx = lx - nearX;
+                double dy = ly - 1.5;
+                double dz = lz - nearZ;
+                double dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+                if (dist <= 32.0) {
+                    Vector3d nearW = localToWorld(level, data, nearX, 1.2, nearZ);
+                    float falloff = (float) Math.max(0.0, 1.0 - dist / 32.0);
+                    if (fireClack) {
+                        sendPersonalSound(level, sp, ModSounds.TRAIN_CLACK_LOUD.get(),
+                                nearW.x, nearW.y, nearW.z, 0.80F * falloff * ramp * gainScale, clackPitch);
+                    }
+                    if (fireRoll) {
+                        sendPersonalSound(level, sp, ModSounds.TRAIN_ROLL_LOUD.get(),
+                                nearW.x, nearW.y, nearW.z, 0.55F * falloff * ramp * gainScale, rollPitch);
+                    }
+                }
+            }
+        }
+    }
+
+    private static void sendPersonalSound(ServerLevel level, ServerPlayer player, SoundEvent sound,
+                                          double x, double y, double z, float volume, float pitch) {
+        if (volume <= 0.01F) {
+            return;
+        }
+        player.connection.send(new ClientboundSoundPacket(
+                BuiltInRegistries.SOUND_EVENT.wrapAsHolder(sound),
+                SoundSource.BLOCKS,
+                x, y, z,
+                volume, pitch,
+                level.random.nextLong()
+        ));
+    }
+
     private static void tickFlickeringLamps(ServerLevel level, TrainSavedData data, double speed) {
         if (!lampsInitialized) {
             for (int i = 0; i < TrainConstants.FLICKER_LAMPS.length; i++) {
                 boolean gangway = TrainConstants.FLICKER_LAMPS[i][3] == 1;
-                lampCooldown[i] = (gangway ? 55 : 95) + ((i * 37) % 140);
+                // Calm, well-spaced initial timers (~12-45s) so lamps feel cozy and occasional
+                lampCooldown[i] = (gangway ? 220 : 420) + ((i * 113) % 480);
                 lampPatternIdx[i] = -1;
                 lampStepIdx[i] = 0;
             }
+            globalLampSoundCooldown = 160;
             lampsInitialized = true;
+        }
+
+        if (globalLampSoundCooldown > 0) {
+            globalLampSoundCooldown--;
         }
 
         // Skip block updates if no player is anywhere near the train
@@ -311,7 +464,7 @@ public final class TrainManager {
             return;
         }
 
-        boolean stressed = Math.abs(speed) > 8.0 || data.getCoalTicks() < TrainConstants.TRAIN_COAL_TICKS;
+        boolean stressed = Math.abs(speed) > 9.5 || data.getCoalTicks() < TrainConstants.TRAIN_COAL_TICKS;
 
         for (int i = 0; i < TrainConstants.FLICKER_LAMPS.length; i++) {
             int[] cfg = TrainConstants.FLICKER_LAMPS[i];
@@ -330,52 +483,58 @@ public final class TrainManager {
                         boolean wasLit = state.getValue(FlickeringLampBlock.LIT);
                         if (wasLit != wantLit) {
                             level.setBlock(shipPos, state.setValue(FlickeringLampBlock.LIT, wantLit), 3);
-                            if (wantLit && step < pat.length - 1 && level.random.nextFloat() < 0.65F) {
-                                Vector3d w = localToWorld(level, data, lx + 0.5, ly + 0.52, lz + 0.5);
+                            if (wantLit && step < pat.length - 1 && level.random.nextFloat() < 0.45F) {
+                                Vector3d w = localToWorld(level, data, lx + 0.5, ly + 0.72, lz + 0.5);
                                 level.sendParticles(
                                         ParticleTypes.ELECTRIC_SPARK,
                                         w.x, w.y, w.z,
-                                        2, 0.08, 0.05, 0.08, 0.015
+                                        1, 0.06, 0.04, 0.06, 0.01
                                 );
                             }
                         }
                     } else {
-                        // Manually turned off or broken: abort stutter cleanly
                         lampPatternIdx[i] = -1;
-                        lampCooldown[i] = 160;
+                        lampCooldown[i] = 480;
                         continue;
                     }
                 }
 
                 if (step >= pat.length) {
                     lampPatternIdx[i] = -1;
-                    int minCd = gangway ? 75 : 140;
-                    int span = gangway ? 140 : 280;
+                    // Rare, atmospheric cadence: ~22-48s in cold gangways, ~42-88s inside cozy wagons
+                    int minCd = gangway ? 440 : 840;
+                    int span = gangway ? 520 : 920;
                     if (stressed) {
-                        minCd = (int) (minCd * 0.65);
-                        span = (int) (span * 0.65);
+                        minCd = (int) (minCd * 0.72);
+                        span = (int) (span * 0.72);
                     }
                     lampCooldown[i] = minCd + level.random.nextInt(span);
                 }
             } else {
                 lampCooldown[i]--;
                 if (lampCooldown[i] <= 0) {
+                    // Enforce global train gap so at most ONE lamp flickers every ~15-26 seconds!
+                    if (globalLampSoundCooldown > 0) {
+                        lampCooldown[i] = 40 + level.random.nextInt(80);
+                        continue;
+                    }
                     BlockPos shipPos = data.localToShipBlock(lx, ly, lz);
                     if (level.isLoaded(shipPos)) {
                         BlockState state = level.getBlockState(shipPos);
                         if (state.getBlock() instanceof FlickeringLampBlock && state.getValue(FlickeringLampBlock.ENABLED)) {
                             lampPatternIdx[i] = level.random.nextInt(FLICKER_PATTERNS.length);
                             lampStepIdx[i] = 0;
-                            Vector3d w = localToWorld(level, data, lx + 0.5, ly + 0.65, lz + 0.5);
-                            float vol = gangway ? 0.54F : 0.40F;
-                            float pitch = 0.88F + level.random.nextFloat() * 0.24F;
+                            globalLampSoundCooldown = (stressed ? 210 : 300) + level.random.nextInt(220);
+                            Vector3d w = localToWorld(level, data, lx + 0.5, ly + 0.80, lz + 0.5);
+                            float vol = gangway ? 0.28F : 0.19F;
+                            float pitch = 0.92F + level.random.nextFloat() * 0.16F;
                             level.playSound(null, w.x, w.y, w.z,
                                     ModSounds.LAMP_FLICKER.get(), SoundSource.BLOCKS, vol, pitch);
                         } else {
-                            lampCooldown[i] = 160;
+                            lampCooldown[i] = 480;
                         }
                     } else {
-                        lampCooldown[i] = 100;
+                        lampCooldown[i] = 200;
                     }
                 }
             }
@@ -427,31 +586,33 @@ public final class TrainManager {
             return false;
         }
 
-        double px = player.getX();
-        double py = player.getY() + 0.9;
-        double pz = player.getZ();
+        Vector3d local = worldToLocal(level, data, player.getX(), player.getY() + 0.9, player.getZ());
+        return local != null && TrainConstants.isLocalPosInsideWagons(local.x, local.y, local.z);
+    }
 
+    public static Vector3d worldToLocal(ServerLevel level, TrainSavedData data, double wx, double wy, double wz) {
         double sx;
         double sy;
         double sz;
-        if (data.isVsAssembled() && ValkyrienSkiesBridge.isAvailable()) {
-            Vector3d shipSpace = ValkyrienSkiesBridge.worldToShip(level, data.getShipId(), px, py, pz);
+        if (data.isVsAssembled() && ValkyrienSkiesBridge.isAvailable()
+                && !ValkyrienSkiesBridge.isPosInShipyard(level, wx, wy, wz)) {
+            Vector3d shipSpace = ValkyrienSkiesBridge.worldToShip(level, data.getShipId(), wx, wy, wz);
             if (shipSpace == null) {
-                return false;
+                return null;
             }
             sx = shipSpace.x;
             sy = shipSpace.y;
             sz = shipSpace.z;
         } else {
-            sx = px;
-            sy = py;
-            sz = pz;
+            sx = wx;
+            sy = wy;
+            sz = wz;
         }
-
-        double lx = sx - data.getShipOriginX();
-        double ly = sy - data.getShipOriginY();
-        double lz = sz - data.getShipOriginZ();
-        return TrainConstants.isLocalPosInsideWagons(lx, ly, lz);
+        return new Vector3d(
+                sx - data.getShipOriginX(),
+                sy - data.getShipOriginY(),
+                sz - data.getShipOriginZ()
+        );
     }
 
     public static Vector3d localToWorld(ServerLevel level, TrainSavedData data, double lx, double ly, double lz) {

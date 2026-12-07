@@ -15,6 +15,10 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> LAMP_FLICKER = register("lamp_flicker");
     public static final RegistryObject<SoundEvent> RADIO_STATIC = register("radio_static");
     public static final RegistryObject<SoundEvent> SAMOVAR_POUR = register("samovar_pour");
+    public static final RegistryObject<SoundEvent> TRAIN_CLACK_MUFFLED = register("train_clack_muffled");
+    public static final RegistryObject<SoundEvent> TRAIN_CLACK_LOUD = register("train_clack_loud");
+    public static final RegistryObject<SoundEvent> TRAIN_ROLL_MUFFLED = register("train_roll_muffled");
+    public static final RegistryObject<SoundEvent> TRAIN_ROLL_LOUD = register("train_roll_loud");
 
     private ModSounds() {
     }
