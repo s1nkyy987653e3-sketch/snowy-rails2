@@ -1481,32 +1481,50 @@ final class StationSetpieces {
             c.set(2, 1, z, railNS);
         }
 
-        buildDepotIntake(c, zFront);
+        buildDepotIntake(c, zFront, false);
     }
 
-    /** Adds the intake without rebuilding (and destroying progress in) an older finished depot. */
+    /** Add terminal hardware to an older finished depot without replacing inventories. */
     static void restoreDepotIntake(ServerLevel level, int ox, int by, int sz) {
-        buildDepotIntake(new Canvas(level, ox, by, sz, 0x4400DE90L), -34);
+        buildDepotIntake(new Canvas(level, ox, by, sz, 0x4400DE90L), -34, true);
     }
 
-    private static void buildDepotIntake(Canvas c, int zFront) {
+    private static void buildDepotIntake(Canvas c, int zFront, boolean retrofit) {
         // Substation intake at Z=19966: the three incoming wires end on ceramic
         // insulators on the depot wall, rather than disappearing in mid-air.
         // The last sagging span approaches at dy 7/12 and ends at dy 8/13.
         for (int x = -12; x <= -6; x++) {
-            c.setConn(x, 10, zFront - 1, Blocks.IRON_BARS);
+            setIntake(c, x, 10, zFront - 1, zFront, Blocks.IRON_BARS, true, retrofit);
         }
         for (int x : new int[]{-12, -6}) {
-            c.set(x, 7, zFront - 1, Blocks.QUARTZ_BLOCK);
-            c.set(x, 8, zFront - 1, Blocks.QUARTZ_BLOCK);
-            c.set(x, 8, zFront, Blocks.QUARTZ_BLOCK);
-            c.set(x, 9, zFront - 1, Blocks.POLISHED_ANDESITE);
+            setIntake(c, x, 7, zFront - 1, zFront, Blocks.QUARTZ_BLOCK, false, retrofit);
+            setIntake(c, x, 8, zFront - 1, zFront, Blocks.QUARTZ_BLOCK, false, retrofit);
+            setIntake(c, x, 8, zFront, zFront, Blocks.QUARTZ_BLOCK, false, retrofit);
+            setIntake(c, x, 9, zFront - 1, zFront, Blocks.POLISHED_ANDESITE, false, retrofit);
         }
-        for (int y = 11; y <= 12; y++) c.setConn(-9, y, zFront - 1, Blocks.IRON_BARS);
-        c.set(-9, 12, zFront - 1, Blocks.QUARTZ_BLOCK);
-        c.set(-9, 13, zFront - 1, Blocks.QUARTZ_BLOCK);
-        c.set(-9, 13, zFront, Blocks.QUARTZ_BLOCK);
-        c.set(-10, 11, zFront - 1, Blocks.SHROOMLIGHT); // one subdued amber intake indicator
+        setIntake(c, -9, 11, zFront - 1, zFront, Blocks.IRON_BARS, true, retrofit);
+        setIntake(c, -9, 12, zFront - 1, zFront, Blocks.QUARTZ_BLOCK, false, retrofit);
+        setIntake(c, -9, 13, zFront - 1, zFront, Blocks.QUARTZ_BLOCK, false, retrofit);
+        setIntake(c, -9, 13, zFront, zFront, Blocks.QUARTZ_BLOCK, false, retrofit);
+        setIntake(c, -10, 11, zFront - 1, zFront, Blocks.SHROOMLIGHT, false, retrofit);
+    }
+
+    private static void setIntake(Canvas c, int x, int y, int z, int zFront,
+                                  Block block, boolean connect, boolean retrofit) {
+        if (retrofit) {
+            c.cursor.set(c.ox + x, c.by + y, c.oz + z);
+            BlockState existing = c.level.getBlockState(c.cursor);
+            if (existing.is(block)) return;
+            // The old depot facade/roof may be fitted with an insulator, but an occupied
+            // tile entity or unrelated player block is never overwritten by migration.
+            boolean originalWall = z == zFront && (existing.is(Blocks.DEEPSLATE_BRICKS)
+                    || existing.is(Blocks.GRAY_CONCRETE) || existing.is(Blocks.BRICKS));
+            boolean originalRoof = x == -9 && y == 13 && z == zFront - 1 && existing.is(Blocks.GRAY_CONCRETE);
+            if (existing.hasBlockEntity() || !(existing.isAir() || existing.is(Blocks.SNOW)
+                    || existing.is(Blocks.CHAIN) || originalWall || originalRoof)) return;
+        }
+        if (connect) c.setConn(x, y, z, block);
+        else c.set(x, y, z, block);
     }
 
     private static void buildDieselGenerator(Canvas c, int cx, int cz, Direction front) {

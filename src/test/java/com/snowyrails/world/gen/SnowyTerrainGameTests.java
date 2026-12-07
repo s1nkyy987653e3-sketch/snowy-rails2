@@ -1,13 +1,22 @@
 package com.snowyrails.world.gen;
 
+import com.snowyrails.network.SyncTrainDataS2CPacket;
 import com.snowyrails.world.RouteConstants;
 import com.snowyrails.world.RouteSavedData;
+import com.snowyrails.world.StationBuilder;
+import io.netty.buffer.Unpooled;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.world.Container;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.LevelHeightAccessor;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.chunk.ChunkStatus;
 import net.minecraft.world.level.chunk.ProtoChunk;
@@ -85,7 +94,7 @@ public class SnowyTerrainGameTests {
         if (lowest >= 64 || highest <= 64) {
             throw new IllegalStateException("expected both excavated water and raised relief: " + lowest + ", " + highest);
         }
-        helper.succeed();
+        succeedAndLog(helper, "sculptedTerrainMaintainsHeightmaps");
     }
 
     private static int[] findLake() {
@@ -99,6 +108,108 @@ public class SnowyTerrainGameTests {
             }
         }
         throw new IllegalStateException("could not find a representative lake");
+    }
+
+    @GameTest(template = "empty")
+    public static void baseColumnIsIsolatedAndHeightBounded(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var generator = new SnowyPlainsChunkGenerator(level.getChunkSource().getGenerator().getBiomeSource());
+        var column = generator.getBaseColumn(0, 0, level, null);
+        column.setBlock(63, Blocks.AIR.defaultBlockState());
+        if (!generator.getBaseColumn(0, 0, level, null).getBlock(63).is(Blocks.SNOW_BLOCK)) {
+            throw new IllegalStateException("mutating one noise column changed the shared template");
+        }
+        if (generator.getBaseHeight(0, 0, Heightmap.Types.WORLD_SURFACE_WG, level, null) != 64) {
+            throw new IllegalStateException("incorrect baseline height");
+        }
+        LevelHeightAccessor limited = LevelHeightAccessor.create(0, 32);
+        LevelHeightAccessor above = LevelHeightAccessor.create(80, 32);
+        if (generator.getBaseHeight(0, 0, Heightmap.Types.WORLD_SURFACE_WG, limited, null) != 32
+                || generator.getBaseHeight(0, 0, Heightmap.Types.WORLD_SURFACE_WG, above, null) != 80
+                || !generator.getBaseColumn(0, 0, above, null).getBlock(80).isAir()) {
+            throw new IllegalStateException("noise column did not respect build-height limits");
+        }
+        succeedAndLog(helper, "baseColumnIsIsolatedAndHeightBounded");
+    }
+
+    @GameTest(template = "empty")
+    public static void trainTelemetryPacketRoundTrips(GameTestHelper helper) {
+        var before = new SyncTrainDataS2CPacket(true, true, -3.25F, 14.0F, 123, 24000,
+                (byte) 3, false, 19234.5F, -37, true, -712, false);
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
+        try {
+            SyncTrainDataS2CPacket.encode(before, buf);
+            var after = SyncTrainDataS2CPacket.decode(buf);
+            if (!before.equals(after) || buf.isReadable()) {
+                throw new IllegalStateException("train telemetry packet lost or reordered a field");
+            }
+        } finally {
+            buf.release();
+        }
+        succeedAndLog(helper, "trainTelemetryPacketRoundTrips");
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void powerLineDoesNotOverwriteStoredItems(GameTestHelper helper) {
+        var level = helper.getLevel();
+        BlockPos area = helper.absolutePos(new BlockPos(64, 0, 64));
+        int px = area.getX(), bedY = 100, originZ = area.getZ(), originX = px - RouteConstants.POWER_LINE_X;
+        BlockPos base = new BlockPos(px, bedY, originZ);
+        level.setBlock(base, Blocks.SNOW_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
+        level.setBlock(base.below(), Blocks.DIRT.defaultBlockState(), Block.UPDATE_ALL);
+        level.setBlock(base.below(3), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
+        SnowyPlainsChunkGenerator.placePowerLineSpan(level, originX, bedY, originZ, originZ, originZ);
+        SnowyPlainsChunkGenerator.placePowerLineSpan(level, originX, bedY, originZ, originZ, originZ);
+        if (!level.getBlockState(base.above()).is(Blocks.GRAY_CONCRETE)
+                || !level.getBlockState(base.above(9)).is(Blocks.DEEPSLATE_BRICKS)) {
+            throw new IllegalStateException("clear power mast was not installed or changed on repeat");
+        }
+        SnowyPlainsChunkGenerator.placePowerLineSpan(level, originX, bedY, originZ, originZ + 16, originZ + 16);
+        if (!level.getBlockState(new BlockPos(px + 3, bedY + 6, originZ + 16)).is(Blocks.CHAIN)) {
+            throw new IllegalStateException("sagging conductor is missing");
+        }
+
+        BlockPos mastChest = new BlockPos(px, bedY + 1, originZ + 32);
+        putTestChest(level, mastChest);
+        SnowyPlainsChunkGenerator.placePowerLineSpan(level, originX, bedY, originZ, originZ + 32, originZ + 32);
+        assertTestChest(level, mastChest);
+        if (!level.getBlockState(mastChest.above()).isAir()) {
+            throw new IllegalStateException("pylon was partly installed over an obstruction");
+        }
+
+        BlockPos foundationChest = new BlockPos(px, bedY, originZ + 64);
+        putTestChest(level, foundationChest);
+        SnowyPlainsChunkGenerator.placePowerLineSpan(level, originX, bedY, originZ, originZ + 64, originZ + 64);
+        assertTestChest(level, foundationChest);
+        if (!level.getBlockState(foundationChest.above()).isAir()) {
+            throw new IllegalStateException("pylon was installed above an occupied foundation");
+        }
+
+        BlockPos wireChest = new BlockPos(px + 3, bedY + 6, originZ + 80);
+        putTestChest(level, wireChest);
+        SnowyPlainsChunkGenerator.placePowerLineSpan(level, originX, bedY, originZ, originZ + 80, originZ + 80);
+        assertTestChest(level, wireChest);
+
+        int depotZ = originZ + 100;
+        BlockPos depotChest = new BlockPos(originX - 12, bedY + 8, depotZ - 34);
+        putTestChest(level, depotChest);
+        StationBuilder.restoreDepotPowerIntake(level, originX, bedY, depotZ);
+        assertTestChest(level, depotChest);
+        succeedAndLog(helper, "powerLineDoesNotOverwriteStoredItems");
+    }
+
+    private static void putTestChest(net.minecraft.server.level.ServerLevel level, BlockPos pos) {
+        level.setBlock(pos, Blocks.CHEST.defaultBlockState(), Block.UPDATE_ALL);
+        if (!(level.getBlockEntity(pos) instanceof Container chest)) throw new IllegalStateException("missing test chest");
+        chest.setItem(0, new ItemStack(Items.DIAMOND, 3));
+    }
+
+    private static void assertTestChest(net.minecraft.server.level.ServerLevel level, BlockPos pos) {
+        if (!level.getBlockState(pos).is(Blocks.CHEST)
+                || !(level.getBlockEntity(pos) instanceof Container chest)
+                || !chest.getItem(0).is(Items.DIAMOND) || chest.getItem(0).getCount() != 3) {
+            throw new IllegalStateException("power-line migration replaced an inventory at " + pos);
+        }
     }
 
     @GameTest(template = "empty")
@@ -130,6 +241,12 @@ public class SnowyTerrainGameTests {
         if (!again.getPois().equals(loaded.getPois())) {
             throw new IllegalStateException("legacy layout changed after save and reload");
         }
+        succeedAndLog(helper, "legacyRouteStateRoundTrips");
+    }
+
+    /** Named markers let CI distinguish our tests from a vacuous or unrelated test run. */
+    private static void succeedAndLog(GameTestHelper helper, String name) {
         helper.succeed();
+        System.out.println("SNOWYRAILS_GAME_TEST_PASS " + name);
     }
 }

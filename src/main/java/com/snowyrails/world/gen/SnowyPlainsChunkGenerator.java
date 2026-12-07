@@ -33,6 +33,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.blending.Blender;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Random;
 import java.util.concurrent.CompletableFuture;
@@ -723,9 +724,9 @@ public class SnowyPlainsChunkGenerator extends ChunkGenerator {
     // ==================== CONTINUOUS OVERHEAD POWER LINE (ЛЭП, X = -9) ====================
 
     /**
-     * Re-places (or constructs in classic worlds) the continuous overhead power line along
-     * {@code [zStart..zEnd]} relative to {@code (originX, bedY, routeOriginZ)} so stations,
-     * crossings, and classic worlds have an unbroken wire corridor all the way to The Depot!
+     * Re-places (or constructs in classic worlds) the overhead power line along
+     * {@code [zStart..zEnd]} relative to {@code (originX, bedY, routeOriginZ)}.
+     * Existing obstructions are left in place, so wires can have gaps.
      */
     public static void placePowerLineSpan(ServerLevel level, int originX, int bedY, int routeOriginZ,
                                           int zStart, int zEnd) {
@@ -744,6 +745,11 @@ public class SnowyPlainsChunkGenerator extends ChunkGenerator {
         int step = RouteConstants.POWER_LINE_STEP;      // 32
         int local = Math.floorMod(relZ, step);
         boolean isPoleRow = (local == 0) && !RouteConstants.isPowerLinePoleSuppressed(relZ);
+        // Generated chunks are ours to decorate. A streamed/retrofitted line, however,
+        // must not turn an existing building or inventory into a pylon.
+        if (isPoleRow && !worldGen && !canInstallRuntimePole(level, p, px, bedY, wz)) {
+            isPoleRow = false;
+        }
 
         if (isPoleRow) {
             // Sunk concrete/masonry pier reaching solid ground (or riverbed right through frozen ice!)
@@ -751,6 +757,7 @@ public class SnowyPlainsChunkGenerator extends ChunkGenerator {
                 p.set(px, y, wz);
                 if (worldGen && !level.ensureCanWrite(p)) break;
                 BlockState cur = level.getBlockState(p);
+                if (!worldGen && cur.hasBlockEntity()) break;
                 if (y < bedY - 1 && cur.isSolidRender(level, p) && cur.getFluidState().isEmpty()
                         && !cur.is(Blocks.SNOW_BLOCK) && !cur.is(Blocks.ICE)
                         && !cur.is(Blocks.PACKED_ICE) && !cur.is(Blocks.BLUE_ICE)) {
@@ -809,11 +816,51 @@ public class SnowyPlainsChunkGenerator extends ChunkGenerator {
         }
     }
 
+    private static boolean canInstallRuntimePole(WorldGenLevel level, BlockPos.MutableBlockPos p,
+                                                 int px, int bedY, int wz) {
+        if (bedY - 1 <= level.getMinBuildHeight() + 1 || bedY + 14 >= level.getMaxBuildHeight() - 1) return false;
+        // Only replace ordinary ground at the two top foundation cells. Other solid ground
+        // below is left in place; block entities always stop the downward support.
+        for (int y = bedY - 1; y <= bedY; y++) {
+            BlockState s = level.getBlockState(p.set(px, y, wz));
+            if (s.hasBlockEntity() || !(s.isAir() || s.is(Blocks.SNOW) || s.is(Blocks.SNOW_BLOCK)
+                    || s.is(Blocks.WATER) || s.is(Blocks.ICE) || s.is(Blocks.PACKED_ICE)
+                    || s.is(Blocks.BLUE_ICE) || s.is(Blocks.DIRT) || s.is(Blocks.GRASS_BLOCK)
+                    || s.is(Blocks.COARSE_DIRT) || s.is(Blocks.GRAVEL) || s.is(Blocks.STONE)
+                    || s.is(Blocks.DEEPSLATE) || s.is(Blocks.GRAY_CONCRETE) || s.is(Blocks.DEEPSLATE_BRICKS))) {
+                return false;
+            }
+        }
+        // An unrelated blocked cell suppresses the mast instead of cutting through a
+        // station, house or player-built structure. Existing line materials are allowed;
+        // placement still skips solids that don't match the intended mast part.
+        for (int x = px - 3; x <= px + 3; x++) {
+            for (int y = bedY + 1; y <= bedY + 14; y++) {
+                BlockState s = level.getBlockState(p.set(x, y, wz));
+                if (s.hasBlockEntity()) return false;
+                if (s.isAir() || s.is(Blocks.SNOW) || s.is(BlockTags.LEAVES)
+                        || s.is(Blocks.CHAIN) || s.is(Blocks.GRAY_CONCRETE)
+                        || s.is(Blocks.DEEPSLATE_BRICKS) || s.is(Blocks.DEEPSLATE_BRICK_WALL)
+                        || s.is(Blocks.ANDESITE_WALL) || s.is(Blocks.COBBLESTONE_WALL)
+                        || s.is(Blocks.IRON_BARS) || s.is(Blocks.LIGHTNING_ROD)) continue;
+                return false;
+            }
+        }
+        return true;
+    }
+
     private static void setPower(WorldGenLevel level, BlockPos.MutableBlockPos p, int x, int y, int z,
                                  BlockState st, boolean connect, boolean worldGen) {
         if (y <= level.getMinBuildHeight() + 1 || y >= level.getMaxBuildHeight() - 1) return;
         p.set(x, y, z);
         if (worldGen && !level.ensureCanWrite(p)) return;
+        if (!worldGen) {
+            BlockState existing = level.getBlockState(p);
+            // Repeated streaming is idempotent and never replaces unrelated solid blocks.
+            if (existing.is(st.getBlock())) return;
+            if (existing.hasBlockEntity() || !(existing.isAir() || existing.is(Blocks.SNOW)
+                    || existing.is(BlockTags.LEAVES) || existing.is(Blocks.CHAIN))) return;
+        }
         level.setBlock(p, st, connect ? CONNECT_FLAGS : FAST_FLAGS);
     }
 
@@ -823,8 +870,7 @@ public class SnowyPlainsChunkGenerator extends ChunkGenerator {
         p.set(x, y, z);
         if (worldGen && !level.ensureCanWrite(p)) return;
         BlockState existing = level.getBlockState(p);
-        if (existing.isAir() || existing.is(Blocks.SNOW) || existing.is(BlockTags.LEAVES)
-                || (!worldGen && existing.is(BlockTags.LOGS))) {
+        if (existing.isAir() || existing.is(Blocks.SNOW) || existing.is(BlockTags.LEAVES)) {
             level.setBlock(p, st, FAST_FLAGS);
         }
     }
@@ -1148,14 +1194,25 @@ public class SnowyPlainsChunkGenerator extends ChunkGenerator {
         return GROUND_Y + 1;
     }
 
+    // Minecraft asks these methods for the NOISE-stage column, before buildSurface receives
+    // the world seed and sculpts the rivers and relief. They deliberately describe the flat
+    // baseline from fillFromNoise, not the final terrain or features. Consumers needing the
+    // finished height must query a generated chunk's heightmap instead.
     @Override
     public int getBaseHeight(int x, int z, Heightmap.Types type, LevelHeightAccessor level, RandomState random) {
-        return GROUND_Y + 1;
+        int minY = Math.max(level.getMinBuildHeight(), MIN_Y);
+        int maxY = Math.min(level.getMaxBuildHeight(), GROUND_Y + 1);
+        return maxY > minY ? maxY : level.getMinBuildHeight();
     }
 
     @Override
     public NoiseColumn getBaseColumn(int x, int z, LevelHeightAccessor level, RandomState random) {
-        return new NoiseColumn(MIN_Y, COLUMN_STATES);
+        int minY = Math.max(level.getMinBuildHeight(), MIN_Y);
+        int maxY = Math.min(level.getMaxBuildHeight(), GROUND_Y + 1);
+        if (maxY <= minY) return new NoiseColumn(level.getMinBuildHeight(), new BlockState[0]);
+        // NoiseColumn exposes setBlock; sharing COLUMN_STATES would let another consumer
+        // mutate the template used to fill every subsequently generated chunk.
+        return new NoiseColumn(minY, Arrays.copyOfRange(COLUMN_STATES, minY - MIN_Y, maxY - MIN_Y));
     }
 
     @Override
