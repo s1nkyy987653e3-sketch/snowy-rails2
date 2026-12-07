@@ -22,9 +22,27 @@
   "item.snowyrails.expedition_pants": "Полярные термоштаны",
   "item.snowyrails.expedition_boots": "Полярные термоботинки",
 
+  "item.snowyrails.train_deployer": "Ключ сборки поезда",
+  "item.snowyrails.train_cat_spawn_egg": "Яйцо призыва поездного кота",
+
+  "block.snowyrails.throttle_lever": "Рычаг газа",
+  "block.snowyrails.brake_lever": "Рычаг тормоза",
+  "block.snowyrails.coffee_mug": "Кружка горячего кофе",
+  "block.snowyrails.speedometer": "Спидометр",
+  "block.snowyrails.coal_gauge": "Индикатор угля",
+  "block.snowyrails.train_firebox": "Топка локомотива",
+  "block.snowyrails.train_workbench": "Инженерный верстак",
+  "block.snowyrails.tailor_station": "Швейный стол",
+
+  "entity.snowyrails.train_cat": "Поездной кот",
+
+  "container.snowyrails.train_workbench": "Инженерный верстак",
+
   "tooltip.snowyrails.armor_tier": "Зимняя одежда — Тир %s",
   "tooltip.snowyrails.cold_bonus": "Теплозащита: +%s сек",
   "tooltip.snowyrails.full_set_cold": "Полный комплект: %s",
+  "tooltip.snowyrails.train_deployer.line1": "ПКМ по земле: строит рельсы и поезд (4 вагона)",
+  "tooltip.snowyrails.train_deployer.line2": "Автоматически подключает физику Valkyrien Skies 2",
 
   "status.snowyrails.cozy_reason.none": "на улице",
   "status.snowyrails.cozy_reason.indoors": "в помещении",
@@ -49,6 +67,43 @@
   "message.snowyrails.revived_by": "%s поднял вас из снега!",
   "message.snowyrails.you_revived": "Вы подняли игрока %s!",
 
+  "train.snowyrails.throttle.reverse": "ЗАДНИЙ ХОД (-14 км/ч)",
+  "train.snowyrails.throttle.stop": "СТОП (0)",
+  "train.snowyrails.throttle.1": "МАЛЫЙ ХОД (1/4)",
+  "train.snowyrails.throttle.2": "КРЕЙСЕРСКИЙ (2/4)",
+  "train.snowyrails.throttle.3": "БЫСТРЫЙ (3/4)",
+  "train.snowyrails.throttle.4": "ПОЛНЫЙ ПАР (4/4)",
+  "train.snowyrails.dir.forward": "вперёд",
+  "train.snowyrails.dir.reverse": "назад",
+  "train.snowyrails.brake.on": "ВКЛЮЧЁН",
+  "train.snowyrails.brake.off": "ОТПУЩЕН",
+
+  "message.snowyrails.train.overworld_only": "Поезд можно заспавнить только в обычном мире (Overworld).",
+  "message.snowyrails.train.spawned_vs": "Поезд (4 вагона) создан и собран на физике Valkyrien Skies 2 (корабль #%s)!",
+  "message.snowyrails.train.spawned_static": "Поезд (4 вагона) создан в статичном режиме (установите Valkyrien Skies 2 + Kotlin for Forge для движения).",
+  "message.snowyrails.train.tp_hint": "Подсказка: /snowyrails train tp — телепорт прямо в рубку машиниста.",
+  "message.snowyrails.train.not_spawned": "Активный поезд не найден. Сначала вызовите /snowyrails train spawn.",
+  "message.snowyrails.train.removed": "Поезд удалён.",
+  "message.snowyrails.train.teleported": "Вы телепортированы в рубку машиниста (Вагон 1).",
+  "message.snowyrails.train.throttle_set": "Газ: %s (Shift+ПКМ — снизить)",
+  "message.snowyrails.train.throttle_brake_hint": "Газ: %s — отпустите рычаг тормоза, чтобы тронуться!",
+  "message.snowyrails.train.throttle_no_coal": "Газ: %s — топка пуста! Загрузите уголь.",
+  "message.snowyrails.train.vs_missing_short": "Статичный режим: для движения нужен Valkyrien Skies 2 + Kotlin for Forge!",
+  "message.snowyrails.train.brake_on": "Тормоз: ВКЛЮЧЁН",
+  "message.snowyrails.train.brake_off": "Тормоз: ОТПУЩЕН",
+  "message.snowyrails.train.out_of_coal": "В топке закончился уголь! Поезд плавно останавливается...",
+  "message.snowyrails.train.track_end": "Достигнут край пути — включён тормоз.",
+
+  "message.snowyrails.gauge.speed": "Скорость: %1$s км/ч (%2$s) | Газ: %3$s",
+  "message.snowyrails.gauge.coal": "Запас угля: %1$s%% (%2$s / %3$s угля)",
+  "message.snowyrails.firebox.hint": "Топка: %1$s%% (%2$s/%3$s) — ПКМ углём, древесным углём или блоком угля",
+  "message.snowyrails.firebox.full": "Топка уже заполнена на 100%!",
+  "message.snowyrails.firebox.loaded": "Загружено топлива: +%1$s (топка: %2$s%%).",
+  "message.snowyrails.coffee.sip": "Вы делаете уютный глоток горячего кофе.",
+  "message.snowyrails.coffee.warm": "На столике дымится свежий горячий кофе.",
+  "message.snowyrails.cat.pet": "Чёрный кот сладко мурлычет во сне...",
+  "message.snowyrails.tailor_station.info": "Текущая защита от холода: %s сек (крафт Тир 2–4 появится на Этапе 5).",
+
   "death.attack.snowyrails.freezing": "%1$s замёрз насмерть",
   "death.attack.snowyrails.freezing.player": "%1$s замёрз насмерть, спасаясь от %2$s",
 
@@ -56,5 +111,8 @@
   "command.snowyrails.cold.state.cozy": "Уют (%s)",
   "command.snowyrails.cold.state.freezing": "Замерзание",
   "command.snowyrails.cold.state.knockdown": "Нокдаун (осталось %s сек)",
-  "command.snowyrails.cold.set": "Таймер холода установлен на %s."
+  "command.snowyrails.cold.set": "Таймер холода установлен на %s.",
+  "command.snowyrails.train.coal_set": "Запас угля в поезде установлен на %s%%.",
+  "command.snowyrails.train.extended": "Рельсы продлены на +%1$s блоков (до Z=%2$s).",
+  "command.snowyrails.train.status": "Поезд | Скорость: %1$s км/ч | Газ: %2$s | Тормоз: %3$s | Уголь: %4$s%% | Физика: %5$s"
 }

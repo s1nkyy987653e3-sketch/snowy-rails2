@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "snowyrails:block/train_workbench_side",
+    "down": "snowyrails:block/train_workbench_side",
+    "up": "snowyrails:block/train_workbench_top",
+    "north": "snowyrails:block/train_workbench_front",
+    "south": "snowyrails:block/train_workbench_side",
+    "east": "snowyrails:block/train_workbench_side",
+    "west": "snowyrails:block/train_workbench_side"
+  }
+}

@@ -19,6 +19,18 @@ public final class ModCreativeTabs {
                     .title(Component.translatable("itemGroup.snowyrails.main"))
                     .icon(() -> new ItemStack(ModItems.TEST_TICKET.get()))
                     .displayItems((parameters, output) -> {
+                        // Train tools & interactive blocks (Stage 4)
+                        output.accept(ModItems.TRAIN_DEPLOYER.get());
+                        output.accept(ModItems.THROTTLE_LEVER.get());
+                        output.accept(ModItems.BRAKE_LEVER.get());
+                        output.accept(ModItems.SPEEDOMETER.get());
+                        output.accept(ModItems.COAL_GAUGE.get());
+                        output.accept(ModItems.TRAIN_FIREBOX.get());
+                        output.accept(ModItems.COFFEE_MUG.get());
+                        output.accept(ModItems.TRAIN_WORKBENCH.get());
+                        output.accept(ModItems.TAILOR_STATION.get());
+                        output.accept(ModItems.TRAIN_CAT_SPAWN_EGG.get());
+
                         // Tier 1 (30s)
                         output.accept(ModItems.STARTER_HAT.get());
                         output.accept(ModItems.STARTER_COAT.get());
@@ -39,6 +51,7 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.EXPEDITION_SUIT.get());
                         output.accept(ModItems.EXPEDITION_PANTS.get());
                         output.accept(ModItems.EXPEDITION_BOOTS.get());
+
                         // Test item
                         output.accept(ModItems.TEST_TICKET.get());
                     })

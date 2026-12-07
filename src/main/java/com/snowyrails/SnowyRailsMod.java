@@ -1,9 +1,15 @@
 package com.snowyrails;
 
 import com.mojang.logging.LogUtils;
+import com.snowyrails.cold.CozyZoneRegistry;
 import com.snowyrails.network.ModNetwork;
+import com.snowyrails.registry.ModBlockEntities;
+import com.snowyrails.registry.ModBlocks;
 import com.snowyrails.registry.ModCreativeTabs;
+import com.snowyrails.registry.ModEntities;
 import com.snowyrails.registry.ModItems;
+import com.snowyrails.train.TrainManager;
+import com.snowyrails.train.vs.ValkyrienSkiesBridge;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
@@ -19,6 +25,9 @@ public class SnowyRailsMod {
     public SnowyRailsMod() {
         IEventBus modEventBus = FMLJavaModLoadingContext.get().getModEventBus();
 
+        ModBlocks.register(modEventBus);
+        ModBlockEntities.register(modEventBus);
+        ModEntities.register(modEventBus);
         ModItems.register(modEventBus);
         ModCreativeTabs.register(modEventBus);
 
@@ -26,7 +35,11 @@ public class SnowyRailsMod {
     }
 
     private void onCommonSetup(final FMLCommonSetupEvent event) {
-        event.enqueueWork(ModNetwork::register);
+        event.enqueueWork(() -> {
+            ModNetwork.register();
+            ValkyrienSkiesBridge.init();
+            CozyZoneRegistry.register(TrainManager::isPlayerInsideTrain);
+        });
         LOGGER.info("Snowy Rails initialized (mod_id={})", MOD_ID);
     }
 }

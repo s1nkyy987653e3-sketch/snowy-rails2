@@ -22,9 +22,27 @@
   "item.snowyrails.expedition_pants": "Polar Thermal Pants",
   "item.snowyrails.expedition_boots": "Polar Thermal Boots",
 
+  "item.snowyrails.train_deployer": "Railway Assembly Key",
+  "item.snowyrails.train_cat_spawn_egg": "Train Cat Spawn Egg",
+
+  "block.snowyrails.throttle_lever": "Throttle Lever",
+  "block.snowyrails.brake_lever": "Brake Lever",
+  "block.snowyrails.coffee_mug": "Steaming Coffee Mug",
+  "block.snowyrails.speedometer": "Speedometer",
+  "block.snowyrails.coal_gauge": "Coal Fuel Gauge",
+  "block.snowyrails.train_firebox": "Locomotive Firebox",
+  "block.snowyrails.train_workbench": "Engineer's Workbench",
+  "block.snowyrails.tailor_station": "Tailor Station",
+
+  "entity.snowyrails.train_cat": "Train Cat",
+
+  "container.snowyrails.train_workbench": "Engineer's Workbench",
+
   "tooltip.snowyrails.armor_tier": "Winter Clothing — Tier %s",
   "tooltip.snowyrails.cold_bonus": "Cold Protection: +%ss",
   "tooltip.snowyrails.full_set_cold": "Full Set Protection: %s",
+  "tooltip.snowyrails.train_deployer.line1": "RMB on ground: lays track & spawns 4-car train",
+  "tooltip.snowyrails.train_deployer.line2": "Assembles via Valkyrien Skies 2 when installed",
 
   "status.snowyrails.cozy_reason.none": "outdoors",
   "status.snowyrails.cozy_reason.indoors": "indoors",
@@ -49,6 +67,43 @@
   "message.snowyrails.revived_by": "%s lifted you up from the snow!",
   "message.snowyrails.you_revived": "You revived %s!",
 
+  "train.snowyrails.throttle.reverse": "REVERSE (-14 km/h)",
+  "train.snowyrails.throttle.stop": "STOP (0)",
+  "train.snowyrails.throttle.1": "SLOW (1/4)",
+  "train.snowyrails.throttle.2": "CRUISE (2/4)",
+  "train.snowyrails.throttle.3": "FAST (3/4)",
+  "train.snowyrails.throttle.4": "FULL STEAM (4/4)",
+  "train.snowyrails.dir.forward": "fwd",
+  "train.snowyrails.dir.reverse": "rev",
+  "train.snowyrails.brake.on": "ENGAGED",
+  "train.snowyrails.brake.off": "RELEASED",
+
+  "message.snowyrails.train.overworld_only": "The train can only be spawned in the Overworld.",
+  "message.snowyrails.train.spawned_vs": "4-car train spawned and assembled with Valkyrien Skies 2 (ship #%s)!",
+  "message.snowyrails.train.spawned_static": "4-car train spawned in static mode (install Valkyrien Skies 2 + Kotlin for Forge for movement).",
+  "message.snowyrails.train.tp_hint": "Tip: /snowyrails train tp — teleport directly into the Locomotive Cab.",
+  "message.snowyrails.train.not_spawned": "No active train found. Run /snowyrails train spawn first.",
+  "message.snowyrails.train.removed": "Train removed.",
+  "message.snowyrails.train.teleported": "Teleported into the Locomotive Cab (Car 1).",
+  "message.snowyrails.train.throttle_set": "Throttle: %s (Shift+RMB to decrease)",
+  "message.snowyrails.train.throttle_brake_hint": "Throttle: %s — release the Brake Lever to depart!",
+  "message.snowyrails.train.throttle_no_coal": "Throttle: %s — Firebox is empty! Load coal first.",
+  "message.snowyrails.train.vs_missing_short": "Static mode: install Valkyrien Skies 2 + Kotlin for Forge to drive!",
+  "message.snowyrails.train.brake_on": "Air brake: ENGAGED",
+  "message.snowyrails.train.brake_off": "Air brake: RELEASED",
+  "message.snowyrails.train.out_of_coal": "The firebox ran out of coal! Coasting to a stop...",
+  "message.snowyrails.train.track_end": "End of track reached — emergency brake engaged.",
+
+  "message.snowyrails.gauge.speed": "Speed: %1$s km/h (%2$s) | Throttle: %3$s",
+  "message.snowyrails.gauge.coal": "Coal Reserve: %1$s%% (%2$s / %3$s coal)",
+  "message.snowyrails.firebox.hint": "Firebox: %1$s%% (%2$s/%3$s) — RMB with Coal, Charcoal or Coal Block",
+  "message.snowyrails.firebox.full": "Firebox is already full (100%)!",
+  "message.snowyrails.firebox.loaded": "Loaded +%1$s fuel into firebox (%2$s%% full).",
+  "message.snowyrails.coffee.sip": "You take a cozy sip of hot railway coffee.",
+  "message.snowyrails.coffee.warm": "Fresh hot coffee is steaming on the table.",
+  "message.snowyrails.cat.pet": "The black cat purrs softly in its sleep...",
+  "message.snowyrails.tailor_station.info": "Current suit cold protection: %ss (Tier 2-4 recipes coming in Stage 5).",
+
   "death.attack.snowyrails.freezing": "%1$s froze to death",
   "death.attack.snowyrails.freezing.player": "%1$s froze to death while trying to escape %2$s",
 
@@ -56,5 +111,8 @@
   "command.snowyrails.cold.state.cozy": "Cozy (%s)",
   "command.snowyrails.cold.state.freezing": "Freezing",
   "command.snowyrails.cold.state.knockdown": "Knocked down (%ss left)",
-  "command.snowyrails.cold.set": "Cold timer set to %s."
+  "command.snowyrails.cold.set": "Cold timer set to %s.",
+  "command.snowyrails.train.coal_set": "Train coal set to %s%%.",
+  "command.snowyrails.train.extended": "Extended railway track by +%1$s blocks (now to Z=%2$s).",
+  "command.snowyrails.train.status": "Train | Speed: %1$s km/h | Throttle: %2$s | Brake: %3$s | Coal: %4$s%% | Physics: %5$s"
 }

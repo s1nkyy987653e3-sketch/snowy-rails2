@@ -1,0 +1,116 @@
+package com.snowyrails.train;
+
+public final class TrainConstants {
+    public static final int TICKS_PER_SECOND = 20;
+
+    // Throttle steps: -1 = Reverse, 0 = Stop, 1 = Slow, 2 = Cruise, 3 = Fast, 4 = Full Steam
+    public static final int MIN_THROTTLE = -1;
+    public static final int MAX_THROTTLE = 4;
+
+    // Target speeds in blocks/second (m/s). 14.0 m/s = 50.4 km/h.
+    public static final double[] THROTTLE_SPEEDS = {
+            -4.0, // -1 (reverse)
+            0.0,  //  0 (stop)
+            3.5,  //  1 (slow ~13 km/h)
+            7.0,  //  2 (cruise ~25 km/h)
+            10.5, //  3 (fast ~38 km/h)
+            14.0  //  4 (full steam ~50 km/h)
+    };
+
+    public static final double MAX_FORWARD_SPEED = 14.0;
+    public static final double ACCEL_PER_TICK = 0.08;       // 1.6 m/s^2
+    public static final double COAST_DECEL_PER_TICK = 0.04; // 0.8 m/s^2
+    public static final double BRAKE_DECEL_PER_TICK = 0.22; // 4.4 m/s^2
+
+    // Coal fuel economy (1 coal = 1200 ticks = 60s at slow speed; tank holds 20 coal max)
+    public static final int COAL_ITEM_TICKS = 1200;
+    public static final int COAL_BLOCK_TICKS = COAL_ITEM_TICKS * 9;
+    public static final int MAX_COAL_UNITS = 20;
+    public static final int MAX_COAL_TICKS = MAX_COAL_UNITS * COAL_ITEM_TICKS; // 24000 ticks
+    public static final int STARTER_COAL_TICKS = 8 * COAL_ITEM_TICKS;          // 40% loaded on spawn
+
+    // Blueprint local bounds relative to (originX, baseY, originZ)
+    public static final int LOCAL_MIN_X = -3;
+    public static final int LOCAL_MAX_X = 3;
+    public static final int LOCAL_MIN_Y = 0;
+    public static final int LOCAL_MAX_Y = 7;
+    public static final int LOCAL_MIN_Z = -27;
+    public static final int LOCAL_MAX_Z = 30;
+
+    // Key local feature offsets relative to (LOCAL_MIN_X, LOCAL_MIN_Y, LOCAL_MIN_Z)
+    public static final int ORIGIN_OFFSET_X = -LOCAL_MIN_X; // 3
+    public static final int ORIGIN_OFFSET_Y = -LOCAL_MIN_Y; // 0
+    public static final int ORIGIN_OFFSET_Z = -LOCAL_MIN_Z; // 27
+
+    // Control block positions relative to (originX, baseY, originZ)
+    public static final int FIREBOX_X = 0, FIREBOX_Y = 2, FIREBOX_Z = 24;
+    public static final int THROTTLE_X = 1, THROTTLE_Y = 2, THROTTLE_Z = 24;
+    public static final int BRAKE_X = -1, BRAKE_Y = 2, BRAKE_Z = 24;
+    public static final int SPEEDOMETER_X = 1, SPEEDOMETER_Y = 3, SPEEDOMETER_Z = 24;
+    public static final int COAL_GAUGE_X = -1, COAL_GAUGE_Y = 3, COAL_GAUGE_Z = 24;
+    public static final int SMOKESTACK_X = 0, SMOKESTACK_Y = 7, SMOKESTACK_Z = 28;
+
+    // Sleeping black cat seat position (Wagon 2 crimson sofa slab center) relative to (originX, baseY, originZ)
+    public static final double CAT_LOCAL_X = 2.48;
+    public static final double CAT_LOCAL_Y = 2.50;
+    public static final double CAT_LOCAL_Z = 6.00;
+
+    // Engineer teleport spot inside Cab (Wagon 1) relative to (originX, baseY, originZ)
+    public static final double CAB_TP_X = 0.5;
+    public static final double CAB_TP_Y = 2.05;
+    public static final double CAB_TP_Z = 21.5;
+
+    // Default track lengths for Stage 4 test track
+    public static final int INITIAL_TRACK_BACK = 48;
+    public static final int INITIAL_TRACK_AHEAD = 340;
+    public static final int TRACK_EXTEND_THRESHOLD = 96;
+    public static final int TRACK_EXTEND_CHUNK = 48;
+
+    private TrainConstants() {
+    }
+
+    public static double targetSpeedForThrottle(int throttle) {
+        int idx = Math.max(0, Math.min(THROTTLE_SPEEDS.length - 1, throttle - MIN_THROTTLE));
+        return THROTTLE_SPEEDS[idx];
+    }
+
+    public static int coalBurnPerTick(int throttle) {
+        return switch (Math.abs(throttle)) {
+            case 1 -> 1;
+            case 2 -> 2;
+            case 3 -> 3;
+            case 4 -> 4;
+            default -> 0;
+        };
+    }
+
+    public static double metersPerSecToKmh(double speed) {
+        return Math.abs(speed) * 3.6;
+    }
+
+    public static int throttleToBlockStep(int throttle) {
+        return Math.max(0, Math.min(5, throttle - MIN_THROTTLE));
+    }
+
+    /**
+     * Checks whether a local position relative to the train's blueprint origin (originX, baseY, originZ)
+     * lies inside the enclosed heated interior of any of the 4 wagons (or their enclosed gangways).
+     */
+    public static boolean isLocalPosInsideWagons(double lx, double ly, double lz) {
+        // Above floor top (dy=1.9) and beneath ceiling (dy=5.15); allow slight lower tolerance while crouching/standing
+        if (ly < 1.5 || ly > 5.25) {
+            return false;
+        }
+        // Outside total enclosed length (rear balcony is z=-27..-26, boiler nose is z=+26..+30)
+        if (lz < -24.85 || lz > 25.15) {
+            return false;
+        }
+
+        // Narrower horizontal check at the 3 enclosed accordion gangway bridges
+        boolean inGangway = (lz > -14.85 && lz < -12.15)
+                || (lz > -0.85 && lz < 1.85)
+                || (lz > 14.15 && lz < 16.85);
+        double halfWidth = inGangway ? 1.85 : 2.85;
+        return Math.abs(lx - 0.5) <= halfWidth;
+    }
+}

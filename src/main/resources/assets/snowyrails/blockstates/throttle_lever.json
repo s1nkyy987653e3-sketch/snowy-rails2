@@ -1,0 +1,100 @@
+{
+  "variants": {
+    "facing=north,step=0": {
+      "model": "snowyrails:block/throttle_lever_0",
+      "y": 0
+    },
+    "facing=east,step=0": {
+      "model": "snowyrails:block/throttle_lever_0",
+      "y": 90
+    },
+    "facing=south,step=0": {
+      "model": "snowyrails:block/throttle_lever_0",
+      "y": 180
+    },
+    "facing=west,step=0": {
+      "model": "snowyrails:block/throttle_lever_0",
+      "y": 270
+    },
+    "facing=north,step=1": {
+      "model": "snowyrails:block/throttle_lever_1",
+      "y": 0
+    },
+    "facing=east,step=1": {
+      "model": "snowyrails:block/throttle_lever_1",
+      "y": 90
+    },
+    "facing=south,step=1": {
+      "model": "snowyrails:block/throttle_lever_1",
+      "y": 180
+    },
+    "facing=west,step=1": {
+      "model": "snowyrails:block/throttle_lever_1",
+      "y": 270
+    },
+    "facing=north,step=2": {
+      "model": "snowyrails:block/throttle_lever_2",
+      "y": 0
+    },
+    "facing=east,step=2": {
+      "model": "snowyrails:block/throttle_lever_2",
+      "y": 90
+    },
+    "facing=south,step=2": {
+      "model": "snowyrails:block/throttle_lever_2",
+      "y": 180
+    },
+    "facing=west,step=2": {
+      "model": "snowyrails:block/throttle_lever_2",
+      "y": 270
+    },
+    "facing=north,step=3": {
+      "model": "snowyrails:block/throttle_lever_3",
+      "y": 0
+    },
+    "facing=east,step=3": {
+      "model": "snowyrails:block/throttle_lever_3",
+      "y": 90
+    },
+    "facing=south,step=3": {
+      "model": "snowyrails:block/throttle_lever_3",
+      "y": 180
+    },
+    "facing=west,step=3": {
+      "model": "snowyrails:block/throttle_lever_3",
+      "y": 270
+    },
+    "facing=north,step=4": {
+      "model": "snowyrails:block/throttle_lever_4",
+      "y": 0
+    },
+    "facing=east,step=4": {
+      "model": "snowyrails:block/throttle_lever_4",
+      "y": 90
+    },
+    "facing=south,step=4": {
+      "model": "snowyrails:block/throttle_lever_4",
+      "y": 180
+    },
+    "facing=west,step=4": {
+      "model": "snowyrails:block/throttle_lever_4",
+      "y": 270
+    },
+    "facing=north,step=5": {
+      "model": "snowyrails:block/throttle_lever_5",
+      "y": 0
+    },
+    "facing=east,step=5": {
+      "model": "snowyrails:block/throttle_lever_5",
+      "y": 90
+    },
+    "facing=south,step=5": {
+      "model": "snowyrails:block/throttle_lever_5",
+      "y": 180
+    },
+    "facing=west,step=5": {
+      "model": "snowyrails:block/throttle_lever_5",
+      "y": 270
+    }
+  }
+}

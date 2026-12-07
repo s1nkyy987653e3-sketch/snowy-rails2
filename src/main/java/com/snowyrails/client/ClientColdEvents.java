@@ -35,6 +35,7 @@ public final class ClientColdEvents {
     @SubscribeEvent
     public static void onClientLogout(ClientPlayerNetworkEvent.LoggingOut event) {
         ClientColdState.clear();
+        ClientTrainState.clear();
         lastReviveTargetId = -1;
         wasHoldingRevive = false;
         reviveHeartbeatCounter = 0;
@@ -122,6 +123,7 @@ public final class ClientColdEvents {
 
         ClientColdState.Snapshot self = ClientColdState.get(player.getId());
         ClientColdState.tickLocalAnimations(self);
+        ClientTrainState.tickLocalAnimations();
 
         boolean selfDowned = self != null && self.knockedDown();
 

@@ -1,0 +1,156 @@
+{
+  "textures": {
+    "particle": "snowyrails:block/lever_base",
+    "base": "snowyrails:block/lever_base",
+    "handle": "snowyrails:block/throttle_handle",
+    "brass": "snowyrails:block/gauge_casing"
+  },
+  "elements": [
+    {
+      "from": [
+        3.5,
+        0,
+        3.0
+      ],
+      "to": [
+        12.5,
+        3,
+        13.0
+      ],
+      "faces": {
+        "north": {
+          "texture": "#base"
+        },
+        "south": {
+          "texture": "#base"
+        },
+        "east": {
+          "texture": "#base"
+        },
+        "west": {
+          "texture": "#base"
+        },
+        "up": {
+          "texture": "#base"
+        },
+        "down": {
+          "texture": "#base"
+        }
+      }
+    },
+    {
+      "from": [
+        5.5,
+        3,
+        4.0
+      ],
+      "to": [
+        10.5,
+        6,
+        12.0
+      ],
+      "faces": {
+        "north": {
+          "texture": "#brass"
+        },
+        "south": {
+          "texture": "#brass"
+        },
+        "east": {
+          "texture": "#base"
+        },
+        "west": {
+          "texture": "#base"
+        },
+        "up": {
+          "texture": "#brass"
+        },
+        "down": {
+          "texture": "#base"
+        }
+      }
+    },
+    {
+      "from": [
+        7.2,
+        4.5,
+        8.4
+      ],
+      "to": [
+        8.8,
+        13.2,
+        10.0
+      ],
+      "rotation": {
+        "origin": [
+          8,
+          5,
+          9.2
+        ],
+        "axis": "x",
+        "angle": 22.5
+      },
+      "faces": {
+        "north": {
+          "texture": "#brass"
+        },
+        "south": {
+          "texture": "#brass"
+        },
+        "east": {
+          "texture": "#brass"
+        },
+        "west": {
+          "texture": "#brass"
+        },
+        "up": {
+          "texture": "#brass"
+        },
+        "down": {
+          "texture": "#brass"
+        }
+      }
+    },
+    {
+      "from": [
+        5.2,
+        12.8,
+        8.0
+      ],
+      "to": [
+        10.8,
+        15.0,
+        10.399999999999999
+      ],
+      "rotation": {
+        "origin": [
+          8,
+          5,
+          9.2
+        ],
+        "axis": "x",
+        "angle": 22.5
+      },
+      "faces": {
+        "north": {
+          "texture": "#handle"
+        },
+        "south": {
+          "texture": "#handle"
+        },
+        "east": {
+          "texture": "#handle"
+        },
+        "west": {
+          "texture": "#handle"
+        },
+        "up": {
+          "texture": "#handle"
+        },
+        "down": {
+          "texture": "#handle"
+        }
+      }
+    }
+  ]
+}

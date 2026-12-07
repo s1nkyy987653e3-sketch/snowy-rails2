@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "snowyrails:block/tailor_station_side",
+    "down": "snowyrails:block/tailor_station_side",
+    "up": "snowyrails:block/tailor_station_top",
+    "north": "snowyrails:block/tailor_station_front",
+    "south": "snowyrails:block/tailor_station_side",
+    "east": "snowyrails:block/tailor_station_side",
+    "west": "snowyrails:block/tailor_station_side"
+  }
+}
