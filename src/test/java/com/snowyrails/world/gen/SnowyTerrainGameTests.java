@@ -257,8 +257,13 @@ public class SnowyTerrainGameTests {
         var warmShelters = new ArrayList<RouteConstants.ShelterBox>();
         StationBuilder.buildCampaignStation(level, ox, bed, depotZ, 4, new ArrayList<>(), warmShelters);
         System.out.println("SNOWYRAILS_DEPOT_TEST installing approach");
+        int inspectRelZ = 19939;
+        BlockPos inspect = new BlockPos(ox - 12, bed + RouteConstants.powerLinePhaseOffsetY(inspectRelZ),
+                routeOriginZ + inspectRelZ);
+        System.out.println("SNOWYRAILS_DEPOT_TEST before wire: " + level.getBlockState(inspect));
         SnowyPlainsChunkGenerator.placePowerLineSpan(level, ox, bed, routeOriginZ,
                 depotZ - 64, depotZ - 34);
+        System.out.println("SNOWYRAILS_DEPOT_TEST after wire: " + level.getBlockState(inspect));
 
         System.out.println("SNOWYRAILS_DEPOT_TEST checking geometry");
         // Verify every conductor position on the last span, including the guard-tower roof.
@@ -267,13 +272,15 @@ public class SnowyTerrainGameTests {
             int z = routeOriginZ + relZ;
             for (int x : new int[]{-12, -6}) {
                 int y = bed + RouteConstants.powerLinePhaseOffsetY(relZ);
-                if (!level.getBlockState(p.set(ox + x, y, z)).is(Blocks.CHAIN)) {
-                    throw new IllegalStateException("depot phase conductor blocked at " + p);
+                var state = level.getBlockState(p.set(ox + x, y, z));
+                if (!state.is(Blocks.CHAIN)) {
+                    throw new IllegalStateException("depot phase conductor blocked at " + p + ": " + state);
                 }
             }
             int y = bed + RouteConstants.powerLineShieldOffsetY(relZ);
-            if (!level.getBlockState(p.set(ox - 9, y, z)).is(Blocks.CHAIN)) {
-                throw new IllegalStateException("depot shield conductor blocked at " + p);
+            var state = level.getBlockState(p.set(ox - 9, y, z));
+            if (!state.is(Blocks.CHAIN)) {
+                throw new IllegalStateException("depot shield conductor blocked at " + p + ": " + state);
             }
         }
         int front = depotZ - 34;
