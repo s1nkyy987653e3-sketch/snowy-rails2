@@ -1,0 +1,119 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "name": "khrushchyovka_fuel_cache",
+      "rolls": { "min": 2, "max": 3 },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "snowyrails:train_coal",
+          "weight": 15,
+          "functions": [{ "function": "minecraft:set_count", "count": { "min": 2, "max": 5 } }]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "snowyrails:coal_briquette",
+          "weight": 5,
+          "functions": [{ "function": "minecraft:set_count", "count": 1 }]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:coal_block",
+          "weight": 4,
+          "functions": [{ "function": "minecraft:set_count", "count": 1 }]
+        }
+      ]
+    },
+    {
+      "name": "khrushchyovka_valuable_materials",
+      "rolls": { "min": 3, "max": 5 },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "snowyrails:scrap_metal",
+          "weight": 10,
+          "functions": [{ "function": "minecraft:set_count", "count": { "min": 2, "max": 4 } }]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "snowyrails:thermal_lining",
+          "weight": 9,
+          "functions": [{ "function": "minecraft:set_count", "count": { "min": 1, "max": 3 } }]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "snowyrails:reinforced_cloth",
+          "weight": 9,
+          "functions": [{ "function": "minecraft:set_count", "count": { "min": 1, "max": 3 } }]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "snowyrails:copper_wiring",
+          "weight": 8,
+          "functions": [{ "function": "minecraft:set_count", "count": { "min": 1, "max": 3 } }]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "snowyrails:polar_membrane",
+          "weight": 5,
+          "functions": [{ "function": "minecraft:set_count", "count": { "min": 1, "max": 2 } }]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "snowyrails:heating_coil",
+          "weight": 5,
+          "functions": [{ "function": "minecraft:set_count", "count": { "min": 1, "max": 2 } }]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "snowyrails:cryo_alloy",
+          "weight": 4,
+          "functions": [{ "function": "minecraft:set_count", "count": { "min": 1, "max": 2 } }]
+        }
+      ]
+    },
+    {
+      "name": "khrushchyovka_medical_and_ammo",
+      "rolls": { "min": 2, "max": 3 },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "snowyrails:medkit",
+          "weight": 10,
+          "functions": [{ "function": "minecraft:set_count", "count": { "min": 1, "max": 2 } }]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "snowyrails:army_medkit",
+          "weight": 6,
+          "functions": [{ "function": "minecraft:set_count", "count": 1 }]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "snowyrails:ammo_bullet",
+          "weight": 12,
+          "functions": [{ "function": "minecraft:set_count", "count": { "min": 6, "max": 14 } }]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "snowyrails:bandage",
+          "weight": 8,
+          "functions": [{ "function": "minecraft:set_count", "count": { "min": 2, "max": 4 } }]
+        }
+      ]
+    },
+    {
+      "name": "khrushchyovka_weapons",
+      "rolls": 1,
+      "entries": [
+        { "type": "minecraft:empty", "weight": 55 },
+        { "type": "minecraft:item", "name": "snowyrails:crowbar", "weight": 14 },
+        { "type": "minecraft:item", "name": "snowyrails:fire_axe", "weight": 12 },
+        { "type": "minecraft:item", "name": "snowyrails:ice_pick", "weight": 7 },
+        { "type": "minecraft:item", "name": "snowyrails:scrap_pistol", "weight": 8 },
+        { "type": "minecraft:item", "name": "snowyrails:hunting_rifle", "weight": 4 }
+      ]
+    }
+  ]
+}

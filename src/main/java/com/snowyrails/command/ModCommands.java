@@ -12,6 +12,7 @@ import com.snowyrails.network.RadioCommandS2CPacket;
 import com.snowyrails.progression.ProgressionManager;
 import com.snowyrails.progression.ProgressionSavedData;
 import com.snowyrails.entity.BanditEntity;
+import com.snowyrails.entity.SurvivorEntity;
 import com.snowyrails.registry.ModEntities;
 import com.snowyrails.registry.ModItems;
 import com.snowyrails.train.ServerRadioManager;
@@ -537,45 +538,18 @@ public final class ModCommands {
                                                 }))))
                         .then(Commands.literal("poi")
                                 .then(Commands.literal("list")
-                                        .executes(ctx -> {
-                                            ServerLevel overworld = ctx.getSource().getServer().getLevel(Level.OVERWORLD);
-                                            if (overworld == null) return 0;
-                                            TrainSavedData train = TrainSavedData.get(overworld);
-                                            RouteSavedData route = RouteManager.ensureInitialized(overworld, train);
-                                            double refZ = ctx.getSource().getPosition().z;
-                                            int oz = route.isInitialized() ? route.getOriginZ() : 0;
-                                            ctx.getSource().sendSuccess(
-                                                    () -> Component.translatable("command.snowyrails.poi.list_header")
-                                                            .withStyle(ChatFormatting.GRAY, ChatFormatting.BOLD),
-                                                    false
-                                            );
-                                            int shown = 0;
-                                            for (RouteConstants.PoiSpec poi : route.getPois()) {
-                                                if (poi.distant()) continue;
-                                                int wz = poi.worldZ(oz);
-                                                if (wz < refZ - 600 && shown == 0) continue;
-                                                String kindKey = poi.kind() == RouteConstants.POI_KIND_PANEL_BLOCK
-                                                        ? "command.snowyrails.poi.kind.panel"
-                                                        : "command.snowyrails.poi.kind.hut";
-                                                boolean built = route.isPoiBuilt(poi.id());
-                                                ctx.getSource().sendSuccess(
-                                                        () -> Component.translatable(
-                                                                "command.snowyrails.poi.list_row",
-                                                                poi.id(),
-                                                                Component.translatable(kindKey),
-                                                                wz,
-                                                                poi.tier(),
-                                                                built ? "✓" : "…"
-                                                        ).withStyle(built ? ChatFormatting.GREEN : ChatFormatting.YELLOW),
-                                                        false
-                                                );
-                                                if (++shown >= 10) break;
-                                            }
-                                            return Command.SINGLE_SUCCESS;
-                                        }))
+                                        .executes(ctx -> listPoisCmd(ctx.getSource(), -1))
+                                        .then(Commands.literal("ruined")
+                                                .executes(ctx -> listPoisCmd(ctx.getSource(), RouteConstants.POI_KIND_RUINED_HOUSE)))
+                                        .then(Commands.literal("survivor")
+                                                .executes(ctx -> listPoisCmd(ctx.getSource(), RouteConstants.POI_KIND_SURVIVOR_HOUSE)))
+                                        .then(Commands.literal("panel")
+                                                .executes(ctx -> listPoisCmd(ctx.getSource(), RouteConstants.POI_KIND_PANEL_BLOCK)))
+                                        .then(Commands.literal("city")
+                                                .executes(ctx -> listPoisCmd(ctx.getSource(), RouteConstants.POI_KIND_RUINED_CITY))))
                                 .then(Commands.literal("tp")
                                         .requires(src -> src.hasPermission(2))
-                                        .then(Commands.argument("id", IntegerArgumentType.integer(0, 200))
+                                        .then(Commands.argument("id", IntegerArgumentType.integer(0, 500))
                                                 .executes(ctx -> {
                                                     ServerPlayer p = ctx.getSource().getPlayerOrException();
                                                     ServerLevel overworld = ctx.getSource().getServer().getLevel(Level.OVERWORLD);
@@ -601,7 +575,79 @@ public final class ModCommands {
                                         .executes(ctx -> spawnBanditCmd(ctx.getSource(), 1))
                                         .then(Commands.argument("tier", IntegerArgumentType.integer(1, 4))
                                                 .executes(ctx -> spawnBanditCmd(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "tier"))))))
+                        .then(Commands.literal("survivor")
+                                .requires(src -> src.hasPermission(2))
+                                .then(Commands.literal("spawn")
+                                        .executes(ctx -> spawnSurvivorCmd(ctx.getSource(), -1))
+                                        .then(Commands.argument("variant", IntegerArgumentType.integer(0, SurvivorEntity.VARIANT_COUNT - 1))
+                                                .executes(ctx -> spawnSurvivorCmd(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "variant"))))))
         );
+    }
+
+    private static int listPoisCmd(net.minecraft.commands.CommandSourceStack source, int filterKind) {
+        ServerLevel overworld = source.getServer().getLevel(Level.OVERWORLD);
+        if (overworld == null) return 0;
+        TrainSavedData train = TrainSavedData.get(overworld);
+        RouteSavedData route = RouteManager.ensureInitialized(overworld, train);
+        double refZ = source.getPosition().z;
+        int oz = route.isInitialized() ? route.getOriginZ() : 0;
+        source.sendSuccess(
+                () -> Component.translatable("command.snowyrails.poi.list_header")
+                        .withStyle(ChatFormatting.GRAY, ChatFormatting.BOLD),
+                false
+        );
+        int shown = 0;
+        for (RouteConstants.PoiSpec poi : route.getPois()) {
+            if (poi.distant()) continue;
+            if (filterKind >= 0 && poi.kind() != filterKind) continue;
+            int wz = poi.worldZ(oz);
+            if (wz < refZ - 600 && shown == 0) continue;
+            String kindKey = switch (poi.kind()) {
+                case RouteConstants.POI_KIND_SURVIVOR_HOUSE -> "command.snowyrails.poi.kind.survivor";
+                case RouteConstants.POI_KIND_PANEL_BLOCK -> "command.snowyrails.poi.kind.panel";
+                case RouteConstants.POI_KIND_RUINED_CITY -> "command.snowyrails.poi.kind.city";
+                default -> "command.snowyrails.poi.kind.hut";
+            };
+            boolean built = route.isPoiBuilt(poi.id());
+            ChatFormatting color = built ? ChatFormatting.GREEN : switch (poi.kind()) {
+                case RouteConstants.POI_KIND_SURVIVOR_HOUSE -> ChatFormatting.GOLD;
+                case RouteConstants.POI_KIND_RUINED_CITY -> ChatFormatting.RED;
+                case RouteConstants.POI_KIND_PANEL_BLOCK -> ChatFormatting.YELLOW;
+                default -> ChatFormatting.GRAY;
+            };
+            source.sendSuccess(
+                    () -> Component.translatable(
+                            "command.snowyrails.poi.list_row",
+                            poi.id(),
+                            Component.translatable(kindKey),
+                            wz,
+                            poi.sideX(),
+                            poi.tier(),
+                            built ? "✓" : "…"
+                    ).withStyle(color),
+                    false
+            );
+            if (++shown >= 12) break;
+        }
+        return Command.SINGLE_SUCCESS;
+    }
+
+    private static int spawnSurvivorCmd(net.minecraft.commands.CommandSourceStack source, int variant) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        ServerPlayer p = source.getPlayerOrException();
+        ServerLevel level = p.serverLevel();
+        SurvivorEntity survivor = ModEntities.SURVIVOR.get().create(level);
+        if (survivor == null) return 0;
+        net.minecraft.world.phys.Vec3 look = p.getLookAngle();
+        BlockPos pos = BlockPos.containing(p.getX() + look.x * 3.0, p.getY(), p.getZ() + look.z * 3.0);
+        int v = variant < 0 ? level.random.nextInt(SurvivorEntity.VARIANT_COUNT) : variant;
+        survivor.moveTo(pos.getX() + 0.5, pos.getY() + 0.1, pos.getZ() + 0.5, p.getYRot() + 180.0F, 0.0F);
+        survivor.configureForHouse(pos, 5, v);
+        level.addFreshEntity(survivor);
+        source.sendSuccess(
+                () -> Component.translatable("command.snowyrails.survivor.spawned", v).withStyle(ChatFormatting.GOLD),
+                true
+        );
+        return Command.SINGLE_SUCCESS;
     }
 
     private static int spawnBanditCmd(net.minecraft.commands.CommandSourceStack source, int tier) throws com.mojang.brigadier.exceptions.CommandSyntaxException {

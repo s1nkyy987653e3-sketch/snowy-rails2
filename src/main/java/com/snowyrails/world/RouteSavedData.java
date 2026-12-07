@@ -15,15 +15,18 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Persistent Overworld state for the winter railway route: anchor coordinates, world-seeded
- * random POIs, built station/gate/POI records, snowfall toggle, and cold ruin bounding boxes.
+ * Persistent Overworld state for the winter railway route: anchor coordinates, world-preset mode,
+ * world-seeded random POIs, built station/gate/POI records, snowfall toggle, cold ruin boxes,
+ * and warm peaceful survivor home boxes.
  */
 public class RouteSavedData extends SavedData {
     private static final String DATA_NAME = "snowyrails_route";
 
     private boolean initialized = false;
+    private boolean flatWorld = false;
+    private boolean flatWorldConfigured = false;
     private int originX = 0;
-    private int bedY = 64;
+    private int bedY = 63;
     private int originZ = 0;
     private long routeSeed = 0L;
 
@@ -36,6 +39,7 @@ public class RouteSavedData extends SavedData {
     private boolean snowfallEnabled = true;
 
     private final List<ShelterBox> coldRuins = new ArrayList<>();
+    private final List<ShelterBox> warmShelters = new ArrayList<>();
     private transient List<PoiSpec> cachedPois = null;
 
     public static RouteSavedData get(ServerLevel level) {
@@ -45,6 +49,8 @@ public class RouteSavedData extends SavedData {
     public static RouteSavedData load(CompoundTag tag) {
         RouteSavedData d = new RouteSavedData();
         d.initialized = tag.getBoolean("Init");
+        d.flatWorld = tag.getBoolean("FlatWorld");
+        d.flatWorldConfigured = tag.getBoolean("FlatConfigured");
         d.originX = tag.getInt("OriginX");
         d.bedY = tag.getInt("BedY");
         d.originZ = tag.getInt("OriginZ");
@@ -62,20 +68,41 @@ public class RouteSavedData extends SavedData {
             }
         }
 
-        ListTag ruins = tag.getList("ColdRuins", Tag.TAG_COMPOUND);
-        for (int i = 0; i < ruins.size(); i++) {
-            CompoundTag b = ruins.getCompound(i);
-            d.coldRuins.add(new ShelterBox(
+        readBoxes(tag.getList("ColdRuins", Tag.TAG_COMPOUND), d.coldRuins);
+        readBoxes(tag.getList("WarmShelters", Tag.TAG_COMPOUND), d.warmShelters);
+        return d;
+    }
+
+    private static void readBoxes(ListTag list, List<ShelterBox> out) {
+        for (int i = 0; i < list.size(); i++) {
+            CompoundTag b = list.getCompound(i);
+            out.add(new ShelterBox(
                     b.getInt("x0"), b.getInt("y0"), b.getInt("z0"),
                     b.getInt("x1"), b.getInt("y1"), b.getInt("z1")
             ));
         }
-        return d;
+    }
+
+    private static ListTag writeBoxes(List<ShelterBox> boxes) {
+        ListTag list = new ListTag();
+        for (ShelterBox s : boxes) {
+            CompoundTag b = new CompoundTag();
+            b.putInt("x0", s.minX());
+            b.putInt("y0", s.minY());
+            b.putInt("z0", s.minZ());
+            b.putInt("x1", s.maxX());
+            b.putInt("y1", s.maxY());
+            b.putInt("z1", s.maxZ());
+            list.add(b);
+        }
+        return list;
     }
 
     @Override
     public CompoundTag save(CompoundTag tag) {
         tag.putBoolean("Init", initialized);
+        tag.putBoolean("FlatWorld", flatWorld);
+        tag.putBoolean("FlatConfigured", flatWorldConfigured);
         tag.putInt("OriginX", originX);
         tag.putInt("BedY", bedY);
         tag.putInt("OriginZ", originZ);
@@ -93,24 +120,14 @@ public class RouteSavedData extends SavedData {
             arr[idx++] = id;
         }
         tag.putIntArray("BuiltPois", arr);
-
-        ListTag ruins = new ListTag();
-        for (ShelterBox s : coldRuins) {
-            CompoundTag b = new CompoundTag();
-            b.putInt("x0", s.minX());
-            b.putInt("y0", s.minY());
-            b.putInt("z0", s.minZ());
-            b.putInt("x1", s.maxX());
-            b.putInt("y1", s.maxY());
-            b.putInt("z1", s.maxZ());
-            ruins.add(b);
-        }
-        tag.put("ColdRuins", ruins);
+        tag.put("ColdRuins", writeBoxes(coldRuins));
+        tag.put("WarmShelters", writeBoxes(warmShelters));
         return tag;
     }
 
-    public void reset(int originX, int bedY, int originZ, long seed) {
+    public void reset(int originX, int bedY, int originZ, long seed, boolean flatWorld) {
         this.initialized = true;
+        this.flatWorld = flatWorld;
         this.originX = originX;
         this.bedY = bedY;
         this.originZ = originZ;
@@ -122,15 +139,23 @@ public class RouteSavedData extends SavedData {
         this.gatesOpenMask = 0;
         this.builtPoiIds.clear();
         this.coldRuins.clear();
+        this.warmShelters.clear();
         this.cachedPois = null;
         setDirty();
     }
 
+    public void reset(int originX, int bedY, int originZ, long seed) {
+        reset(originX, bedY, originZ, seed, this.flatWorld);
+    }
+
     public void reset(int originX, int bedY, int originZ) {
-        reset(originX, bedY, originZ, this.routeSeed != 0L ? this.routeSeed : 0x5E0E1201L);
+        reset(originX, bedY, originZ, this.routeSeed != 0L ? this.routeSeed : 0x5E0E1201L, this.flatWorld);
     }
 
     public boolean isInitialized() { return initialized; }
+    public boolean isFlatWorld() { return flatWorld; }
+    public boolean isFlatWorldConfigured() { return flatWorldConfigured; }
+    public void setFlatWorldConfigured(boolean configured) { this.flatWorldConfigured = configured; setDirty(); }
     public int getOriginX() { return originX; }
     public int getBedY() { return bedY; }
     public int getOriginZ() { return originZ; }
@@ -138,7 +163,9 @@ public class RouteSavedData extends SavedData {
 
     public List<PoiSpec> getPois() {
         if (cachedPois == null) {
-            cachedPois = RouteConstants.generatePois(routeSeed);
+            cachedPois = flatWorld
+                    ? RouteConstants.getFlatWorldPoisCached(routeSeed)
+                    : RouteConstants.generatePois(routeSeed, false);
         }
         return cachedPois;
     }
@@ -189,6 +216,22 @@ public class RouteSavedData extends SavedData {
 
     public boolean isInsideAnyColdRuin(double x, double y, double z) {
         for (ShelterBox b : coldRuins) {
+            if (b.contains(x, y, z)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public void addWarmShelter(ShelterBox box) {
+        if (!warmShelters.contains(box)) {
+            warmShelters.add(box);
+            setDirty();
+        }
+    }
+
+    public boolean isInsideAnyWarmShelter(double x, double y, double z) {
+        for (ShelterBox b : warmShelters) {
             if (b.contains(x, y, z)) {
                 return true;
             }

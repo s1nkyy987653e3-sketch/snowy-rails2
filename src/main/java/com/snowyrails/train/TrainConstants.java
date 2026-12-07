@@ -106,19 +106,34 @@ public final class TrainConstants {
     }
 
     /**
-     * Rebalanced fuel burn for 5,000-block station legs (~30% of the firebox per 5,000 m leg).
+     * Slow continuous boiler idle fuel drain while the train is stopped / parked:
+     * {@code 0.25} coal ticks per game tick ({@code 1%} every 48 seconds; full firebox lasts 80 min parked).
+     * Creates constant gentle tension during optional excursions to distant buildings.
+     */
+    public static int idleCoalBurnForTick(int tickCounter) {
+        return (Math.floorMod(tickCounter, 4) == 0) ? 1 : 0;
+    }
+
+    /**
+     * Moving fuel burn rates strictly above the idle boiler rate ({@code 0.25/tick}):
+     * T1 = {@code 0.40/t}, T2 = {@code 0.60/t}, T3 = {@code 0.85/t}, T4 = {@code 1.15/t}.
+     * At T4 (14.0 m/s), a 5,000 m station leg burns ~34% of a full firebox.
      */
     public static int coalBurnForTick(int throttle, int tickCounter) {
         int step = Math.abs(throttle);
-        int phase = tickCounter & 3;
+        int p20 = Math.floorMod(tickCounter, 20);
+        int p5 = p20 % 5;
         return switch (step) {
-            case 1 -> phase == 0 ? 1 : 0;          // 0.25/tick at 3.5 m/s
-            case 2 -> (phase & 1) == 0 ? 1 : 0;    // 0.50/tick at 7.0 m/s
-            case 3 -> phase != 3 ? 1 : 0;          // 0.75/tick at 10.5 m/s
-            case 4 -> 1;                           // 1.00/tick at 14.0 m/s (5000m = ~7140t = ~30% coal)
-            default -> 0;
+            case 1 -> (p5 == 0 || p5 == 2) ? 1 : 0;                           // 8/20  = 0.40/tick
+            case 2 -> (p5 != 1 && p5 != 3) ? 1 : 0;                           // 12/20 = 0.60/tick
+            case 3 -> (p20 != 3 && p20 != 10 && p20 != 16) ? 1 : 0;           // 17/20 = 0.85/tick
+            case 4 -> (p20 == 0 || p20 == 7 || p20 == 14) ? 2 : 1;            // 23/20 = 1.15/tick
+            default -> idleCoalBurnForTick(tickCounter);                      // 5/20  = 0.25/tick
         };
     }
+
+    public static final int LOW_FUEL_WARN_15_TICKS = (MAX_COAL_TICKS * 15) / 100; // 3600 ticks (15%)
+    public static final int LOW_FUEL_WARN_5_TICKS = (MAX_COAL_TICKS * 5) / 100;   // 1200 ticks (5%)
 
     public static double metersPerSecToKmh(double speed) {
         return Math.abs(speed) * 3.6;

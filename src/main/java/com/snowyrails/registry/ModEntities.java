@@ -2,6 +2,7 @@ package com.snowyrails.registry;
 
 import com.snowyrails.SnowyRailsMod;
 import com.snowyrails.entity.BanditEntity;
+import com.snowyrails.entity.SurvivorEntity;
 import com.snowyrails.entity.TrainCatEntity;
 import com.snowyrails.entity.TrainSeatEntity;
 import net.minecraft.resources.ResourceLocation;
@@ -49,6 +50,15 @@ public final class ModEntities {
                     .build(new ResourceLocation(SnowyRailsMod.MOD_ID, "bandit").toString())
     );
 
+    public static final RegistryObject<EntityType<SurvivorEntity>> SURVIVOR = ENTITIES.register(
+            "survivor",
+            () -> EntityType.Builder.of(SurvivorEntity::new, MobCategory.CREATURE)
+                    .sized(0.6F, 1.95F)
+                    .clientTrackingRange(10)
+                    .updateInterval(3)
+                    .build(new ResourceLocation(SnowyRailsMod.MOD_ID, "survivor").toString())
+    );
+
     private ModEntities() {
     }
 
@@ -60,5 +70,6 @@ public final class ModEntities {
     public static void onEntityAttributes(EntityAttributeCreationEvent event) {
         event.put(TRAIN_CAT.get(), TrainCatEntity.createAttributes().build());
         event.put(BANDIT.get(), BanditEntity.createAttributes().build());
+        event.put(SURVIVOR.get(), SurvivorEntity.createAttributes().build());
     }
 }

@@ -65,6 +65,11 @@ public final class WarmthDetector {
             return CozyReason.HEAT_SOURCE;
         }
 
+        // Inhabited warm survivor houses welcome travelers inside to thaw out safely
+        if (RouteManager.isPlayerInWarmShelter(player, level)) {
+            return CozyReason.INDOORS;
+        }
+
         // Abandoned stations & grim POIs have broken windows and no heating — only lit 30s campfires warm them!
         if (!RouteManager.isPlayerInColdRuin(player, level) && isIndoors(level, player)) {
             return CozyReason.INDOORS;

@@ -13,6 +13,7 @@ import com.snowyrails.train.vs.ValkyrienSkiesBridge;
 import com.snowyrails.world.RouteConstants;
 import com.snowyrails.world.RouteManager;
 import com.snowyrails.world.RouteSavedData;
+import com.snowyrails.world.gen.SnowyPlainsChunkGenerator;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -30,6 +31,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.level.LevelEvent;
+import net.minecraftforge.event.server.ServerStartedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.joml.Vector3d;
@@ -61,8 +63,18 @@ public final class TrainManager {
     private static int railClackCooldown = 0;
     private static int railRollCooldown = 0;
     private static int railChugCooldown = 0;
+    private static boolean lowFuel15Warned = false;
+    private static boolean lowFuel5Warned = false;
 
     private TrainManager() {
+    }
+
+    @SubscribeEvent
+    public static void onServerStarted(ServerStartedEvent event) {
+        ServerLevel overworld = event.getServer().getLevel(Level.OVERWORLD);
+        if (overworld != null) {
+            RouteManager.bootstrapFlatWorldIfNeeded(overworld);
+        }
     }
 
     @SubscribeEvent
@@ -74,6 +86,8 @@ public final class TrainManager {
             railClackCooldown = 0;
             railRollCooldown = 0;
             railChugCooldown = 0;
+            lowFuel15Warned = false;
+            lowFuel5Warned = false;
             RouteManager.resetRuntimeState();
         }
     }
@@ -83,8 +97,19 @@ public final class TrainManager {
         if (event.getEntity() instanceof ServerPlayer player) {
             ServerLevel overworld = player.server.getLevel(Level.OVERWORLD);
             if (overworld != null) {
+                boolean freshFlat = RouteManager.bootstrapFlatWorldIfNeeded(overworld);
                 TrainSavedData data = TrainSavedData.get(overworld);
                 RouteManager.ensureInitialized(overworld, data);
+                if (freshFlat || (SnowyPlainsChunkGenerator.isSnowyRailsWorld(overworld)
+                        && player.level().dimension() == Level.OVERWORLD
+                        && Math.abs(player.getX()) < 4.2
+                        && Math.abs(player.getZ()) < 31.0
+                        && player.getY() >= SnowyPlainsChunkGenerator.GROUND_Y
+                        && player.getY() <= SnowyPlainsChunkGenerator.GROUND_Y + 2.0
+                        && !isPlayerInsideTrain(player))) {
+                    double sy = SnowyPlainsChunkGenerator.GROUND_Y + 1.1;
+                    player.teleportTo(overworld, 6.5, sy, 19.5, 90.0F, 0.0F);
+                }
                 ModNetwork.sendToPlayer(player, SyncTrainDataS2CPacket.from(overworld, data));
             }
         }
@@ -124,18 +149,43 @@ public final class TrainManager {
             ValkyrienSkiesBridge.ensurePhysListenerRegistered(level);
         }
 
-        // 1. Compute target speed and consume coal when moving under steam
+        // 1. Compute target speed and consume coal CONTINUOUSLY (even while stopped / parked!)
         int throttle = data.getThrottleLevel();
         boolean brake = data.isBrakeEngaged();
         boolean hasCoal = data.hasCoal();
+        boolean underSteam = !brake && throttle != 0;
 
-        double targetSpeed = 0.0;
-        if (!brake && throttle != 0) {
-            if (hasCoal) {
-                targetSpeed = TrainConstants.targetSpeedForThrottle(throttle);
-                int burn = TrainConstants.coalBurnForTick(throttle, tickCounter);
-                int nextCoal = Math.max(0, data.getCoalTicks() - burn);
+        double targetSpeed = (underSteam && hasCoal)
+                ? TrainConstants.targetSpeedForThrottle(throttle)
+                : 0.0;
+
+        if (hasCoal && !level.players().isEmpty()) {
+            int prevCoal = data.getCoalTicks();
+            int burn = underSteam
+                    ? TrainConstants.coalBurnForTick(throttle, tickCounter)
+                    : TrainConstants.idleCoalBurnForTick(tickCounter);
+            if (burn > 0) {
+                int nextCoal = Math.max(0, prevCoal - burn);
                 data.setCoalTicks(nextCoal);
+
+                if (prevCoal > TrainConstants.LOW_FUEL_WARN_15_TICKS
+                        && nextCoal <= TrainConstants.LOW_FUEL_WARN_15_TICKS
+                        && !lowFuel15Warned) {
+                    lowFuel15Warned = true;
+                    notifyNearbyPlayers(level, data,
+                            Component.translatable("message.snowyrails.train.low_fuel_15").withStyle(ChatFormatting.GOLD));
+                    dirtyForSync = true;
+                }
+                if (prevCoal > TrainConstants.LOW_FUEL_WARN_5_TICKS
+                        && nextCoal <= TrainConstants.LOW_FUEL_WARN_5_TICKS
+                        && !lowFuel5Warned) {
+                    lowFuel5Warned = true;
+                    notifyNearbyPlayers(level, data,
+                            Component.translatable("message.snowyrails.train.low_fuel_5").withStyle(ChatFormatting.RED));
+                    playCabSound(level, data, SoundEvents.FIRE_EXTINGUISH, 0.45F, 1.15F);
+                    dirtyForSync = true;
+                }
+
                 if (nextCoal == 0 && !data.isOutOfCoalNotified()) {
                     data.setOutOfCoalNotified(true);
                     notifyNearbyPlayers(level, data,
@@ -144,8 +194,6 @@ public final class TrainManager {
                     syncFireboxLitState(level, data, false);
                     dirtyForSync = true;
                 }
-            } else {
-                targetSpeed = 0.0;
             }
         }
 
@@ -710,7 +758,14 @@ public final class TrainManager {
         int space = TrainConstants.MAX_COAL_TICKS - before;
         int added = Math.min(space, Math.max(0, amountTicks));
         if (added > 0) {
-            data.setCoalTicks(before + added);
+            int after = before + added;
+            data.setCoalTicks(after);
+            if (after > TrainConstants.LOW_FUEL_WARN_15_TICKS) {
+                lowFuel15Warned = false;
+            }
+            if (after > TrainConstants.LOW_FUEL_WARN_5_TICKS) {
+                lowFuel5Warned = false;
+            }
             syncFireboxLitState(level, data, true);
             broadcastTrainState(level, data);
         }
@@ -766,7 +821,7 @@ public final class TrainManager {
     private static void notifyNearbyPlayers(ServerLevel level, TrainSavedData data, Component msg) {
         Vector3d cab = localToWorld(level, data, TrainConstants.CAB_TP_X, TrainConstants.CAB_TP_Y, TrainConstants.CAB_TP_Z);
         for (ServerPlayer p : level.players()) {
-            if (p.distanceToSqr(cab.x, cab.y, cab.z) <= 64.0 * 64.0) {
+            if (p.distanceToSqr(cab.x, cab.y, cab.z) <= 180.0 * 180.0) {
                 p.displayClientMessage(msg, true);
             }
         }

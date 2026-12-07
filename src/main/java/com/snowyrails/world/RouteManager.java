@@ -9,12 +9,14 @@ import com.snowyrails.world.RouteConstants.GateSpec;
 import com.snowyrails.world.RouteConstants.PoiSpec;
 import com.snowyrails.world.RouteConstants.ShelterBox;
 import com.snowyrails.world.RouteConstants.StationSpec;
+import com.snowyrails.world.gen.SnowyPlainsChunkGenerator;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
@@ -22,9 +24,11 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Orchestrates lazy streaming of the lootless Starting Depot, four grim 3-story Soviet panel
- * stations spaced 5,000 blocks apart, progression-gated semaphore barriers, random roadside &
- * distant backdrop POIs, masked bandit spawns, arrival bells, and cold-ruin warmth checks.
+ * Orchestrates lazy streaming of the lootless Starting Depot, 4 distant/campaign stations
+ * spaced 5,000 blocks apart, progression semaphore barriers, all 4 distant POI structure types
+ * (ruined houses, inhabited warm survivor homes, lone 3-story Khrushchyovkas, ruined 3–4 block cities),
+ * arrival bells, automatic setup for the independent "Snowy Rails" flat world preset,
+ * and cold-ruin / warm-shelter warmth checks.
  */
 public final class RouteManager {
     private static long lastGateWarnTick = -1000L;
@@ -32,23 +36,62 @@ public final class RouteManager {
     private RouteManager() {
     }
 
-    public static void initForNewTrain(ServerLevel level, int originX, int bedY, int originZ) {
+    /**
+     * Configures a brand-new "Snowy Rails (Flat Winter)" world on first load:
+     * permanent crisp winter night, disabled vanilla mob/weather cycles, default spawn next to the
+     * locomotive boarding ladder, and auto-spawns the train strictly at {@code (0, GROUND_Y, 0)}.
+     *
+     * @return true if this call just initialized a fresh flat world for the very first time
+     */
+    public static boolean bootstrapFlatWorldIfNeeded(ServerLevel level) {
+        if (level.dimension() != Level.OVERWORLD || !SnowyPlainsChunkGenerator.isSnowyRailsWorld(level)) {
+            return false;
+        }
         RouteSavedData route = RouteSavedData.get(level);
-        route.reset(originX, bedY, originZ, level.getSeed());
+        if (route.isFlatWorldConfigured()) {
+            return false;
+        }
+        route.setFlatWorldConfigured(true);
+
+        // Lock crisp eternal winter night & disable distracting vanilla mob/rain spam
+        GameRules rules = level.getGameRules();
+        rules.getRule(GameRules.RULE_DAYLIGHT).set(false, level.getServer());
+        rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, level.getServer());
+        rules.getRule(GameRules.RULE_WEATHER_CYCLE).set(false, level.getServer());
+        rules.getRule(GameRules.RULE_SPAWN_RADIUS).set(0, level.getServer());
+        level.setDayTime(17500L);
+        level.setWeatherParameters(1_000_000, 0, false, false);
+
+        int groundY = SnowyPlainsChunkGenerator.GROUND_Y;
+        level.setDefaultSpawnPos(new BlockPos(7, groundY + 1, 19), 90.0F);
+
+        TrainSavedData train = TrainSavedData.get(level);
+        if (!train.hasTrain()) {
+            TrainBuilder.spawnTrain(level, 0, groundY, 0);
+            SnowyRailsMod.LOGGER.info("Auto-spawned Snowy Rails train in custom flat winter world at (0, {}, 0)", groundY);
+        }
+        return true;
+    }
+
+    public static void initForNewTrain(ServerLevel level, int originX, int bedY, int originZ) {
+        boolean flat = SnowyPlainsChunkGenerator.isSnowyRailsWorld(level);
+        int fixedY = flat ? SnowyPlainsChunkGenerator.GROUND_Y : bedY;
+        RouteSavedData route = RouteSavedData.get(level);
+        route.reset(originX, fixedY, originZ, level.getSeed(), flat);
         buildDepotIfNeeded(level, route);
-        // Pre-stream any immediate POIs if one happened to fall close to spawn
         streamNearbyFeatures(level, route, TrainSavedData.get(level), originZ + 30.0, 2);
     }
 
     public static RouteSavedData ensureInitialized(ServerLevel level, TrainSavedData train) {
         RouteSavedData route = RouteSavedData.get(level);
         if (!route.isInitialized() && train.hasTrain()) {
+            boolean flat = SnowyPlainsChunkGenerator.isSnowyRailsWorld(level);
             int ox = train.getTrackOriginX();
-            int by = train.getTrackBedY();
+            int by = flat ? SnowyPlainsChunkGenerator.GROUND_Y : train.getTrackBedY();
             int oz = (int) Math.round(train.getLastShipWorldZ());
-            route.reset(ox, by, oz, level.getSeed());
+            route.reset(ox, by, oz, level.getSeed(), flat);
             buildDepotIfNeeded(level, route);
-            SnowyRailsMod.LOGGER.info("Adopted existing Snowy Rails train into 0.7.0 winter route at ({}, {}, {})", ox, by, oz);
+            SnowyRailsMod.LOGGER.info("Adopted existing Snowy Rails train into 0.8.0 route at ({}, {}, {}, flat={})", ox, by, oz, flat);
         }
         return route;
     }
@@ -57,7 +100,7 @@ public final class RouteManager {
         if (!train.hasTrain() || level.dimension() != Level.OVERWORLD) {
             return;
         }
-        // Throttle streaming checks to twice per second and build at most 1 structure per pulse (smooth FPS!)
+        // Throttle streaming checks to twice per second, building at most 1 structure per pulse
         if ((tickCounter % 10) != 0) {
             return;
         }
@@ -71,15 +114,15 @@ public final class RouteManager {
         double frontZ = shipWorldZ + 30.0;
         streamNearbyFeatures(level, route, train, frontZ, 1);
 
-        // Also gently stream POIs ahead of any player exploring on foot
+        // Also gently stream POIs ahead of any player hiking far off the train on foot
         for (ServerPlayer sp : level.players()) {
-            if (Math.abs(sp.getX() - route.getOriginX()) < 90.0 && Math.abs(sp.getZ() - frontZ) > 90.0) {
+            if (Math.abs(sp.getX() - route.getOriginX()) < 140.0 && Math.abs(sp.getZ() - frontZ) > 85.0) {
                 streamNearbyFeatures(level, route, train, sp.getZ(), 1);
                 break;
             }
         }
 
-        // Station arrival bronze bell & grim notice
+        // Station arrival bronze bell & subtle notice
         for (StationSpec st : RouteConstants.STATIONS) {
             if (route.isStationAnnounced(st.number())) {
                 continue;
@@ -97,7 +140,11 @@ public final class RouteManager {
             return;
         }
         List<ShelterBox> ruins = new ArrayList<>();
-        StationBuilder.buildStartingDepot(level, route.getOriginX(), route.getBedY(), route.getOriginZ(), ruins);
+        if (route.isFlatWorld()) {
+            StationBuilder.buildFlatStartingPad(level, route.getOriginX(), route.getBedY(), route.getOriginZ());
+        } else {
+            StationBuilder.buildStartingDepot(level, route.getOriginX(), route.getBedY(), route.getOriginZ(), ruins);
+        }
         for (ShelterBox b : ruins) {
             route.addColdRuin(b);
         }
@@ -139,12 +186,13 @@ public final class RouteManager {
             }
         }
 
-        // 3. Random roadside lootable POIs & distant atmospheric silhouettes
+        // 3. Distant explorable POIs (all 4 structure types)
         for (PoiSpec poi : route.getPois()) {
             if (built >= maxBuildsPerCall) return;
             if (route.isPoiBuilt(poi.id())) continue;
             int pz = poi.worldZ(oz);
-            if (refZ + RouteConstants.POI_STREAM_AHEAD >= pz && refZ - 120 <= pz) {
+            if (refZ + RouteConstants.POI_STREAM_AHEAD >= pz - poi.clearHalfZ()
+                    && refZ - 130 <= pz + poi.clearHalfZ()) {
                 buildPoiNow(level, route, poi);
                 built++;
             }
@@ -157,7 +205,7 @@ public final class RouteManager {
             return;
         }
         int ox = route.getOriginX();
-        int by = route.getBedY();
+        int by = route.isFlatWorld() ? SnowyPlainsChunkGenerator.GROUND_Y : route.getBedY();
         int sz = st.worldZ(route.getOriginZ());
         int spanStart = sz - st.halfLengthZ() - 18;
         int spanEnd = Math.min(route.getOriginZ() + RouteConstants.MAX_TRACK_OFFSET, sz + st.halfLengthZ() + 20);
@@ -165,22 +213,25 @@ public final class RouteManager {
         ensureTrackSpan(level, train, ox, by, spanStart, spanEnd, localTrackOnly);
 
         List<ShelterBox> ruins = new ArrayList<>();
-        switch (st.number()) {
-            case 1 -> StationBuilder.buildStation1Khrushchyovka(level, ox, by, sz, ruins);
-            case 2 -> StationBuilder.buildStation2PineBlock(level, ox, by, sz, ruins);
-            case 3 -> StationBuilder.buildStation3North7Complex(level, ox, by, sz, ruins);
-            case 4 -> StationBuilder.buildStation4HopeDistrict(level, ox, by, sz, ruins);
-            default -> {
+        if (route.isFlatWorld()) {
+            StationBuilder.buildFlatDistantStation(level, ox, by, sz, st.number(), ruins);
+        } else {
+            switch (st.number()) {
+                case 1 -> StationBuilder.buildStation1Khrushchyovka(level, ox, by, sz, ruins);
+                case 2 -> StationBuilder.buildStation2PineBlock(level, ox, by, sz, ruins);
+                case 3 -> StationBuilder.buildStation3North7Complex(level, ox, by, sz, ruins);
+                case 4 -> StationBuilder.buildStation4HopeDistrict(level, ox, by, sz, ruins);
+                default -> {
+                }
             }
         }
         for (ShelterBox b : ruins) {
             route.addColdRuin(b);
         }
 
-        // Guarantee pristine steel rails straight through the center corridor
         TrainBuilder.layRailsOnly(level, ox, by, sz - st.halfLengthZ() - 2, sz + st.halfLengthZ() + 2);
         route.markStationBuilt(st.number());
-        SnowyRailsMod.LOGGER.info("Built grim post-Soviet Station {} at Z={}", st.number(), sz);
+        SnowyRailsMod.LOGGER.info("Built grim post-Soviet Station {} at Z={} (flat={})", st.number(), sz, route.isFlatWorld());
     }
 
     private static void buildPoiNow(ServerLevel level, RouteSavedData route, PoiSpec poi) {
@@ -188,12 +239,16 @@ public final class RouteManager {
             return;
         }
         int ox = route.getOriginX();
-        int by = route.getBedY();
+        int by = route.isFlatWorld() ? SnowyPlainsChunkGenerator.GROUND_Y : route.getBedY();
         int pz = poi.worldZ(route.getOriginZ());
         List<ShelterBox> ruins = new ArrayList<>();
-        StationBuilder.buildRandomPoi(level, ox, by, pz, poi, ruins);
+        List<ShelterBox> warm = new ArrayList<>();
+        StationBuilder.buildRandomPoi(level, ox, by, pz, poi, route.isFlatWorld(), ruins, warm);
         for (ShelterBox b : ruins) {
             route.addColdRuin(b);
+        }
+        for (ShelterBox b : warm) {
+            route.addWarmShelter(b);
         }
         route.markPoiBuilt(poi.id());
     }
@@ -201,7 +256,6 @@ public final class RouteManager {
     private static void ensureTrackSpan(ServerLevel level, TrainSavedData train, int ox, int by,
                                         int spanStart, int spanEnd, boolean localTrackOnly) {
         if (localTrackOnly || !train.hasTrain() || spanStart - train.getTrackMaxZ() > 400) {
-            // Instant local track pad for command teleports across 5,000-20,000 blocks (no CPU freeze!)
             TrainBuilder.layTrackSegment(level, ox, by, spanStart, spanEnd, true);
             return;
         }
@@ -324,25 +378,29 @@ public final class RouteManager {
         if (st == null) {
             return null;
         }
+        boolean flat = SnowyPlainsChunkGenerator.isSnowyRailsWorld(level);
         TrainSavedData train = TrainSavedData.get(level);
         RouteSavedData route = RouteSavedData.get(level);
         if (!route.isInitialized()) {
             if (train.hasTrain()) {
                 route = ensureInitialized(level, train);
             } else {
-                route.reset(0, 64, 0, level.getSeed());
+                route.reset(0, flat ? SnowyPlainsChunkGenerator.GROUND_Y : 64, 0, level.getSeed(), flat);
             }
         }
         buildStationNow(level, route, train, st, true);
-        return new BlockPos(route.getOriginX() + 7, route.getBedY() + 3, st.worldZ(route.getOriginZ()));
+        int landX = route.isFlatWorld() ? route.getOriginX() + RouteConstants.FLAT_STATION_SIDE_X - 6 : route.getOriginX() + 7;
+        int landY = route.isFlatWorld() ? route.getBedY() + 1 : route.getBedY() + 3;
+        return new BlockPos(landX, landY, st.worldZ(route.getOriginZ()));
     }
 
     @Nullable
     public static BlockPos forceBuildPoi(ServerLevel level, int poiId) {
+        boolean flat = SnowyPlainsChunkGenerator.isSnowyRailsWorld(level);
         TrainSavedData train = TrainSavedData.get(level);
         RouteSavedData route = ensureInitialized(level, train);
         if (!route.isInitialized()) {
-            route.reset(0, 64, 0, level.getSeed());
+            route.reset(0, flat ? SnowyPlainsChunkGenerator.GROUND_Y : 64, 0, level.getSeed(), flat);
         }
         List<PoiSpec> pois = route.getPois();
         if (poiId < 0 || poiId >= pois.size()) {
@@ -350,12 +408,14 @@ public final class RouteManager {
         }
         PoiSpec poi = pois.get(poiId);
         int ox = route.getOriginX();
-        int by = route.getBedY();
+        int by = route.isFlatWorld() ? SnowyPlainsChunkGenerator.GROUND_Y : route.getBedY();
         int pz = poi.worldZ(route.getOriginZ());
-        ensureTrackSpan(level, train, ox, by, pz - 40, pz + 40, true);
+        ensureTrackSpan(level, train, ox, by, pz - 32, pz + 32, true);
         buildPoiNow(level, route, poi);
-        int landX = ox + (poi.sideX() > 0 ? Math.max(6, poi.sideX() - 4) : Math.min(-6, poi.sideX() + 4));
-        return new BlockPos(landX, by + 2, pz);
+        int sign = poi.sideX() >= 0 ? 1 : -1;
+        int landX = ox + poi.sideX() - sign * 5;
+        int landY = route.isFlatWorld() ? by + 1 : by + 2;
+        return new BlockPos(landX, landY, pz);
     }
 
     public static boolean isZInSpecialZone(ServerLevel level, int worldZ) {
@@ -383,8 +443,7 @@ public final class RouteManager {
     }
 
     /**
-     * Returns true when the player stands inside an abandoned station or grim roadside POI ruin.
-     * Used by {@link com.snowyrails.cold.WarmthDetector} so cold ruins NEVER grant free indoor warmth.
+     * Returns true when inside an abandoned cold ruin (never grants free indoor warmth).
      */
     public static boolean isPlayerInColdRuin(ServerPlayer player, ServerLevel level) {
         if (level.dimension() != Level.OVERWORLD) {
@@ -393,6 +452,18 @@ public final class RouteManager {
         RouteSavedData route = RouteSavedData.get(level);
         return route.isInitialized()
                 && route.isInsideAnyColdRuin(player.getX(), player.getY() + 0.5, player.getZ());
+    }
+
+    /**
+     * Returns true when inside an intact, warm, inhabited peaceful survivor house.
+     */
+    public static boolean isPlayerInWarmShelter(ServerPlayer player, ServerLevel level) {
+        if (level.dimension() != Level.OVERWORLD) {
+            return false;
+        }
+        RouteSavedData route = RouteSavedData.get(level);
+        return route.isInitialized()
+                && route.isInsideAnyWarmShelter(player.getX(), player.getY() + 0.5, player.getZ());
     }
 
     public static void resetRuntimeState() {

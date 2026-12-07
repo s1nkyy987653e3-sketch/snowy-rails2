@@ -34,6 +34,7 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.TAILOR_STATION.get());
                         output.accept(ModItems.TRAIN_CAT_SPAWN_EGG.get());
                         output.accept(ModItems.BANDIT_SPAWN_EGG.get());
+                        output.accept(ModItems.SURVIVOR_SPAWN_EGG.get());
                         output.accept(ModItems.STATION_CAMPFIRE.get());
                         output.accept(ModItems.TRAIN_LADDER.get());
 

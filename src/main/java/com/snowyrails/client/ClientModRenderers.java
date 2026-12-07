@@ -8,9 +8,12 @@ import com.snowyrails.block.TimedCampfireBlock;
 import com.snowyrails.block.TrainChairBlock;
 import com.snowyrails.block.TrainRadioBlock;
 import com.snowyrails.block.TrainSofaBlock;
+import com.snowyrails.block.TrainStorageBlock;
 import com.snowyrails.blockentity.TimedCampfireBlockEntity;
+import com.snowyrails.blockentity.TrainStorageBlockEntity;
 import com.snowyrails.client.audio.ClientRadioManager;
 import com.snowyrails.client.render.BanditRenderer;
+import com.snowyrails.client.render.SurvivorRenderer;
 import com.snowyrails.registry.ModBlocks;
 import com.snowyrails.client.hud.HudTheme;
 import com.snowyrails.client.model.TrainCatModel;
@@ -61,6 +64,7 @@ public final class ClientModRenderers {
         event.registerEntityRenderer(ModEntities.TRAIN_CAT.get(), TrainCatRenderer::new);
         event.registerEntityRenderer(ModEntities.TRAIN_SEAT.get(), NoopRenderer::new);
         event.registerEntityRenderer(ModEntities.BANDIT.get(), BanditRenderer::new);
+        event.registerEntityRenderer(ModEntities.SURVIVOR.get(), SurvivorRenderer::new);
     }
 
     @SubscribeEvent
@@ -136,6 +140,11 @@ public final class ClientModRenderers {
                 text = Component.translatable("hud.snowyrails.hint.campfire_fading", Math.max(1, secs));
                 accentColor = 0xFFF29A52;
             }
+        } else if (block instanceof TrainStorageBlock
+                && mc.level.getBlockEntity(blockHit.getBlockPos()) instanceof TrainStorageBlockEntity storage
+                && storage.isSurvivorLocked()) {
+            text = Component.translatable("hud.snowyrails.hint.storage_locked");
+            accentColor = 0xFFE6A85C;
         }
 
         if (text == null) {

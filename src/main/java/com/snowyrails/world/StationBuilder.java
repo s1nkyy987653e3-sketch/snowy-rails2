@@ -1,16 +1,20 @@
 package com.snowyrails.world;
 
+import com.snowyrails.block.CoffeeMugBlock;
 import com.snowyrails.block.TimedCampfireBlock;
+import com.snowyrails.block.TrainChairBlock;
 import com.snowyrails.block.TrainDecoBlock;
 import com.snowyrails.block.TrainStorageBlock;
 import com.snowyrails.blockentity.TrainStorageBlockEntity;
 import com.snowyrails.entity.BanditEntity;
+import com.snowyrails.entity.SurvivorEntity;
 import com.snowyrails.registry.ModBlocks;
 import com.snowyrails.registry.ModEntities;
 import com.snowyrails.registry.ModItems;
 import com.snowyrails.world.RouteConstants.CorridorDensity;
 import com.snowyrails.world.RouteConstants.PoiSpec;
 import com.snowyrails.world.RouteConstants.ShelterBox;
+import com.snowyrails.world.gen.SnowyPlainsChunkGenerator;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
@@ -22,7 +26,9 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.BarrelBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.LanternBlock;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.RailBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
@@ -232,6 +238,17 @@ public final class StationBuilder {
             }
         }
 
+        /** Empty locked storage container inside a peaceful survivor house (cannot be opened or mined). */
+        void lockedBox(int dx, int dy, int dz, Block storageBlock, Direction facing) {
+            BlockPos pos = new BlockPos(ox + dx, by + dy, oz + dz);
+            BlockState st = storageBlock.defaultBlockState().setValue(TrainStorageBlock.FACING, facing);
+            level.setBlock(pos, st, FLAGS_CONNECT);
+            BlockEntity be = level.getBlockEntity(pos);
+            if (be instanceof TrainStorageBlockEntity box) {
+                box.setSurvivorLocked(true);
+            }
+        }
+
         void barrel(int dx, int dy, int dz, Direction facing) {
             set(dx, dy, dz, Blocks.BARREL.defaultBlockState().setValue(BarrelBlock.FACING, facing));
         }
@@ -259,6 +276,15 @@ public final class StationBuilder {
             bandit.moveTo(spawnPos.getX() + 0.5, spawnPos.getY() + 0.05, spawnPos.getZ() + 0.5, rng.nextFloat() * 360.0F, 0.0F);
             bandit.configureForStation(new BlockPos(ox + homeDx, by + homeDy, oz + homeDz), radius, tier, level.random);
             level.addFreshEntity(bandit);
+        }
+
+        void spawnSurvivor(int dx, int dy, int dz, int homeDx, int homeDy, int homeDz, int radius, int variant) {
+            SurvivorEntity survivor = ModEntities.SURVIVOR.get().create(level);
+            if (survivor == null) return;
+            BlockPos spawnPos = new BlockPos(ox + dx, by + dy, oz + dz);
+            survivor.moveTo(spawnPos.getX() + 0.5, spawnPos.getY() + 0.05, spawnPos.getZ() + 0.5, rng.nextFloat() * 360.0F, 0.0F);
+            survivor.configureForHouse(new BlockPos(ox + homeDx, by + homeDy, oz + homeDz), radius, variant);
+            level.addFreshEntity(survivor);
         }
 
         BlockState panelBlock() {
@@ -298,6 +324,32 @@ public final class StationBuilder {
     }
 
     // ==================== UNIQUE LOOTLESS STARTING DEPOT (Z = 0) ====================
+
+    /**
+     * Stark, minimal, strictly flat ground-level departure pad used in the independent
+     * "Snowy Rails (Flat Winter)" world type: flush at {@code y = by} (exact same height as rails &amp; train),
+     * ZERO structures beside the tracks, ZERO loot, ZERO bandits, and a buffer-stop behind the tail.
+     */
+    public static void buildFlatStartingPad(ServerLevel level, int ox, int by, int oz) {
+        Canvas c = new Canvas(level, ox, by, oz, 0x1002L);
+        c.clearAir(5, 1, -22, 10, 10, 22);
+        for (int z = -20; z <= 20; z++) {
+            for (int x = 5; x <= 9; x++) {
+                if (x == 5) {
+                    c.set(x, 0, z, Math.floorMod(z, 4) == 0 ? Blocks.CRACKED_STONE_BRICKS : Blocks.POLISHED_ANDESITE);
+                } else if (x <= 8) {
+                    c.set(x, 0, z, c.grimeFloor());
+                    if (x >= 7 && Math.abs(z - 19) > 2 && c.rng.nextFloat() < 0.42F) {
+                        c.snow(x, 1, z, 1);
+                    }
+                } else if (c.rng.nextFloat() < 0.55F) {
+                    c.set(x, 0, z, Blocks.GRAVEL);
+                }
+            }
+        }
+        buildBufferStop(c, -42);
+        c.ensureTrackCorridorClear(-22, 22);
+    }
 
     /**
      * Unique weathered departure platform built only once at Z=0 alongside the spawned train.
@@ -948,6 +1000,22 @@ public final class StationBuilder {
             int tier,
             @Nullable List<ShelterBox> coldRuins
     ) {
+        buildVillageHut(c, baseX, sideSign, centerZ, baseDy, backdrop, tier,
+                RouteConstants.lootForTier(tier), 1 + (c.rng.nextFloat() < 0.55F ? 1 : 0), coldRuins);
+    }
+
+    private static void buildVillageHut(
+            Canvas c,
+            int baseX,
+            int sideSign,
+            int centerZ,
+            int baseDy,
+            boolean backdrop,
+            int tier,
+            @Nullable ResourceLocation lootTable,
+            int banditCount,
+            @Nullable List<ShelterBox> coldRuins
+    ) {
         int depth = 8;
         int len = 9;
         int xFront = baseX;
@@ -1053,12 +1121,13 @@ public final class StationBuilder {
         c.stair(midX, baseDy + 1, centerZ + 2, Blocks.SPRUCE_STAIRS, Direction.NORTH, false);
         c.set(xFront + sideSign, baseDy + 1, z0 + 1, Blocks.COBBLESTONE_SLAB);
 
-        // 2-3 loot crates wired to the leg's station tier loot table!
-        ResourceLocation lt = RouteConstants.lootForTier(tier);
-        c.lootBox(xBack - sideSign, baseDy + 1, centerZ - 2, ModBlocks.TRAIN_CRATE.get(), enterDir.getOpposite(), lt);
-        c.lootBox(xBack - sideSign, baseDy + 1, centerZ + 1, ModBlocks.TRAIN_LOCKER.get(), enterDir.getOpposite(), lt);
-        if (c.rng.nextFloat() < 0.65F) {
-            c.lootBox(xFront + sideSign, baseDy + 1, z1 - 2, ModBlocks.TRAIN_COAL_BIN.get(), enterDir, lt);
+        // 2-3 loot crates wired to the chosen loot table (basic survival loot for standalone ruined houses)
+        if (lootTable != null) {
+            c.lootBox(xBack - sideSign, baseDy + 1, centerZ - 2, ModBlocks.TRAIN_CRATE.get(), enterDir.getOpposite(), lootTable);
+            c.lootBox(xBack - sideSign, baseDy + 1, centerZ + 1, ModBlocks.TRAIN_LOCKER.get(), enterDir.getOpposite(), lootTable);
+            if (c.rng.nextFloat() < 0.72F) {
+                c.lootBox(xFront + sideSign, baseDy + 1, z1 - 2, ModBlocks.TRAIN_COAL_BIN.get(), enterDir, lootTable);
+            }
         }
 
         // Old broken snowy wooden fence post yard outside
@@ -1073,13 +1142,369 @@ public final class StationBuilder {
             coldRuins.add(c.box(x0, baseDy + 1, z0, x1, baseDy + 6, z1));
         }
 
-        // 1-2 masked bandits patrolling around the hut!
-        int bandits = 1 + (c.rng.nextFloat() < 0.55F ? 1 : 0);
-        for (int i = 0; i < bandits; i++) {
+        // Optional patrolling bandits (0 for low-risk standalone ruined houses)
+        for (int i = 0; i < banditCount; i++) {
             int bx = i == 0 ? xFront - sideSign * 2 : midX;
             int bz = i == 0 ? centerZ + 2 : centerZ - 1;
             c.spawnBandit(bx, baseDy + 1, bz, xFront - sideSign * 2, baseDy + 1, centerZ, 12, tier);
         }
+    }
+
+    // ==================== WARM INTACT HOUSE WITH PEACEFUL SURVIVORS (POI) ====================
+
+    /**
+     * Intact, warm, glowing wooden-and-brick winter house inhabited by 2–3 peaceful human survivors.
+     * Warm amber light shines out through unbroken windows and a smoking brick chimney serves as a
+     * comforting landmark across the endless snowy plain. Players are safe inside and thaw out freely,
+     * but every storage container inside is locked (empty &amp; unopenable) — zero loot incentive.
+     */
+    private static void buildSurvivorHouse(
+            Canvas c,
+            int baseX,
+            int sideSign,
+            int centerZ,
+            int baseDy,
+            int survivorCount,
+            @Nullable List<ShelterBox> warmShelters
+    ) {
+        int depth = 10;
+        int len = 11;
+        int xFront = baseX;
+        int xBack = baseX + sideSign * (depth - 1);
+        int x0 = Math.min(xFront, xBack);
+        int x1 = Math.max(xFront, xBack);
+        int z0 = centerZ - len / 2;
+        int z1 = z0 + len - 1;
+        int midX = (x0 + x1) / 2;
+        Direction enterDir = sideSign > 0 ? Direction.EAST : Direction.WEST;
+        Direction faceTrack = enterDir.getOpposite();
+
+        c.supportDown(x0 - 2, z0 - 2, x1 + 2, z1 + 2, baseDy - 1, 16, Blocks.STONE_BRICKS.defaultBlockState());
+        c.clearAir(x0 - 3, baseDy + 1, z0 - 2, x1 + 3, baseDy + 12, z1 + 2);
+
+        // Neat stone-brick foundation & warm dry oak floorboards flush at baseDy
+        c.fill(x0, baseDy - 1, z0, x1, baseDy - 1, z1, Blocks.STONE_BRICKS);
+        for (int z = z0; z <= z1; z++) {
+            for (int x = x0; x <= x1; x++) {
+                boolean rim = (x == x0 || x == x1 || z == z0 || z == z1);
+                c.set(x, baseDy, z, rim ? Blocks.STONE_BRICKS : Blocks.OAK_PLANKS);
+            }
+        }
+
+        // Solid intact dark-spruce log corners & warm spruce/oak timber walls (height 4)
+        BlockState logV = Blocks.SPRUCE_LOG.defaultBlockState().setValue(RotatedPillarBlock.AXIS, Direction.Axis.Y);
+        BlockState logZ = Blocks.SPRUCE_LOG.defaultBlockState().setValue(RotatedPillarBlock.AXIS, Direction.Axis.Z);
+        BlockState logX = Blocks.SPRUCE_LOG.defaultBlockState().setValue(RotatedPillarBlock.AXIS, Direction.Axis.X);
+        for (int y = baseDy + 1; y <= baseDy + 4; y++) {
+            boolean beamRow = (y == baseDy + 1 || y == baseDy + 4);
+            for (int z = z0; z <= z1; z++) {
+                boolean corner = (z == z0 || z == z1);
+                BlockState wallZ = corner ? logV : (beamRow ? logZ : Blocks.SPRUCE_PLANKS.defaultBlockState());
+                c.set(x0, y, z, wallZ);
+                c.set(x1, y, z, wallZ);
+            }
+            for (int x = x0 + 1; x < x1; x++) {
+                BlockState wallX = beamRow ? logX : Blocks.SPRUCE_PLANKS.defaultBlockState();
+                c.set(x, y, z0, wallX);
+                c.set(x, y, z1, wallX);
+            }
+        }
+
+        // Warm unbroken glass windows on ALL 4 sides so cozy golden light shines far across the snow!
+        for (int wz : new int[]{centerZ - 3, centerZ + 2}) {
+            c.setConn(xFront, baseDy + 2, wz, Blocks.GLASS_PANE);
+            c.setConn(xFront, baseDy + 2, wz + 1, Blocks.GLASS_PANE);
+            c.setConn(xFront, baseDy + 3, wz, Blocks.GLASS_PANE);
+            c.setConn(xFront, baseDy + 3, wz + 1, Blocks.GLASS_PANE);
+            c.slab(xFront - sideSign, baseDy + 1, wz, Blocks.SPRUCE_SLAB, true);
+            c.slab(xFront - sideSign, baseDy + 1, wz + 1, Blocks.SPRUCE_SLAB, true);
+        }
+        for (int wz : new int[]{centerZ - 2, centerZ + 1}) {
+            c.setConn(xBack, baseDy + 2, wz, Blocks.GLASS_PANE);
+            c.setConn(xBack, baseDy + 2, wz + 1, Blocks.GLASS_PANE);
+            c.setConn(xBack, baseDy + 3, wz, Blocks.GLASS_PANE);
+            c.setConn(xBack, baseDy + 3, wz + 1, Blocks.GLASS_PANE);
+        }
+        for (int wx = x0 + 3; wx <= x1 - 3; wx += 3) {
+            c.setConn(wx, baseDy + 2, z0, Blocks.GLASS_PANE);
+            c.setConn(wx + 1, baseDy + 2, z0, Blocks.GLASS_PANE);
+            c.setConn(wx, baseDy + 2, z1, Blocks.GLASS_PANE);
+            c.setConn(wx + 1, baseDy + 2, z1, Blocks.GLASS_PANE);
+        }
+
+        // Intact flat ceiling inside (y = baseDy + 5) to trap warmth visually
+        c.fill(x0 + 1, baseDy + 5, z0 + 1, x1 - 1, baseDy + 5, z1 - 1, Blocks.OAK_PLANKS);
+
+        // Intact snowy pitched gable roof (zero holes!)
+        for (int step = 0; step <= 5; step++) {
+            int ry = baseDy + 4 + step;
+            int lx = x0 - 1 + step;
+            int rx = x1 + 1 - step;
+            for (int z = z0 - 1; z <= z1 + 1; z++) {
+                if (lx < rx) {
+                    c.stair(lx, ry, z, Blocks.SPRUCE_STAIRS, Direction.EAST, false);
+                    c.stair(rx, ry, z, Blocks.SPRUCE_STAIRS, Direction.WEST, false);
+                    c.snow(lx, ry + 1, z, 1);
+                    c.snow(rx, ry + 1, z, 1);
+                } else if (lx == rx) {
+                    c.slab(lx, ry, z, Blocks.SPRUCE_SLAB, false);
+                    c.snow(lx, ry + 1, z, 1);
+                }
+            }
+            if (step >= 1 && lx + 1 <= rx - 1) {
+                for (int x = lx + 1; x <= rx - 1; x++) {
+                    c.set(x, ry, z0, Blocks.SPRUCE_PLANKS);
+                    c.set(x, ry, z1, Blocks.SPRUCE_PLANKS);
+                }
+            }
+        }
+        // Subtle hanging frost icicles along eaves
+        for (int z = z0; z <= z1; z += 3) {
+            c.deco(xFront - sideSign, baseDy + 3, z, ModBlocks.TRAIN_ICICLES.get(), faceTrack);
+        }
+
+        // Warm lit brick Russian pechka stove & smoking chimney beacon!
+        int chimX = xBack - sideSign * 2;
+        int chimZ = z0 + 2;
+        for (int y = baseDy + 1; y <= baseDy + 10; y++) {
+            c.set(chimX, y, chimZ, Blocks.BRICKS);
+        }
+        // Real rising cozy chimney smoke on top (unobstructed so the tall smoke column guides players across the snow!)
+        c.set(chimX, baseDy + 10, chimZ, Blocks.CAMPFIRE.defaultBlockState()
+                .setValue(CampfireBlock.LIT, true)
+                .setValue(CampfireBlock.SIGNAL_FIRE, true));
+        // Ground-floor warm hearth burning inside brick alcove
+        c.fill(chimX, baseDy + 1, chimZ - 1, chimX, baseDy + 3, chimZ, Blocks.BRICKS);
+        c.set(chimX - sideSign, baseDy + 1, chimZ, Blocks.CAMPFIRE.defaultBlockState()
+                .setValue(CampfireBlock.LIT, true));
+        c.set(chimX - sideSign, baseDy + 3, chimZ, Blocks.BRICKS);
+        c.set(chimX - sideSign, baseDy + 2, chimZ, Blocks.IRON_BARS);
+
+        // Welcoming sheltered wooden front porch with warm lantern & intact spruce door
+        c.clearAir(xFront, baseDy + 1, centerZ, xFront, baseDy + 2, centerZ);
+        c.door(xFront, baseDy + 1, centerZ, enterDir, DoorHingeSide.LEFT, Blocks.SPRUCE_DOOR, false);
+        int px1 = xFront - sideSign;
+        int px2 = xFront - sideSign * 2;
+        for (int pz = centerZ - 1; pz <= centerZ + 1; pz++) {
+            c.set(px1, baseDy, pz, Blocks.SPRUCE_PLANKS);
+            c.set(px2, baseDy, pz, Blocks.SPRUCE_PLANKS);
+            c.slab(px1, baseDy + 4, pz, Blocks.SPRUCE_SLAB, false);
+            c.slab(px2, baseDy + 4, pz, Blocks.SPRUCE_SLAB, false);
+            c.snow(px1, baseDy + 5, pz, 1);
+            c.snow(px2, baseDy + 5, pz, 1);
+        }
+        for (int y = baseDy + 1; y <= baseDy + 3; y++) {
+            c.set(px2, y, centerZ - 1, Blocks.SPRUCE_FENCE);
+            c.set(px2, y, centerZ + 1, Blocks.SPRUCE_FENCE);
+        }
+        // Bright hanging porch lantern beckoning across the snowy night!
+        c.set(px1, baseDy + 3, centerZ, Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
+
+        // Cozy interior lighting (hanging warm lanterns so interior & windows glow golden!)
+        BlockState hangLantern = Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true);
+        c.set(midX, baseDy + 4, centerZ, hangLantern);
+        c.set(xFront + sideSign * 2, baseDy + 4, centerZ - 3, hangLantern);
+        c.set(xFront + sideSign * 2, baseDy + 4, centerZ + 3, hangLantern);
+        c.set(xBack - sideSign * 2, baseDy + 4, centerZ + 2, hangLantern);
+
+        // Cozy rugs across living area
+        for (int z = centerZ - 2; z <= centerZ + 2; z++) {
+            for (int x = Math.min(midX - 1, midX + 1); x <= Math.max(midX - 1, midX + 1); x++) {
+                boolean border = (z == centerZ - 2 || z == centerZ + 2 || x == midX - 1 || x == midX + 1);
+                c.set(x, baseDy + 1, z, border ? Blocks.RED_CARPET : Blocks.BROWN_CARPET);
+            }
+        }
+
+        // Dining table with samovar, bread plate, coffee mug & chairs
+        c.set(midX, baseDy + 1, centerZ, ModBlocks.TRAIN_TABLE.get());
+        c.set(midX, baseDy + 1, centerZ + 1, ModBlocks.TRAIN_TABLE.get());
+        c.deco(midX, baseDy + 2, centerZ, ModBlocks.TRAIN_SAMOVAR.get(), faceTrack);
+        c.set(midX, baseDy + 2, centerZ + 1, ModBlocks.COFFEE_MUG.get().defaultBlockState()
+                .setValue(CoffeeMugBlock.FACING, faceTrack));
+        c.set(midX - sideSign, baseDy + 1, centerZ, ModBlocks.TRAIN_CHAIR.get().defaultBlockState()
+                .setValue(TrainChairBlock.FACING, enterDir));
+        c.set(midX + sideSign, baseDy + 1, centerZ + 1, ModBlocks.TRAIN_CHAIR.get().defaultBlockState()
+                .setValue(TrainChairBlock.FACING, faceTrack));
+
+        // Two neat cozy civilian cots (built from spruce slabs + wool blankets + white pillow slabs)
+        int bedX = xBack - sideSign;
+        c.set(bedX, baseDy + 1, z1 - 1, Blocks.WHITE_WOOL);
+        c.set(bedX - sideSign, baseDy + 1, z1 - 1, Blocks.RED_WOOL);
+        c.set(bedX, baseDy + 1, z1 - 3, Blocks.WHITE_WOOL);
+        c.set(bedX - sideSign, baseDy + 1, z1 - 3, Blocks.BLUE_WOOL);
+
+        // Homey decor: bookshelf, clock, warm poster, firewood stack outside
+        c.deco(xFront + sideSign, baseDy + 1, z0 + 1, ModBlocks.TRAIN_BOOKSHELF.get(), enterDir);
+        c.deco(xFront + sideSign, baseDy + 1, z1 - 1, ModBlocks.TRAIN_BOOKSHELF.get(), enterDir);
+        c.deco(xBack - sideSign, baseDy + 3, centerZ, ModBlocks.TRAIN_CLOCK.get(), faceTrack);
+        c.deco(midX, baseDy + 3, z0 + 1, ModBlocks.SIGN_POSTER_WARMTH.get(), Direction.SOUTH);
+        // Neat stacked firewood logs beside front yard
+        c.pillar(px1, baseDy + 1, z0 + 1, Blocks.SPRUCE_LOG, Direction.Axis.Z);
+        c.pillar(px1, baseDy + 1, z0 + 2, Blocks.SPRUCE_LOG, Direction.Axis.Z);
+        c.snow(px1, baseDy + 2, z0 + 1, 1);
+
+        // LOCKED empty survivor supply crates & lockers (players CANNOT open or mine them!)
+        c.lockedBox(xBack - sideSign, baseDy + 1, centerZ - 1, ModBlocks.TRAIN_CRATE.get(), faceTrack);
+        c.lockedBox(xBack - sideSign, baseDy + 1, centerZ, ModBlocks.TRAIN_LOCKER.get(), faceTrack);
+        c.lockedBox(xBack - sideSign, baseDy + 1, centerZ + 1, ModBlocks.TRAIN_KITCHEN_CABINET.get(), faceTrack);
+        c.lockedBox(xFront + sideSign, baseDy + 1, z0 + 2, ModBlocks.TRAIN_CRATE.get(), enterDir);
+
+        // Register cozy warm shelter box so players can safely thaw out indoors!
+        if (warmShelters != null) {
+            warmShelters.add(c.box(x0, baseDy + 1, z0, x1, baseDy + 5, z1));
+        }
+
+        // Spawn 2–3 peaceful human survivors inside their warm home
+        int count = Math.max(2, Math.min(3, survivorCount));
+        int[][] spots = {
+                {midX - sideSign, centerZ - 2},
+                {midX + sideSign, centerZ + 2},
+                {xFront + sideSign * 2, centerZ + 2}
+        };
+        int startVar = c.rng.nextInt(SurvivorEntity.VARIANT_COUNT);
+        for (int i = 0; i < count; i++) {
+            c.spawnSurvivor(
+                    spots[i][0], baseDy + 1, spots[i][1],
+                    midX, baseDy + 1, centerZ,
+                    3,
+                    (startVar + i) % SurvivorEntity.VARIANT_COUNT
+            );
+        }
+    }
+
+    // ==================== RUINED SOVIET CITY (3–4 PANEL KHRUSHCHYOVKAS, POI) ====================
+
+    /**
+     * Grim abandoned microdistrict consisting of 3 or 4 standing-together ruined 3-story
+     * Soviet panel Khrushchyovkas surrounding a snow-swept cracked concrete courtyard.
+     * Completely unlit ({@code light = 0}), rich in coal &amp; tier crafting loot across every building,
+     * with extinguished 30-second campfires and patrolling masked bandits.
+     */
+    private static void buildRuinedCity(
+            Canvas c,
+            int baseX,
+            int sideSign,
+            int centerZ,
+            int baseDy,
+            int buildingCount,
+            int tier,
+            @Nullable List<ShelterBox> coldRuins
+    ) {
+        int count = (buildingCount >= 4) ? 4 : 3;
+        int frontDepth = 10;
+        int rearOffset = frontDepth + 9; // 9-block wide snow-drifted Soviet courtyard between rows!
+        int rearDepth = 11;
+
+        int yardX0 = Math.min(baseX - sideSign * 2, baseX + sideSign * (rearOffset + rearDepth));
+        int yardX1 = Math.max(baseX - sideSign * 2, baseX + sideSign * (rearOffset + rearDepth));
+        int yardZ0 = centerZ - 24;
+        int yardZ1 = centerZ + 24;
+
+        // Clear any stray trees across the entire courtyard & block footprints
+        c.clearAir(yardX0, baseDy + 1, yardZ0, yardX1, baseDy + 22, yardZ1);
+
+        // Cracked flat snowy asphalt/concrete courtyard strictly flush at baseDy
+        for (int z = yardZ0; z <= yardZ1; z++) {
+            for (int x = yardX0; x <= yardX1; x++) {
+                float r = c.rng.nextFloat();
+                if (r < 0.62F) {
+                    c.set(x, baseDy, z, c.grimeFloor());
+                } else if (r < 0.82F) {
+                    c.set(x, baseDy, z, Blocks.GRAVEL);
+                } else {
+                    c.set(x, baseDy, z, Blocks.SNOW_BLOCK);
+                }
+                if (c.rng.nextFloat() < 0.42F) {
+                    c.snow(x, baseDy + 1, z, 1 + c.rng.nextInt(3));
+                } else if (c.rng.nextFloat() < 0.04F) {
+                    c.set(x, baseDy + 1, z, c.rubbleBlock());
+                }
+            }
+        }
+
+        ResourceLocation richLoot = RouteConstants.LOOT_KHRUSHCHYOVKA_RICH;
+        ResourceLocation tierLoot = RouteConstants.lootForTier(tier);
+        ItemStack[] cityBonus = buildBonusCacheForTier(tier, true);
+
+        // Building 1: Front-North ruined 3-story panel Khrushchyovka (facing rails)
+        buildKhrushchyovka3Story(c, baseX, sideSign, centerZ - 14, frontDepth, 15, baseDy, false,
+                tierLoot, 5, 2, tier, coldRuins, null);
+
+        // Building 2: Front-South ruined 3-story panel Khrushchyovka (facing rails)
+        buildKhrushchyovka3Story(c, baseX, sideSign, centerZ + 14, frontDepth, 15, baseDy, false,
+                richLoot, 5, 2, tier, coldRuins, null);
+
+        if (count == 3) {
+            // Building 3: Rear-Center larger ruined 3-story panel Khrushchyovka anchoring the courtyard
+            buildKhrushchyovka3Story(c, baseX + sideSign * rearOffset, sideSign, centerZ, rearDepth, 19, baseDy, false,
+                    richLoot, 6, 3, Math.min(4, tier + 1), coldRuins, cityBonus);
+        } else {
+            // Building 3 & 4: Twin Rear ruined 3-story panel Khrushchyovkas forming a 4-building city block!
+            buildKhrushchyovka3Story(c, baseX + sideSign * rearOffset, sideSign, centerZ - 12, rearDepth, 15, baseDy, false,
+                    richLoot, 5, 2, Math.min(4, tier + 1), coldRuins, cityBonus);
+            buildKhrushchyovka3Story(c, baseX + sideSign * rearOffset, sideSign, centerZ + 12, rearDepth, 15, baseDy, false,
+                    tierLoot, 5, 2, tier, coldRuins, null);
+        }
+
+        // Grim courtyard details: central extinguished 30s campfire, dead rusted streetlamp poles, benches & barrels
+        int courtX = baseX + sideSign * (frontDepth + 4);
+        c.clearAir(courtX - 2, baseDy + 1, centerZ - 2, courtX + 2, baseDy + 3, centerZ + 2);
+        c.coldCampfire(courtX, baseDy + 1, centerZ, sideSign > 0 ? Direction.WEST : Direction.EAST);
+        c.stair(courtX, baseDy + 1, centerZ - 2, Blocks.SPRUCE_STAIRS, Direction.SOUTH, false);
+        c.stair(courtX, baseDy + 1, centerZ + 2, Blocks.SPRUCE_STAIRS, Direction.NORTH, false);
+        c.barrel(courtX - sideSign, baseDy + 1, centerZ + 3, Direction.UP);
+        c.barrel(courtX + sideSign, baseDy + 1, centerZ - 3, Direction.UP);
+
+        // Dead unlit Soviet yard lamp poles (ZERO light!)
+        for (int lz : new int[]{centerZ - 10, centerZ + 10}) {
+            c.set(courtX, baseDy + 1, lz, Blocks.COBBLESTONE_WALL);
+            for (int y = 2; y <= 6; y++) {
+                c.setConn(courtX, baseDy + y, lz, Blocks.IRON_BARS);
+            }
+            c.set(courtX - sideSign, baseDy + 6, lz, Blocks.IRON_TRAPDOOR.defaultBlockState()
+                    .setValue(TrapDoorBlock.HALF, Half.TOP));
+        }
+
+        // Rusted dead Soviet courtyard iron climbing-bar frame (турник)
+        int barZ = centerZ - 5;
+        for (int y = 1; y <= 3; y++) {
+            c.setConn(courtX + sideSign * 2, baseDy + y, barZ, Blocks.IRON_BARS);
+            c.setConn(courtX + sideSign * 2, baseDy + y, barZ + 2, Blocks.IRON_BARS);
+        }
+        c.setConn(courtX + sideSign * 2, baseDy + 3, barZ + 1, Blocks.IRON_BARS);
+
+        // One extra bandit patrolling the open snowy courtyard between blocks
+        c.spawnBandit(courtX, baseDy + 1, centerZ + 5, courtX, baseDy + 1, centerZ, 18, tier);
+    }
+
+    private static ItemStack[] buildBonusCacheForTier(int tier, boolean cityScale) {
+        int mult = cityScale ? 2 : 1;
+        return switch (tier) {
+            case 2 -> new ItemStack[]{
+                    new ItemStack(ModItems.THERMAL_LINING.get(), 3 * mult),
+                    new ItemStack(ModItems.REINFORCED_CLOTH.get(), 3 * mult),
+                    new ItemStack(ModItems.COPPER_WIRING.get(), 2 * mult),
+                    new ItemStack(ModItems.TRAIN_COAL.get(), 4 * mult),
+                    new ItemStack(ModItems.COAL_BRIQUETTE.get(), mult),
+                    new ItemStack(ModItems.MEDKIT.get(), mult)
+            };
+            case 3, 4 -> new ItemStack[]{
+                    new ItemStack(ModItems.POLAR_MEMBRANE.get(), 3 * mult),
+                    new ItemStack(ModItems.HEATING_COIL.get(), 2 * mult),
+                    new ItemStack(ModItems.CRYO_ALLOY.get(), 3 * mult),
+                    new ItemStack(ModItems.COAL_BRIQUETTE.get(), 1 + mult),
+                    new ItemStack(ModItems.ARMY_MEDKIT.get(), mult),
+                    new ItemStack(ModItems.AMMO_BULLET.get(), 16 * mult)
+            };
+            default -> new ItemStack[]{
+                    new ItemStack(ModItems.WOLF_PELT.get(), 3 * mult),
+                    new ItemStack(ModItems.THICK_FABRIC.get(), 3 * mult),
+                    new ItemStack(ModItems.SCRAP_METAL.get(), 3 * mult),
+                    new ItemStack(ModItems.TRAIN_COAL.get(), 5 * mult),
+                    new ItemStack(ModItems.COAL_BRIQUETTE.get(), 1),
+                    new ItemStack(ModItems.MEDKIT.get(), 1)
+            };
+        };
     }
 
     // ==================== AUXILIARY GRIM STATION STRUCTURES ====================
@@ -1336,48 +1761,135 @@ public final class StationBuilder {
         c.ensureTrackCorridorClear(-38, 42);
     }
 
-    // ==================== RANDOM ROADSIDE & DISTANT BACKDROP POIs ====================
+    // ==================== FLAT-WORLD DISTANT CAMPAIGN STATIONS (STRICTLY Y = by, FAR FROM RAILS) ====================
 
-    public static void buildRandomPoi(ServerLevel level, int ox, int by, int pz, PoiSpec poi, List<ShelterBox> coldRuins) {
+    /**
+     * Places a major 5,000-block campaign station strictly at ground level ({@code baseDy = 0})
+     * and FAR away from the railway ({@code |dx| = FLAT_STATION_SIDE_X = 52}) so NOTHING spawns
+     * next to the tracks in the independent "Snowy Rails (Flat Winter)" world type.
+     */
+    public static void buildFlatDistantStation(ServerLevel level, int ox, int by, int sz,
+                                               int stationNum, List<ShelterBox> coldRuins) {
+        Canvas c = new Canvas(level, ox, by, sz, 0x5F00L + stationNum * 101L);
+        int dist = RouteConstants.FLAT_STATION_SIDE_X;
+        int tier = Math.max(1, Math.min(4, stationNum));
+        ResourceLocation loot = RouteConstants.lootForTier(tier);
+        ItemStack[] bonus = buildBonusCacheForTier(tier, true);
+
+        // Minimal flush concrete halt strip at ground level (no buildings or walls beside the rails!)
+        for (int z = -18; z <= 18; z++) {
+            for (int x = 5; x <= 7; x++) {
+                c.set(x, 0, z, x == 5 ? Blocks.POLISHED_ANDESITE.defaultBlockState() : c.grimeFloor());
+            }
+        }
+
+        switch (stationNum) {
+            case 1 -> {
+                buildKhrushchyovka3Story(c, dist, 1, 0, 12, 27, 0, false,
+                        loot, 10, 4, 1, coldRuins, bonus);
+                c.coldCampfire(dist - 4, 1, -14, Direction.WEST);
+            }
+            case 2 -> {
+                buildKhrushchyovka3Story(c, dist, 1, 0, 13, 29, 0, false,
+                        loot, 11, 4, 2, coldRuins, bonus);
+                buildVillageHut(c, dist, 1, -22, 0, false, 2, loot, 1, coldRuins);
+                buildDerelictWaterTower(c, -dist - 4, -14);
+            }
+            case 3 -> {
+                buildKhrushchyovka3Story(c, dist, 1, 0, 13, 29, 0, false,
+                        loot, 10, 4, 3, coldRuins, bonus);
+                buildKhrushchyovka3Story(c, -dist, -1, -2, 11, 23, 0, false,
+                        RouteConstants.LOOT_KHRUSHCHYOVKA_RICH, 7, 3, 3, coldRuins, null);
+                // Tall unlit rooftop radar mast on east block
+                int mastX = dist + 6, mastY = 16;
+                for (int dy = 0; dy <= 10; dy++) {
+                    c.setConn(mastX, mastY + dy, 0, dy % 3 == 0 ? Blocks.DEEPSLATE_BRICKS : Blocks.IRON_BARS);
+                }
+                c.set(mastX, mastY + 11, 0, Blocks.LIGHTNING_ROD);
+            }
+            default -> {
+                buildRuinedCity(c, dist, 1, 0, 0, 4, 4, coldRuins);
+                buildBufferStop(c, RouteConstants.BUFFER_STOP_OFFSET - 20000);
+            }
+        }
+        c.ensureTrackCorridorClear(-40, 42);
+    }
+
+    // ==================== RANDOM POIs (4 DISTINCT STRUCTURE TYPES) ====================
+
+    public static void buildRandomPoi(ServerLevel level, int ox, int by, int pz, PoiSpec poi,
+                                      boolean flatWorld, List<ShelterBox> coldRuins,
+                                      List<ShelterBox> warmShelters) {
         Canvas c = new Canvas(level, ox, by, pz, 0x90000L + poi.id() * 7919L);
         int sideSign = poi.sideX() >= 0 ? 1 : -1;
         int baseX = poi.sideX();
 
-        // Sample ground elevation gracefully for distant backdrop silhouettes so they rest naturally on hills
+        // In the independent "Snowy Rails" flat world, EVERY structure spawns strictly at baseDy = 0 (same Y as train!)
         int baseDy = 0;
-        if (poi.distant()) {
-            int surfY = sampleSolidGroundY(level, ox + baseX + sideSign * 4, pz, by);
-            baseDy = Math.max(-18, Math.min(26, surfY - by));
-        } else {
-            // Near-rail POIs sit close to trackbed level so players can walk straight off the train ladder to loot!
-            int surfY = sampleSolidGroundY(level, ox + baseX + sideSign * 3, pz, by);
-            baseDy = Math.max(-3, Math.min(4, surfY - by));
+        if (!flatWorld) {
+            if (poi.distant()) {
+                int surfY = sampleSolidGroundY(level, ox + baseX + sideSign * 4, pz, by);
+                baseDy = Math.max(-18, Math.min(26, surfY - by));
+            } else {
+                int surfY = sampleSolidGroundY(level, ox + baseX + sideSign * 3, pz, by);
+                baseDy = Math.max(-3, Math.min(4, surfY - by));
+            }
         }
 
-        if (poi.kind() == RouteConstants.POI_KIND_VILLAGE_HUT) {
-            buildVillageHut(c, baseX, sideSign, 0, baseDy, poi.distant(), poi.tier(), poi.distant() ? null : coldRuins);
-        } else {
-            int lootCnt = poi.distant() ? 0 : (4 + c.rng.nextInt(2));
-            int banditCnt = poi.distant() ? 0 : (2 + (c.rng.nextFloat() < 0.45F ? 1 : 0));
-            buildKhrushchyovka3Story(
-                    c,
-                    baseX,
-                    sideSign,
-                    0,
-                    11,
-                    15,
-                    baseDy,
-                    poi.distant(),
-                    poi.distant() ? null : RouteConstants.lootForTier(poi.tier()),
-                    lootCnt,
-                    banditCnt,
-                    poi.tier(),
-                    poi.distant() ? null : coldRuins,
-                    null
-            );
+        switch (poi.kind()) {
+            case RouteConstants.POI_KIND_SURVIVOR_HOUSE -> {
+                buildSurvivorHouse(c, baseX, sideSign, 0, baseDy, Math.max(2, poi.variant()), warmShelters);
+            }
+            case RouteConstants.POI_KIND_PANEL_BLOCK -> {
+                if (poi.distant()) {
+                    buildKhrushchyovka3Story(c, baseX, sideSign, 0, 11, 15, baseDy, true,
+                            null, 0, 0, poi.tier(), null, null);
+                } else {
+                    // Very useful high-value loot + HIGH chance (85%) of dangerous masked bandits!
+                    boolean hasBandits = poi.variant() < 85;
+                    int banditCnt = hasBandits ? (3 + c.rng.nextInt(3)) : 0; // 3..5 dangerous raiders!
+                    int banditTier = Math.min(4, poi.tier() + (c.rng.nextFloat() < 0.35F ? 1 : 0));
+                    ItemStack[] richBonus = buildBonusCacheForTier(poi.tier(), false);
+                    buildKhrushchyovka3Story(
+                            c,
+                            baseX,
+                            sideSign,
+                            0,
+                            12,
+                            17,
+                            baseDy,
+                            false,
+                            RouteConstants.LOOT_KHRUSHCHYOVKA_RICH,
+                            8,
+                            banditCnt,
+                            banditTier,
+                            coldRuins,
+                            richBonus
+                    );
+                }
+            }
+            case RouteConstants.POI_KIND_RUINED_CITY -> {
+                int buildings = (poi.variant() >= 4) ? 4 : 3;
+                buildRuinedCity(c, baseX, sideSign, 0, baseDy, buildings, poi.tier(), coldRuins);
+            }
+            default -> {
+                // POI_KIND_RUINED_HOUSE: single abandoned house with basic survival/fuel loot (0 bandits)
+                buildVillageHut(
+                        c,
+                        baseX,
+                        sideSign,
+                        0,
+                        baseDy,
+                        poi.distant(),
+                        poi.tier(),
+                        poi.distant() ? null : RouteConstants.LOOT_RUINED_HOUSE,
+                        0,
+                        poi.distant() ? null : coldRuins
+                );
+            }
         }
 
-        if (!poi.distant()) {
+        if (!poi.distant() && Math.abs(baseX) <= 28) {
             c.ensureTrackCorridorClear(-14, 14);
         }
     }
@@ -1446,6 +1958,10 @@ public final class StationBuilder {
      * Tuned for smooth chunk-friendly performance on modest CPUs.
      */
     public static void decorateTrackCorridorWinter(ServerLevel level, int ox, int bedY, int zStart, int zEnd) {
+        // Independent "Snowy Rails" flat world already builds endless flat snow & full-horizon forests during chunk gen!
+        if (SnowyPlainsChunkGenerator.isSnowyRailsWorld(level)) {
+            return;
+        }
         long seed = level.getSeed();
         Random rng = new Random(seed ^ ((long) zStart * 6364136223846793005L) ^ 0xF02E57L);
         BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();

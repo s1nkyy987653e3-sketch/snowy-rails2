@@ -237,6 +237,10 @@ public final class ModItems {
             "bandit_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.BANDIT, 0x2A2D32, 0x7A3634, new Item.Properties())
     );
+    public static final RegistryObject<Item> SURVIVOR_SPAWN_EGG = ITEMS.register(
+            "survivor_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.SURVIVOR, 0x764E30, 0xD8B888, new Item.Properties())
+    );
 
     public static List<RegistryObject<Item>> getTrainDecorItems() {
         return Collections.unmodifiableList(TRAIN_DECOR_ITEMS);

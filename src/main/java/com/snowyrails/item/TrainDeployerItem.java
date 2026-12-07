@@ -1,6 +1,7 @@
 package com.snowyrails.item;
 
 import com.snowyrails.train.TrainBuilder;
+import com.snowyrails.world.gen.SnowyPlainsChunkGenerator;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -39,9 +40,10 @@ public class TrainDeployerItem extends Item {
         }
 
         BlockPos clicked = ctx.getClickedPos();
-        // Place track bed right at clicked Y, centered 6 blocks away so the player sees the 4 wagons clearly
         int originX = clicked.getX();
-        int bedY = clicked.getY();
+        int bedY = SnowyPlainsChunkGenerator.isSnowyRailsWorld(serverLevel)
+                ? SnowyPlainsChunkGenerator.GROUND_Y
+                : clicked.getY();
         int originZ = clicked.getZ();
 
         TrainBuilder.SpawnResult result = TrainBuilder.spawnTrain(serverLevel, originX, bedY, originZ);

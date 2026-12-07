@@ -24,6 +24,7 @@ import com.snowyrails.train.vs.ValkyrienSkiesBridge;
 import com.snowyrails.world.RouteManager;
 import com.snowyrails.world.RouteSavedData;
 import com.snowyrails.world.StationBuilder;
+import com.snowyrails.world.gen.SnowyPlainsChunkGenerator;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -126,11 +127,17 @@ public final class TrainBuilder {
     public static SpawnResult spawnTrain(ServerLevel level, int originX, int trackBedY, int originZ) {
         removeExistingTrain(level);
 
+        boolean flatWorld = SnowyPlainsChunkGenerator.isSnowyRailsWorld(level);
+        if (flatWorld) {
+            // In the independent flat world preset, railway, train & ALL structures share exact GROUND_Y!
+            trackBedY = SnowyPlainsChunkGenerator.GROUND_Y;
+        }
+
         int minZ = originZ - TrainConstants.INITIAL_TRACK_BACK;
         int maxZ = originZ + TrainConstants.INITIAL_TRACK_AHEAD;
 
         // Anchor the winter route BEFORE laying track so depot/station zones stay clear of stray side poles & pines
-        RouteSavedData.get(level).reset(originX, trackBedY, originZ, level.getSeed());
+        RouteSavedData.get(level).reset(originX, trackBedY, originZ, level.getSeed(), flatWorld);
 
         // 1. Lay straight snowy railway track & clear overhead corridor
         layTrackSegment(level, originX, trackBedY, minZ, maxZ, true);
@@ -278,13 +285,14 @@ public final class TrainBuilder {
         BlockState fence = ModBlocks.TRAIN_PARTITION.get().defaultBlockState();
         BlockState air = Blocks.AIR.defaultBlockState();
 
+        boolean flatWorld = SnowyPlainsChunkGenerator.isSnowyRailsWorld(level);
         BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
         for (int z = zStart; z <= zEnd; z++) {
             boolean isSleeper = Math.floorMod(z, 2) == 0;
-            boolean isPillar = Math.floorMod(z, 16) == 0;
+            boolean isPillar = !flatWorld && Math.floorMod(z, 16) == 0;
             boolean inSpecialZone = RouteManager.isZInSpecialZone(level, z);
             boolean builtStation = RouteManager.isBuiltStationAtZ(level, z);
-            boolean isLampPost = !inSpecialZone && Math.floorMod(z, 24) == 0;
+            boolean isLampPost = !flatWorld && !inSpecialZone && Math.floorMod(z, 24) == 0;
             int clearHalf = builtStation ? 4 : 5;
 
             for (int dx = -clearHalf; dx <= clearHalf; dx++) {
