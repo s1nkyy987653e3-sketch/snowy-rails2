@@ -23,7 +23,6 @@ import net.minecraft.world.level.block.BarrelBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
-import net.minecraft.world.level.block.LanternBlock;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.RailBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
@@ -302,8 +301,8 @@ public final class StationBuilder {
 
     /**
      * Unique weathered departure platform built only once at Z=0 alongside the spawned train.
-     * Intentionally contains ZERO loot chests and ZERO bandits — only bleak snowy concrete,
-     * a small locked-up/empty departure booth with symmetric double doors, and two dim guide lamps.
+     * Intentionally contains ZERO loot chests, ZERO electricity, and ZERO bandits — only bleak snowy concrete,
+     * a small locked-up/empty departure booth with symmetric double doors, and dead hanging fixtures (only the train glows).
      */
     public static void buildStartingDepot(ServerLevel level, int ox, int by, int oz, List<ShelterBox> coldRuins) {
         Canvas c = new Canvas(level, ox, by, oz, 0x1001L);
@@ -346,9 +345,9 @@ public final class StationBuilder {
                     c.setConn(7, y, z, Blocks.IRON_BARS);
                     c.set(11, y, z, Blocks.GRAY_CONCRETE);
                 }
-                if (z == -5 || z == 5) {
-                    c.set(7, 6, z, Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
-                }
+            }
+            if (z == -4 || z == 4) {
+                c.deadFixture(9, 6, z);
             }
             if (Math.floorMod(z, 4) == 2) {
                 c.deco(7, 6, z, ModBlocks.TRAIN_ICICLES.get(), Direction.WEST);
@@ -1123,7 +1122,7 @@ public final class StationBuilder {
                             c.set(cx + dx, y, cz + dz, Blocks.AIR); // broken slit window
                         } else {
                             c.set(cx + dx, y, cz + dz, y >= 10
-                                    ? (c.rng.nextFloat() < 0.4F ? Blocks.GRAY_CONCRETE : Blocks.DEEPSLATE_BRICKS)
+                                    ? (c.rng.nextFloat() < 0.4F ? Blocks.GRAY_CONCRETE.defaultBlockState() : Blocks.DEEPSLATE_BRICKS.defaultBlockState())
                                     : c.panelBlock());
                         }
                     } else if (y == 2 || y == 10 || y == 14) {

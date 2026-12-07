@@ -276,7 +276,6 @@ public final class TrainBuilder {
         BlockState snow = Blocks.SNOW.defaultBlockState().setValue(SnowLayerBlock.LAYERS, 1);
         BlockState post = ModBlocks.HULL_PILLAR.get().defaultBlockState();
         BlockState fence = ModBlocks.TRAIN_PARTITION.get().defaultBlockState();
-        BlockState lamp = ModBlocks.TRAIN_DESK_LAMP.get().defaultBlockState();
         BlockState air = Blocks.AIR.defaultBlockState();
 
         BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
