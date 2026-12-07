@@ -1,21 +1,22 @@
 package com.snowyrails.client;
 
 import com.snowyrails.SnowyRailsMod;
-import com.snowyrails.cold.ColdConstants;
 import com.snowyrails.network.ModNetwork;
 import com.snowyrails.network.ReviveInputC2SPacket;
-import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.Input;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import net.minecraftforge.client.event.CustomizeGuiOverlayEvent;
 import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.client.event.MovementInputUpdateEvent;
+import net.minecraftforge.client.event.RenderGuiOverlayEvent;
+import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -27,7 +28,6 @@ public final class ClientColdEvents {
     private static int lastReviveTargetId = -1;
     private static boolean wasHoldingRevive = false;
     private static int reviveHeartbeatCounter = 0;
-    private static boolean hadActiveActionBar = false;
 
     private ClientColdEvents() {
     }
@@ -38,7 +38,35 @@ public final class ClientColdEvents {
         lastReviveTargetId = -1;
         wasHoldingRevive = false;
         reviveHeartbeatCounter = 0;
-        hadActiveActionBar = false;
+    }
+
+    @SubscribeEvent
+    public static void onRenderGuiOverlayPre(RenderGuiOverlayEvent.Pre event) {
+        Minecraft mc = Minecraft.getInstance();
+        LocalPlayer player = mc.player;
+        if (player == null || player.isSpectator() || mc.options.hideGui) {
+            return;
+        }
+
+        ResourceLocation id = event.getOverlay().id();
+        if (id.equals(VanillaGuiOverlay.BOSS_EVENT_PROGRESS.id())) {
+            ClientColdState.resetBossBarCount();
+            return;
+        }
+
+        if (id.equals(VanillaGuiOverlay.HOTBAR.id())
+                || id.equals(VanillaGuiOverlay.EXPERIENCE_BAR.id())
+                || id.equals(VanillaGuiOverlay.PLAYER_HEALTH.id())
+                || id.equals(VanillaGuiOverlay.FOOD_LEVEL.id())
+                || id.equals(VanillaGuiOverlay.ARMOR_LEVEL.id())
+                || id.equals(VanillaGuiOverlay.AIR_LEVEL.id())) {
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onBossBarRender(CustomizeGuiOverlayEvent.BossEventProgress event) {
+        ClientColdState.incrementBossBarCount();
     }
 
     @SubscribeEvent
@@ -93,15 +121,9 @@ public final class ClientColdEvents {
         }
 
         ClientColdState.Snapshot self = ClientColdState.get(player.getId());
-        boolean selfDowned = self != null && self.knockedDown();
+        ClientColdState.tickLocalAnimations(self);
 
-        if (selfDowned) {
-            float progressToDeath = 1.0F - self.knockdownFractionRemaining();
-            float targetDarkness = 0.68F + 0.24F * progressToDeath;
-            ClientColdState.stepKnockdownDarkenAlpha(true, targetDarkness);
-        } else {
-            ClientColdState.stepKnockdownDarkenAlpha(false, 0.0F);
-        }
+        boolean selfDowned = self != null && self.knockedDown();
 
         // Co-op RMB hold rescue detection
         Player target = (!selfDowned && player.isAlive() && !player.isSpectator())
@@ -132,85 +154,6 @@ public final class ClientColdEvents {
             lastReviveTargetId = -1;
             reviveHeartbeatCounter = 0;
         }
-
-        // Temporary Stage 2 action-bar readout (to be replaced by the custom HUD in Stage 3)
-        updateTemporaryActionBar(player, self, selfDowned, target, holdingUse);
-    }
-
-    private static void updateTemporaryActionBar(
-            LocalPlayer player,
-            @Nullable ClientColdState.Snapshot self,
-            boolean selfDowned,
-            @Nullable Player hoveredDowned,
-            boolean holdingRevive
-    ) {
-        if (selfDowned) {
-            if (hadActiveActionBar) {
-                player.displayClientMessage(Component.empty(), true);
-                hadActiveActionBar = false;
-            }
-            return;
-        }
-
-        if (hoveredDowned != null) {
-            ClientColdState.Snapshot targetSnap = ClientColdState.get(hoveredDowned.getId());
-            if (targetSnap != null && targetSnap.knockedDown()) {
-                if (player.tickCount % 2 == 0) {
-                    String secsLeft = String.format("%.1f", targetSnap.knockdownTicksLeft() / (double) ColdConstants.TICKS_PER_SECOND);
-                    if (holdingRevive || targetSnap.reviveProgressTicks() > 0) {
-                        int pct = Math.round(targetSnap.reviveFraction() * 100.0F);
-                        player.displayClientMessage(
-                                Component.translatable("status.snowyrails.reviving_player", hoveredDowned.getDisplayName(), pct, secsLeft)
-                                        .withStyle(ChatFormatting.GREEN),
-                                true
-                        );
-                    } else {
-                        player.displayClientMessage(
-                                Component.translatable("status.snowyrails.revive_prompt", hoveredDowned.getDisplayName(), secsLeft)
-                                        .withStyle(ChatFormatting.GOLD),
-                                true
-                        );
-                    }
-                    hadActiveActionBar = true;
-                }
-                return;
-            }
-        }
-
-        if (self == null || !self.activeInCold()) {
-            if (hadActiveActionBar) {
-                player.displayClientMessage(Component.empty(), true);
-                hadActiveActionBar = false;
-            }
-            return;
-        }
-
-        if (player.tickCount % 5 != 0) {
-            return;
-        }
-
-        String current = ColdConstants.formatTicksAsTimer(self.coldTimerTicks());
-        String max = ColdConstants.formatDuration(self.maxColdTicks() / ColdConstants.TICKS_PER_SECOND);
-
-        if (self.isCozy()) {
-            Component reason = Component.translatable(self.cozyReason().getTranslationKey());
-            player.displayClientMessage(
-                    Component.translatable("status.snowyrails.cozy", reason, current, max)
-                            .withStyle(ChatFormatting.GOLD),
-                    true
-            );
-        } else {
-            int remainingSecs = (int) Math.ceil(self.coldTimerTicks() / (double) ColdConstants.TICKS_PER_SECOND);
-            ChatFormatting color = remainingSecs <= 5
-                    ? ChatFormatting.RED
-                    : (remainingSecs <= 10 ? ChatFormatting.YELLOW : ChatFormatting.AQUA);
-            player.displayClientMessage(
-                    Component.translatable("status.snowyrails.freezing", current, max)
-                            .withStyle(color),
-                    true
-            );
-        }
-        hadActiveActionBar = true;
     }
 
     @Nullable

@@ -3,13 +3,14 @@ package com.snowyrails.client;
 import com.snowyrails.cold.ColdConstants;
 import com.snowyrails.cold.CozyReason;
 import com.snowyrails.network.SyncColdDataS2CPacket;
+import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Client-side synced cold/knockdown state for the local player and tracked teammates.
+ * Client-side synced cold/knockdown state and smooth HUD animation parameters.
  */
 public final class ClientColdState {
     public record Snapshot(
@@ -38,7 +39,18 @@ public final class ClientColdState {
 
     private static int hoveredDownedPlayerId = -1;
     private static boolean holdingRevive = false;
+
+    // Smooth visual interpolation fields for the local player HUD
     private static float knockdownDarkenAlpha = 0.0F;
+    private static float prevColdBlend = 0.0F;
+    private static float coldBlend = 0.0F;
+    private static float prevDisplayColdTicks = ColdConstants.BASE_COLD_SECONDS * ColdConstants.TICKS_PER_SECOND;
+    private static float displayColdTicks = prevDisplayColdTicks;
+    private static boolean displayInitialized = false;
+    private static boolean wasFreezingLastTick = false;
+    private static float thawFlash = 0.0F;
+    private static float animTicks = 0.0F;
+    private static int bossBarCount = 0;
 
     private ClientColdState() {
     }
@@ -85,12 +97,97 @@ public final class ClientColdState {
         return knockdownDarkenAlpha;
     }
 
-    public static void stepKnockdownDarkenAlpha(boolean knockedDown, float targetWhenDowned) {
-        float target = knockedDown ? targetWhenDowned : 0.0F;
-        float speed = knockedDown ? 0.14F : 0.25F;
-        knockdownDarkenAlpha += (target - knockdownDarkenAlpha) * speed;
-        if (!knockedDown && knockdownDarkenAlpha < 0.01F) {
-            knockdownDarkenAlpha = 0.0F;
+    public static float getColdBlend(float partialTick) {
+        return Mth.clamp(Mth.lerp(partialTick, prevColdBlend, coldBlend), 0.0F, 1.0F);
+    }
+
+    public static float getDisplayColdTicks(float partialTick) {
+        return Math.max(0.0F, Mth.lerp(partialTick, prevDisplayColdTicks, displayColdTicks));
+    }
+
+    public static float getThawFlash() {
+        return thawFlash;
+    }
+
+    public static float getAnimTime(float partialTick) {
+        return animTicks + partialTick;
+    }
+
+    public static void resetBossBarCount() {
+        bossBarCount = 0;
+    }
+
+    public static void incrementBossBarCount() {
+        bossBarCount++;
+    }
+
+    public static int getBossBarCount() {
+        return bossBarCount;
+    }
+
+    public static void tickLocalAnimations(@Nullable Snapshot self) {
+        animTicks += 1.0F;
+        prevColdBlend = coldBlend;
+        prevDisplayColdTicks = displayColdTicks;
+
+        boolean active = self != null && self.activeInCold();
+        boolean knockedDown = self != null && self.knockedDown();
+        boolean freezing = active && (knockedDown || !self.isCozy());
+
+        // Trigger a gentle golden thaw flash when returning from freezing outdoors into warmth
+        if (wasFreezingLastTick && active && !freezing && !knockedDown) {
+            thawFlash = 1.0F;
+        }
+        wasFreezingLastTick = freezing && !knockedDown;
+        if (thawFlash > 0.0F) {
+            thawFlash = Math.max(0.0F, thawFlash - 0.065F);
+        }
+
+        // Smooth transition between warm cozy (0.0) and bitter frost (1.0)
+        float targetBlend = freezing ? 1.0F : 0.0F;
+        float blendSpeed = freezing ? 0.14F : 0.18F;
+        coldBlend += (targetBlend - coldBlend) * blendSpeed;
+        if (Math.abs(targetBlend - coldBlend) < 0.005F) {
+            coldBlend = targetBlend;
+        }
+
+        // Knockdown screen darkening
+        if (knockedDown) {
+            float progressToDeath = 1.0F - self.knockdownFractionRemaining();
+            float targetDarkness = 0.68F + 0.24F * progressToDeath;
+            knockdownDarkenAlpha += (targetDarkness - knockdownDarkenAlpha) * 0.14F;
+        } else {
+            knockdownDarkenAlpha += (0.0F - knockdownDarkenAlpha) * 0.25F;
+            if (knockdownDarkenAlpha < 0.01F) {
+                knockdownDarkenAlpha = 0.0F;
+            }
+        }
+
+        // Smoothly glide displayed cold timer between 5-tick server sync packets
+        if (self != null) {
+            float serverTicks = self.coldTimerTicks();
+            if (!displayInitialized) {
+                displayColdTicks = serverTicks;
+                prevDisplayColdTicks = serverTicks;
+                displayInitialized = true;
+            } else if (!active || self.isCozy()) {
+                displayColdTicks = Mth.lerp(0.45F, displayColdTicks, self.maxColdTicks());
+                if (Math.abs(self.maxColdTicks() - displayColdTicks) < 0.8F) {
+                    displayColdTicks = self.maxColdTicks();
+                }
+            } else if (knockedDown) {
+                displayColdTicks = 0.0F;
+            } else {
+                float predicted = Math.max(0.0F, displayColdTicks - 1.0F);
+                float diff = serverTicks - predicted;
+                if (Math.abs(diff) > 10.0F) {
+                    // Large jump (e.g., armor swapped or /snowyrails cold set)
+                    displayColdTicks = Mth.lerp(0.5F, predicted, serverTicks);
+                } else {
+                    displayColdTicks = predicted + diff * 0.25F;
+                }
+            }
+            displayColdTicks = Mth.clamp(displayColdTicks, 0.0F, self.maxColdTicks());
         }
     }
 
@@ -99,5 +196,12 @@ public final class ClientColdState {
         hoveredDownedPlayerId = -1;
         holdingRevive = false;
         knockdownDarkenAlpha = 0.0F;
+        prevColdBlend = 0.0F;
+        coldBlend = 0.0F;
+        displayInitialized = false;
+        wasFreezingLastTick = false;
+        thawFlash = 0.0F;
+        animTicks = 0.0F;
+        bossBarCount = 0;
     }
 }
