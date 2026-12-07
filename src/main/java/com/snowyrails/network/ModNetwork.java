@@ -1,0 +1,54 @@
+package com.snowyrails.network;
+
+import com.snowyrails.SnowyRailsMod;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraftforge.network.NetworkDirection;
+import net.minecraftforge.network.NetworkRegistry;
+import net.minecraftforge.network.PacketDistributor;
+import net.minecraftforge.network.simple.SimpleChannel;
+
+public final class ModNetwork {
+    private static final String PROTOCOL_VERSION = "1";
+    private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
+            new ResourceLocation(SnowyRailsMod.MOD_ID, "main"),
+            () -> PROTOCOL_VERSION,
+            PROTOCOL_VERSION::equals,
+            PROTOCOL_VERSION::equals
+    );
+
+    private static int packetId = 0;
+
+    private ModNetwork() {
+    }
+
+    public static void register() {
+        CHANNEL.messageBuilder(SyncColdDataS2CPacket.class, nextId(), NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(SyncColdDataS2CPacket::encode)
+                .decoder(SyncColdDataS2CPacket::decode)
+                .consumerMainThread(SyncColdDataS2CPacket::handle)
+                .add();
+
+        CHANNEL.messageBuilder(ReviveInputC2SPacket.class, nextId(), NetworkDirection.PLAY_TO_SERVER)
+                .encoder(ReviveInputC2SPacket::encode)
+                .decoder(ReviveInputC2SPacket::decode)
+                .consumerMainThread(ReviveInputC2SPacket::handle)
+                .add();
+    }
+
+    private static int nextId() {
+        return packetId++;
+    }
+
+    public static void sendToPlayer(ServerPlayer player, Object packet) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), packet);
+    }
+
+    public static void sendToTrackingAndSelf(ServerPlayer player, Object packet) {
+        CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> player), packet);
+    }
+
+    public static void sendToServer(Object packet) {
+        CHANNEL.sendToServer(packet);
+    }
+}

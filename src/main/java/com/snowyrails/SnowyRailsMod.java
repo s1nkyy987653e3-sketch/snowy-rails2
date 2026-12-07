@@ -1,6 +1,7 @@
 package com.snowyrails;
 
 import com.mojang.logging.LogUtils;
+import com.snowyrails.network.ModNetwork;
 import com.snowyrails.registry.ModCreativeTabs;
 import com.snowyrails.registry.ModItems;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -25,6 +26,7 @@ public class SnowyRailsMod {
     }
 
     private void onCommonSetup(final FMLCommonSetupEvent event) {
+        event.enqueueWork(ModNetwork::register);
         LOGGER.info("Snowy Rails initialized (mod_id={})", MOD_ID);
     }
 }

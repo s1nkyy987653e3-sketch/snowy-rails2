@@ -1,4 +1,55 @@
 {
   "itemGroup.snowyrails.main": "Snowy Rails",
-  "item.snowyrails.test_ticket": "Train Ticket (Test)"
+  "item.snowyrails.test_ticket": "Train Ticket (Test)",
+
+  "item.snowyrails.starter_hat": "Worn Winter Hat",
+  "item.snowyrails.starter_coat": "Worn Winter Coat",
+  "item.snowyrails.starter_pants": "Worn Winter Pants",
+  "item.snowyrails.starter_boots": "Worn Winter Boots",
+
+  "item.snowyrails.insulated_hat": "Insulated Ushanka",
+  "item.snowyrails.insulated_coat": "Insulated Parka",
+  "item.snowyrails.insulated_pants": "Insulated Trousers",
+  "item.snowyrails.insulated_boots": "Insulated Boots",
+
+  "item.snowyrails.arctic_hood": "Arctic Hood",
+  "item.snowyrails.arctic_parka": "Arctic Parka",
+  "item.snowyrails.arctic_pants": "Arctic Pants",
+  "item.snowyrails.arctic_boots": "Arctic Boots",
+
+  "item.snowyrails.expedition_helmet": "Polar Expedition Helmet",
+  "item.snowyrails.expedition_suit": "Polar Thermal Coat",
+  "item.snowyrails.expedition_pants": "Polar Thermal Pants",
+  "item.snowyrails.expedition_boots": "Polar Thermal Boots",
+
+  "tooltip.snowyrails.armor_tier": "Winter Clothing — Tier %s",
+  "tooltip.snowyrails.cold_bonus": "Cold Protection: +%ss",
+  "tooltip.snowyrails.full_set_cold": "Full Set Protection: %s",
+
+  "status.snowyrails.cozy": "☀ Cozy (%1$s) — %2$s / %3$s",
+  "status.snowyrails.freezing": "❄ Freezing — %1$s / %2$s",
+  "status.snowyrails.cozy_reason.none": "outdoors",
+  "status.snowyrails.cozy_reason.indoors": "indoors",
+  "status.snowyrails.cozy_reason.heat_source": "near heat",
+  "status.snowyrails.cozy_reason.train_aura": "inside train",
+
+  "status.snowyrails.revive_prompt": "[Hold RMB] Revive %1$s (%2$ss left)",
+  "status.snowyrails.reviving_player": "♥ Reviving %1$s: %2$s%% (%3$ss left)",
+
+  "overlay.snowyrails.knockdown.title": "HYPOTHERMIA — KNOCKED DOWN",
+  "overlay.snowyrails.knockdown.timer": "Freezing death in: %ss",
+  "overlay.snowyrails.knockdown.hint": "A teammate must hold RMB on you to lift you up!",
+  "overlay.snowyrails.knockdown.being_revived": "Teammate reviving you: %s%%",
+
+  "message.snowyrails.revived_by": "%s lifted you up from the snow!",
+  "message.snowyrails.you_revived": "You revived %s!",
+
+  "death.attack.snowyrails.freezing": "%1$s froze to death",
+  "death.attack.snowyrails.freezing.player": "%1$s froze to death while trying to escape %2$s",
+
+  "command.snowyrails.cold.status": "Cold timer: %1$s / %2$s | State: %3$s",
+  "command.snowyrails.cold.state.cozy": "Cozy (%s)",
+  "command.snowyrails.cold.state.freezing": "Freezing",
+  "command.snowyrails.cold.state.knockdown": "Knocked down (%ss left)",
+  "command.snowyrails.cold.set": "Cold timer set to %s."
 }
