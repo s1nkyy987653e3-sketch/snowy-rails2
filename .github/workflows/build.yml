@@ -55,18 +55,21 @@ jobs:
           LOG="$(mktemp)"
           trap 'rm -f "$LOG"' EXIT
           if ! ./gradlew runGameTestServer --no-daemon --console=plain 2>&1 | tee "$LOG"; then
-            # Actions limits per-step error annotations, so retain the complete tail in one.
-            tail_text="$(tail -n 70 "$LOG" | sed 's/%/%25/g; s/\r/%0D/g' | awk '{printf "%s%%0A", $0}')"
-            echo "::error title=GameTestServer failed::${tail_text}"
+            # Actions limits both the number and size of error annotations. Preserve the
+            # test markers and failure lines before verbose registry shutdown messages.
+            detail="$(grep -Ei 'SNOWYRAILS_|required tests failed|failed!|GAME TESTS COMPLETE|game test server crashed' "$LOG" \
+              | tail -n 15 | cut -c1-240 | sed 's/%/%25/g; s/\r/%0D/g' | awk '{printf "%s%%0A", $0}' || true)"
+            echo "::error title=GameTest failures::${detail:-No test markers or failure report found.}"
+            tail_text="$(tail -n 12 "$LOG" | cut -c1-240 | sed 's/%/%25/g; s/\r/%0D/g' | awk '{printf "%s%%0A", $0}')"
+            echo "::error title=GameTestServer output tail::${tail_text}"
             exit 1
           fi
           # GameTestServer can exit zero on startup failures or when no tests are found.
           # Require a non-vacuous success report before publishing a release.
           if ! grep -Eq 'All ([7-9]|[1-9][0-9]+) required tests passed' "$LOG"; then
-            echo '::error::GameTestServer did not report at least 7 passing required tests.'
-            grep -Ei 'error|exception|failed|gametest|test.*passed' "$LOG" | tail -n 25 | while IFS= read -r line; do
-              echo "::error::${line}"
-            done || true
+            detail="$(grep -Ei 'SNOWYRAILS_|required tests|failed!|GAME TESTS COMPLETE|error|exception' "$LOG" \
+              | tail -n 15 | cut -c1-240 | sed 's/%/%25/g; s/\r/%0D/g' | awk '{printf "%s%%0A", $0}' || true)"
+            echo "::error title=No valid GameTest result::${detail:-No test result found.}"
             exit 1
           fi
           for test in sculptedTerrainMaintainsHeightmaps baseColumnIsIsolatedAndHeightBounded \
