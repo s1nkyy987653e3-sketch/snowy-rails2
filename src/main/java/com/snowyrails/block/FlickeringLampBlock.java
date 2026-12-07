@@ -1,7 +1,6 @@
 package com.snowyrails.block;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
@@ -73,14 +72,6 @@ public class FlickeringLampBlock extends Block {
 
     @Override
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
-        if (hanging && state.getValue(ENABLED) && !state.getValue(LIT) && random.nextFloat() < 0.25F) {
-            level.addParticle(
-                    ParticleTypes.ELECTRIC_SPARK,
-                    pos.getX() + 0.5 + (random.nextDouble() - 0.5) * 0.14,
-                    pos.getY() + 0.72,
-                    pos.getZ() + 0.5 + (random.nextDouble() - 0.5) * 0.14,
-                    0.0, -0.015, 0.0
-            );
-        }
+        // Keep interior lighting warm, calm, and cozy — no harsh spark bursts
     }
 }

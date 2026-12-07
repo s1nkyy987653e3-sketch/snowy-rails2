@@ -593,6 +593,42 @@ public final class ValkyrienSkiesBridge {
     }
 
     /**
+     * Converts a block's center (client or server) into live world-space coordinates.
+     * On a Valkyrien Skies 2 ship this uses the smooth renderTransform when present (falling back
+     * to getTransform), so moving train radios stream smoothly along with the wagon.
+     */
+    public static Vector3d blockCenterToWorld(Level level, BlockPos pos) {
+        double cx = pos.getX() + 0.5;
+        double cy = pos.getY() + 0.35;
+        double cz = pos.getZ() + 0.5;
+        if (available && level != null && getShipManagingPosMethod != null) {
+            try {
+                Object ship = getShipManagingPosMethod.invoke(null, level, pos);
+                if (ship != null) {
+                    Object transform = null;
+                    if (level.isClientSide) {
+                        try {
+                            transform = ship.getClass().getMethod("getRenderTransform").invoke(ship);
+                        } catch (NoSuchMethodException ignored) {
+                        }
+                    }
+                    if (transform == null) {
+                        transform = ship.getClass().getMethod("getTransform").invoke(ship);
+                    }
+                    if (transform != null) {
+                        Matrix4dc mat = (Matrix4dc) transform.getClass().getMethod("getShipToWorld").invoke(transform);
+                        if (mat != null) {
+                            return mat.transformPosition(new Vector3d(cx, cy, cz));
+                        }
+                    }
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        return new Vector3d(cx, cy, cz);
+    }
+
+    /**
      * Explicitly pairs an EntityType with VS2's DefaultShipyardEntityHandler so seats live natively
      * in shipyard coordinates on both VS 2.4.x and VS 2.3.x (smooth 60Hz+ renderTransform mounting).
      */

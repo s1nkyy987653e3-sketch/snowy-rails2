@@ -1,18 +1,33 @@
 {
   "variants": {
-    "facing=north": {
+    "facing=north,lit=false": {
       "model": "snowyrails:block/train_radio"
     },
-    "facing=east": {
+    "facing=east,lit=false": {
       "model": "snowyrails:block/train_radio",
       "y": 90
     },
-    "facing=south": {
+    "facing=south,lit=false": {
       "model": "snowyrails:block/train_radio",
       "y": 180
     },
-    "facing=west": {
+    "facing=west,lit=false": {
       "model": "snowyrails:block/train_radio",
+      "y": 270
+    },
+    "facing=north,lit=true": {
+      "model": "snowyrails:block/train_radio_on"
+    },
+    "facing=east,lit=true": {
+      "model": "snowyrails:block/train_radio_on",
+      "y": 90
+    },
+    "facing=south,lit=true": {
+      "model": "snowyrails:block/train_radio_on",
+      "y": 180
+    },
+    "facing=west,lit=true": {
+      "model": "snowyrails:block/train_radio_on",
       "y": 270
     }
   }

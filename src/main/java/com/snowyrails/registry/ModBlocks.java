@@ -16,6 +16,7 @@ import com.snowyrails.block.TrainDecoBlock.ShapePreset;
 import com.snowyrails.block.TrainDoorBlock;
 import com.snowyrails.block.TrainFireboxBlock;
 import com.snowyrails.block.TrainGaugeBlock;
+import com.snowyrails.block.TrainRadioBlock;
 import com.snowyrails.block.TrainSofaBlock;
 import com.snowyrails.block.TrainStorageBlock;
 import com.snowyrails.block.TrainTableBlock;
@@ -154,7 +155,7 @@ public final class ModBlocks {
             () -> new FlickeringLampBlock(true, metalProps(MapColor.GOLD, 1.2F)
                     .noOcclusion()
                     .lightLevel(s -> !s.getValue(FlickeringLampBlock.ENABLED) ? 0
-                            : (s.getValue(FlickeringLampBlock.LIT) ? 14 : 2)))
+                            : (s.getValue(FlickeringLampBlock.LIT) ? 15 : 11)))
     );
     public static final RegistryObject<Block> TRAIN_DESK_LAMP = BLOCKS.register(
             "train_desk_lamp",
@@ -239,8 +240,10 @@ public final class ModBlocks {
     public static final RegistryObject<Block> TRAIN_CLOCK = deco("train_clock", ShapePreset.CLOCK, woodProps(MapColor.GOLD, 1.0F).noOcclusion().noCollission());
     public static final RegistryObject<Block> TRAIN_RADIO = BLOCKS.register(
             "train_radio",
-            () -> new TrainDecoBlock(ShapePreset.RADIO, InteractionKind.RADIO, ParticleKind.NONE,
-                    woodProps(MapColor.COLOR_BROWN, 1.4F).lightLevel(s -> 3).noOcclusion())
+            () -> new TrainRadioBlock(
+                    woodProps(MapColor.COLOR_BROWN, 1.4F)
+                            .lightLevel(s -> s.getValue(TrainRadioBlock.LIT) ? 7 : 2)
+                            .noOcclusion())
     );
     public static final RegistryObject<Block> TRAIN_BOOKSHELF = deco("train_bookshelf", ShapePreset.FULL, woodProps(MapColor.WOOD, 2.0F));
     public static final RegistryObject<Block> TRAIN_LUGGAGE_RACK = deco("train_luggage_rack", ShapePreset.LUGGAGE_RACK, woodProps(MapColor.COLOR_BROWN, 1.8F).noOcclusion());

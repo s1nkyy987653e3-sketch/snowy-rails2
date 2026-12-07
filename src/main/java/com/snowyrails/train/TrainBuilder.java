@@ -114,6 +114,7 @@ public final class TrainBuilder {
             layTrackSegment(level, data.getTrackOriginX(), data.getTrackBedY(), data.getShipMinZ(), data.getShipMaxZ(), false);
         }
 
+        ServerRadioManager.stopAll(level);
         data.clearTrain();
         TrainManager.broadcastTrainState(level, data);
     }

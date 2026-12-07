@@ -7,9 +7,12 @@ import com.snowyrails.block.ThrottleLeverBlock;
 import com.snowyrails.cold.ColdConstants;
 import com.snowyrails.cold.ColdEventHandler;
 import com.snowyrails.cold.PlayerColdProvider;
+import com.snowyrails.network.ModNetwork;
+import com.snowyrails.network.RadioCommandS2CPacket;
 import com.snowyrails.progression.ProgressionManager;
 import com.snowyrails.progression.ProgressionSavedData;
 import com.snowyrails.registry.ModItems;
+import com.snowyrails.train.ServerRadioManager;
 import com.snowyrails.train.TrainBuilder;
 import com.snowyrails.train.TrainConstants;
 import com.snowyrails.train.TrainManager;
@@ -383,6 +386,37 @@ public final class ModCommands {
                                                     .withStyle(ChatFormatting.GOLD), false);
                                             return Command.SINGLE_SUCCESS;
                                         }))))
+                        .then(Commands.literal("radio")
+                                .then(Commands.literal("folder")
+                                        .executes(ctx -> {
+                                            ServerPlayer p = ctx.getSource().getPlayerOrException();
+                                            ModNetwork.sendToPlayer(p, new RadioCommandS2CPacket(RadioCommandS2CPacket.ACTION_FOLDER));
+                                            return Command.SINGLE_SUCCESS;
+                                        }))
+                                .then(Commands.literal("list")
+                                        .executes(ctx -> {
+                                            ServerPlayer p = ctx.getSource().getPlayerOrException();
+                                            ModNetwork.sendToPlayer(p, new RadioCommandS2CPacket(RadioCommandS2CPacket.ACTION_LIST));
+                                            return Command.SINGLE_SUCCESS;
+                                        }))
+                                .then(Commands.literal("reload")
+                                        .executes(ctx -> {
+                                            ServerPlayer p = ctx.getSource().getPlayerOrException();
+                                            ModNetwork.sendToPlayer(p, new RadioCommandS2CPacket(RadioCommandS2CPacket.ACTION_RELOAD));
+                                            return Command.SINGLE_SUCCESS;
+                                        }))
+                                .then(Commands.literal("stop")
+                                        .executes(ctx -> {
+                                            ServerPlayer p = ctx.getSource().getPlayerOrException();
+                                            ServerRadioManager.stopAll(p.serverLevel());
+                                            ModNetwork.sendToPlayer(p, new RadioCommandS2CPacket(RadioCommandS2CPacket.ACTION_STOP_ALL));
+                                            ctx.getSource().sendSuccess(
+                                                    () -> Component.translatable("command.snowyrails.radio.stopped")
+                                                            .withStyle(ChatFormatting.GRAY),
+                                                    false
+                                            );
+                                            return Command.SINGLE_SUCCESS;
+                                        })))
         );
     }
 

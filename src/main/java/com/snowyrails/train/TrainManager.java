@@ -43,12 +43,12 @@ import org.joml.Vector3d;
 public final class TrainManager {
     private static int tickCounter = 0;
 
-    // Authentic vintage Soviet tungsten/starter bulb stutter sequences (false = dimmed filament dip, true = full warm glow)
+    // Gentle, cozy railway power-line dips (brief soft dim from light 15 -> 11, never dark or spooky)
     private static final boolean[][] FLICKER_PATTERNS = {
-            {false, false, true, true, false, false, false, true, false, true},
-            {false, false, false, true, false, false, true, true, false, true, false, false, false, true, false, true},
-            {false, false, true, false, false, false, true, true, false, true},
-            {false, false, false, false, true, false, true, false, false, true, false, true}
+            {false, false, true},
+            {false, false, false, true},
+            {false, true, true, false, true},
+            {false, false, true, true}
     };
     private static final int[] lampCooldown = new int[TrainConstants.FLICKER_LAMPS.length];
     private static final int[] lampPatternIdx = new int[TrainConstants.FLICKER_LAMPS.length];
@@ -483,39 +483,31 @@ public final class TrainManager {
                         boolean wasLit = state.getValue(FlickeringLampBlock.LIT);
                         if (wasLit != wantLit) {
                             level.setBlock(shipPos, state.setValue(FlickeringLampBlock.LIT, wantLit), 3);
-                            if (wantLit && step < pat.length - 1 && level.random.nextFloat() < 0.45F) {
-                                Vector3d w = localToWorld(level, data, lx + 0.5, ly + 0.72, lz + 0.5);
-                                level.sendParticles(
-                                        ParticleTypes.ELECTRIC_SPARK,
-                                        w.x, w.y, w.z,
-                                        1, 0.06, 0.04, 0.06, 0.01
-                                );
-                            }
                         }
                     } else {
                         lampPatternIdx[i] = -1;
-                        lampCooldown[i] = 480;
+                        lampCooldown[i] = 640;
                         continue;
                     }
                 }
 
                 if (step >= pat.length) {
                     lampPatternIdx[i] = -1;
-                    // Rare, atmospheric cadence: ~22-48s in cold gangways, ~42-88s inside cozy wagons
-                    int minCd = gangway ? 440 : 840;
-                    int span = gangway ? 520 : 920;
+                    // Calm, cozy cadence: ~38-75s in gangways, ~60-120s inside warm wagons
+                    int minCd = gangway ? 760 : 1200;
+                    int span = gangway ? 740 : 1200;
                     if (stressed) {
-                        minCd = (int) (minCd * 0.72);
-                        span = (int) (span * 0.72);
+                        minCd = (int) (minCd * 0.82);
+                        span = (int) (span * 0.82);
                     }
                     lampCooldown[i] = minCd + level.random.nextInt(span);
                 }
             } else {
                 lampCooldown[i]--;
                 if (lampCooldown[i] <= 0) {
-                    // Enforce global train gap so at most ONE lamp flickers every ~15-26 seconds!
+                    // Enforce global train gap so at most ONE gentle bulb dip happens every ~28-48 seconds
                     if (globalLampSoundCooldown > 0) {
-                        lampCooldown[i] = 40 + level.random.nextInt(80);
+                        lampCooldown[i] = 60 + level.random.nextInt(120);
                         continue;
                     }
                     BlockPos shipPos = data.localToShipBlock(lx, ly, lz);
@@ -524,9 +516,9 @@ public final class TrainManager {
                         if (state.getBlock() instanceof FlickeringLampBlock && state.getValue(FlickeringLampBlock.ENABLED)) {
                             lampPatternIdx[i] = level.random.nextInt(FLICKER_PATTERNS.length);
                             lampStepIdx[i] = 0;
-                            globalLampSoundCooldown = (stressed ? 210 : 300) + level.random.nextInt(220);
+                            globalLampSoundCooldown = (stressed ? 420 : 560) + level.random.nextInt(400);
                             Vector3d w = localToWorld(level, data, lx + 0.5, ly + 0.80, lz + 0.5);
-                            float vol = gangway ? 0.28F : 0.19F;
+                            float vol = gangway ? 0.20F : 0.14F;
                             float pitch = 0.92F + level.random.nextFloat() * 0.16F;
                             level.playSound(null, w.x, w.y, w.z,
                                     ModSounds.LAMP_FLICKER.get(), SoundSource.BLOCKS, vol, pitch);

@@ -5,7 +5,9 @@ import com.snowyrails.block.BrakeLeverBlock;
 import com.snowyrails.block.FlickeringLampBlock;
 import com.snowyrails.block.ThrottleLeverBlock;
 import com.snowyrails.block.TrainChairBlock;
+import com.snowyrails.block.TrainRadioBlock;
 import com.snowyrails.block.TrainSofaBlock;
+import com.snowyrails.client.audio.ClientRadioManager;
 import com.snowyrails.registry.ModBlocks;
 import com.snowyrails.client.hud.HudTheme;
 import com.snowyrails.client.model.TrainCatModel;
@@ -39,8 +41,10 @@ public final class ClientModRenderers {
 
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
-        event.enqueueWork(() ->
-                MenuScreens.register(ModMenus.TRAIN_WORKBENCH.get(), TrainWorkbenchScreen::new));
+        event.enqueueWork(() -> {
+            MenuScreens.register(ModMenus.TRAIN_WORKBENCH.get(), TrainWorkbenchScreen::new);
+            ClientRadioManager.ensureFolderExists();
+        });
     }
 
     @SubscribeEvent
@@ -93,9 +97,19 @@ public final class ClientModRenderers {
         } else if (block == ModBlocks.TRAIN_SAMOVAR.get()) {
             text = Component.translatable("hud.snowyrails.hint.samovar");
             accentColor = 0xFFF2C974;
-        } else if (block == ModBlocks.TRAIN_RADIO.get()) {
-            text = Component.translatable("hud.snowyrails.hint.radio");
-            accentColor = 0xFF9AD9EC;
+        } else if (block instanceof TrainRadioBlock) {
+            if (ClientRadioManager.isPlayingAt(blockHit.getBlockPos())) {
+                Component station = ClientRadioManager.getStationLabelAt(blockHit.getBlockPos());
+                text = Component.translatable(
+                        "hud.snowyrails.hint.radio_playing",
+                        station != null ? station : Component.empty(),
+                        ClientRadioManager.getVolumePercent()
+                );
+                accentColor = 0xFFF6D47A;
+            } else {
+                text = Component.translatable("hud.snowyrails.hint.radio");
+                accentColor = 0xFFF2C974;
+            }
         } else if (block == ModBlocks.SIGN_STOP_KRAN.get()) {
             text = Component.translatable("hud.snowyrails.hint.stop_kran");
             accentColor = 0xFFF08478;

@@ -9,7 +9,7 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class ModNetwork {
-    private static final String PROTOCOL_VERSION = "4";
+    private static final String PROTOCOL_VERSION = "5";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(SnowyRailsMod.MOD_ID, "main"),
             () -> PROTOCOL_VERSION,
@@ -57,6 +57,24 @@ public final class ModNetwork {
                 .encoder(CraftRecipeC2SPacket::encode)
                 .decoder(CraftRecipeC2SPacket::decode)
                 .consumerMainThread(CraftRecipeC2SPacket::handle)
+                .add();
+
+        CHANNEL.messageBuilder(RadioActionC2SPacket.class, nextId(), NetworkDirection.PLAY_TO_SERVER)
+                .encoder(RadioActionC2SPacket::encode)
+                .decoder(RadioActionC2SPacket::decode)
+                .consumerMainThread(RadioActionC2SPacket::handle)
+                .add();
+
+        CHANNEL.messageBuilder(RadioStateS2CPacket.class, nextId(), NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(RadioStateS2CPacket::encode)
+                .decoder(RadioStateS2CPacket::decode)
+                .consumerMainThread(RadioStateS2CPacket::handle)
+                .add();
+
+        CHANNEL.messageBuilder(RadioCommandS2CPacket.class, nextId(), NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(RadioCommandS2CPacket::encode)
+                .decoder(RadioCommandS2CPacket::decode)
+                .consumerMainThread(RadioCommandS2CPacket::handle)
                 .add();
     }
 
