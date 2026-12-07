@@ -1,0 +1,78 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "boiler": "snowyrails:block/hull_boiler",
+    "star": "snowyrails:block/hull_star_plate",
+    "brass": "snowyrails:block/hull_brass_trim",
+    "particle": "snowyrails:block/hull_star_plate"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#boiler"
+        },
+        "south": {
+          "texture": "#boiler"
+        },
+        "east": {
+          "texture": "#boiler"
+        },
+        "west": {
+          "texture": "#boiler"
+        },
+        "up": {
+          "texture": "#boiler"
+        },
+        "down": {
+          "texture": "#boiler"
+        }
+      }
+    },
+    {
+      "from": [
+        1.0,
+        1.0,
+        -1.1
+      ],
+      "to": [
+        15.0,
+        15.0,
+        0.0
+      ],
+      "faces": {
+        "north": {
+          "texture": "#star",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#brass"
+        },
+        "west": {
+          "texture": "#brass"
+        },
+        "up": {
+          "texture": "#brass"
+        },
+        "down": {
+          "texture": "#brass"
+        }
+      }
+    }
+  ]
+}

@@ -3,12 +3,21 @@ package com.snowyrails.registry;
 import com.snowyrails.SnowyRailsMod;
 import com.snowyrails.block.BrakeLeverBlock;
 import com.snowyrails.block.CoffeeMugBlock;
+import com.snowyrails.block.FlickeringLampBlock;
+import com.snowyrails.block.SovietCarpetBlock;
 import com.snowyrails.block.TailorStationBlock;
 import com.snowyrails.block.ThrottleLeverBlock;
+import com.snowyrails.block.TrainBedBlock;
 import com.snowyrails.block.TrainChairBlock;
+import com.snowyrails.block.TrainDecoBlock;
+import com.snowyrails.block.TrainDecoBlock.InteractionKind;
+import com.snowyrails.block.TrainDecoBlock.ParticleKind;
+import com.snowyrails.block.TrainDecoBlock.ShapePreset;
+import com.snowyrails.block.TrainDoorBlock;
 import com.snowyrails.block.TrainFireboxBlock;
 import com.snowyrails.block.TrainGaugeBlock;
 import com.snowyrails.block.TrainSofaBlock;
+import com.snowyrails.block.TrainStorageBlock;
 import com.snowyrails.block.TrainTableBlock;
 import com.snowyrails.block.TrainWorkbenchBlock;
 import net.minecraft.world.level.block.Block;
@@ -24,106 +33,256 @@ public final class ModBlocks {
     public static final DeferredRegister<Block> BLOCKS =
             DeferredRegister.create(ForgeRegistries.BLOCKS, SnowyRailsMod.MOD_ID);
 
+    // ==================== EXISTING INTERACTIVE TRAIN BLOCKS ====================
+
     public static final RegistryObject<Block> THROTTLE_LEVER = BLOCKS.register(
             "throttle_lever",
-            () -> new ThrottleLeverBlock(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.METAL)
-                    .strength(2.5F, 6.0F)
-                    .sound(SoundType.METAL)
-                    .noOcclusion())
+            () -> new ThrottleLeverBlock(metalProps(MapColor.METAL, 2.5F).noOcclusion())
     );
-
     public static final RegistryObject<Block> BRAKE_LEVER = BLOCKS.register(
             "brake_lever",
-            () -> new BrakeLeverBlock(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.METAL)
-                    .strength(2.5F, 6.0F)
-                    .sound(SoundType.METAL)
-                    .noOcclusion())
+            () -> new BrakeLeverBlock(metalProps(MapColor.METAL, 2.5F).noOcclusion())
     );
-
     public static final RegistryObject<Block> COFFEE_MUG = BLOCKS.register(
             "coffee_mug",
             () -> new CoffeeMugBlock(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.TERRACOTTA_WHITE)
-                    .strength(0.4F)
-                    .sound(SoundType.DECORATED_POT)
-                    .noOcclusion())
+                    .mapColor(MapColor.TERRACOTTA_WHITE).strength(0.4F)
+                    .sound(SoundType.DECORATED_POT).noOcclusion())
     );
-
     public static final RegistryObject<Block> SPEEDOMETER = BLOCKS.register(
             "speedometer",
-            () -> new TrainGaugeBlock(TrainGaugeBlock.GaugeKind.SPEED, BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.GOLD)
-                    .strength(2.0F, 6.0F)
-                    .sound(SoundType.METAL)
-                    .lightLevel(state -> 4)
-                    .noOcclusion())
+            () -> new TrainGaugeBlock(TrainGaugeBlock.GaugeKind.SPEED, metalProps(MapColor.GOLD, 2.0F)
+                    .lightLevel(s -> 4).noOcclusion())
     );
-
     public static final RegistryObject<Block> COAL_GAUGE = BLOCKS.register(
             "coal_gauge",
-            () -> new TrainGaugeBlock(TrainGaugeBlock.GaugeKind.COAL, BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.GOLD)
-                    .strength(2.0F, 6.0F)
-                    .sound(SoundType.METAL)
-                    .lightLevel(state -> 4)
-                    .noOcclusion())
+            () -> new TrainGaugeBlock(TrainGaugeBlock.GaugeKind.COAL, metalProps(MapColor.GOLD, 2.0F)
+                    .lightLevel(s -> 4).noOcclusion())
     );
-
     public static final RegistryObject<Block> TRAIN_FIREBOX = BLOCKS.register(
             "train_firebox",
-            () -> new TrainFireboxBlock(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.DEEPSLATE)
-                    .strength(4.0F, 10.0F)
-                    .sound(SoundType.METAL)
-                    .lightLevel(state -> state.getValue(TrainFireboxBlock.LIT) ? 13 : 0))
+            () -> new TrainFireboxBlock(metalProps(MapColor.DEEPSLATE, 4.0F)
+                    .lightLevel(s -> s.getValue(TrainFireboxBlock.LIT) ? 13 : 0))
     );
-
     public static final RegistryObject<Block> TRAIN_WORKBENCH = BLOCKS.register(
             "train_workbench",
-            () -> new TrainWorkbenchBlock(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.WOOD)
-                    .strength(3.0F, 6.0F)
-                    .sound(SoundType.WOOD))
+            () -> new TrainWorkbenchBlock(woodProps(MapColor.WOOD, 3.0F))
     );
-
     public static final RegistryObject<Block> TAILOR_STATION = BLOCKS.register(
             "tailor_station",
-            () -> new TailorStationBlock(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.WOOD)
-                    .strength(2.5F, 5.0F)
-                    .sound(SoundType.WOOD))
+            () -> new TailorStationBlock(woodProps(MapColor.WOOD, 2.5F))
     );
-
     public static final RegistryObject<Block> TRAIN_CHAIR = BLOCKS.register(
             "train_chair",
-            () -> new TrainChairBlock(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.COLOR_RED)
-                    .strength(1.8F, 4.0F)
-                    .sound(SoundType.WOOD)
-                    .noOcclusion())
+            () -> new TrainChairBlock(woodProps(MapColor.COLOR_RED, 1.8F).noOcclusion())
     );
-
     public static final RegistryObject<Block> TRAIN_SOFA = BLOCKS.register(
             "train_sofa",
             () -> new TrainSofaBlock(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.COLOR_RED)
-                    .strength(1.6F, 4.0F)
-                    .sound(SoundType.WOOL)
-                    .noOcclusion())
+                    .mapColor(MapColor.COLOR_RED).strength(1.6F, 4.0F)
+                    .sound(SoundType.WOOL).noOcclusion())
     );
-
     public static final RegistryObject<Block> TRAIN_TABLE = BLOCKS.register(
             "train_table",
-            () -> new TrainTableBlock(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.WOOD)
-                    .strength(2.0F, 4.0F)
-                    .sound(SoundType.WOOD)
-                    .noOcclusion())
+            () -> new TrainTableBlock(woodProps(MapColor.WOOD, 2.0F).noOcclusion())
     );
 
+    // ==================== HULL, WALLS, FLOORS & ROOF (ZERO VANILLA!) ====================
+
+    public static final RegistryObject<Block> HULL_GREEN = deco("hull_green", ShapePreset.FULL, metalProps(MapColor.COLOR_GREEN, 3.5F));
+    public static final RegistryObject<Block> HULL_GREEN_STRIPE = deco("hull_green_stripe", ShapePreset.FULL, metalProps(MapColor.COLOR_GREEN, 3.5F));
+    public static final RegistryObject<Block> HULL_GREEN_SIGN = deco("hull_green_sign", ShapePreset.FULL, metalProps(MapColor.COLOR_GREEN, 3.5F).noOcclusion());
+    public static final RegistryObject<Block> HULL_CRIMSON = deco("hull_crimson", ShapePreset.FULL, metalProps(MapColor.CRIMSON_NYLIUM, 3.5F));
+    public static final RegistryObject<Block> HULL_CRIMSON_SIGN = deco("hull_crimson_sign", ShapePreset.FULL, metalProps(MapColor.CRIMSON_NYLIUM, 3.5F).noOcclusion());
+    public static final RegistryObject<Block> HULL_PILLAR = solid("hull_pillar", metalProps(MapColor.DEEPSLATE, 3.8F));
+    public static final RegistryObject<Block> HULL_WOOD_PANEL = solid("hull_wood_panel", woodProps(MapColor.PODZOL, 2.4F));
+    public static final RegistryObject<Block> HULL_WOOD_BEAM = solid("hull_wood_beam", woodProps(MapColor.COLOR_BROWN, 2.8F));
+    public static final RegistryObject<Block> HULL_BRASS_TRIM = solid("hull_brass_trim", metalProps(MapColor.GOLD, 3.5F));
+    public static final RegistryObject<Block> HULL_CHASSIS = solid("hull_chassis", metalProps(MapColor.DEEPSLATE, 4.5F));
+    public static final RegistryObject<Block> HULL_BOILER = solid("hull_boiler", metalProps(MapColor.COLOR_BLACK, 4.8F));
+    public static final RegistryObject<Block> HULL_BOILER_BAND = solid("hull_boiler_band", metalProps(MapColor.GOLD, 4.8F));
+    public static final RegistryObject<Block> HULL_BOILER_BULKHEAD = solid("hull_boiler_bulkhead", metalProps(MapColor.DEEPSLATE, 4.2F));
+    public static final RegistryObject<Block> HULL_STAR_PLATE = deco("hull_star_plate", ShapePreset.FULL, metalProps(MapColor.CRIMSON_NYLIUM, 4.5F).noOcclusion());
+    public static final RegistryObject<Block> HULL_BELLOWS = solid("hull_bellows", BlockBehaviour.Properties.of()
+            .mapColor(MapColor.COLOR_GRAY).strength(2.0F, 5.0F).sound(SoundType.WOOL));
+    public static final RegistryObject<Block> HULL_FLOOR_WOOD = solid("hull_floor_wood", woodProps(MapColor.WOOD, 2.4F));
+    public static final RegistryObject<Block> HULL_FLOOR_LINOLEUM = solid("hull_floor_linoleum", BlockBehaviour.Properties.of()
+            .mapColor(MapColor.TERRACOTTA_WHITE).strength(2.2F, 5.0F).sound(SoundType.STONE));
+    public static final RegistryObject<Block> HULL_FLOOR_WORKSHOP = solid("hull_floor_workshop", metalProps(MapColor.DEEPSLATE, 3.4F));
+    public static final RegistryObject<Block> HULL_FLOOR_HEARTH = solid("hull_floor_hearth", metalProps(MapColor.COLOR_BLACK, 4.0F));
+    public static final RegistryObject<Block> HULL_CEILING = solid("hull_ceiling", woodProps(MapColor.SAND, 2.2F));
+    public static final RegistryObject<Block> HULL_CEILING_SLAB = deco("hull_ceiling_slab", ShapePreset.TOP_SLAB, woodProps(MapColor.SAND, 2.2F).noOcclusion());
+    public static final RegistryObject<Block> HULL_ROOF = solid("hull_roof", metalProps(MapColor.DEEPSLATE, 3.6F));
+    public static final RegistryObject<Block> HULL_ROOF_EAVE = deco("hull_roof_eave", ShapePreset.FULL, metalProps(MapColor.DEEPSLATE, 3.6F).noOcclusion());
+    public static final RegistryObject<Block> HULL_ROOF_SNOW = deco("hull_roof_snow", ShapePreset.LOW_SLAB, BlockBehaviour.Properties.of()
+            .mapColor(MapColor.SNOW).strength(2.5F, 6.0F).sound(SoundType.SNOW).noOcclusion());
+    public static final RegistryObject<Block> HULL_RUNNER_CARPET = deco("hull_runner_carpet", ShapePreset.CARPET_THIN, BlockBehaviour.Properties.of()
+            .mapColor(MapColor.COLOR_RED).strength(0.5F).sound(SoundType.WOOL).noOcclusion().noCollission());
+    public static final RegistryObject<Block> HULL_BEDSIDE_RUG = deco("hull_bedside_rug", ShapePreset.CARPET_THIN, BlockBehaviour.Properties.of()
+            .mapColor(MapColor.TERRACOTTA_ORANGE).strength(0.5F).sound(SoundType.WOOL).noOcclusion().noCollission());
+
+    // ==================== WINDOWS & TAMBOUR DOOR ====================
+
+    public static final RegistryObject<Block> TRAIN_WINDOW = deco("train_window", ShapePreset.WINDOW, BlockBehaviour.Properties.of()
+            .mapColor(MapColor.COLOR_LIGHT_BLUE).strength(1.6F, 4.0F).sound(SoundType.GLASS).noOcclusion());
+    public static final RegistryObject<Block> TRAIN_WINDOW_CURTAIN = deco("train_window_curtain", ShapePreset.WINDOW, BlockBehaviour.Properties.of()
+            .mapColor(MapColor.COLOR_RED).strength(1.6F, 4.0F).sound(SoundType.GLASS).noOcclusion());
+    public static final RegistryObject<Block> TRAIN_DOOR = BLOCKS.register(
+            "train_door",
+            () -> new TrainDoorBlock(metalProps(MapColor.COLOR_GREEN, 3.2F).noOcclusion())
+    );
+
+    // ==================== EXTERIOR LOCOMOTIVE & UNDERCARRIAGE ====================
+
+    public static final RegistryObject<Block> TRAIN_WHEEL = deco("train_wheel", ShapePreset.WHEEL, metalProps(MapColor.COLOR_RED, 5.0F).noOcclusion());
+    public static final RegistryObject<Block> TRAIN_COUPLER = deco("train_coupler", ShapePreset.COUPLER, metalProps(MapColor.COLOR_BLACK, 4.5F).noOcclusion());
+    public static final RegistryObject<Block> TRAIN_SNOWPLOW = deco("train_snowplow", ShapePreset.SNOWPLOW, metalProps(MapColor.COLOR_RED, 5.0F).noOcclusion());
+    public static final RegistryObject<Block> TRAIN_HEADLIGHT = deco("train_headlight", ShapePreset.FULL, metalProps(MapColor.GOLD, 3.5F).lightLevel(s -> 15).noOcclusion());
+    public static final RegistryObject<Block> TRAIN_TAILLIGHT = deco("train_taillight", ShapePreset.TAILLIGHT, metalProps(MapColor.COLOR_RED, 2.0F).lightLevel(s -> 10).noOcclusion());
+    public static final RegistryObject<Block> TRAIN_SMOKESTACK = deco("train_smokestack", ShapePreset.SMOKESTACK, metalProps(MapColor.COLOR_BLACK, 4.0F).noOcclusion());
+    public static final RegistryObject<Block> TRAIN_WHISTLE = deco("train_whistle", ShapePreset.WHISTLE, metalProps(MapColor.GOLD, 2.5F).noOcclusion());
+    public static final RegistryObject<Block> TRAIN_VENT = deco("train_vent", ShapePreset.VENT, metalProps(MapColor.DEEPSLATE, 2.5F).noOcclusion());
+    public static final RegistryObject<Block> TRAIN_RAILING = deco("train_railing", ShapePreset.RAILING, metalProps(MapColor.DEEPSLATE, 3.0F).noOcclusion());
+    public static final RegistryObject<Block> TRAIN_RAILING_CORNER = deco("train_railing_corner", ShapePreset.RAILING_CORNER, metalProps(MapColor.DEEPSLATE, 3.0F).noOcclusion());
+    public static final RegistryObject<Block> TRAIN_ICICLES = deco("train_icicles", ShapePreset.ICICLES, BlockBehaviour.Properties.of()
+            .mapColor(MapColor.ICE).strength(0.3F).sound(SoundType.GLASS).noOcclusion().noCollission());
+
+    // ==================== FLICKERING SOVIET LIGHTING ====================
+
+    public static final RegistryObject<Block> TRAIN_LAMP = BLOCKS.register(
+            "train_lamp",
+            () -> new FlickeringLampBlock(true, metalProps(MapColor.GOLD, 1.2F)
+                    .noOcclusion()
+                    .lightLevel(s -> !s.getValue(FlickeringLampBlock.ENABLED) ? 0
+                            : (s.getValue(FlickeringLampBlock.LIT) ? 14 : 2)))
+    );
+    public static final RegistryObject<Block> TRAIN_DESK_LAMP = BLOCKS.register(
+            "train_desk_lamp",
+            () -> new FlickeringLampBlock(false, metalProps(MapColor.COLOR_GREEN, 1.0F)
+                    .noOcclusion()
+                    .lightLevel(s -> (s.getValue(FlickeringLampBlock.ENABLED) && s.getValue(FlickeringLampBlock.LIT)) ? 12 : 0))
+    );
+
+    // ==================== BEDS & WORKING 27-SLOT STORAGE ====================
+
+    public static final RegistryObject<Block> TRAIN_BED_RED = BLOCKS.register(
+            "train_bed_red",
+            () -> new TrainBedBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_RED).strength(1.2F, 3.0F).sound(SoundType.WOOL).noOcclusion())
+    );
+    public static final RegistryObject<Block> TRAIN_BED_BLUE = BLOCKS.register(
+            "train_bed_blue",
+            () -> new TrainBedBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_LIGHT_BLUE).strength(1.2F, 3.0F).sound(SoundType.WOOL).noOcclusion())
+    );
+    public static final RegistryObject<Block> TRAIN_CRATE = BLOCKS.register(
+            "train_crate",
+            () -> new TrainStorageBlock(false, woodProps(MapColor.WOOD, 2.5F))
+    );
+    public static final RegistryObject<Block> TRAIN_LOCKER = BLOCKS.register(
+            "train_locker",
+            () -> new TrainStorageBlock(true, metalProps(MapColor.COLOR_CYAN, 3.0F))
+    );
+    public static final RegistryObject<Block> TRAIN_COAL_BIN = BLOCKS.register(
+            "train_coal_bin",
+            () -> new TrainStorageBlock(false, woodProps(MapColor.COLOR_BLACK, 3.0F))
+    );
+    public static final RegistryObject<Block> TRAIN_KITCHEN_CABINET = BLOCKS.register(
+            "train_kitchen_cabinet",
+            () -> new TrainStorageBlock(false, woodProps(MapColor.TERRACOTTA_WHITE, 2.2F))
+    );
+
+    // ==================== ICONIC 3x2 SOVIET WALL CARPET ====================
+
+    public static final RegistryObject<Block> TRAIN_WALL_CARPET = BLOCKS.register(
+            "train_wall_carpet",
+            () -> new SovietCarpetBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_RED).strength(2.8F, 7.0F).sound(SoundType.WOOL).noOcclusion())
+    );
+
+    // ==================== RUSSIAN SIGNS, PLAQUES & POSTERS ====================
+
+    public static final RegistryObject<Block> SIGN_CAB_RULES = deco("sign_cab_rules", ShapePreset.WALL_PLAQUE, metalProps(MapColor.TERRACOTTA_WHITE, 1.0F).noOcclusion().noCollission());
+    public static final RegistryObject<Block> SIGN_KITCHEN = deco("sign_kitchen", ShapePreset.WALL_PLAQUE, metalProps(MapColor.COLOR_RED, 1.0F).noOcclusion().noCollission());
+    public static final RegistryObject<Block> SIGN_BEDROOM = deco("sign_bedroom", ShapePreset.WALL_PLAQUE, metalProps(MapColor.COLOR_BLUE, 1.0F).noOcclusion().noCollission());
+    public static final RegistryObject<Block> SIGN_POSTER_WARMTH = deco("sign_poster_warmth", ShapePreset.WALL_POSTER, woodProps(MapColor.TERRACOTTA_ORANGE, 0.6F).noOcclusion().noCollission());
+    public static final RegistryObject<Block> SIGN_WORKSHOP = deco("sign_workshop", ShapePreset.WALL_PLAQUE, metalProps(MapColor.COLOR_YELLOW, 1.0F).noOcclusion().noCollission());
+    public static final RegistryObject<Block> SIGN_ROUTE_MAP = deco("sign_route_map", ShapePreset.WALL_POSTER, woodProps(MapColor.SAND, 0.8F).noOcclusion().noCollission());
+    public static final RegistryObject<Block> SIGN_EXIT = deco("sign_exit", ShapePreset.EXIT_SIGN, metalProps(MapColor.COLOR_GREEN, 1.0F).lightLevel(s -> 7).noOcclusion().noCollission());
+    public static final RegistryObject<Block> SIGN_STOP_KRAN = BLOCKS.register(
+            "sign_stop_kran",
+            () -> new TrainDecoBlock(ShapePreset.STOP_KRAN, InteractionKind.STOP_KRAN, ParticleKind.NONE,
+                    metalProps(MapColor.COLOR_RED, 1.4F).noOcclusion().noCollission())
+    );
+
+    // ==================== RUSSIAN-WINTER COZY INTERIOR PROPS ====================
+
+    public static final RegistryObject<Block> TRAIN_SAMOVAR = BLOCKS.register(
+            "train_samovar",
+            () -> new TrainDecoBlock(ShapePreset.SAMOVAR, InteractionKind.SAMOVAR, ParticleKind.STEAM,
+                    metalProps(MapColor.GOLD, 1.5F).noOcclusion())
+    );
+    public static final RegistryObject<Block> PODSTAKANNIK = BLOCKS.register(
+            "podstakannik",
+            () -> new TrainDecoBlock(ShapePreset.CUP, InteractionKind.PODSTAKANNIK, ParticleKind.STEAM,
+                    metalProps(MapColor.METAL, 0.5F).noOcclusion().noCollission())
+    );
+    public static final RegistryObject<Block> TRAIN_STOVE = BLOCKS.register(
+            "train_stove",
+            () -> new TrainDecoBlock(ShapePreset.FULL, InteractionKind.NONE, ParticleKind.STOVE_EMBER,
+                    metalProps(MapColor.COLOR_BLACK, 3.8F).lightLevel(s -> 11).noOcclusion())
+    );
+    public static final RegistryObject<Block> TRAIN_SINK = deco("train_sink", ShapePreset.FULL, metalProps(MapColor.TERRACOTTA_WHITE, 2.5F).noOcclusion());
+    public static final RegistryObject<Block> TRAIN_COUNTER = deco("train_counter", ShapePreset.FULL, woodProps(MapColor.TERRACOTTA_WHITE, 2.4F));
+    public static final RegistryObject<Block> TRAIN_BREAD_PLATE = deco("train_bread_plate", ShapePreset.BREAD_PLATE, woodProps(MapColor.WOOD, 0.4F).noOcclusion().noCollission());
+    public static final RegistryObject<Block> TRAIN_RADIATOR = deco("train_radiator", ShapePreset.RADIATOR, metalProps(MapColor.METAL, 2.8F).noOcclusion());
+    public static final RegistryObject<Block> TRAIN_CLOCK = deco("train_clock", ShapePreset.CLOCK, woodProps(MapColor.GOLD, 1.0F).noOcclusion().noCollission());
+    public static final RegistryObject<Block> TRAIN_RADIO = BLOCKS.register(
+            "train_radio",
+            () -> new TrainDecoBlock(ShapePreset.RADIO, InteractionKind.RADIO, ParticleKind.NONE,
+                    woodProps(MapColor.COLOR_BROWN, 1.4F).lightLevel(s -> 3).noOcclusion())
+    );
+    public static final RegistryObject<Block> TRAIN_BOOKSHELF = deco("train_bookshelf", ShapePreset.FULL, woodProps(MapColor.WOOD, 2.0F));
+    public static final RegistryObject<Block> TRAIN_LUGGAGE_RACK = deco("train_luggage_rack", ShapePreset.LUGGAGE_RACK, woodProps(MapColor.COLOR_BROWN, 1.8F).noOcclusion());
+    public static final RegistryObject<Block> TRAIN_POTTED_PLANT = deco("train_potted_plant", ShapePreset.PLANT, BlockBehaviour.Properties.of()
+            .mapColor(MapColor.PLANT).strength(0.5F).sound(SoundType.DECORATED_POT).noOcclusion().noCollission());
+    public static final RegistryObject<Block> TRAIN_COAT_RACK = deco("train_coat_rack", ShapePreset.COAT_RACK, woodProps(MapColor.COLOR_BROWN, 1.0F).noOcclusion().noCollission());
+    public static final RegistryObject<Block> TRAIN_PARTITION = deco("train_partition", ShapePreset.PARTITION_POST, woodProps(MapColor.WOOD, 2.2F).noOcclusion());
+    public static final RegistryObject<Block> TRAIN_PARTITION_TOP = deco("train_partition_top", ShapePreset.PARTITION_TOP, woodProps(MapColor.WOOD, 2.2F).noOcclusion());
+    public static final RegistryObject<Block> TRAIN_FORGE = BLOCKS.register(
+            "train_forge",
+            () -> new TrainDecoBlock(ShapePreset.FULL, InteractionKind.NONE, ParticleKind.FORGE_EMBER,
+                    metalProps(MapColor.DEEPSLATE, 4.2F).lightLevel(s -> 12).noOcclusion())
+    );
+    public static final RegistryObject<Block> TRAIN_VICE = deco("train_vice", ShapePreset.VICE, metalProps(MapColor.DEEPSLATE, 3.8F).noOcclusion());
+    public static final RegistryObject<Block> TRAIN_TOOLBOX = deco("train_toolbox", ShapePreset.TOOLBOX, metalProps(MapColor.COLOR_RED, 1.8F).noOcclusion());
+    public static final RegistryObject<Block> TRAIN_TOOL_RACK = deco("train_tool_rack", ShapePreset.TOOL_RACK, woodProps(MapColor.WOOD, 1.2F).noOcclusion().noCollission());
+    public static final RegistryObject<Block> TRAIN_COAL_PILE = deco("train_coal_pile", ShapePreset.COAL_PILE, BlockBehaviour.Properties.of()
+            .mapColor(MapColor.COLOR_BLACK).strength(2.5F, 5.0F).sound(SoundType.STONE).noOcclusion());
+
     private ModBlocks() {
+    }
+
+    private static BlockBehaviour.Properties metalProps(MapColor color, float strength) {
+        return BlockBehaviour.Properties.of()
+                .mapColor(color)
+                .strength(strength, strength * 2.4F)
+                .sound(SoundType.METAL);
+    }
+
+    private static BlockBehaviour.Properties woodProps(MapColor color, float strength) {
+        return BlockBehaviour.Properties.of()
+                .mapColor(color)
+                .strength(strength, strength * 2.0F)
+                .sound(SoundType.WOOD);
+    }
+
+    private static RegistryObject<Block> solid(String id, BlockBehaviour.Properties props) {
+        return BLOCKS.register(id, () -> new Block(props));
+    }
+
+    private static RegistryObject<Block> deco(String id, ShapePreset preset, BlockBehaviour.Properties props) {
+        return BLOCKS.register(id, () -> new TrainDecoBlock(preset, props));
     }
 
     public static void register(IEventBus modEventBus) {

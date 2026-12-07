@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "snowyrails:block/hull_runner_carpet"
+    },
+    "facing=east": {
+      "model": "snowyrails:block/hull_runner_carpet",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "snowyrails:block/hull_runner_carpet",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "snowyrails:block/hull_runner_carpet",
+      "y": 270
+    }
+  }
+}

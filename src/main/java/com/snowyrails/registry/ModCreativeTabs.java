@@ -85,6 +85,19 @@ public final class ModCreativeTabs {
                     .build()
     );
 
+    public static final RegistryObject<CreativeModeTab> SNOWY_RAILS_TRAIN_TAB = CREATIVE_MODE_TABS.register(
+            "snowy_rails_train_tab",
+            () -> CreativeModeTab.builder()
+                    .title(Component.translatable("itemGroup.snowyrails.train"))
+                    .icon(() -> new ItemStack(ModItems.TRAIN_SAMOVAR.get()))
+                    .displayItems((parameters, output) -> {
+                        for (RegistryObject<net.minecraft.world.item.Item> item : ModItems.getTrainDecorItems()) {
+                            output.accept(item.get());
+                        }
+                    })
+                    .build()
+    );
+
     private ModCreativeTabs() {
     }
 

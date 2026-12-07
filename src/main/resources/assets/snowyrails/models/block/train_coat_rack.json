@@ -1,0 +1,210 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "rail": "snowyrails:block/train_coat_rail",
+    "wood": "snowyrails:block/hull_wood_beam",
+    "hat": "snowyrails:block/prop_ushanka",
+    "scarf": "snowyrails:block/prop_scarf_red",
+    "particle": "snowyrails:block/prop_ushanka"
+  },
+  "elements": [
+    {
+      "from": [
+        1.0,
+        11.0,
+        14.8
+      ],
+      "to": [
+        15.0,
+        14.6,
+        16.0
+      ],
+      "faces": {
+        "north": {
+          "texture": "#rail",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#wood"
+        },
+        "east": {
+          "texture": "#wood"
+        },
+        "west": {
+          "texture": "#wood"
+        },
+        "up": {
+          "texture": "#wood"
+        },
+        "down": {
+          "texture": "#wood"
+        }
+      }
+    },
+    {
+      "from": [
+        2.2,
+        9.6,
+        12.2
+      ],
+      "to": [
+        7.2,
+        13.2,
+        15.0
+      ],
+      "faces": {
+        "north": {
+          "texture": "#hat"
+        },
+        "south": {
+          "texture": "#hat"
+        },
+        "east": {
+          "texture": "#hat"
+        },
+        "west": {
+          "texture": "#hat"
+        },
+        "up": {
+          "texture": "#hat"
+        },
+        "down": {
+          "texture": "#hat"
+        }
+      }
+    },
+    {
+      "from": [
+        2.0,
+        6.8,
+        12.8
+      ],
+      "to": [
+        3.4,
+        9.8,
+        14.6
+      ],
+      "faces": {
+        "north": {
+          "texture": "#hat"
+        },
+        "south": {
+          "texture": "#hat"
+        },
+        "east": {
+          "texture": "#hat"
+        },
+        "west": {
+          "texture": "#hat"
+        },
+        "up": {
+          "texture": "#hat"
+        },
+        "down": {
+          "texture": "#hat"
+        }
+      }
+    },
+    {
+      "from": [
+        6.0,
+        6.8,
+        12.8
+      ],
+      "to": [
+        7.4,
+        9.8,
+        14.6
+      ],
+      "faces": {
+        "north": {
+          "texture": "#hat"
+        },
+        "south": {
+          "texture": "#hat"
+        },
+        "east": {
+          "texture": "#hat"
+        },
+        "west": {
+          "texture": "#hat"
+        },
+        "up": {
+          "texture": "#hat"
+        },
+        "down": {
+          "texture": "#hat"
+        }
+      }
+    },
+    {
+      "from": [
+        10.0,
+        3.2,
+        13.2
+      ],
+      "to": [
+        12.8,
+        12.4,
+        14.8
+      ],
+      "faces": {
+        "north": {
+          "texture": "#scarf"
+        },
+        "south": {
+          "texture": "#scarf"
+        },
+        "east": {
+          "texture": "#scarf"
+        },
+        "west": {
+          "texture": "#scarf"
+        },
+        "up": {
+          "texture": "#scarf"
+        },
+        "down": {
+          "texture": "#scarf"
+        }
+      }
+    },
+    {
+      "from": [
+        11.4,
+        4.8,
+        12.5
+      ],
+      "to": [
+        13.8,
+        12.2,
+        14.0
+      ],
+      "faces": {
+        "north": {
+          "texture": "#scarf"
+        },
+        "south": {
+          "texture": "#scarf"
+        },
+        "east": {
+          "texture": "#scarf"
+        },
+        "west": {
+          "texture": "#scarf"
+        },
+        "up": {
+          "texture": "#scarf"
+        },
+        "down": {
+          "texture": "#scarf"
+        }
+      }
+    }
+  ]
+}

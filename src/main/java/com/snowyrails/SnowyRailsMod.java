@@ -9,6 +9,7 @@ import com.snowyrails.registry.ModCreativeTabs;
 import com.snowyrails.registry.ModEntities;
 import com.snowyrails.registry.ModItems;
 import com.snowyrails.registry.ModMenus;
+import com.snowyrails.registry.ModSounds;
 import com.snowyrails.train.TrainManager;
 import com.snowyrails.train.vs.ValkyrienSkiesBridge;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -31,6 +32,7 @@ public class SnowyRailsMod {
         ModEntities.register(modEventBus);
         ModMenus.register(modEventBus);
         ModItems.register(modEventBus);
+        ModSounds.register(modEventBus);
         ModCreativeTabs.register(modEventBus);
 
         modEventBus.addListener(this::onCommonSetup);

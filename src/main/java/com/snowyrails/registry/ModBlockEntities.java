@@ -2,6 +2,7 @@ package com.snowyrails.registry;
 
 import com.snowyrails.SnowyRailsMod;
 import com.snowyrails.blockentity.TrainGaugeBlockEntity;
+import com.snowyrails.blockentity.TrainStorageBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.registries.DeferredRegister;
@@ -19,6 +20,18 @@ public final class ModBlockEntities {
                             TrainGaugeBlockEntity::new,
                             ModBlocks.SPEEDOMETER.get(),
                             ModBlocks.COAL_GAUGE.get()
+                    ).build(null)
+            );
+
+    public static final RegistryObject<BlockEntityType<TrainStorageBlockEntity>> TRAIN_STORAGE =
+            BLOCK_ENTITIES.register(
+                    "train_storage",
+                    () -> BlockEntityType.Builder.of(
+                            TrainStorageBlockEntity::new,
+                            ModBlocks.TRAIN_CRATE.get(),
+                            ModBlocks.TRAIN_LOCKER.get(),
+                            ModBlocks.TRAIN_COAL_BIN.get(),
+                            ModBlocks.TRAIN_KITCHEN_CABINET.get()
                     ).build(null)
             );
 

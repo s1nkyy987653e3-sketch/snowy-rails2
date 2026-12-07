@@ -11,6 +11,7 @@ import com.snowyrails.item.WinterMeleeItem;
 import com.snowyrails.train.TrainConstants;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.DoubleHighBlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraftforge.common.ForgeSpawnEggItem;
@@ -18,6 +19,10 @@ import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 public final class ModItems {
     public static final DeferredRegister<Item> ITEMS =
@@ -146,6 +151,91 @@ public final class ModItems {
             () -> new Item(new Item.Properties().stacksTo(64))
     );
 
+    // Russian-Winter Custom Train Architecture & Decor BlockItems (dedicated creative tab)
+    private static final List<RegistryObject<Item>> TRAIN_DECOR_ITEMS = new ArrayList<>();
+
+    public static final RegistryObject<Item> HULL_GREEN = registerTrainBlockItem("hull_green", ModBlocks.HULL_GREEN);
+    public static final RegistryObject<Item> HULL_GREEN_STRIPE = registerTrainBlockItem("hull_green_stripe", ModBlocks.HULL_GREEN_STRIPE);
+    public static final RegistryObject<Item> HULL_GREEN_SIGN = registerTrainBlockItem("hull_green_sign", ModBlocks.HULL_GREEN_SIGN);
+    public static final RegistryObject<Item> HULL_CRIMSON = registerTrainBlockItem("hull_crimson", ModBlocks.HULL_CRIMSON);
+    public static final RegistryObject<Item> HULL_CRIMSON_SIGN = registerTrainBlockItem("hull_crimson_sign", ModBlocks.HULL_CRIMSON_SIGN);
+    public static final RegistryObject<Item> HULL_PILLAR = registerTrainBlockItem("hull_pillar", ModBlocks.HULL_PILLAR);
+    public static final RegistryObject<Item> HULL_WOOD_PANEL = registerTrainBlockItem("hull_wood_panel", ModBlocks.HULL_WOOD_PANEL);
+    public static final RegistryObject<Item> HULL_WOOD_BEAM = registerTrainBlockItem("hull_wood_beam", ModBlocks.HULL_WOOD_BEAM);
+    public static final RegistryObject<Item> HULL_BRASS_TRIM = registerTrainBlockItem("hull_brass_trim", ModBlocks.HULL_BRASS_TRIM);
+    public static final RegistryObject<Item> HULL_CHASSIS = registerTrainBlockItem("hull_chassis", ModBlocks.HULL_CHASSIS);
+    public static final RegistryObject<Item> HULL_BOILER = registerTrainBlockItem("hull_boiler", ModBlocks.HULL_BOILER);
+    public static final RegistryObject<Item> HULL_BOILER_BAND = registerTrainBlockItem("hull_boiler_band", ModBlocks.HULL_BOILER_BAND);
+    public static final RegistryObject<Item> HULL_BOILER_BULKHEAD = registerTrainBlockItem("hull_boiler_bulkhead", ModBlocks.HULL_BOILER_BULKHEAD);
+    public static final RegistryObject<Item> HULL_STAR_PLATE = registerTrainBlockItem("hull_star_plate", ModBlocks.HULL_STAR_PLATE);
+    public static final RegistryObject<Item> HULL_BELLOWS = registerTrainBlockItem("hull_bellows", ModBlocks.HULL_BELLOWS);
+    public static final RegistryObject<Item> HULL_FLOOR_WOOD = registerTrainBlockItem("hull_floor_wood", ModBlocks.HULL_FLOOR_WOOD);
+    public static final RegistryObject<Item> HULL_FLOOR_LINOLEUM = registerTrainBlockItem("hull_floor_linoleum", ModBlocks.HULL_FLOOR_LINOLEUM);
+    public static final RegistryObject<Item> HULL_FLOOR_WORKSHOP = registerTrainBlockItem("hull_floor_workshop", ModBlocks.HULL_FLOOR_WORKSHOP);
+    public static final RegistryObject<Item> HULL_FLOOR_HEARTH = registerTrainBlockItem("hull_floor_hearth", ModBlocks.HULL_FLOOR_HEARTH);
+    public static final RegistryObject<Item> HULL_CEILING = registerTrainBlockItem("hull_ceiling", ModBlocks.HULL_CEILING);
+    public static final RegistryObject<Item> HULL_CEILING_SLAB = registerTrainBlockItem("hull_ceiling_slab", ModBlocks.HULL_CEILING_SLAB);
+    public static final RegistryObject<Item> HULL_ROOF = registerTrainBlockItem("hull_roof", ModBlocks.HULL_ROOF);
+    public static final RegistryObject<Item> HULL_ROOF_EAVE = registerTrainBlockItem("hull_roof_eave", ModBlocks.HULL_ROOF_EAVE);
+    public static final RegistryObject<Item> HULL_ROOF_SNOW = registerTrainBlockItem("hull_roof_snow", ModBlocks.HULL_ROOF_SNOW);
+    public static final RegistryObject<Item> HULL_RUNNER_CARPET = registerTrainBlockItem("hull_runner_carpet", ModBlocks.HULL_RUNNER_CARPET);
+    public static final RegistryObject<Item> HULL_BEDSIDE_RUG = registerTrainBlockItem("hull_bedside_rug", ModBlocks.HULL_BEDSIDE_RUG);
+    public static final RegistryObject<Item> TRAIN_WINDOW = registerTrainBlockItem("train_window", ModBlocks.TRAIN_WINDOW);
+    public static final RegistryObject<Item> TRAIN_WINDOW_CURTAIN = registerTrainBlockItem("train_window_curtain", ModBlocks.TRAIN_WINDOW_CURTAIN);
+    public static final RegistryObject<Item> TRAIN_DOOR = registerDoubleTrainBlockItem("train_door", ModBlocks.TRAIN_DOOR);
+    public static final RegistryObject<Item> TRAIN_WHEEL = registerTrainBlockItem("train_wheel", ModBlocks.TRAIN_WHEEL);
+    public static final RegistryObject<Item> TRAIN_COUPLER = registerTrainBlockItem("train_coupler", ModBlocks.TRAIN_COUPLER);
+    public static final RegistryObject<Item> TRAIN_SNOWPLOW = registerTrainBlockItem("train_snowplow", ModBlocks.TRAIN_SNOWPLOW);
+    public static final RegistryObject<Item> TRAIN_HEADLIGHT = registerTrainBlockItem("train_headlight", ModBlocks.TRAIN_HEADLIGHT);
+    public static final RegistryObject<Item> TRAIN_TAILLIGHT = registerTrainBlockItem("train_taillight", ModBlocks.TRAIN_TAILLIGHT);
+    public static final RegistryObject<Item> TRAIN_SMOKESTACK = registerTrainBlockItem("train_smokestack", ModBlocks.TRAIN_SMOKESTACK);
+    public static final RegistryObject<Item> TRAIN_WHISTLE = registerTrainBlockItem("train_whistle", ModBlocks.TRAIN_WHISTLE);
+    public static final RegistryObject<Item> TRAIN_VENT = registerTrainBlockItem("train_vent", ModBlocks.TRAIN_VENT);
+    public static final RegistryObject<Item> TRAIN_RAILING = registerTrainBlockItem("train_railing", ModBlocks.TRAIN_RAILING);
+    public static final RegistryObject<Item> TRAIN_RAILING_CORNER = registerTrainBlockItem("train_railing_corner", ModBlocks.TRAIN_RAILING_CORNER);
+    public static final RegistryObject<Item> TRAIN_ICICLES = registerTrainBlockItem("train_icicles", ModBlocks.TRAIN_ICICLES);
+    public static final RegistryObject<Item> TRAIN_LAMP = registerTrainBlockItem("train_lamp", ModBlocks.TRAIN_LAMP);
+    public static final RegistryObject<Item> TRAIN_DESK_LAMP = registerTrainBlockItem("train_desk_lamp", ModBlocks.TRAIN_DESK_LAMP);
+    public static final RegistryObject<Item> TRAIN_BED_RED = registerTrainBlockItem("train_bed_red", ModBlocks.TRAIN_BED_RED);
+    public static final RegistryObject<Item> TRAIN_BED_BLUE = registerTrainBlockItem("train_bed_blue", ModBlocks.TRAIN_BED_BLUE);
+    public static final RegistryObject<Item> TRAIN_CRATE = registerTrainBlockItem("train_crate", ModBlocks.TRAIN_CRATE);
+    public static final RegistryObject<Item> TRAIN_LOCKER = registerTrainBlockItem("train_locker", ModBlocks.TRAIN_LOCKER);
+    public static final RegistryObject<Item> TRAIN_COAL_BIN = registerTrainBlockItem("train_coal_bin", ModBlocks.TRAIN_COAL_BIN);
+    public static final RegistryObject<Item> TRAIN_KITCHEN_CABINET = registerTrainBlockItem("train_kitchen_cabinet", ModBlocks.TRAIN_KITCHEN_CABINET);
+    public static final RegistryObject<Item> TRAIN_WALL_CARPET = registerTrainBlockItem("train_wall_carpet", ModBlocks.TRAIN_WALL_CARPET);
+    public static final RegistryObject<Item> SIGN_CAB_RULES = registerTrainBlockItem("sign_cab_rules", ModBlocks.SIGN_CAB_RULES);
+    public static final RegistryObject<Item> SIGN_KITCHEN = registerTrainBlockItem("sign_kitchen", ModBlocks.SIGN_KITCHEN);
+    public static final RegistryObject<Item> SIGN_BEDROOM = registerTrainBlockItem("sign_bedroom", ModBlocks.SIGN_BEDROOM);
+    public static final RegistryObject<Item> SIGN_POSTER_WARMTH = registerTrainBlockItem("sign_poster_warmth", ModBlocks.SIGN_POSTER_WARMTH);
+    public static final RegistryObject<Item> SIGN_WORKSHOP = registerTrainBlockItem("sign_workshop", ModBlocks.SIGN_WORKSHOP);
+    public static final RegistryObject<Item> SIGN_ROUTE_MAP = registerTrainBlockItem("sign_route_map", ModBlocks.SIGN_ROUTE_MAP);
+    public static final RegistryObject<Item> SIGN_EXIT = registerTrainBlockItem("sign_exit", ModBlocks.SIGN_EXIT);
+    public static final RegistryObject<Item> SIGN_STOP_KRAN = registerTrainBlockItem("sign_stop_kran", ModBlocks.SIGN_STOP_KRAN);
+    public static final RegistryObject<Item> TRAIN_SAMOVAR = registerTrainBlockItem("train_samovar", ModBlocks.TRAIN_SAMOVAR);
+    public static final RegistryObject<Item> PODSTAKANNIK = registerTrainBlockItem("podstakannik", ModBlocks.PODSTAKANNIK);
+    public static final RegistryObject<Item> TRAIN_STOVE = registerTrainBlockItem("train_stove", ModBlocks.TRAIN_STOVE);
+    public static final RegistryObject<Item> TRAIN_SINK = registerTrainBlockItem("train_sink", ModBlocks.TRAIN_SINK);
+    public static final RegistryObject<Item> TRAIN_COUNTER = registerTrainBlockItem("train_counter", ModBlocks.TRAIN_COUNTER);
+    public static final RegistryObject<Item> TRAIN_BREAD_PLATE = registerTrainBlockItem("train_bread_plate", ModBlocks.TRAIN_BREAD_PLATE);
+    public static final RegistryObject<Item> TRAIN_RADIATOR = registerTrainBlockItem("train_radiator", ModBlocks.TRAIN_RADIATOR);
+    public static final RegistryObject<Item> TRAIN_CLOCK = registerTrainBlockItem("train_clock", ModBlocks.TRAIN_CLOCK);
+    public static final RegistryObject<Item> TRAIN_RADIO = registerTrainBlockItem("train_radio", ModBlocks.TRAIN_RADIO);
+    public static final RegistryObject<Item> TRAIN_BOOKSHELF = registerTrainBlockItem("train_bookshelf", ModBlocks.TRAIN_BOOKSHELF);
+    public static final RegistryObject<Item> TRAIN_LUGGAGE_RACK = registerTrainBlockItem("train_luggage_rack", ModBlocks.TRAIN_LUGGAGE_RACK);
+    public static final RegistryObject<Item> TRAIN_POTTED_PLANT = registerTrainBlockItem("train_potted_plant", ModBlocks.TRAIN_POTTED_PLANT);
+    public static final RegistryObject<Item> TRAIN_COAT_RACK = registerTrainBlockItem("train_coat_rack", ModBlocks.TRAIN_COAT_RACK);
+    public static final RegistryObject<Item> TRAIN_PARTITION = registerTrainBlockItem("train_partition", ModBlocks.TRAIN_PARTITION);
+    public static final RegistryObject<Item> TRAIN_PARTITION_TOP = registerTrainBlockItem("train_partition_top", ModBlocks.TRAIN_PARTITION_TOP);
+    public static final RegistryObject<Item> TRAIN_FORGE = registerTrainBlockItem("train_forge", ModBlocks.TRAIN_FORGE);
+    public static final RegistryObject<Item> TRAIN_VICE = registerTrainBlockItem("train_vice", ModBlocks.TRAIN_VICE);
+    public static final RegistryObject<Item> TRAIN_TOOLBOX = registerTrainBlockItem("train_toolbox", ModBlocks.TRAIN_TOOLBOX);
+    public static final RegistryObject<Item> TRAIN_TOOL_RACK = registerTrainBlockItem("train_tool_rack", ModBlocks.TRAIN_TOOL_RACK);
+    public static final RegistryObject<Item> TRAIN_COAL_PILE = registerTrainBlockItem("train_coal_pile", ModBlocks.TRAIN_COAL_PILE);
+
+    public static List<RegistryObject<Item>> getTrainDecorItems() {
+        return Collections.unmodifiableList(TRAIN_DECOR_ITEMS);
+    }
+
     private ModItems() {
     }
 
@@ -155,6 +245,18 @@ public final class ModItems {
 
     private static RegistryObject<Item> registerBlockItem(String id, RegistryObject<Block> block) {
         return ITEMS.register(id, () -> new BlockItem(block.get(), new Item.Properties()));
+    }
+
+    private static RegistryObject<Item> registerTrainBlockItem(String id, RegistryObject<Block> block) {
+        RegistryObject<Item> reg = ITEMS.register(id, () -> new BlockItem(block.get(), new Item.Properties()));
+        TRAIN_DECOR_ITEMS.add(reg);
+        return reg;
+    }
+
+    private static RegistryObject<Item> registerDoubleTrainBlockItem(String id, RegistryObject<Block> block) {
+        RegistryObject<Item> reg = ITEMS.register(id, () -> new DoubleHighBlockItem(block.get(), new Item.Properties()));
+        TRAIN_DECOR_ITEMS.add(reg);
+        return reg;
     }
 
     private static RegistryObject<Item> registerResource(String id, int stationTier, String descKey) {

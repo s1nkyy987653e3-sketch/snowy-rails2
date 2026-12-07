@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "snowyrails:block/sign_route_map"
+    },
+    "facing=east": {
+      "model": "snowyrails:block/sign_route_map",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "snowyrails:block/sign_route_map",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "snowyrails:block/sign_route_map",
+      "y": 270
+    }
+  }
+}

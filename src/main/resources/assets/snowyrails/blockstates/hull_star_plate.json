@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "snowyrails:block/hull_star_plate"
+    },
+    "facing=east": {
+      "model": "snowyrails:block/hull_star_plate",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "snowyrails:block/hull_star_plate",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "snowyrails:block/hull_star_plate",
+      "y": 270
+    }
+  }
+}

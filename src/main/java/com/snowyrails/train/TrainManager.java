@@ -2,11 +2,13 @@ package com.snowyrails.train;
 
 import com.snowyrails.SnowyRailsMod;
 import com.snowyrails.block.BrakeLeverBlock;
+import com.snowyrails.block.FlickeringLampBlock;
 import com.snowyrails.block.ThrottleLeverBlock;
 import com.snowyrails.block.TrainFireboxBlock;
 import com.snowyrails.entity.TrainCatEntity;
 import com.snowyrails.network.ModNetwork;
 import com.snowyrails.network.SyncTrainDataS2CPacket;
+import com.snowyrails.registry.ModSounds;
 import com.snowyrails.train.vs.ValkyrienSkiesBridge;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -38,6 +40,18 @@ import org.joml.Vector3d;
 public final class TrainManager {
     private static int tickCounter = 0;
 
+    // Authentic vintage Soviet tungsten/starter bulb stutter sequences (false = dimmed filament dip, true = full warm glow)
+    private static final boolean[][] FLICKER_PATTERNS = {
+            {false, false, true, true, false, false, false, true, false, true},
+            {false, false, false, true, false, false, true, true, false, true, false, false, false, true, false, true},
+            {false, false, true, false, false, false, true, true, false, true},
+            {false, false, false, false, true, false, true, false, false, true, false, true}
+    };
+    private static final int[] lampCooldown = new int[TrainConstants.FLICKER_LAMPS.length];
+    private static final int[] lampPatternIdx = new int[TrainConstants.FLICKER_LAMPS.length];
+    private static final int[] lampStepIdx = new int[TrainConstants.FLICKER_LAMPS.length];
+    private static boolean lampsInitialized = false;
+
     private TrainManager() {
     }
 
@@ -45,6 +59,7 @@ public final class TrainManager {
     public static void onLevelUnload(LevelEvent.Unload event) {
         if (event.getLevel() instanceof ServerLevel level && level.dimension() == Level.OVERWORLD) {
             ValkyrienSkiesBridge.clearPhysTarget(level);
+            lampsInitialized = false;
         }
     }
 
@@ -263,9 +278,107 @@ public final class TrainManager {
             syncFireboxLitState(level, data, data.hasCoal());
         }
 
+        // 6b. Authentic synchronized Soviet ceiling bulb flickering with electrical buzz/spark audio
+        tickFlickeringLamps(level, data, speed);
+
         // 7. Broadcast live telemetry to clients (smooth rotating 3D gauge needles)
         if (dirtyForSync || (Math.abs(speed) > 0.01 && tickCounter % 2 == 0) || tickCounter % 20 == 0) {
             broadcastTrainState(level, data);
+        }
+    }
+
+    private static void tickFlickeringLamps(ServerLevel level, TrainSavedData data, double speed) {
+        if (!lampsInitialized) {
+            for (int i = 0; i < TrainConstants.FLICKER_LAMPS.length; i++) {
+                boolean gangway = TrainConstants.FLICKER_LAMPS[i][3] == 1;
+                lampCooldown[i] = (gangway ? 55 : 95) + ((i * 37) % 140);
+                lampPatternIdx[i] = -1;
+                lampStepIdx[i] = 0;
+            }
+            lampsInitialized = true;
+        }
+
+        // Skip block updates if no player is anywhere near the train
+        Vector3d mid = localToWorld(level, data, 0.5, 3.0, 2.0);
+        boolean anyNearby = false;
+        for (ServerPlayer sp : level.players()) {
+            if (sp.distanceToSqr(mid.x, mid.y, mid.z) <= 56.0 * 56.0) {
+                anyNearby = true;
+                break;
+            }
+        }
+        if (!anyNearby) {
+            return;
+        }
+
+        boolean stressed = Math.abs(speed) > 8.0 || data.getCoalTicks() < TrainConstants.TRAIN_COAL_TICKS;
+
+        for (int i = 0; i < TrainConstants.FLICKER_LAMPS.length; i++) {
+            int[] cfg = TrainConstants.FLICKER_LAMPS[i];
+            int lx = cfg[0], ly = cfg[1], lz = cfg[2];
+            boolean gangway = cfg[3] == 1;
+
+            if (lampPatternIdx[i] >= 0) {
+                boolean[] pat = FLICKER_PATTERNS[lampPatternIdx[i]];
+                int step = lampStepIdx[i]++;
+                boolean wantLit = step >= pat.length || pat[step];
+
+                BlockPos shipPos = data.localToShipBlock(lx, ly, lz);
+                if (level.isLoaded(shipPos)) {
+                    BlockState state = level.getBlockState(shipPos);
+                    if (state.getBlock() instanceof FlickeringLampBlock && state.getValue(FlickeringLampBlock.ENABLED)) {
+                        boolean wasLit = state.getValue(FlickeringLampBlock.LIT);
+                        if (wasLit != wantLit) {
+                            level.setBlock(shipPos, state.setValue(FlickeringLampBlock.LIT, wantLit), 3);
+                            if (wantLit && step < pat.length - 1 && level.random.nextFloat() < 0.65F) {
+                                Vector3d w = localToWorld(level, data, lx + 0.5, ly + 0.52, lz + 0.5);
+                                level.sendParticles(
+                                        ParticleTypes.ELECTRIC_SPARK,
+                                        w.x, w.y, w.z,
+                                        2, 0.08, 0.05, 0.08, 0.015
+                                );
+                            }
+                        }
+                    } else {
+                        // Manually turned off or broken: abort stutter cleanly
+                        lampPatternIdx[i] = -1;
+                        lampCooldown[i] = 160;
+                        continue;
+                    }
+                }
+
+                if (step >= pat.length) {
+                    lampPatternIdx[i] = -1;
+                    int minCd = gangway ? 75 : 140;
+                    int span = gangway ? 140 : 280;
+                    if (stressed) {
+                        minCd = (int) (minCd * 0.65);
+                        span = (int) (span * 0.65);
+                    }
+                    lampCooldown[i] = minCd + level.random.nextInt(span);
+                }
+            } else {
+                lampCooldown[i]--;
+                if (lampCooldown[i] <= 0) {
+                    BlockPos shipPos = data.localToShipBlock(lx, ly, lz);
+                    if (level.isLoaded(shipPos)) {
+                        BlockState state = level.getBlockState(shipPos);
+                        if (state.getBlock() instanceof FlickeringLampBlock && state.getValue(FlickeringLampBlock.ENABLED)) {
+                            lampPatternIdx[i] = level.random.nextInt(FLICKER_PATTERNS.length);
+                            lampStepIdx[i] = 0;
+                            Vector3d w = localToWorld(level, data, lx + 0.5, ly + 0.65, lz + 0.5);
+                            float vol = gangway ? 0.54F : 0.40F;
+                            float pitch = 0.88F + level.random.nextFloat() * 0.24F;
+                            level.playSound(null, w.x, w.y, w.z,
+                                    ModSounds.LAMP_FLICKER.get(), SoundSource.BLOCKS, vol, pitch);
+                        } else {
+                            lampCooldown[i] = 160;
+                        }
+                    } else {
+                        lampCooldown[i] = 100;
+                    }
+                }
+            }
         }
     }
 

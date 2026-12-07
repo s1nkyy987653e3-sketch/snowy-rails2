@@ -2,9 +2,11 @@ package com.snowyrails.client;
 
 import com.snowyrails.SnowyRailsMod;
 import com.snowyrails.block.BrakeLeverBlock;
+import com.snowyrails.block.FlickeringLampBlock;
 import com.snowyrails.block.ThrottleLeverBlock;
 import com.snowyrails.block.TrainChairBlock;
 import com.snowyrails.block.TrainSofaBlock;
+import com.snowyrails.registry.ModBlocks;
 import com.snowyrails.client.hud.HudTheme;
 import com.snowyrails.client.model.TrainCatModel;
 import com.snowyrails.client.render.TrainCatRenderer;
@@ -88,6 +90,18 @@ public final class ClientModRenderers {
         } else if ((block instanceof TrainChairBlock || block instanceof TrainSofaBlock) && !mc.player.isPassenger()) {
             text = Component.translatable("hud.snowyrails.hint.sit");
             accentColor = 0xFFF5E6C8;
+        } else if (block == ModBlocks.TRAIN_SAMOVAR.get()) {
+            text = Component.translatable("hud.snowyrails.hint.samovar");
+            accentColor = 0xFFF2C974;
+        } else if (block == ModBlocks.TRAIN_RADIO.get()) {
+            text = Component.translatable("hud.snowyrails.hint.radio");
+            accentColor = 0xFF9AD9EC;
+        } else if (block == ModBlocks.SIGN_STOP_KRAN.get()) {
+            text = Component.translatable("hud.snowyrails.hint.stop_kran");
+            accentColor = 0xFFF08478;
+        } else if (block instanceof FlickeringLampBlock) {
+            text = Component.translatable("hud.snowyrails.hint.lamp");
+            accentColor = 0xFFF6E2A2;
         }
 
         if (text == null) {

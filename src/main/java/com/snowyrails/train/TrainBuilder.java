@@ -2,12 +2,17 @@ package com.snowyrails.train;
 
 import com.snowyrails.block.BrakeLeverBlock;
 import com.snowyrails.block.CoffeeMugBlock;
+import com.snowyrails.block.FlickeringLampBlock;
+import com.snowyrails.block.SovietCarpetBlock;
 import com.snowyrails.block.TailorStationBlock;
 import com.snowyrails.block.ThrottleLeverBlock;
+import com.snowyrails.block.TrainBedBlock;
 import com.snowyrails.block.TrainChairBlock;
+import com.snowyrails.block.TrainDecoBlock;
 import com.snowyrails.block.TrainFireboxBlock;
 import com.snowyrails.block.TrainGaugeBlock;
 import com.snowyrails.block.TrainSofaBlock;
+import com.snowyrails.block.TrainStorageBlock;
 import com.snowyrails.block.TrainWorkbenchBlock;
 import com.snowyrails.entity.TrainCatEntity;
 import com.snowyrails.entity.TrainSeatEntity;
@@ -22,48 +27,30 @@ import net.minecraft.world.Container;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.block.AnvilBlock;
-import net.minecraft.world.level.block.BarrelBlock;
-import net.minecraft.world.level.block.BedBlock;
-import net.minecraft.world.level.block.BlastFurnaceBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.DoorBlock;
-import net.minecraft.world.level.block.FurnaceBlock;
-import net.minecraft.world.level.block.GrindstoneBlock;
-import net.minecraft.world.level.block.IronBarsBlock;
-import net.minecraft.world.level.block.LanternBlock;
-import net.minecraft.world.level.block.LayeredCauldronBlock;
 import net.minecraft.world.level.block.RailBlock;
-import net.minecraft.world.level.block.RotatedPillarBlock;
-import net.minecraft.world.level.block.SlabBlock;
-import net.minecraft.world.level.block.SmokerBlock;
 import net.minecraft.world.level.block.SnowLayerBlock;
-import net.minecraft.world.level.block.StairBlock;
-import net.minecraft.world.level.block.StonecutterBlock;
-import net.minecraft.world.level.block.TrapDoorBlock;
-import net.minecraft.world.level.block.TripWireHookBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.level.block.state.properties.BedPart;
-import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
-import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.level.block.state.properties.RailShape;
-import net.minecraft.world.level.block.state.properties.SlabType;
 import org.joml.Vector3d;
 
 import java.util.LinkedHashSet;
 import java.util.Set;
 
 /**
- * Constructs the straight snowy railway test track and the handcrafted 4-wagon Snowy Rails train:
- * - Wagon 1 (Cab / Locomotive): throttle & brake levers, coffee table + mug, speed & coal gauges, firebox, snowplow.
- * - Wagon 2 (Kitchen): full kitchen interior, dining nook, crimson sofa + custom sleeping black cat entity.
- * - Wagon 3 (Bedroom): two player beds, nightstands, bookshelves, storage chests, cozy carpet.
- * - Wagon 4 (Workshop): custom Train Workbench, Tailor Station, chests, barrels, anvil, grindstone, blast furnace, rear balcony.
+ * Constructs the straight snowy railway track and the 100% custom-block 4-wagon
+ * Russian-winter Soviet Express ("СЕВЕРНЫЙ ЭКСПРЕСС № 047") with ZERO vanilla blocks
+ * inside the assembled train ship:
+ * - Locomotive Nose (z = +26..+30): riveted boiler, brass bands, red-star plate, headlights, snowplow, smokestack, whistle.
+ * - Wagon 1 — Cab / "ЛОКОМОТИВ П-47" (z = +17..+25): firebox, throttle/brake scroll levers, live gauges, railway clock, radio, coal bunker.
+ * - Wagon 2 — Kitchen / "ВАГОН-РЕСТОРАН" (z = +2..+14): Tula samovar, podstakannik, burzhuyka stoves, sink, bread board, dining booth, sofa + sleeping black cat.
+ * - Wagon 3 — Bedroom / "СПАЛЬНЫЙ ВАГОН" (z = -12..-1): 2 custom Soviet plaid berths, TWO seamless 3x2 ornate wall carpets, bankers' lamps, luggage racks, Russian posters.
+ * - Wagon 4 — Workshop / "МАСТЕРСКАЯ" (z = -27..-15): Train Workbench, Tailor Station, forge, vise, tool racks, crates/lockers, illuminated EXIT box, snowy rear balcony.
  */
 public final class TrainBuilder {
     // Skip neighbor break callbacks while placing multi-part doors/beds cleanly
@@ -124,7 +111,6 @@ public final class TrainBuilder {
                     }
                 }
             }
-            // Restore straight rails under removed static train
             layTrackSegment(level, data.getTrackOriginX(), data.getTrackBedY(), data.getShipMinZ(), data.getShipMaxZ(), false);
         }
 
@@ -141,9 +127,9 @@ public final class TrainBuilder {
         // 1. Lay straight snowy railway track & clear overhead corridor
         layTrackSegment(level, originX, trackBedY, minZ, maxZ, true);
 
-        // 2. Build all 4 wagons at baseY = trackBedY + 1 and collect every train BlockPos
+        // 2. Build all 4 wagons at baseY = trackBedY + 1 using 100% custom snowyrails:* blocks
         int baseY = trackBedY + 1;
-        Set<BlockPos> trainBlocks = new LinkedHashSet<>(1600);
+        Set<BlockPos> trainBlocks = new LinkedHashSet<>(1800);
         Builder b = new Builder(level, originX, baseY, originZ, trainBlocks);
 
         // Clear rails under the immediate assembly footprint temporarily so rails don't get grabbed into the ship
@@ -162,7 +148,7 @@ public final class TrainBuilder {
         buildGangway(b, -14, -13);    // z = -14 .. -13
         buildWagon4Workshop(b);       // z = -27 .. -15
 
-        // Stock starter supplies in chests/barrels BEFORE VS2 assembly (VS2 copies BlockEntity NBT to shipyard!)
+        // Stock starter supplies in custom storage containers BEFORE VS2 assembly
         stockStarterContainers(level, originX, baseY, originZ);
 
         TrainSavedData data = TrainSavedData.get(level);
@@ -204,7 +190,7 @@ public final class TrainBuilder {
                     0.0, 0.0, 0.0
             );
 
-            // Re-lay crisp continuous iron rails directly under the assembled ship!
+            // Re-lay crisp continuous iron rails directly under the assembled ship
             layRailsOnly(level, originX, trackBedY, originZ + TrainConstants.LOCAL_MIN_Z - 1, originZ + TrainConstants.LOCAL_MAX_Z + 1);
         } else {
             data.setHasTrain(true);
@@ -251,10 +237,8 @@ public final class TrainBuilder {
         return BlockPos.containing(w.x, w.y, w.z);
     }
 
-    /**
-     * Lays a wide-gauge straight snowy railway track along the Z axis with sleepers, ballast,
-     * parallel iron rails, occasional warm milepost lanterns, and a cleared overhead tunnel.
-     */
+    // ==================== WORLD TRACK GENERATOR (TERRAIN) ====================
+
     public static void layTrackSegment(ServerLevel level, int originX, int bedY, int zStart, int zEnd, boolean clearCorridor) {
         BlockState gravel = Blocks.GRAVEL.defaultBlockState();
         BlockState stone = Blocks.COBBLESTONE.defaultBlockState();
@@ -262,8 +246,9 @@ public final class TrainBuilder {
         BlockState sleeper = Blocks.DARK_OAK_PLANKS.defaultBlockState();
         BlockState railNS = Blocks.RAIL.defaultBlockState().setValue(RailBlock.SHAPE, RailShape.NORTH_SOUTH);
         BlockState snow = Blocks.SNOW.defaultBlockState().setValue(SnowLayerBlock.LAYERS, 1);
-        BlockState fence = Blocks.SPRUCE_FENCE.defaultBlockState();
-        BlockState lantern = Blocks.LANTERN.defaultBlockState();
+        BlockState post = ModBlocks.HULL_PILLAR.get().defaultBlockState();
+        BlockState fence = ModBlocks.TRAIN_PARTITION.get().defaultBlockState();
+        BlockState lamp = ModBlocks.TRAIN_DESK_LAMP.get().defaultBlockState();
         BlockState air = Blocks.AIR.defaultBlockState();
 
         BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
@@ -283,7 +268,6 @@ public final class TrainBuilder {
                     }
                 }
 
-                // Ballast roadbed (x = -4 .. +4)
                 if (Math.abs(dx) <= 4) {
                     cursor.set(wx, bedY, z);
                     BlockState bedState;
@@ -298,7 +282,6 @@ public final class TrainBuilder {
                     }
                     level.setBlock(cursor, bedState, PLACE_FLAGS);
 
-                    // Solid sub-base so track cleanly bridges ravines & rivers
                     cursor.set(wx, bedY - 1, z);
                     if (level.getBlockState(cursor).isAir() || !level.getBlockState(cursor).getFluidState().isEmpty()) {
                         level.setBlock(cursor, Math.abs(dx) <= 3 ? stone : Blocks.PACKED_ICE.defaultBlockState(), PLACE_FLAGS);
@@ -306,7 +289,6 @@ public final class TrainBuilder {
                 }
             }
 
-            // Support bridge pillars down to solid ground every 16 blocks if hovering over a valley
             if (isPillar) {
                 for (int dx : new int[]{-3, 3}) {
                     for (int y = bedY - 2; y >= Math.max(level.getMinBuildHeight(), bedY - 24); y--) {
@@ -320,24 +302,21 @@ public final class TrainBuilder {
                 }
             }
 
-            // Dual parallel rails at x = -2 and x = +2
             level.setBlock(new BlockPos(originX - 2, bedY + 1, z), railNS, PLACE_FLAGS);
             level.setBlock(new BlockPos(originX + 2, bedY + 1, z), railNS, PLACE_FLAGS);
 
-            // Light decorative snow dusting on outer edge
             if (!isLampPost && Math.floorMod(z, 3) != 0) {
                 level.setBlock(new BlockPos(originX - 4, bedY + 1, z), snow, PLACE_FLAGS);
                 level.setBlock(new BlockPos(originX + 4, bedY + 1, z), snow, PLACE_FLAGS);
             }
 
-            // Warm winter railway milepost lantern every 24 blocks (clear of train width!)
             if (isLampPost) {
                 int side = Math.floorMod(z / 24, 2) == 0 ? 5 : -5;
-                level.setBlock(new BlockPos(originX + side, bedY, z), deepslate, PLACE_FLAGS);
+                level.setBlock(new BlockPos(originX + side, bedY, z), post, PLACE_FLAGS);
                 level.setBlock(new BlockPos(originX + side, bedY + 1, z), fence, PLACE_FLAGS);
                 level.setBlock(new BlockPos(originX + side, bedY + 2, z), fence, PLACE_FLAGS);
                 level.setBlock(new BlockPos(originX + side, bedY + 3, z), fence, PLACE_FLAGS);
-                level.setBlock(new BlockPos(originX + side, bedY + 4, z), lantern, PLACE_FLAGS);
+                level.setBlock(new BlockPos(originX + side, bedY + 4, z), lamp, PLACE_FLAGS);
             }
         }
     }
@@ -350,94 +329,36 @@ public final class TrainBuilder {
         }
     }
 
-    // ==================== WAGON SHELL & BOGIE HELPERS ====================
+    // ==================== CUSTOM BLOCK STATE HELPERS ====================
 
-    private static void buildCarriageShell(Builder b, int zMin, int zMax, BlockState hullPrimary, BlockState floorPlanks, BlockState carpet, int... wheelZs) {
-        BlockState ironDark = Blocks.POLISHED_DEEPSLATE.defaultBlockState();
-        BlockState tileRoof = Blocks.DEEPSLATE_TILES.defaultBlockState();
-        BlockState tileSlab = Blocks.DEEPSLATE_TILE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM);
-        BlockState spruceSlabTop = Blocks.SPRUCE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP);
-        BlockState darkOak = Blocks.DARK_OAK_PLANKS.defaultBlockState();
-        BlockState darkLog = Blocks.STRIPPED_DARK_OAK_LOG.defaultBlockState();
-        BlockState brass = Blocks.WAXED_CUT_COPPER.defaultBlockState();
-        BlockState wheel = Blocks.NETHERITE_BLOCK.defaultBlockState(); // rich dark steel rim look
-        BlockState ironAxle = Blocks.POLISHED_BASALT.defaultBlockState();
-        BlockState windowNS = Blocks.GLASS_PANE.defaultBlockState()
-                .setValue(IronBarsBlock.NORTH, true)
-                .setValue(IronBarsBlock.SOUTH, true);
-        BlockState snow = Blocks.SNOW.defaultBlockState().setValue(SnowLayerBlock.LAYERS, 1);
-
-        // Undercarriage spine (dy=0)
-        for (int z = zMin; z <= zMax; z++) {
-            b.set(-1, 0, z, ironDark);
-            b.set(0, 0, z, ironAxle);
-            b.set(1, 0, z, ironDark);
-        }
-
-        // Heavy bogie wheelsets (x = -2 and +2, dy=0)
-        for (int wz : wheelZs) {
-            b.set(-2, 0, wz, wheel);
-            b.set(2, 0, wz, wheel);
-            b.set(-3, 0, wz, Blocks.IRON_TRAPDOOR.defaultBlockState()
-                    .setValue(TrapDoorBlock.FACING, Direction.WEST)
-                    .setValue(TrapDoorBlock.OPEN, true));
-            b.set(3, 0, wz, Blocks.IRON_TRAPDOOR.defaultBlockState()
-                    .setValue(TrapDoorBlock.FACING, Direction.EAST)
-                    .setValue(TrapDoorBlock.OPEN, true));
-        }
-
-        // Floor (dy=1) with warm wood inside & dark oak chassis skirt
-        for (int z = zMin; z <= zMax; z++) {
-            b.set(-3, 1, z, (z == zMin || z == zMax) ? brass : darkOak);
-            b.set(3, 1, z, (z == zMin || z == zMax) ? brass : darkOak);
-            for (int x = -2; x <= 2; x++) {
-                b.set(x, 1, z, floorPlanks);
-            }
-            if (carpet != null && z > zMin && z < zMax) {
-                b.set(0, 2, z, carpet);
-            }
-        }
-
-        // Side walls (x = -3 and +3, dy = 2..4) with rhythmic brass/wood pillars and wide windows
-        for (int z = zMin; z <= zMax; z++) {
-            boolean endWall = (z == zMin || z == zMax);
-            boolean pillar = endWall || Math.floorMod(z - zMin, 3) == 0;
-            for (int side : new int[]{-3, 3}) {
-                b.set(side, 2, z, pillar ? darkLog : hullPrimary);
-                b.set(side, 3, z, pillar ? darkLog : windowNS);
-                b.set(side, 4, z, pillar ? brass : darkOak);
-            }
-        }
-
-        // Front & back bulkheads (z = zMin and zMax)
-        for (int bz : new int[]{zMin, zMax}) {
-            for (int x = -2; x <= 2; x++) {
-                b.set(x, 2, bz, darkLog);
-                b.set(x, 3, bz, Math.abs(x) == 2 ? hullPrimary : darkOak);
-                b.set(x, 4, bz, darkOak);
-            }
-        }
-
-        // Vaulted insulated ceiling (dy=5) + clerestory roof crown (dy=6) + subtle snow rim
-        for (int z = zMin; z <= zMax; z++) {
-            b.set(-3, 5, z, tileRoof);
-            b.set(3, 5, z, tileRoof);
-            for (int x = -2; x <= 2; x++) {
-                b.set(x, 5, z, (Math.abs(x) == 2 || z == zMin || z == zMax) ? tileRoof : spruceSlabTop);
-            }
-            for (int x = -2; x <= 2; x++) {
-                b.set(x, 6, z, tileSlab);
-            }
-            if (Math.floorMod(z, 2) == 0) {
-                b.set(-3, 6, z, snow);
-                b.set(3, 6, z, snow);
-            }
-        }
+    private static BlockState facing(Block block, Direction dir) {
+        return block.defaultBlockState().setValue(TrainDecoBlock.FACING, dir);
     }
 
-    private static void carveDoorwayWithDoor(Builder b, int x, int z, Direction facing) {
-        BlockState lower = Blocks.SPRUCE_DOOR.defaultBlockState()
-                .setValue(DoorBlock.FACING, facing)
+    private static BlockState storage(Block block, Direction dir) {
+        return block.defaultBlockState().setValue(TrainStorageBlock.FACING, dir);
+    }
+
+    private static BlockState ceilingLamp() {
+        return ModBlocks.TRAIN_LAMP.get().defaultBlockState()
+                .setValue(FlickeringLampBlock.LIT, true)
+                .setValue(FlickeringLampBlock.ENABLED, true);
+    }
+
+    private static BlockState deskLamp() {
+        return ModBlocks.TRAIN_DESK_LAMP.get().defaultBlockState()
+                .setValue(FlickeringLampBlock.LIT, true)
+                .setValue(FlickeringLampBlock.ENABLED, true);
+    }
+
+    private static BlockState window(boolean curtained, Direction exteriorFacing) {
+        Block w = curtained ? ModBlocks.TRAIN_WINDOW_CURTAIN.get() : ModBlocks.TRAIN_WINDOW.get();
+        return facing(w, exteriorFacing);
+    }
+
+    private static void carveDoorwayWithDoor(Builder b, int x, int z, Direction doorFacing) {
+        BlockState lower = ModBlocks.TRAIN_DOOR.get().defaultBlockState()
+                .setValue(DoorBlock.FACING, doorFacing)
                 .setValue(DoorBlock.HALF, DoubleBlockHalf.LOWER)
                 .setValue(DoorBlock.OPEN, false);
         BlockState upper = lower.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER);
@@ -445,74 +366,177 @@ public final class TrainBuilder {
         b.set(x, 3, z, upper);
     }
 
-    private static BlockState paneEW() {
-        return Blocks.GLASS_PANE.defaultBlockState()
-                .setValue(IronBarsBlock.EAST, true)
-                .setValue(IronBarsBlock.WEST, true);
+    private static void placeBed(Builder b, int footX, int y, int footZ, Direction towardHead, Block bedBlock) {
+        BlockState foot = bedBlock.defaultBlockState()
+                .setValue(TrainBedBlock.FACING, towardHead)
+                .setValue(TrainBedBlock.PART, BedPart.FOOT)
+                .setValue(TrainBedBlock.OCCUPIED, false);
+        BlockState head = foot.setValue(TrainBedBlock.PART, BedPart.HEAD);
+        b.set(footX, y, footZ, foot);
+        b.set(footX + towardHead.getStepX(), y, footZ + towardHead.getStepZ(), head);
+    }
+
+    // ==================== WAGON SHELL & BOGIE HELPERS (0 VANILLA BLOCKS!) ====================
+
+    private static void buildCarriageShell(
+            Builder b,
+            int zMin,
+            int zMax,
+            Block hullLowerBlock,
+            Block hullUpperBlock,
+            BlockState floorState,
+            boolean runnerCarpet,
+            boolean curtainedWindows,
+            int[] wheelZs,
+            int[] ventZs
+    ) {
+        BlockState chassis = ModBlocks.HULL_CHASSIS.get().defaultBlockState();
+        BlockState pillar = ModBlocks.HULL_PILLAR.get().defaultBlockState();
+        BlockState woodBeam = ModBlocks.HULL_WOOD_BEAM.get().defaultBlockState();
+        BlockState woodPanel = ModBlocks.HULL_WOOD_PANEL.get().defaultBlockState();
+        BlockState brass = ModBlocks.HULL_BRASS_TRIM.get().defaultBlockState();
+        BlockState roof = ModBlocks.HULL_ROOF.get().defaultBlockState();
+        BlockState roofSnow = ModBlocks.HULL_ROOF_SNOW.get().defaultBlockState();
+        BlockState ceilingSlab = ModBlocks.HULL_CEILING_SLAB.get().defaultBlockState();
+        BlockState runner = facing(ModBlocks.HULL_RUNNER_CARPET.get(), Direction.NORTH);
+
+        // Undercarriage spine (dy=0)
+        for (int z = zMin; z <= zMax; z++) {
+            b.set(-1, 0, z, chassis);
+            b.set(0, 0, z, chassis);
+            b.set(1, 0, z, chassis);
+        }
+
+        // Heavy 3D crimson-spoked Soviet railway wheelsets (x = -2 and +2, dy=0)
+        for (int wz : wheelZs) {
+            b.set(-2, 0, wz, facing(ModBlocks.TRAIN_WHEEL.get(), Direction.WEST));
+            b.set(2, 0, wz, facing(ModBlocks.TRAIN_WHEEL.get(), Direction.EAST));
+        }
+
+        // Floor (dy=1): brass corner kick-plates, dark riveted skirt, custom interior floorboards
+        for (int z = zMin; z <= zMax; z++) {
+            boolean end = (z == zMin || z == zMax);
+            b.set(-3, 1, z, end ? brass : chassis);
+            b.set(3, 1, z, end ? brass : chassis);
+            for (int x = -2; x <= 2; x++) {
+                b.set(x, 1, z, floorState);
+            }
+            if (runnerCarpet && z > zMin && z < zMax) {
+                b.set(0, 2, z, runner);
+            }
+        }
+
+        // Dual-faced side walls (x = -3 exterior WEST, x = +3 exterior EAST, dy = 2..4)
+        for (int z = zMin; z <= zMax; z++) {
+            boolean endWall = (z == zMin || z == zMax);
+            boolean isPillar = endWall || Math.floorMod(z - zMin, 3) == 0;
+            for (int side : new int[]{-3, 3}) {
+                Direction outDir = side < 0 ? Direction.WEST : Direction.EAST;
+                b.set(side, 2, z, isPillar ? pillar : facing(hullLowerBlock, outDir));
+                b.set(side, 3, z, isPillar ? pillar : window(curtainedWindows, outDir));
+                b.set(side, 4, z, isPillar ? brass : facing(hullUpperBlock, outDir));
+            }
+        }
+
+        // Front & back bulkheads (z = zMin faces NORTH outward, z = zMax faces SOUTH outward)
+        for (int bz : new int[]{zMin, zMax}) {
+            Direction outDir = bz == zMin ? Direction.NORTH : Direction.SOUTH;
+            for (int x = -2; x <= 2; x++) {
+                b.set(x, 2, bz, Math.abs(x) == 2 ? facing(hullLowerBlock, outDir) : woodBeam);
+                b.set(x, 3, bz, Math.abs(x) == 2 ? facing(hullLowerBlock, outDir) : woodPanel);
+                b.set(x, 4, bz, facing(hullUpperBlock, outDir));
+            }
+        }
+
+        // Vaulted insulated Soviet beadboard ceiling (dy=5), icicle eaves, arched snowy roof (dy=6)
+        for (int z = zMin; z <= zMax; z++) {
+            b.set(-3, 5, z, facing(ModBlocks.HULL_ROOF_EAVE.get(), Direction.WEST));
+            b.set(3, 5, z, facing(ModBlocks.HULL_ROOF_EAVE.get(), Direction.EAST));
+            for (int x = -2; x <= 2; x++) {
+                boolean solidEdge = (Math.abs(x) == 2 || z == zMin || z == zMax);
+                b.set(x, 5, z, solidEdge ? roof : ceilingSlab);
+            }
+            for (int x = -2; x <= 2; x++) {
+                b.set(x, 6, z, roofSnow);
+            }
+        }
+
+        // Iconic Soviet rooftop mushroom exhaust ventilators ("дефлектор ЦАГИ")
+        for (int vz : ventZs) {
+            b.set(0, 6, vz, facing(ModBlocks.TRAIN_VENT.get(), Direction.NORTH));
+        }
     }
 
     private static void buildGangway(Builder b, int zMin, int zMax) {
-        BlockState bellows = Blocks.GRAY_WOOL.defaultBlockState();
-        BlockState coupler = Blocks.IRON_BLOCK.defaultBlockState();
-        BlockState chainZ = Blocks.CHAIN.defaultBlockState().setValue(RotatedPillarBlock.AXIS, Direction.Axis.Z);
-        BlockState floor = Blocks.DARK_OAK_PLANKS.defaultBlockState();
-        BlockState roof = Blocks.DEEPSLATE_TILE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP);
+        BlockState bellows = ModBlocks.HULL_BELLOWS.get().defaultBlockState();
+        BlockState chassis = ModBlocks.HULL_CHASSIS.get().defaultBlockState();
+        BlockState coupler = facing(ModBlocks.TRAIN_COUPLER.get(), Direction.NORTH);
+        BlockState floor = ModBlocks.HULL_FLOOR_WORKSHOP.get().defaultBlockState();
+        BlockState roof = ModBlocks.HULL_CEILING_SLAB.get().defaultBlockState();
 
         for (int z = zMin; z <= zMax; z++) {
-            // Steel coupling drawbar underneath
+            // SA-3 steel railway coupler drawbar & coiled brake hoses underneath
             b.set(0, 0, z, coupler);
-            b.set(-1, 0, z, chainZ);
-            b.set(1, 0, z, chainZ);
+            b.set(-1, 0, z, chassis);
+            b.set(1, 0, z, chassis);
 
-            // 3-block wide interior walkway (-1..+1), accordion walls at x=+-2 (recessed from wagon x=+-3!)
+            // 3-block wide interior walkway (-1..+1), accordion diaphragm walls at x = +-2
             for (int x = -1; x <= 1; x++) {
                 b.set(x, 1, z, floor);
                 b.set(x, 5, z, roof);
             }
             for (int side : new int[]{-2, 2}) {
-                b.set(side, 1, z, Blocks.POLISHED_DEEPSLATE.defaultBlockState());
+                b.set(side, 1, z, chassis);
                 b.set(side, 2, z, bellows);
                 b.set(side, 3, z, bellows);
                 b.set(side, 4, z, bellows);
-                b.set(side, 5, z, Blocks.POLISHED_DEEPSLATE.defaultBlockState());
+                b.set(side, 5, z, chassis);
             }
         }
-        // Subtle warm overhead lantern in the middle of the coupling corridor
-        b.set(0, 4, zMin, Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
+
+        // Cold-tambour flickering caged lightbulb (matches TrainConstants.FLICKER_LAMPS!)
+        b.set(0, 4, zMin, ceilingLamp());
+        // Iconic 3D red emergency brake lever ("СТОП-КРАН") inside every gangway vestibule
+        b.set(-1, 3, zMax, facing(ModBlocks.SIGN_STOP_KRAN.get(), Direction.EAST));
     }
 
-    // ==================== WAGON 1: LOCOMOTIVE NOSE & ENGINEER'S CAB ====================
+    // ==================== LOCOMOTIVE NOSE (z = +26 .. +30) ====================
 
     private static void buildLocomotiveNose(Builder b) {
-        BlockState boiler = Blocks.DEEPSLATE_TILES.defaultBlockState();
-        BlockState boilerDark = Blocks.POLISHED_DEEPSLATE.defaultBlockState();
-        BlockState brass = Blocks.WAXED_CUT_COPPER.defaultBlockState();
-        BlockState copper = Blocks.WAXED_COPPER_BLOCK.defaultBlockState();
-        BlockState wheel = Blocks.NETHERITE_BLOCK.defaultBlockState();
-        BlockState plowStair = Blocks.POLISHED_DEEPSLATE_STAIRS.defaultBlockState()
-                .setValue(StairBlock.FACING, Direction.NORTH)
-                .setValue(StairBlock.HALF, Half.BOTTOM);
+        BlockState boiler = ModBlocks.HULL_BOILER.get().defaultBlockState();
+        BlockState band = ModBlocks.HULL_BOILER_BAND.get().defaultBlockState();
+        BlockState chassis = ModBlocks.HULL_CHASSIS.get().defaultBlockState();
+        BlockState brass = ModBlocks.HULL_BRASS_TRIM.get().defaultBlockState();
+        BlockState plow = facing(ModBlocks.TRAIN_SNOWPLOW.get(), Direction.SOUTH);
+        BlockState headlight = facing(ModBlocks.TRAIN_HEADLIGHT.get(), Direction.SOUTH);
+        BlockState stack = facing(ModBlocks.TRAIN_SMOKESTACK.get(), Direction.SOUTH);
+        BlockState roofSnow = ModBlocks.HULL_ROOF_SNOW.get().defaultBlockState();
 
-        // Chassis + big steam wheels
+        // Armored steel chassis & twin driving steam wheelsets
         for (int z = 26; z <= 29; z++) {
             for (int x = -2; x <= 2; x++) {
-                b.set(x, 1, z, boilerDark);
+                b.set(x, 1, z, chassis);
             }
-            b.set(-1, 0, z, boilerDark);
-            b.set(0, 0, z, boilerDark);
-            b.set(1, 0, z, boilerDark);
+            b.set(-1, 0, z, chassis);
+            b.set(0, 0, z, chassis);
+            b.set(1, 0, z, chassis);
         }
         for (int wz : new int[]{26, 28}) {
-            b.set(-2, 0, wz, wheel);
-            b.set(2, 0, wz, wheel);
-            b.set(-3, 1, wz, copper);
-            b.set(3, 1, wz, copper);
+            b.set(-2, 0, wz, facing(ModBlocks.TRAIN_WHEEL.get(), Direction.WEST));
+            b.set(2, 0, wz, facing(ModBlocks.TRAIN_WHEEL.get(), Direction.EAST));
+            b.set(-3, 1, wz, brass);
+            b.set(3, 1, wz, brass);
+        }
+        // Running-board catwalk sides (x = +-3, z = 27, 29)
+        for (int z : new int[]{27, 29}) {
+            b.set(-3, 1, z, chassis);
+            b.set(3, 1, z, chassis);
         }
 
-        // Cylindrical armored boiler drum (z = 26..29)
+        // Cylindrical riveted black-iron steam boiler with gleaming brass pressure bands
         for (int z = 26; z <= 29; z++) {
-            boolean band = (z == 27 || z == 29);
-            BlockState shell = band ? brass : boiler;
+            boolean isBand = (z == 27 || z == 29);
+            BlockState shell = isBand ? band : boiler;
             for (int x = -1; x <= 1; x++) {
                 b.set(x, 2, z, boiler);
                 b.set(x, 3, z, boiler);
@@ -522,60 +546,76 @@ public final class TrainBuilder {
             b.set(2, 2, z, shell);
             b.set(-2, 3, z, shell);
             b.set(2, 3, z, shell);
-            b.set(0, 5, z, band ? copper : boilerDark);
+            b.set(-1, 5, z, roofSnow);
+            b.set(1, 5, z, roofSnow);
+            b.set(0, 5, z, isBand ? band : boiler);
         }
 
-        // Front boiler faceplate & warm twin headlights (z = 30)
+        // Front Soviet hazard-striped wedge cowcatcher snowplow (z = 30)
         for (int x = -2; x <= 2; x++) {
-            b.set(x, 0, 30, plowStair);
+            b.set(x, 0, 30, plow);
         }
+        b.set(-2, 1, 30, plow);
+        b.set(2, 1, 30, plow);
         b.set(-1, 1, 30, brass);
-        b.set(0, 1, 30, Blocks.IRON_BLOCK.defaultBlockState());
+        b.set(0, 1, 30, facing(ModBlocks.TRAIN_COUPLER.get(), Direction.SOUTH));
         b.set(1, 1, 30, brass);
-        b.set(-2, 1, 30, plowStair);
-        b.set(2, 1, 30, plowStair);
 
-        b.set(-1, 2, 30, Blocks.GLOWSTONE.defaultBlockState());
-        b.set(1, 2, 30, Blocks.GLOWSTONE.defaultBlockState());
-        b.set(0, 2, 30, brass);
-        b.set(0, 3, 30, Blocks.SEA_LANTERN.defaultBlockState());
-        b.set(-1, 3, 30, boilerDark);
-        b.set(1, 3, 30, boilerDark);
+        // Front boiler faceplate: embossed 3D Soviet Red Star ("МПС") + triple armored amber headlights
+        b.set(-1, 2, 30, headlight);
+        b.set(1, 2, 30, headlight);
+        b.set(0, 2, 30, facing(ModBlocks.HULL_STAR_PLATE.get(), Direction.SOUTH));
+        b.set(0, 3, 30, headlight);
+        b.set(-1, 3, 30, boiler);
+        b.set(1, 3, 30, boiler);
+        b.set(0, 4, 30, brass);
 
-        // Smokestack chimney (z = 28)
-        b.set(0, 5, 28, Blocks.POLISHED_BASALT.defaultBlockState());
-        b.set(0, 6, 28, Blocks.POLISHED_BASALT.defaultBlockState());
-        b.set(0, 7, 28, Blocks.CAULDRON.defaultBlockState());
-        // Brass steam whistle behind smokestack
-        b.set(0, 5, 26, Blocks.LIGHTNING_ROD.defaultBlockState());
+        // Tall flared locomotive smokestack (top at y = 7 = LOCAL_MAX_Y / SMOKESTACK_Y!)
+        b.set(0, 5, 28, boiler);
+        b.set(0, 6, 28, stack);
+        b.set(0, 7, 28, stack);
+
+        // Gleaming twin-chime brass steam whistle behind smokestack
+        b.set(0, 5, 26, facing(ModBlocks.TRAIN_WHISTLE.get(), Direction.SOUTH));
     }
+
+    // ==================== WAGON 1: ENGINEER'S CAB / "ЛОКОМОТИВ П-47" ====================
 
     private static void buildWagon1Cab(Builder b) {
         buildCarriageShell(
                 b, 17, 25,
-                Blocks.RED_TERRACOTTA.defaultBlockState(),
-                Blocks.SPRUCE_PLANKS.defaultBlockState(),
-                Blocks.RED_CARPET.defaultBlockState(),
-                18, 20, 23
+                ModBlocks.HULL_CRIMSON.get(),
+                ModBlocks.HULL_CRIMSON.get(),
+                ModBlocks.HULL_FLOOR_WOOD.get().defaultBlockState(),
+                true,
+                false,
+                new int[]{18, 20, 23},
+                new int[]{21}
         );
 
-        // Front windshield glass windows flanking the boiler nose (z = 25)
-        b.set(-2, 3, 25, paneEW());
-        b.set(2, 3, 25, paneEW());
-        // Heavy riveted boiler bulkhead center (z = 25)
+        // Exterior brass-bolted locomotive nameplate plaques ("ЛОКОМОТИВ П-47")
+        b.set(-3, 2, 21, facing(ModBlocks.HULL_CRIMSON_SIGN.get(), Direction.WEST));
+        b.set(3, 2, 21, facing(ModBlocks.HULL_CRIMSON_SIGN.get(), Direction.EAST));
+
+        // Clear panoramic front windshields flanking boiler bulkhead (z = 25)
+        b.set(-2, 3, 25, window(false, Direction.SOUTH));
+        b.set(2, 3, 25, window(false, Direction.SOUTH));
+
+        // Armored riveted boiler bulkhead center (z = 25)
+        BlockState bulkhead = ModBlocks.HULL_BOILER_BULKHEAD.get().defaultBlockState();
+        BlockState brass = ModBlocks.HULL_BRASS_TRIM.get().defaultBlockState();
         for (int x = -1; x <= 1; x++) {
-            b.set(x, 2, 25, Blocks.POLISHED_DEEPSLATE.defaultBlockState());
-            b.set(x, 3, 25, Blocks.WAXED_CUT_COPPER.defaultBlockState());
-            b.set(x, 4, 25, Blocks.POLISHED_DEEPSLATE.defaultBlockState());
+            b.set(x, 2, 25, bulkhead);
+            b.set(x, 3, 25, brass);
+            b.set(x, 4, 25, bulkhead);
         }
 
-        // === INTERACTIVE ENGINEER CONSOLE (z = 24, facing NORTH towards player looking forward +Z) ===
+        // === INTERACTIVE ENGINEER CONSOLE (exact preserved contract coords at z = 24) ===
         b.set(TrainConstants.FIREBOX_X, TrainConstants.FIREBOX_Y, TrainConstants.FIREBOX_Z,
                 ModBlocks.TRAIN_FIREBOX.get().defaultBlockState()
                         .setValue(TrainFireboxBlock.FACING, Direction.NORTH)
                         .setValue(TrainFireboxBlock.LIT, true));
 
-        // Left (when facing +Z, +X is left): Throttle Lever + Speedometer
         b.set(TrainConstants.THROTTLE_X, TrainConstants.THROTTLE_Y, TrainConstants.THROTTLE_Z,
                 ModBlocks.THROTTLE_LEVER.get().defaultBlockState()
                         .setValue(ThrottleLeverBlock.FACING, Direction.NORTH)
@@ -584,7 +624,6 @@ public final class TrainBuilder {
                 ModBlocks.SPEEDOMETER.get().defaultBlockState()
                         .setValue(TrainGaugeBlock.FACING, Direction.NORTH));
 
-        // Right (when facing +Z, -X is right): Brake Lever + Coal Gauge
         b.set(TrainConstants.BRAKE_X, TrainConstants.BRAKE_Y, TrainConstants.BRAKE_Z,
                 ModBlocks.BRAKE_LEVER.get().defaultBlockState()
                         .setValue(BrakeLeverBlock.FACING, Direction.NORTH)
@@ -593,97 +632,133 @@ public final class TrainBuilder {
                 ModBlocks.COAL_GAUGE.get().defaultBlockState()
                         .setValue(TrainGaugeBlock.FACING, Direction.NORTH));
 
-        // Warm brass pressure trim & cab lamp above firebox
-        b.set(0, 3, 24, Blocks.WAXED_CUT_COPPER_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP));
-        b.set(0, 4, 24, Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
+        // Vintage round Soviet railway clock right between Speedometer & Coal Gauge!
+        b.set(0, 3, 24, facing(ModBlocks.TRAIN_CLOCK.get(), Direction.NORTH));
+        // Flickering cab console lamp directly above firebox
+        b.set(0, 4, 24, ceilingLamp());
 
-        // Clear carpet directly in front of firebox for hearth iron plate look
+        // Riveted iron hearth plate directly in front of firebox (no carpet burn hazard!)
         b.set(0, 2, 23, Blocks.AIR.defaultBlockState());
-        b.set(0, 1, 23, Blocks.POLISHED_DEEPSLATE.defaultBlockState());
+        b.set(0, 1, 23, ModBlocks.HULL_FLOOR_HEARTH.get().defaultBlockState());
 
-        // === SIDE TABLE WITH STEAMING COFFEE MUG & ENGINEER ARMCHAIRS (2 seats for co-op!) ===
+        // === EAST SIDE: ENGINEER SEAT, COFFEE TABLE & RETRO TUBE RADIO ===
+        b.set(2, 2, 24, facing(ModBlocks.TRAIN_RADIATOR.get(), Direction.WEST));
+        b.set(2, 2, 23, storage(ModBlocks.TRAIN_LOCKER.get(), Direction.WEST));
+        b.set(2, 3, 23, facing(ModBlocks.SIGN_ROUTE_MAP.get(), Direction.WEST)); // on solid pillar x=3, z=23!
         b.set(2, 2, 21, ModBlocks.TRAIN_TABLE.get().defaultBlockState());
         b.set(2, 3, 21, ModBlocks.COFFEE_MUG.get().defaultBlockState()
                 .setValue(CoffeeMugBlock.FACING, Direction.WEST));
-        // Engineer armchair facing forward (+Z) right at the coffee table & front window
         b.set(2, 2, 20, ModBlocks.TRAIN_CHAIR.get().defaultBlockState()
                 .setValue(TrainChairBlock.FACING, Direction.SOUTH));
+        b.set(2, 2, 18, storage(ModBlocks.TRAIN_LOCKER.get(), Direction.WEST));
+        b.set(2, 3, 18, facing(ModBlocks.TRAIN_RADIO.get(), Direction.WEST));
 
-        // Emergency coal bunker barrel (x = -2, z = 22) + spare coal block + co-pilot armchair
-        b.set(-2, 2, 22, Blocks.BARREL.defaultBlockState().setValue(BarrelBlock.FACING, Direction.EAST));
-        b.set(-2, 2, 23, Blocks.COAL_BLOCK.defaultBlockState());
+        // === WEST SIDE: COAL BUNKER, HEAPED COAL, CO-PILOT SEAT & RUSSIAN RULES PLAQUE ===
+        b.set(-2, 2, 24, facing(ModBlocks.TRAIN_RADIATOR.get(), Direction.EAST));
+        b.set(-2, 2, 23, facing(ModBlocks.TRAIN_COAL_PILE.get(), Direction.EAST));
+        b.set(-2, 3, 23, facing(ModBlocks.SIGN_CAB_RULES.get(), Direction.EAST)); // on solid pillar x=-3, z=23!
+        // Working 27-slot starter coal bunker at (-2, 2, 22)
+        b.set(-2, 2, 22, storage(ModBlocks.TRAIN_COAL_BIN.get(), Direction.EAST));
+        b.set(-2, 2, 21, facing(ModBlocks.TRAIN_RADIATOR.get(), Direction.EAST));
         b.set(-2, 2, 20, ModBlocks.TRAIN_CHAIR.get().defaultBlockState()
                 .setValue(TrainChairBlock.FACING, Direction.SOUTH));
+        b.set(-2, 2, 18, storage(ModBlocks.TRAIN_CRATE.get(), Direction.EAST));
+        b.set(-2, 3, 18, facing(ModBlocks.TRAIN_COAT_RACK.get(), Direction.SOUTH)); // ushanka & scarf on rear bulkhead!
 
-        // Side boarding doors (left & right walls, z = 19)
+        // Overhead cab side luggage shelves & hanging lanterns
+        b.set(-2, 4, 21, facing(ModBlocks.TRAIN_LUGGAGE_RACK.get(), Direction.EAST));
+        b.set(2, 4, 21, facing(ModBlocks.TRAIN_LUGGAGE_RACK.get(), Direction.WEST));
+        b.set(-1, 4, 20, ceilingLamp());
+        b.set(1, 4, 20, ceilingLamp());
+
+        // Heavy dark-green Soviet boarding tambour doors (left & right, z = 19)
         carveDoorwayWithDoor(b, -3, 19, Direction.EAST);
         carveDoorwayWithDoor(b, 3, 19, Direction.WEST);
 
-        // Overhead warm lanterns
-        b.set(-1, 4, 20, Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
-        b.set(1, 4, 20, Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
-
         // Rear gangway doorway to Wagon 2 (Kitchen)
         carveDoorwayWithDoor(b, 0, 17, Direction.SOUTH);
-        b.set(-1, 3, 17, paneEW());
-        b.set(1, 3, 17, paneEW());
+        b.set(-1, 3, 17, window(false, Direction.NORTH));
+        b.set(1, 3, 17, window(false, Direction.NORTH));
     }
 
-    // ==================== WAGON 2: KITCHEN & SLEEPING BLACK CAT ====================
+    // ==================== WAGON 2: KITCHEN / "ВАГОН-РЕСТОРАН" & SLEEPING CAT ====================
 
     private static void buildWagon2Kitchen(Builder b) {
         buildCarriageShell(
                 b, 2, 14,
-                Blocks.BROWN_TERRACOTTA.defaultBlockState(),
-                Blocks.OAK_PLANKS.defaultBlockState(),
-                Blocks.ORANGE_CARPET.defaultBlockState(),
-                4, 6, 10, 12
+                ModBlocks.HULL_GREEN.get(),
+                ModBlocks.HULL_GREEN_STRIPE.get(),
+                ModBlocks.HULL_FLOOR_LINOLEUM.get().defaultBlockState(),
+                true,
+                true,
+                new int[]{4, 6, 10, 12},
+                new int[]{5, 10}
         );
 
-        // Front & rear gangway doors
+        // Exterior Soviet railway nameplate plaques ("СЕВЕРНЫЙ ЭКСПРЕСС № 047")
+        b.set(-3, 2, 7, facing(ModBlocks.HULL_GREEN_SIGN.get(), Direction.WEST));
+        b.set(3, 2, 7, facing(ModBlocks.HULL_GREEN_SIGN.get(), Direction.EAST));
+
+        // Solid wood panel directly behind the kitchen sink so faucet mounts naturally
+        b.set(-3, 3, 8, facing(ModBlocks.HULL_GREEN.get(), Direction.WEST));
+
+        // Front & rear gangway tambour doors
         carveDoorwayWithDoor(b, 0, 14, Direction.NORTH);
-        b.set(-1, 3, 14, paneEW());
-        b.set(1, 3, 14, paneEW());
+        b.set(-1, 3, 14, window(false, Direction.SOUTH));
+        b.set(1, 3, 14, window(false, Direction.SOUTH));
         carveDoorwayWithDoor(b, 0, 2, Direction.SOUTH);
-        b.set(-1, 3, 2, paneEW());
-        b.set(1, 3, 2, paneEW());
+        b.set(-1, 3, 2, window(false, Direction.NORTH));
+        b.set(1, 3, 2, window(false, Direction.NORTH));
 
-        // === KITCHEN COUNTER (West wall x = -2, z = 4..12) ===
-        b.set(-2, 2, 12, Blocks.BARREL.defaultBlockState().setValue(BarrelBlock.FACING, Direction.EAST));
-        b.set(-2, 4, 12, Blocks.BARREL.defaultBlockState().setValue(BarrelBlock.FACING, Direction.EAST));
-        // Stove & oven with chimney hood
-        b.set(-2, 2, 11, Blocks.SMOKER.defaultBlockState().setValue(SmokerBlock.FACING, Direction.EAST));
-        b.set(-2, 4, 11, Blocks.IRON_TRAPDOOR.defaultBlockState().setValue(TrapDoorBlock.HALF, Half.BOTTOM));
-        b.set(-2, 2, 10, Blocks.FURNACE.defaultBlockState().setValue(FurnaceBlock.FACING, Direction.EAST));
-        b.set(-2, 4, 10, Blocks.IRON_TRAPDOOR.defaultBlockState().setValue(TrapDoorBlock.HALF, Half.BOTTOM));
-        // Prep counter with samovar (brewing stand)
-        b.set(-2, 2, 9, Blocks.SMOOTH_QUARTZ.defaultBlockState());
-        b.set(-2, 3, 9, Blocks.BREWING_STAND.defaultBlockState());
-        // Sink cauldron with water + brass tap
-        b.set(-2, 2, 8, Blocks.WATER_CAULDRON.defaultBlockState().setValue(LayeredCauldronBlock.LEVEL, 3));
-        b.set(-3, 3, 8, Blocks.STRIPPED_DARK_OAK_LOG.defaultBlockState());
-        b.set(-2, 3, 8, Blocks.TRIPWIRE_HOOK.defaultBlockState().setValue(TripWireHookBlock.FACING, Direction.EAST));
-        // Pastry counter with cake
-        b.set(-2, 2, 7, Blocks.SMOOTH_QUARTZ.defaultBlockState());
-        b.set(-2, 3, 7, Blocks.CAKE.defaultBlockState());
-        // Food pantry barrel + fern
-        b.set(-2, 2, 6, Blocks.BARREL.defaultBlockState().setValue(BarrelBlock.FACING, Direction.EAST));
-        b.set(-2, 3, 6, Blocks.POTTED_FERN.defaultBlockState());
-        b.set(-2, 4, 6, Blocks.SPRUCE_TRAPDOOR.defaultBlockState().setValue(TrapDoorBlock.HALF, Half.TOP));
-        // Cookbook shelf
-        b.set(-2, 2, 4, Blocks.BOOKSHELF.defaultBlockState());
-        b.set(-2, 3, 4, Blocks.LANTERN.defaultBlockState());
+        // === WEST SIDE: COZY SOVIET DINING-CAR KITCHEN LINE (x = -2) ===
+        b.set(-2, 3, 13, facing(ModBlocks.SIGN_POSTER_WARMTH.get(), Direction.NORTH)); // "БЕРЕГИ ТЕПЛО!" poster
+        b.set(-2, 2, 12, storage(ModBlocks.TRAIN_KITCHEN_CABINET.get(), Direction.EAST));
+        b.set(-2, 3, 12, facing(ModBlocks.TRAIN_RADIO.get(), Direction.EAST));
+        b.set(-2, 4, 12, storage(ModBlocks.TRAIN_KITCHEN_CABINET.get(), Direction.EAST));
 
-        // === DINING BOOTH WITH CUSTOM CHAIRS, TABLE & SECOND COFFEE MUG (East wall x = +2, z = 10..12) ===
+        // Cast-iron glowing Soviet "буржуйка" stoves with blue enamel kettle
+        b.set(-2, 2, 11, facing(ModBlocks.TRAIN_STOVE.get(), Direction.EAST));
+        b.set(-2, 4, 11, storage(ModBlocks.TRAIN_KITCHEN_CABINET.get(), Direction.EAST));
+        b.set(-2, 2, 10, facing(ModBlocks.TRAIN_COUNTER.get(), Direction.EAST));
+        b.set(-2, 3, 10, facing(ModBlocks.TRAIN_BREAD_PLATE.get(), Direction.EAST));
+        b.set(-2, 4, 10, storage(ModBlocks.TRAIN_KITCHEN_CABINET.get(), Direction.EAST));
+
+        // Butcher-block counter with gleaming 3D brass Tula samovar (interactive!)
+        b.set(-2, 2, 9, facing(ModBlocks.TRAIN_COUNTER.get(), Direction.EAST));
+        b.set(-2, 3, 9, facing(ModBlocks.TRAIN_SAMOVAR.get(), Direction.EAST));
+
+        // Vintage white-enamel sink with brass faucet
+        b.set(-2, 2, 8, facing(ModBlocks.TRAIN_SINK.get(), Direction.EAST));
+
+        // Tea prep counter with iconic Soviet glass cup in silver podstakannik
+        b.set(-2, 2, 7, facing(ModBlocks.TRAIN_COUNTER.get(), Direction.EAST));
+        b.set(-2, 3, 7, facing(ModBlocks.PODSTAKANNIK.get(), Direction.EAST));
+
+        // Starter food pantry cabinet at (-2, 2, 6) + potted geranium + overhead cupboard
+        b.set(-2, 2, 6, storage(ModBlocks.TRAIN_KITCHEN_CABINET.get(), Direction.EAST));
+        b.set(-2, 3, 6, facing(ModBlocks.TRAIN_POTTED_PLANT.get(), Direction.EAST));
+        b.set(-2, 4, 6, storage(ModBlocks.TRAIN_KITCHEN_CABINET.get(), Direction.EAST));
+
+        // Ribbed cast-iron radiator & cookbook shelf + green banker's desk lamp
+        b.set(-2, 2, 5, facing(ModBlocks.TRAIN_RADIATOR.get(), Direction.EAST));
+        b.set(-2, 2, 4, facing(ModBlocks.TRAIN_BOOKSHELF.get(), Direction.EAST));
+        b.set(-2, 3, 4, deskLamp());
+        b.set(-2, 3, 3, facing(ModBlocks.SIGN_KITCHEN.get(), Direction.SOUTH)); // "ВАГОН-РЕСТОРАН • КИПЯТОК"
+
+        // === EAST SIDE: DINING BOOTH & PLUSH CAT SOFA (x = +2) ===
+        b.set(2, 3, 13, facing(ModBlocks.TRAIN_CLOCK.get(), Direction.NORTH));
         b.set(2, 2, 12, ModBlocks.TRAIN_CHAIR.get().defaultBlockState()
                 .setValue(TrainChairBlock.FACING, Direction.NORTH));
         b.set(2, 2, 11, ModBlocks.TRAIN_TABLE.get().defaultBlockState());
-        b.set(2, 3, 11, ModBlocks.COFFEE_MUG.get().defaultBlockState().setValue(CoffeeMugBlock.FACING, Direction.WEST));
+        b.set(2, 3, 11, ModBlocks.COFFEE_MUG.get().defaultBlockState()
+                .setValue(CoffeeMugBlock.FACING, Direction.WEST));
         b.set(2, 2, 10, ModBlocks.TRAIN_CHAIR.get().defaultBlockState()
                 .setValue(TrainChairBlock.FACING, Direction.SOUTH));
+        b.set(2, 4, 11, facing(ModBlocks.TRAIN_LUGGAGE_RACK.get(), Direction.WEST));
 
-        // === CUSTOM PLUSH SITTABLE SOFA FOR PLAYERS & SLEEPING BLACK CAT (East wall x = +2, z = 4..7) ===
-        // Facing WEST (-X): sitter's right is NORTH (z=4), sitter's left is SOUTH (z=7); cat sleeps at z=6!
+        b.set(2, 2, 9, facing(ModBlocks.TRAIN_RADIATOR.get(), Direction.WEST));
+
+        // EXACT PRESERVED SOFA COORDS for players & sleeping black cat (z = 4..7, cat at z = 6)
         b.set(2, 2, 4, ModBlocks.TRAIN_SOFA.get().defaultBlockState()
                 .setValue(TrainSofaBlock.FACING, Direction.WEST)
                 .setValue(TrainSofaBlock.PART, TrainSofaBlock.SofaPart.RIGHT));
@@ -696,187 +771,253 @@ public final class TrainBuilder {
         b.set(2, 2, 7, ModBlocks.TRAIN_SOFA.get().defaultBlockState()
                 .setValue(TrainSofaBlock.FACING, Direction.WEST)
                 .setValue(TrainSofaBlock.PART, TrainSofaBlock.SofaPart.LEFT));
-        // Soft rug in front of the sofa
-        b.set(1, 2, 5, Blocks.YELLOW_CARPET.defaultBlockState());
-        b.set(1, 2, 6, Blocks.YELLOW_CARPET.defaultBlockState());
+        b.set(2, 4, 5, facing(ModBlocks.TRAIN_LUGGAGE_RACK.get(), Direction.WEST));
+        b.set(2, 4, 6, facing(ModBlocks.TRAIN_LUGGAGE_RACK.get(), Direction.WEST));
 
-        // Warm overhead kitchen lanterns
-        b.set(0, 4, 11, Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
-        b.set(0, 4, 6, Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
+        // Woven wool rug right in front of the sofa
+        b.set(1, 2, 5, facing(ModBlocks.HULL_BEDSIDE_RUG.get(), Direction.WEST));
+        b.set(1, 2, 6, facing(ModBlocks.HULL_BEDSIDE_RUG.get(), Direction.WEST));
+
+        // Coat rack with ushanka & scarf on rear bulkhead
+        b.set(2, 3, 3, facing(ModBlocks.TRAIN_COAT_RACK.get(), Direction.SOUTH));
+
+        // Flickering overhead Soviet caged ceiling lamps
+        b.set(0, 4, 11, ceilingLamp());
+        b.set(0, 4, 6, ceilingLamp());
     }
 
-    // ==================== WAGON 3: BEDROOM (2 BEDS FOR 2 PLAYERS) ====================
+    // ==================== WAGON 3: BEDROOM / "СПАЛЬНЫЙ ВАГОН" + 3x2 WALL CARPETS ====================
 
     private static void buildWagon3Bedroom(Builder b) {
         buildCarriageShell(
                 b, -12, -1,
-                Blocks.BLUE_TERRACOTTA.defaultBlockState(),
-                Blocks.BIRCH_PLANKS.defaultBlockState(),
-                Blocks.RED_CARPET.defaultBlockState(),
-                -10, -8, -4, -3
+                ModBlocks.HULL_GREEN.get(),
+                ModBlocks.HULL_GREEN_STRIPE.get(),
+                ModBlocks.HULL_FLOOR_WOOD.get().defaultBlockState(),
+                true,
+                true,
+                new int[]{-10, -8, -4, -3},
+                new int[]{-9, -4}
         );
 
-        // Gangway doors
-        carveDoorwayWithDoor(b, 0, -1, Direction.NORTH);
-        b.set(-1, 3, -1, paneEW());
-        b.set(1, 3, -1, paneEW());
-        carveDoorwayWithDoor(b, 0, -12, Direction.SOUTH);
-        b.set(-1, 3, -12, paneEW());
-        b.set(1, 3, -12, paneEW());
+        // Exterior railway plaques clear of the wall carpets (z = -10)
+        b.set(-3, 2, -10, facing(ModBlocks.HULL_GREEN_SIGN.get(), Direction.WEST));
+        b.set(3, 2, -10, facing(ModBlocks.HULL_GREEN_SIGN.get(), Direction.EAST));
 
-        // === PLAYER 1 BED (West side — warm crimson bed) ===
-        placeBed(b, -2, 2, -5, Direction.SOUTH, Blocks.RED_BED);
-        // Nightstand & bedside reading lamp
-        b.set(-2, 2, -3, Blocks.BARREL.defaultBlockState().setValue(BarrelBlock.FACING, Direction.EAST));
-        b.set(-2, 3, -3, Blocks.LANTERN.defaultBlockState());
-        // Personal gear chest & bookshelf
-        b.set(-2, 2, -8, Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, Direction.EAST));
-        b.set(-2, 2, -10, Blocks.BOOKSHELF.defaultBlockState());
-        b.set(-2, 3, -10, Blocks.BOOKSHELF.defaultBlockState());
-        b.set(-2, 2, -9, Blocks.SPRUCE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP));
-        b.set(-2, 3, -9, Blocks.POTTED_SPRUCE_SAPLING.defaultBlockState());
-
-        // === PLAYER 2 BED (East side — cozy winter blue bed) ===
-        placeBed(b, 2, 2, -5, Direction.SOUTH, Blocks.LIGHT_BLUE_BED);
-        // Nightstand & bedside reading lamp
-        b.set(2, 2, -3, Blocks.BARREL.defaultBlockState().setValue(BarrelBlock.FACING, Direction.WEST));
-        b.set(2, 3, -3, Blocks.LANTERN.defaultBlockState());
-        // Personal gear chest & bookshelf
-        b.set(2, 2, -8, Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, Direction.WEST));
-        b.set(2, 2, -10, Blocks.BOOKSHELF.defaultBlockState());
-        b.set(2, 3, -10, Blocks.BOOKSHELF.defaultBlockState());
-        b.set(2, 2, -9, Blocks.SPRUCE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP));
-        b.set(2, 3, -9, Blocks.POTTED_ORANGE_TULIP.defaultBlockState());
-
-        // Cozy wooden divider arch between sleeping berth & wardrobe end (z = -7)
-        b.set(-2, 2, -7, Blocks.SPRUCE_FENCE.defaultBlockState());
-        b.set(-2, 3, -7, Blocks.SPRUCE_FENCE.defaultBlockState());
-        b.set(-2, 4, -7, Blocks.STRIPPED_SPRUCE_LOG.defaultBlockState());
-        b.set(-1, 4, -7, Blocks.SPRUCE_TRAPDOOR.defaultBlockState().setValue(TrapDoorBlock.HALF, Half.TOP));
-        b.set(2, 2, -7, Blocks.SPRUCE_FENCE.defaultBlockState());
-        b.set(2, 3, -7, Blocks.SPRUCE_FENCE.defaultBlockState());
-        b.set(2, 4, -7, Blocks.STRIPPED_SPRUCE_LOG.defaultBlockState());
-        b.set(1, 4, -7, Blocks.SPRUCE_TRAPDOOR.defaultBlockState().setValue(TrapDoorBlock.HALF, Half.TOP));
-
-        // Soft carpet runner accents beside beds
-        b.set(-1, 2, -5, Blocks.WHITE_CARPET.defaultBlockState());
-        b.set(-1, 2, -4, Blocks.WHITE_CARPET.defaultBlockState());
-        b.set(1, 2, -5, Blocks.WHITE_CARPET.defaultBlockState());
-        b.set(1, 2, -4, Blocks.WHITE_CARPET.defaultBlockState());
-
-        // Hanging warm sleeper lantern
-        b.set(0, 4, -6, Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
-    }
-
-    private static void placeBed(Builder b, int footX, int y, int footZ, Direction towardHead, Block bedBlock) {
-        BlockState foot = bedBlock.defaultBlockState()
-                .setValue(BedBlock.FACING, towardHead)
-                .setValue(BedBlock.PART, BedPart.FOOT);
-        BlockState head = bedBlock.defaultBlockState()
-                .setValue(BedBlock.FACING, towardHead)
-                .setValue(BedBlock.PART, BedPart.HEAD);
-        b.set(footX, y, footZ, foot);
-        b.set(footX + towardHead.getStepX(), y, footZ + towardHead.getStepZ(), head);
-    }
-
-    // ==================== WAGON 4: WORKSHOP & REAR BALCONY ====================
-
-    private static void buildWagon4Workshop(Builder b) {
-        // Enclosed workshop cabin (z = -25 .. -15)
-        buildCarriageShell(
-                b, -25, -15,
-                Blocks.GRAY_TERRACOTTA.defaultBlockState(),
-                Blocks.SPRUCE_PLANKS.defaultBlockState(),
-                null,
-                -24, -22, -18, -16
-        );
-
-        // Gangway door from Bedroom (z = -15)
-        carveDoorwayWithDoor(b, 0, -15, Direction.NORTH);
-        b.set(-1, 3, -15, paneEW());
-        b.set(1, 3, -15, paneEW());
-
-        // Rear exit door onto the snowy open balcony (z = -25)
-        carveDoorwayWithDoor(b, 0, -25, Direction.SOUTH);
-        b.set(-1, 3, -25, paneEW());
-        b.set(1, 3, -25, paneEW());
-
-        // === WEST SIDE: CUSTOM WORKBENCHES & METALWORKING ===
-        b.set(-2, 2, -17, ModBlocks.TRAIN_WORKBENCH.get().defaultBlockState()
-                .setValue(TrainWorkbenchBlock.FACING, Direction.EAST));
-        b.set(-2, 2, -18, ModBlocks.TAILOR_STATION.get().defaultBlockState()
-                .setValue(TailorStationBlock.FACING, Direction.EAST));
-        b.set(-2, 2, -19, Blocks.SMITHING_TABLE.defaultBlockState());
-        b.set(-2, 4, -17, Blocks.BARREL.defaultBlockState().setValue(BarrelBlock.FACING, Direction.EAST));
-        b.set(-2, 4, -18, Blocks.BARREL.defaultBlockState().setValue(BarrelBlock.FACING, Direction.EAST));
-
-        b.set(-2, 2, -21, Blocks.ANVIL.defaultBlockState().setValue(AnvilBlock.FACING, Direction.NORTH));
-        b.set(-2, 2, -22, Blocks.GRINDSTONE.defaultBlockState()
-                .setValue(GrindstoneBlock.FACE, AttachFace.FLOOR)
-                .setValue(GrindstoneBlock.FACING, Direction.EAST));
-        b.set(-2, 2, -23, Blocks.BARREL.defaultBlockState().setValue(BarrelBlock.FACING, Direction.EAST));
-
-        // === EAST SIDE: SMELTING & STORAGE CHESTS ===
-        b.set(2, 2, -17, Blocks.BLAST_FURNACE.defaultBlockState().setValue(BlastFurnaceBlock.FACING, Direction.WEST));
-        b.set(2, 2, -18, Blocks.STONECUTTER.defaultBlockState().setValue(StonecutterBlock.FACING, Direction.WEST));
-        b.set(2, 2, -19, Blocks.CRAFTING_TABLE.defaultBlockState());
-
-        // Double storage chest (facing WEST: LEFT is north -Z, RIGHT is south +Z)
-        b.set(2, 2, -21, Blocks.CHEST.defaultBlockState()
-                .setValue(ChestBlock.FACING, Direction.WEST)
-                .setValue(ChestBlock.TYPE, ChestType.RIGHT));
-        b.set(2, 2, -22, Blocks.CHEST.defaultBlockState()
-                .setValue(ChestBlock.FACING, Direction.WEST)
-                .setValue(ChestBlock.TYPE, ChestType.LEFT));
-        b.set(2, 4, -21, Blocks.BARREL.defaultBlockState().setValue(BarrelBlock.FACING, Direction.WEST));
-        b.set(2, 4, -22, Blocks.BARREL.defaultBlockState().setValue(BarrelBlock.FACING, Direction.WEST));
-        b.set(2, 2, -23, Blocks.BARREL.defaultBlockState().setValue(BarrelBlock.FACING, Direction.WEST));
-
-        // Industrial stone runner down the workshop center
-        for (int z = -24; z <= -16; z++) {
-            b.set(0, 1, z, Blocks.POLISHED_ANDESITE.defaultBlockState());
+        // === ICONIC 3x2 SEAMLESS ORNATE SOVIET WALL CARPETS ("БАБУШКИН КОВЁР") ===
+        // West wall (x = -3, facing EAST into bedroom): viewer looking west has LEFT = +Z (-4), RIGHT = -Z (-6)
+        for (int row = 0; row <= 1; row++) {
+            int y = 2 + row;
+            for (int col = 0; col <= 2; col++) {
+                int z = -4 - col;
+                b.set(-3, y, z, ModBlocks.TRAIN_WALL_CARPET.get().defaultBlockState()
+                        .setValue(SovietCarpetBlock.FACING, Direction.EAST)
+                        .setValue(SovietCarpetBlock.COL, col)
+                        .setValue(SovietCarpetBlock.ROW, row));
+            }
+        }
+        // East wall (x = +3, facing WEST into bedroom): viewer looking east has LEFT = -Z (-6), RIGHT = +Z (-4)
+        for (int row = 0; row <= 1; row++) {
+            int y = 2 + row;
+            for (int col = 0; col <= 2; col++) {
+                int z = -6 + col;
+                b.set(3, y, z, ModBlocks.TRAIN_WALL_CARPET.get().defaultBlockState()
+                        .setValue(SovietCarpetBlock.FACING, Direction.WEST)
+                        .setValue(SovietCarpetBlock.COL, col)
+                        .setValue(SovietCarpetBlock.ROW, row));
+            }
         }
 
-        // Warm overhead lanterns
-        b.set(0, 4, -18, Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
-        b.set(0, 4, -22, Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
+        // Gangway tambour doors
+        carveDoorwayWithDoor(b, 0, -1, Direction.NORTH);
+        b.set(-1, 3, -1, window(false, Direction.SOUTH));
+        b.set(1, 3, -1, window(false, Direction.SOUTH));
+        carveDoorwayWithDoor(b, 0, -12, Direction.SOUTH);
+        b.set(-1, 3, -12, window(false, Direction.NORTH));
+        b.set(1, 3, -12, window(false, Direction.NORTH));
 
-        // === OPEN REAR OBSERVATION BALCONY (z = -27 .. -26, outside cozy aura!) ===
-        BlockState deck = Blocks.DARK_OAK_PLANKS.defaultBlockState();
-        BlockState railNS = Blocks.IRON_BARS.defaultBlockState()
-                .setValue(IronBarsBlock.NORTH, true)
-                .setValue(IronBarsBlock.SOUTH, true);
-        BlockState railEW = Blocks.IRON_BARS.defaultBlockState()
-                .setValue(IronBarsBlock.EAST, true)
-                .setValue(IronBarsBlock.WEST, true);
-        BlockState brass = Blocks.WAXED_CUT_COPPER.defaultBlockState();
-        BlockState deepslate = Blocks.POLISHED_DEEPSLATE.defaultBlockState();
+        // === PLAYER 1 BERTH (West side — burgundy-gold plaid Soviet berth) ===
+        placeBed(b, -2, 2, -5, Direction.SOUTH, ModBlocks.TRAIN_BED_RED.get());
+        b.set(-2, 2, -6, facing(ModBlocks.TRAIN_RADIATOR.get(), Direction.EAST));
+        b.set(-2, 2, -3, storage(ModBlocks.TRAIN_LOCKER.get(), Direction.EAST));
+        b.set(-2, 3, -3, deskLamp());
+        b.set(-2, 2, -2, facing(ModBlocks.TRAIN_RADIATOR.get(), Direction.EAST));
+        b.set(-2, 3, -2, facing(ModBlocks.SIGN_BEDROOM.get(), Direction.NORTH)); // "СПАЛЬНЫЙ ВАГОН • ТИШИНА"
+        b.set(-2, 4, -4, facing(ModBlocks.TRAIN_LUGGAGE_RACK.get(), Direction.EAST));
+
+        // Wardrobe & bookshelf alcove
+        b.set(-2, 2, -8, storage(ModBlocks.TRAIN_CRATE.get(), Direction.EAST));
+        b.set(-2, 4, -8, facing(ModBlocks.TRAIN_LUGGAGE_RACK.get(), Direction.EAST));
+        b.set(-2, 2, -9, storage(ModBlocks.TRAIN_KITCHEN_CABINET.get(), Direction.EAST));
+        b.set(-2, 3, -9, facing(ModBlocks.TRAIN_POTTED_PLANT.get(), Direction.EAST));
+        b.set(-2, 4, -9, facing(ModBlocks.TRAIN_LUGGAGE_RACK.get(), Direction.EAST));
+        b.set(-2, 2, -10, facing(ModBlocks.TRAIN_BOOKSHELF.get(), Direction.EAST));
+        b.set(-2, 3, -10, facing(ModBlocks.TRAIN_BOOKSHELF.get(), Direction.EAST));
+        b.set(-2, 3, -11, facing(ModBlocks.SIGN_POSTER_WARMTH.get(), Direction.SOUTH)); // "БЕРЕГИ ТЕПЛО!"
+
+        // === PLAYER 2 BERTH (East side — arctic-blue plaid Soviet berth) ===
+        placeBed(b, 2, 2, -5, Direction.SOUTH, ModBlocks.TRAIN_BED_BLUE.get());
+        b.set(2, 2, -6, facing(ModBlocks.TRAIN_RADIATOR.get(), Direction.WEST));
+        b.set(2, 2, -3, storage(ModBlocks.TRAIN_LOCKER.get(), Direction.WEST));
+        b.set(2, 3, -3, deskLamp());
+        b.set(2, 2, -2, facing(ModBlocks.TRAIN_RADIATOR.get(), Direction.WEST));
+        b.set(2, 3, -2, facing(ModBlocks.SIGN_ROUTE_MAP.get(), Direction.NORTH));
+        b.set(2, 4, -4, facing(ModBlocks.TRAIN_LUGGAGE_RACK.get(), Direction.WEST));
+
+        // Wardrobe & bookshelf alcove
+        b.set(2, 2, -8, storage(ModBlocks.TRAIN_CRATE.get(), Direction.WEST));
+        b.set(2, 4, -8, facing(ModBlocks.TRAIN_LUGGAGE_RACK.get(), Direction.WEST));
+        b.set(2, 2, -9, storage(ModBlocks.TRAIN_LOCKER.get(), Direction.WEST));
+        b.set(2, 3, -9, facing(ModBlocks.PODSTAKANNIK.get(), Direction.WEST));
+        b.set(2, 4, -9, facing(ModBlocks.TRAIN_LUGGAGE_RACK.get(), Direction.WEST));
+        b.set(2, 2, -10, facing(ModBlocks.TRAIN_BOOKSHELF.get(), Direction.WEST));
+        b.set(2, 3, -10, facing(ModBlocks.TRAIN_BOOKSHELF.get(), Direction.WEST));
+        b.set(2, 3, -11, facing(ModBlocks.TRAIN_COAT_RACK.get(), Direction.SOUTH));
+
+        // Carved walnut & brass Soviet coupe arch divider (z = -7)
+        b.set(-2, 2, -7, facing(ModBlocks.TRAIN_PARTITION.get(), Direction.NORTH));
+        b.set(-2, 3, -7, facing(ModBlocks.TRAIN_PARTITION.get(), Direction.NORTH));
+        b.set(-2, 4, -7, facing(ModBlocks.TRAIN_PARTITION_TOP.get(), Direction.NORTH));
+        b.set(-1, 4, -7, facing(ModBlocks.TRAIN_PARTITION_TOP.get(), Direction.NORTH));
+        b.set(2, 2, -7, facing(ModBlocks.TRAIN_PARTITION.get(), Direction.NORTH));
+        b.set(2, 3, -7, facing(ModBlocks.TRAIN_PARTITION.get(), Direction.NORTH));
+        b.set(2, 4, -7, facing(ModBlocks.TRAIN_PARTITION_TOP.get(), Direction.NORTH));
+        b.set(1, 4, -7, facing(ModBlocks.TRAIN_PARTITION_TOP.get(), Direction.NORTH));
+
+        // Soft woven bedside rugs along both berths
+        b.set(-1, 2, -5, facing(ModBlocks.HULL_BEDSIDE_RUG.get(), Direction.EAST));
+        b.set(-1, 2, -4, facing(ModBlocks.HULL_BEDSIDE_RUG.get(), Direction.EAST));
+        b.set(1, 2, -5, facing(ModBlocks.HULL_BEDSIDE_RUG.get(), Direction.WEST));
+        b.set(1, 2, -4, facing(ModBlocks.HULL_BEDSIDE_RUG.get(), Direction.WEST));
+
+        // Flickering caged sleeper lamps
+        b.set(0, 4, -5, ceilingLamp());
+        b.set(0, 4, -10, ceilingLamp());
+    }
+
+    // ==================== WAGON 4: WORKSHOP / "МАСТЕРСКАЯ" & SNOWY REAR BALCONY ====================
+
+    private static void buildWagon4Workshop(Builder b) {
+        buildCarriageShell(
+                b, -25, -15,
+                ModBlocks.HULL_GREEN.get(),
+                ModBlocks.HULL_GREEN_STRIPE.get(),
+                ModBlocks.HULL_FLOOR_WOOD.get().defaultBlockState(),
+                false,
+                false,
+                new int[]{-24, -22, -18, -16},
+                new int[]{-22, -18}
+        );
+
+        // Exterior plaques
+        b.set(-3, 2, -20, facing(ModBlocks.HULL_GREEN_SIGN.get(), Direction.WEST));
+        b.set(3, 2, -20, facing(ModBlocks.HULL_GREEN_SIGN.get(), Direction.EAST));
+
+        // Industrial checkered diamond-plate walkway down the workshop center
+        BlockState steelFloor = ModBlocks.HULL_FLOOR_WORKSHOP.get().defaultBlockState();
+        for (int z = -24; z <= -16; z++) {
+            b.set(0, 1, z, steelFloor);
+        }
+
+        // Gangway tambour door from Bedroom (z = -15)
+        carveDoorwayWithDoor(b, 0, -15, Direction.NORTH);
+        b.set(-1, 3, -15, window(false, Direction.SOUTH));
+        b.set(1, 3, -15, window(false, Direction.SOUTH));
+
+        // Rear exit tambour door onto open observation balcony (z = -25)
+        carveDoorwayWithDoor(b, 0, -25, Direction.SOUTH);
+        b.set(-1, 3, -25, window(false, Direction.NORTH));
+        b.set(1, 3, -25, window(false, Direction.NORTH));
+        // Illuminated green enamel Soviet "ВЫХОД" sign above the rear exit door!
+        b.set(0, 4, -24, facing(ModBlocks.SIGN_EXIT.get(), Direction.SOUTH));
+
+        // === WEST SIDE: PROGRESSION WORKBENCH, TAILOR STATION, TOOLBOX & VISE ===
+        b.set(-2, 3, -16, facing(ModBlocks.SIGN_WORKSHOP.get(), Direction.NORTH)); // "МАСТЕРСКАЯ • НЕ ВЛЕЗАЙ!"
+        b.set(-2, 2, -17, ModBlocks.TRAIN_WORKBENCH.get().defaultBlockState()
+                .setValue(TrainWorkbenchBlock.FACING, Direction.EAST));
+        b.set(-2, 4, -17, storage(ModBlocks.TRAIN_CRATE.get(), Direction.EAST));
+        b.set(-2, 2, -18, ModBlocks.TAILOR_STATION.get().defaultBlockState()
+                .setValue(TailorStationBlock.FACING, Direction.EAST));
+        b.set(-2, 4, -18, storage(ModBlocks.TRAIN_CRATE.get(), Direction.EAST));
+        b.set(-2, 2, -19, facing(ModBlocks.TRAIN_COUNTER.get(), Direction.EAST));
+        b.set(-2, 3, -19, facing(ModBlocks.TRAIN_TOOLBOX.get(), Direction.EAST));
+
+        // Solid tool-rack pillar section at z = -19? Check pillar schedule: zMin=-25 -> pillars at -25,-22,-19,-16
+        b.set(-3, 3, -20, facing(ModBlocks.HULL_GREEN.get(), Direction.WEST));
+        b.set(-2, 2, -20, facing(ModBlocks.TRAIN_RADIATOR.get(), Direction.EAST));
+        b.set(-2, 3, -20, facing(ModBlocks.TRAIN_TOOL_RACK.get(), Direction.EAST));
+
+        b.set(-2, 2, -21, facing(ModBlocks.TRAIN_VICE.get(), Direction.EAST));
+        b.set(-2, 2, -22, storage(ModBlocks.TRAIN_LOCKER.get(), Direction.EAST));
+        b.set(-2, 3, -22, facing(ModBlocks.TRAIN_RADIO.get(), Direction.EAST));
+        b.set(-2, 2, -23, storage(ModBlocks.TRAIN_CRATE.get(), Direction.EAST));
+        b.set(-2, 3, -24, facing(ModBlocks.SIGN_STOP_KRAN.get(), Direction.SOUTH));
+
+        // === EAST SIDE: FORGE, COAL BIN, TOOL RACK & WORKING STORAGE CRATES ===
+        b.set(2, 3, -16, facing(ModBlocks.TRAIN_CLOCK.get(), Direction.NORTH));
+        b.set(2, 2, -17, facing(ModBlocks.TRAIN_FORGE.get(), Direction.WEST));
+        b.set(2, 2, -18, storage(ModBlocks.TRAIN_COAL_BIN.get(), Direction.WEST));
+        b.set(2, 2, -19, facing(ModBlocks.TRAIN_COUNTER.get(), Direction.WEST));
+        b.set(2, 3, -19, deskLamp());
+
+        b.set(3, 3, -20, facing(ModBlocks.HULL_GREEN.get(), Direction.EAST));
+        b.set(2, 2, -20, facing(ModBlocks.TRAIN_RADIATOR.get(), Direction.WEST));
+        b.set(2, 3, -20, facing(ModBlocks.TRAIN_TOOL_RACK.get(), Direction.WEST));
+
+        b.set(2, 2, -21, storage(ModBlocks.TRAIN_LOCKER.get(), Direction.WEST));
+        b.set(2, 2, -22, storage(ModBlocks.TRAIN_LOCKER.get(), Direction.WEST));
+        b.set(2, 4, -21, storage(ModBlocks.TRAIN_CRATE.get(), Direction.WEST));
+        b.set(2, 4, -22, storage(ModBlocks.TRAIN_CRATE.get(), Direction.WEST));
+        // Starter workshop supply crate at (+2, 2, -23)
+        b.set(2, 2, -23, storage(ModBlocks.TRAIN_CRATE.get(), Direction.WEST));
+        b.set(2, 3, -24, facing(ModBlocks.TRAIN_COAT_RACK.get(), Direction.SOUTH));
+
+        // Flickering caged workshop lamps
+        b.set(0, 4, -18, ceilingLamp());
+        b.set(0, 4, -22, ceilingLamp());
+
+        // === OPEN SNOWY REAR OBSERVATION BALCONY (z = -27 .. -26, outside cozy aura!) ===
+        BlockState deck = ModBlocks.HULL_FLOOR_WOOD.get().defaultBlockState();
+        BlockState brass = ModBlocks.HULL_BRASS_TRIM.get().defaultBlockState();
+        BlockState chassis = ModBlocks.HULL_CHASSIS.get().defaultBlockState();
+        BlockState roofAwning = ModBlocks.HULL_CEILING_SLAB.get().defaultBlockState();
+        BlockState roofSnow = ModBlocks.HULL_ROOF_SNOW.get().defaultBlockState();
+
         for (int z = -27; z <= -26; z++) {
-            b.set(-1, 0, z, deepslate);
-            b.set(0, 0, z, deepslate);
-            b.set(1, 0, z, deepslate);
+            b.set(-1, 0, z, chassis);
+            b.set(0, 0, z, z == -27 ? facing(ModBlocks.TRAIN_COUPLER.get(), Direction.NORTH) : chassis);
+            b.set(1, 0, z, chassis);
             for (int x = -3; x <= 3; x++) {
                 b.set(x, 1, z, Math.abs(x) == 3 ? brass : deck);
             }
-            b.set(-3, 2, z, railNS);
-            b.set(3, 2, z, railNS);
         }
-        // Rear bumper railing with twin lantern tail lamps
+        // Side & rear riveted dark-iron balcony handrails
+        b.set(-3, 2, -26, facing(ModBlocks.TRAIN_RAILING.get(), Direction.WEST));
+        b.set(3, 2, -26, facing(ModBlocks.TRAIN_RAILING.get(), Direction.EAST));
         for (int x = -2; x <= 2; x++) {
-            b.set(x, 2, -27, railEW);
+            b.set(x, 2, -27, facing(ModBlocks.TRAIN_RAILING.get(), Direction.NORTH));
         }
-        b.set(-3, 2, -27, Blocks.SPRUCE_FENCE.defaultBlockState());
-        b.set(3, 2, -27, Blocks.SPRUCE_FENCE.defaultBlockState());
-        b.set(-3, 3, -27, Blocks.LANTERN.defaultBlockState());
-        b.set(3, 3, -27, Blocks.LANTERN.defaultBlockState());
-        // Overhang awning above the rear balcony
+        b.set(-3, 2, -27, facing(ModBlocks.TRAIN_RAILING_CORNER.get(), Direction.NORTH));
+        b.set(3, 2, -27, facing(ModBlocks.TRAIN_RAILING_CORNER.get(), Direction.EAST));
+        // Twin glowing ruby-red Soviet railway marker taillights
+        b.set(-3, 3, -27, facing(ModBlocks.TRAIN_TAILLIGHT.get(), Direction.NORTH));
+        b.set(3, 3, -27, facing(ModBlocks.TRAIN_TAILLIGHT.get(), Direction.NORTH));
+
+        // Overhang snowy awning + delicate hanging icicles along corners
         for (int x = -3; x <= 3; x++) {
-            b.set(x, 5, -26, Blocks.DEEPSLATE_TILE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP));
+            b.set(x, 5, -26, roofAwning);
+            if (Math.abs(x) <= 2) {
+                b.set(x, 6, -26, roofSnow);
+            }
         }
+        b.set(-3, 4, -26, facing(ModBlocks.TRAIN_ICICLES.get(), Direction.SOUTH));
+        b.set(-2, 4, -26, facing(ModBlocks.TRAIN_ICICLES.get(), Direction.SOUTH));
+        b.set(2, 4, -26, facing(ModBlocks.TRAIN_ICICLES.get(), Direction.SOUTH));
+        b.set(3, 4, -26, facing(ModBlocks.TRAIN_ICICLES.get(), Direction.SOUTH));
     }
 
     private static void stockStarterContainers(ServerLevel level, int ox, int by, int oz) {
-        // Cab coal barrel: starter coal + high-grade train coal
+        // Cab coal bunker bin: starter coal + high-grade train coal
         putItems(level, new BlockPos(ox - 2, by + 2, oz + 22),
                 new ItemStack(ModItems.TRAIN_COAL.get(), 8),
                 new ItemStack(Items.COAL, 24),
@@ -884,7 +1025,7 @@ public final class TrainBuilder {
                 new ItemStack(Items.CHARCOAL, 12)
         );
 
-        // Kitchen pantry barrel: cozy winter travel provisions + starter bandages
+        // Kitchen pantry cabinet: cozy winter travel provisions + starter bandages
         putItems(level, new BlockPos(ox - 2, by + 2, oz + 6),
                 new ItemStack(Items.BREAD, 16),
                 new ItemStack(Items.COOKED_BEEF, 8),
@@ -893,7 +1034,7 @@ public final class TrainBuilder {
                 new ItemStack(ModItems.BANDAGE.get(), 4)
         );
 
-        // Workshop supply barrel: starter iron, wood & emergency crowbar
+        // Workshop supply crate: starter iron, wood & emergency crowbar
         putItems(level, new BlockPos(ox + 2, by + 2, oz - 23),
                 new ItemStack(ModItems.CROWBAR.get(), 1),
                 new ItemStack(ModItems.TRAIN_COAL.get(), 4),

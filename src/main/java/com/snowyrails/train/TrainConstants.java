@@ -62,6 +62,25 @@ public final class TrainConstants {
     public static final double CAB_TP_Y = 2.05;
     public static final double CAB_TP_Z = 21.5;
 
+    /**
+     * Local coordinates {x, y, z, gangwayFlag (1 = colder tambour, flickers slightly more often)}
+     * of every overhead flickering Soviet railway lamp inside the 4-car train.
+     */
+    public static final int[][] FLICKER_LAMPS = {
+            { 0, 4, 24, 0}, // Wagon 1 Cab (over firebox console)
+            {-1, 4, 20, 0}, // Wagon 1 Cab west
+            { 1, 4, 20, 0}, // Wagon 1 Cab east
+            { 0, 4, 15, 1}, // Gangway 1-2 (tambour)
+            { 0, 4, 11, 0}, // Wagon 2 Kitchen front
+            { 0, 4,  6, 0}, // Wagon 2 Kitchen lounge (above sofa & sleeping cat)
+            { 0, 4,  0, 1}, // Gangway 2-3 (tambour)
+            { 0, 4, -5, 0}, // Wagon 3 Bedroom (sleeping berths & wall carpets)
+            { 0, 4,-10, 0}, // Wagon 3 Bedroom wardrobe end
+            { 0, 4,-14, 1}, // Gangway 3-4 (tambour)
+            { 0, 4,-18, 0}, // Wagon 4 Workshop front
+            { 0, 4,-22, 0}, // Wagon 4 Workshop rear
+    };
+
     // Default track lengths for Stage 4 test track
     public static final int INITIAL_TRACK_BACK = 48;
     public static final int INITIAL_TRACK_AHEAD = 340;

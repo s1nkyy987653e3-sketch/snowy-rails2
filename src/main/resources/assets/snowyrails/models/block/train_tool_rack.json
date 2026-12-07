@@ -1,0 +1,48 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "t": "snowyrails:block/train_tool_rack",
+    "wood": "snowyrails:block/hull_wood_beam",
+    "particle": "snowyrails:block/train_tool_rack"
+  },
+  "elements": [
+    {
+      "from": [
+        1.0,
+        1.0,
+        14.8
+      ],
+      "to": [
+        15.0,
+        15.0,
+        16.0
+      ],
+      "faces": {
+        "north": {
+          "texture": "#t",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#wood"
+        },
+        "east": {
+          "texture": "#wood"
+        },
+        "west": {
+          "texture": "#wood"
+        },
+        "up": {
+          "texture": "#wood"
+        },
+        "down": {
+          "texture": "#wood"
+        }
+      }
+    }
+  ]
+}

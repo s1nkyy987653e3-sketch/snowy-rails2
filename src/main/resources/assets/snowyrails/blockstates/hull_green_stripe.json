@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "snowyrails:block/hull_green_stripe"
+    },
+    "facing=east": {
+      "model": "snowyrails:block/hull_green_stripe",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "snowyrails:block/hull_green_stripe",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "snowyrails:block/hull_green_stripe",
+      "y": 270
+    }
+  }
+}

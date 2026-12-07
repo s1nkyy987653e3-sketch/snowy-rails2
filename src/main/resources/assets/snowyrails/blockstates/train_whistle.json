@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "snowyrails:block/train_whistle"
+    },
+    "facing=east": {
+      "model": "snowyrails:block/train_whistle",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "snowyrails:block/train_whistle",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "snowyrails:block/train_whistle",
+      "y": 270
+    }
+  }
+}

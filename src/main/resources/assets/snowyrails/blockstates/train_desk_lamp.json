@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "enabled=true,lit=true": {
+      "model": "snowyrails:block/train_desk_lamp_on"
+    },
+    "enabled=true,lit=false": {
+      "model": "snowyrails:block/train_desk_lamp_off"
+    },
+    "enabled=false,lit=true": {
+      "model": "snowyrails:block/train_desk_lamp_off"
+    },
+    "enabled=false,lit=false": {
+      "model": "snowyrails:block/train_desk_lamp_off"
+    }
+  }
+}

@@ -1,0 +1,32 @@
+package com.snowyrails.registry;
+
+import com.snowyrails.SnowyRailsMod;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
+
+public final class ModSounds {
+    public static final DeferredRegister<SoundEvent> SOUND_EVENTS =
+            DeferredRegister.create(ForgeRegistries.SOUND_EVENTS, SnowyRailsMod.MOD_ID);
+
+    public static final RegistryObject<SoundEvent> LAMP_FLICKER = register("lamp_flicker");
+    public static final RegistryObject<SoundEvent> RADIO_STATIC = register("radio_static");
+    public static final RegistryObject<SoundEvent> SAMOVAR_POUR = register("samovar_pour");
+
+    private ModSounds() {
+    }
+
+    private static RegistryObject<SoundEvent> register(String name) {
+        return SOUND_EVENTS.register(
+                name,
+                () -> SoundEvent.createVariableRangeEvent(new ResourceLocation(SnowyRailsMod.MOD_ID, name))
+        );
+    }
+
+    public static void register(IEventBus modEventBus) {
+        SOUND_EVENTS.register(modEventBus);
+    }
+}

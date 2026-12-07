@@ -1,0 +1,257 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "win": "snowyrails:block/train_window_curtain",
+    "ext": "snowyrails:block/hull_green",
+    "wood": "snowyrails:block/hull_wood_beam",
+    "brass": "snowyrails:block/hull_brass_trim",
+    "particle": "snowyrails:block/train_window_curtain"
+  },
+  "elements": [
+    {
+      "from": [
+        1,
+        1,
+        7.3
+      ],
+      "to": [
+        15,
+        15,
+        8.7
+      ],
+      "faces": {
+        "north": {
+          "texture": "#win",
+          "uv": [
+            1,
+            1,
+            15,
+            15
+          ]
+        },
+        "south": {
+          "texture": "#win",
+          "uv": [
+            1,
+            1,
+            15,
+            15
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        14.5,
+        6.2
+      ],
+      "to": [
+        16,
+        16,
+        9.8
+      ],
+      "faces": {
+        "north": {
+          "texture": "#ext"
+        },
+        "south": {
+          "texture": "#wood"
+        },
+        "up": {
+          "texture": "#ext"
+        },
+        "down": {
+          "texture": "#wood"
+        },
+        "east": {
+          "texture": "#wood"
+        },
+        "west": {
+          "texture": "#wood"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        0,
+        6.2
+      ],
+      "to": [
+        16,
+        1.5,
+        9.8
+      ],
+      "faces": {
+        "north": {
+          "texture": "#ext"
+        },
+        "south": {
+          "texture": "#wood"
+        },
+        "up": {
+          "texture": "#wood"
+        },
+        "down": {
+          "texture": "#ext"
+        },
+        "east": {
+          "texture": "#wood"
+        },
+        "west": {
+          "texture": "#wood"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        1.5,
+        6.2
+      ],
+      "to": [
+        1.5,
+        14.5,
+        9.8
+      ],
+      "faces": {
+        "north": {
+          "texture": "#ext"
+        },
+        "south": {
+          "texture": "#wood"
+        },
+        "east": {
+          "texture": "#wood"
+        },
+        "west": {
+          "texture": "#ext"
+        }
+      }
+    },
+    {
+      "from": [
+        14.5,
+        1.5,
+        6.2
+      ],
+      "to": [
+        16,
+        14.5,
+        9.8
+      ],
+      "faces": {
+        "north": {
+          "texture": "#ext"
+        },
+        "south": {
+          "texture": "#wood"
+        },
+        "east": {
+          "texture": "#ext"
+        },
+        "west": {
+          "texture": "#wood"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        0.0,
+        9.5
+      ],
+      "to": [
+        16,
+        1.4,
+        11.2
+      ],
+      "faces": {
+        "north": {
+          "texture": "#wood"
+        },
+        "south": {
+          "texture": "#wood"
+        },
+        "east": {
+          "texture": "#wood"
+        },
+        "west": {
+          "texture": "#wood"
+        },
+        "up": {
+          "texture": "#wood"
+        },
+        "down": {
+          "texture": "#wood"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        1.0,
+        11.0
+      ],
+      "to": [
+        16,
+        1.45,
+        11.3
+      ],
+      "faces": {
+        "north": {
+          "texture": "#brass"
+        },
+        "south": {
+          "texture": "#brass"
+        },
+        "east": {
+          "texture": "#brass"
+        },
+        "west": {
+          "texture": "#brass"
+        },
+        "up": {
+          "texture": "#brass"
+        },
+        "down": {
+          "texture": "#brass"
+        }
+      }
+    },
+    {
+      "from": [
+        1.2,
+        10.5,
+        6.9
+      ],
+      "to": [
+        14.8,
+        11.5,
+        9.1
+      ],
+      "faces": {
+        "north": {
+          "texture": "#wood"
+        },
+        "south": {
+          "texture": "#wood"
+        },
+        "east": {
+          "texture": "#wood"
+        },
+        "west": {
+          "texture": "#wood"
+        },
+        "up": {
+          "texture": "#wood"
+        },
+        "down": {
+          "texture": "#wood"
+        }
+      }
+    }
+  ],
+  "render_type": "minecraft:translucent"
+}
