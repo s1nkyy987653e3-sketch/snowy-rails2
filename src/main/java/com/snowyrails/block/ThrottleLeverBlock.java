@@ -9,6 +9,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
@@ -63,22 +64,37 @@ public class ThrottleLeverBlock extends HorizontalDirectionalBlock {
         if (level.isClientSide) {
             return InteractionResult.SUCCESS;
         }
-        if (!(level instanceof ServerLevel serverLevel)) {
-            return InteractionResult.CONSUME;
+        if (level instanceof ServerLevel serverLevel) {
+            TrainSavedData data = TrainSavedData.get(serverLevel);
+            player.displayClientMessage(
+                    Component.translatable("message.snowyrails.train.throttle_scroll_hint",
+                            throttleLabel(data.getThrottleLevel())).withStyle(ChatFormatting.GRAY),
+                    true
+            );
         }
+        return InteractionResult.CONSUME;
+    }
 
-        int delta = player.isShiftKeyDown() ? -1 : 1;
+    public static void applyScroll(ServerLevel serverLevel, BlockPos pos, BlockState state, ServerPlayer player, int delta) {
+        TrainSavedData data = TrainSavedData.get(serverLevel);
+        int prevThrottle = data.getThrottleLevel();
         int nextThrottle = TrainManager.adjustThrottle(serverLevel, delta);
         int nextStep = TrainConstants.throttleToBlockStep(nextThrottle);
         if (state.getValue(STEP) != nextStep) {
             serverLevel.setBlock(pos, state.setValue(STEP, nextStep), 3);
         }
 
+        if (nextThrottle == prevThrottle) {
+            // Subtle end-stop mechanical bump
+            serverLevel.playSound(null, player.getX(), player.getY(), player.getZ(),
+                    SoundEvents.WOODEN_BUTTON_CLICK_OFF, SoundSource.BLOCKS, 0.35F, 0.65F);
+            return;
+        }
+
         float pitch = 0.72F + nextStep * 0.11F;
         serverLevel.playSound(null, player.getX(), player.getY(), player.getZ(),
                 SoundEvents.LEVER_CLICK, SoundSource.BLOCKS, 0.85F, pitch);
 
-        TrainSavedData data = TrainSavedData.get(serverLevel);
         Component label = throttleLabel(nextThrottle);
         if (!ValkyrienSkiesBridge.isAvailable() && nextThrottle != 0) {
             player.displayClientMessage(
@@ -101,7 +117,6 @@ public class ThrottleLeverBlock extends HorizontalDirectionalBlock {
                     true
             );
         }
-        return InteractionResult.CONSUME;
     }
 
     public static Component throttleLabel(int throttle) {

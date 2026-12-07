@@ -1,11 +1,13 @@
 package com.snowyrails.block;
 
 import com.snowyrails.train.TrainManager;
+import com.snowyrails.train.TrainSavedData;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
@@ -59,28 +61,48 @@ public class BrakeLeverBlock extends HorizontalDirectionalBlock {
         if (level.isClientSide) {
             return InteractionResult.SUCCESS;
         }
-        if (!(level instanceof ServerLevel serverLevel)) {
-            return InteractionResult.CONSUME;
+        if (level instanceof ServerLevel serverLevel) {
+            boolean engaged = TrainSavedData.get(serverLevel).isBrakeEngaged();
+            Component brakeState = Component.translatable(engaged
+                    ? "train.snowyrails.brake.on" : "train.snowyrails.brake.off");
+            player.displayClientMessage(
+                    Component.translatable("message.snowyrails.train.brake_scroll_hint", brakeState)
+                            .withStyle(ChatFormatting.GRAY),
+                    true
+            );
+        }
+        return InteractionResult.CONSUME;
+    }
+
+    public static void applyScroll(ServerLevel serverLevel, BlockPos pos, BlockState state, ServerPlayer player, boolean engage) {
+        TrainSavedData data = TrainSavedData.get(serverLevel);
+        boolean wasEngaged = data.isBrakeEngaged();
+        if (wasEngaged == engage) {
+            serverLevel.playSound(null, player.getX(), player.getY(), player.getZ(),
+                    SoundEvents.WOODEN_BUTTON_CLICK_OFF, SoundSource.BLOCKS, 0.35F, 0.65F);
+            return;
         }
 
-        boolean engaged = TrainManager.toggleBrake(serverLevel);
-        if (state.getValue(ENGAGED) != engaged) {
-            serverLevel.setBlock(pos, state.setValue(ENGAGED, engaged), 3);
+        data.setBrakeEngaged(engage);
+        TrainManager.syncCabControlBlocks(serverLevel, data);
+        TrainManager.broadcastTrainState(serverLevel, data);
+
+        if (state.getValue(ENGAGED) != engage) {
+            serverLevel.setBlock(pos, state.setValue(ENGAGED, engage), 3);
         }
 
         // Authentic iron lever clunk + pneumatic steam-brake hiss
         serverLevel.playSound(null, player.getX(), player.getY(), player.getZ(),
-                SoundEvents.IRON_TRAPDOOR_CLOSE, SoundSource.BLOCKS, 0.7F, engaged ? 0.65F : 1.15F);
+                SoundEvents.IRON_TRAPDOOR_CLOSE, SoundSource.BLOCKS, 0.7F, engage ? 0.65F : 1.15F);
         serverLevel.playSound(null, player.getX(), player.getY(), player.getZ(),
-                SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.35F, engaged ? 1.4F : 1.85F);
+                SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.35F, engage ? 1.4F : 1.85F);
 
         player.displayClientMessage(
-                Component.translatable(engaged
+                Component.translatable(engage
                                 ? "message.snowyrails.train.brake_on"
                                 : "message.snowyrails.train.brake_off")
-                        .withStyle(engaged ? ChatFormatting.RED : ChatFormatting.GREEN),
+                        .withStyle(engage ? ChatFormatting.RED : ChatFormatting.GREEN),
                 true
         );
-        return InteractionResult.CONSUME;
     }
 }

@@ -66,6 +66,9 @@ public final class ModItems {
     public static final RegistryObject<Item> TRAIN_FIREBOX = registerBlockItem("train_firebox", ModBlocks.TRAIN_FIREBOX);
     public static final RegistryObject<Item> TRAIN_WORKBENCH = registerBlockItem("train_workbench", ModBlocks.TRAIN_WORKBENCH);
     public static final RegistryObject<Item> TAILOR_STATION = registerBlockItem("tailor_station", ModBlocks.TAILOR_STATION);
+    public static final RegistryObject<Item> TRAIN_CHAIR = registerBlockItem("train_chair", ModBlocks.TRAIN_CHAIR);
+    public static final RegistryObject<Item> TRAIN_SOFA = registerBlockItem("train_sofa", ModBlocks.TRAIN_SOFA);
+    public static final RegistryObject<Item> TRAIN_TABLE = registerBlockItem("train_table", ModBlocks.TRAIN_TABLE);
 
     private ModItems() {
     }

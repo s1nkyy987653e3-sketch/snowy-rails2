@@ -1,0 +1,68 @@
+{
+  "variants": {
+    "facing=north,part=single": {
+      "model": "snowyrails:block/train_sofa_single",
+      "y": 0
+    },
+    "facing=east,part=single": {
+      "model": "snowyrails:block/train_sofa_single",
+      "y": 90
+    },
+    "facing=south,part=single": {
+      "model": "snowyrails:block/train_sofa_single",
+      "y": 180
+    },
+    "facing=west,part=single": {
+      "model": "snowyrails:block/train_sofa_single",
+      "y": 270
+    },
+    "facing=north,part=left": {
+      "model": "snowyrails:block/train_sofa_left",
+      "y": 0
+    },
+    "facing=east,part=left": {
+      "model": "snowyrails:block/train_sofa_left",
+      "y": 90
+    },
+    "facing=south,part=left": {
+      "model": "snowyrails:block/train_sofa_left",
+      "y": 180
+    },
+    "facing=west,part=left": {
+      "model": "snowyrails:block/train_sofa_left",
+      "y": 270
+    },
+    "facing=north,part=middle": {
+      "model": "snowyrails:block/train_sofa_middle",
+      "y": 0
+    },
+    "facing=east,part=middle": {
+      "model": "snowyrails:block/train_sofa_middle",
+      "y": 90
+    },
+    "facing=south,part=middle": {
+      "model": "snowyrails:block/train_sofa_middle",
+      "y": 180
+    },
+    "facing=west,part=middle": {
+      "model": "snowyrails:block/train_sofa_middle",
+      "y": 270
+    },
+    "facing=north,part=right": {
+      "model": "snowyrails:block/train_sofa_right",
+      "y": 0
+    },
+    "facing=east,part=right": {
+      "model": "snowyrails:block/train_sofa_right",
+      "y": 90
+    },
+    "facing=south,part=right": {
+      "model": "snowyrails:block/train_sofa_right",
+      "y": 180
+    },
+    "facing=west,part=right": {
+      "model": "snowyrails:block/train_sofa_right",
+      "y": 270
+    }
+  }
+}

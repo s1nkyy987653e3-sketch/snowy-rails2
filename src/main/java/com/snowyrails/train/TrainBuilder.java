@@ -4,8 +4,10 @@ import com.snowyrails.block.BrakeLeverBlock;
 import com.snowyrails.block.CoffeeMugBlock;
 import com.snowyrails.block.TailorStationBlock;
 import com.snowyrails.block.ThrottleLeverBlock;
+import com.snowyrails.block.TrainChairBlock;
 import com.snowyrails.block.TrainFireboxBlock;
 import com.snowyrails.block.TrainGaugeBlock;
+import com.snowyrails.block.TrainSofaBlock;
 import com.snowyrails.block.TrainWorkbenchBlock;
 import com.snowyrails.entity.TrainCatEntity;
 import com.snowyrails.registry.ModBlocks;
@@ -576,21 +578,19 @@ public final class TrainBuilder {
         b.set(0, 2, 23, Blocks.AIR.defaultBlockState());
         b.set(0, 1, 23, Blocks.POLISHED_DEEPSLATE.defaultBlockState());
 
-        // === SIDE TABLE WITH STEAMING COFFEE MUG (x = +2, z = 21) ===
-        b.set(2, 2, 21, Blocks.SPRUCE_STAIRS.defaultBlockState()
-                .setValue(StairBlock.FACING, Direction.EAST)
-                .setValue(StairBlock.HALF, Half.TOP));
+        // === SIDE TABLE WITH STEAMING COFFEE MUG & ENGINEER ARMCHAIRS (2 seats for co-op!) ===
+        b.set(2, 2, 21, ModBlocks.TRAIN_TABLE.get().defaultBlockState());
         b.set(2, 3, 21, ModBlocks.COFFEE_MUG.get().defaultBlockState()
                 .setValue(CoffeeMugBlock.FACING, Direction.WEST));
-        // Cozy engineer seat facing forward next to the coffee table
-        b.set(2, 2, 22, Blocks.SPRUCE_STAIRS.defaultBlockState()
-                .setValue(StairBlock.FACING, Direction.NORTH)
-                .setValue(StairBlock.HALF, Half.BOTTOM));
+        // Engineer armchair facing forward (+Z) right at the coffee table & front window
+        b.set(2, 2, 20, ModBlocks.TRAIN_CHAIR.get().defaultBlockState()
+                .setValue(TrainChairBlock.FACING, Direction.SOUTH));
 
-        // Emergency coal bunker barrel (x = -2, z = 22) + spare coal block decor
+        // Emergency coal bunker barrel (x = -2, z = 22) + spare coal block + co-pilot armchair
         b.set(-2, 2, 22, Blocks.BARREL.defaultBlockState().setValue(BarrelBlock.FACING, Direction.EAST));
         b.set(-2, 2, 23, Blocks.COAL_BLOCK.defaultBlockState());
-        b.set(-2, 2, 21, Blocks.SPRUCE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM));
+        b.set(-2, 2, 20, ModBlocks.TRAIN_CHAIR.get().defaultBlockState()
+                .setValue(TrainChairBlock.FACING, Direction.SOUTH));
 
         // Side boarding doors (left & right walls, z = 19)
         carveDoorwayWithDoor(b, -3, 19, Direction.EAST);
@@ -651,22 +651,28 @@ public final class TrainBuilder {
         b.set(-2, 2, 4, Blocks.BOOKSHELF.defaultBlockState());
         b.set(-2, 3, 4, Blocks.LANTERN.defaultBlockState());
 
-        // === DINING BOOTH WITH SECOND COFFEE MUG (East wall x = +2, z = 10..12) ===
-        b.set(2, 2, 12, Blocks.SPRUCE_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.SOUTH));
-        b.set(2, 2, 11, Blocks.DARK_OAK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP));
+        // === DINING BOOTH WITH CUSTOM CHAIRS, TABLE & SECOND COFFEE MUG (East wall x = +2, z = 10..12) ===
+        b.set(2, 2, 12, ModBlocks.TRAIN_CHAIR.get().defaultBlockState()
+                .setValue(TrainChairBlock.FACING, Direction.NORTH));
+        b.set(2, 2, 11, ModBlocks.TRAIN_TABLE.get().defaultBlockState());
         b.set(2, 3, 11, ModBlocks.COFFEE_MUG.get().defaultBlockState().setValue(CoffeeMugBlock.FACING, Direction.WEST));
-        b.set(2, 2, 10, Blocks.SPRUCE_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.NORTH));
+        b.set(2, 2, 10, ModBlocks.TRAIN_CHAIR.get().defaultBlockState()
+                .setValue(TrainChairBlock.FACING, Direction.SOUTH));
 
-        // === COZY PLUSH SOFA FOR THE SLEEPING BLACK CAT (East wall x = +2, z = 4..7) ===
-        // Plush backrest upholstery along outer wall x = +3
-        b.set(3, 2, 5, Blocks.RED_WOOL.defaultBlockState());
-        b.set(3, 2, 6, Blocks.RED_WOOL.defaultBlockState());
-        // Wooden armrests at ends of sofa
-        b.set(2, 2, 4, Blocks.DARK_OAK_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.SOUTH));
-        b.set(2, 2, 7, Blocks.DARK_OAK_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.NORTH));
-        // Flat plush burgundy sofa seat slabs (y = baseY + 2.5) where the black cat sleeps!
-        b.set(2, 2, 5, Blocks.MANGROVE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM));
-        b.set(2, 2, 6, Blocks.MANGROVE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM));
+        // === CUSTOM PLUSH SITTABLE SOFA FOR PLAYERS & SLEEPING BLACK CAT (East wall x = +2, z = 4..7) ===
+        // Facing WEST (-X): sitter's right is NORTH (z=4), sitter's left is SOUTH (z=7); cat sleeps at z=6!
+        b.set(2, 2, 4, ModBlocks.TRAIN_SOFA.get().defaultBlockState()
+                .setValue(TrainSofaBlock.FACING, Direction.WEST)
+                .setValue(TrainSofaBlock.PART, TrainSofaBlock.SofaPart.RIGHT));
+        b.set(2, 2, 5, ModBlocks.TRAIN_SOFA.get().defaultBlockState()
+                .setValue(TrainSofaBlock.FACING, Direction.WEST)
+                .setValue(TrainSofaBlock.PART, TrainSofaBlock.SofaPart.MIDDLE));
+        b.set(2, 2, 6, ModBlocks.TRAIN_SOFA.get().defaultBlockState()
+                .setValue(TrainSofaBlock.FACING, Direction.WEST)
+                .setValue(TrainSofaBlock.PART, TrainSofaBlock.SofaPart.MIDDLE));
+        b.set(2, 2, 7, ModBlocks.TRAIN_SOFA.get().defaultBlockState()
+                .setValue(TrainSofaBlock.FACING, Direction.WEST)
+                .setValue(TrainSofaBlock.PART, TrainSofaBlock.SofaPart.LEFT));
         // Soft rug in front of the sofa
         b.set(1, 2, 5, Blocks.YELLOW_CARPET.defaultBlockState());
         b.set(1, 2, 6, Blocks.YELLOW_CARPET.defaultBlockState());

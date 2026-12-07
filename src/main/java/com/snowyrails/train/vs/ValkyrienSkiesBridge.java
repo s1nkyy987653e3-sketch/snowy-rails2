@@ -68,6 +68,7 @@ public final class ValkyrienSkiesBridge {
     // Cached VS common reflection handles
     private static Method getShipObjectWorldMethod;
     private static Method getDimensionIdMethod;
+    private static Method getShipManagingPosMethod;
     private static Object vsModInstance;
     private static Object vsCoreInstance;
     private static Method getEntityPhysListenersMethod;
@@ -118,6 +119,10 @@ public final class ValkyrienSkiesBridge {
                 getShipObjectWorldMethod = findMethod(vsUtils, "getShipObjectWorld", Level.class);
             }
             getDimensionIdMethod = findMethod(vsUtils, "getDimensionId", Level.class);
+            getShipManagingPosMethod = findMethod(vsUtils, "getLoadedShipManagingPos", Level.class, net.minecraft.core.Vec3i.class);
+            if (getShipManagingPosMethod == null) {
+                getShipManagingPosMethod = findMethod(vsUtils, "getShipManagingPos", Level.class, net.minecraft.core.Vec3i.class);
+            }
 
             Class<?> vsModClass = Class.forName("org.valkyrienskies.mod.common.ValkyrienSkiesMod");
             Field instField = vsModClass.getField("INSTANCE");
@@ -574,6 +579,23 @@ public final class ValkyrienSkiesBridge {
         } catch (Throwable ignored) {
             return null;
         }
+    }
+
+    /**
+     * Returns the VS2 shipId managing the given shipyard BlockPos, or -1 if the position is in normal world space.
+     */
+    public static long getShipIdManagingPos(Level level, BlockPos pos) {
+        if (!available || getShipManagingPosMethod == null) {
+            return -1L;
+        }
+        try {
+            Object ship = getShipManagingPosMethod.invoke(null, level, pos);
+            if (ship != null) {
+                return ((Number) ship.getClass().getMethod("getId").invoke(ship)).longValue();
+            }
+        } catch (Throwable ignored) {
+        }
+        return -1L;
     }
 
     /**

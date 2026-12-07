@@ -5,8 +5,11 @@ import com.snowyrails.block.BrakeLeverBlock;
 import com.snowyrails.block.CoffeeMugBlock;
 import com.snowyrails.block.TailorStationBlock;
 import com.snowyrails.block.ThrottleLeverBlock;
+import com.snowyrails.block.TrainChairBlock;
 import com.snowyrails.block.TrainFireboxBlock;
 import com.snowyrails.block.TrainGaugeBlock;
+import com.snowyrails.block.TrainSofaBlock;
+import com.snowyrails.block.TrainTableBlock;
 import com.snowyrails.block.TrainWorkbenchBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
@@ -91,6 +94,33 @@ public final class ModBlocks {
                     .mapColor(MapColor.WOOD)
                     .strength(2.5F, 5.0F)
                     .sound(SoundType.WOOD))
+    );
+
+    public static final RegistryObject<Block> TRAIN_CHAIR = BLOCKS.register(
+            "train_chair",
+            () -> new TrainChairBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_RED)
+                    .strength(1.8F, 4.0F)
+                    .sound(SoundType.WOOD)
+                    .noOcclusion())
+    );
+
+    public static final RegistryObject<Block> TRAIN_SOFA = BLOCKS.register(
+            "train_sofa",
+            () -> new TrainSofaBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_RED)
+                    .strength(1.6F, 4.0F)
+                    .sound(SoundType.WOOL)
+                    .noOcclusion())
+    );
+
+    public static final RegistryObject<Block> TRAIN_TABLE = BLOCKS.register(
+            "train_table",
+            () -> new TrainTableBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.WOOD)
+                    .strength(2.0F, 4.0F)
+                    .sound(SoundType.WOOD)
+                    .noOcclusion())
     );
 
     private ModBlocks() {

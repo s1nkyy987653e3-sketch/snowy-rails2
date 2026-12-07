@@ -2,6 +2,7 @@ package com.snowyrails.registry;
 
 import com.snowyrails.SnowyRailsMod;
 import com.snowyrails.entity.TrainCatEntity;
+import com.snowyrails.entity.TrainSeatEntity;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
@@ -25,6 +26,18 @@ public final class ModEntities {
                     .clientTrackingRange(8)
                     .updateInterval(2)
                     .build(new ResourceLocation(SnowyRailsMod.MOD_ID, "train_cat").toString())
+    );
+
+    public static final RegistryObject<EntityType<TrainSeatEntity>> TRAIN_SEAT = ENTITIES.register(
+            "train_seat",
+            () -> EntityType.Builder.<TrainSeatEntity>of(TrainSeatEntity::new, MobCategory.MISC)
+                    .sized(0.01F, 0.01F)
+                    .clientTrackingRange(10)
+                    .updateInterval(1)
+                    .setShouldReceiveVelocityUpdates(true)
+                    .noSummon()
+                    .fireImmune()
+                    .build(new ResourceLocation(SnowyRailsMod.MOD_ID, "train_seat").toString())
     );
 
     private ModEntities() {

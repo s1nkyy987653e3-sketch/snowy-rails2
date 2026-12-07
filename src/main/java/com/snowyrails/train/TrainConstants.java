@@ -50,10 +50,10 @@ public final class TrainConstants {
     public static final int COAL_GAUGE_X = -1, COAL_GAUGE_Y = 3, COAL_GAUGE_Z = 24;
     public static final int SMOKESTACK_X = 0, SMOKESTACK_Y = 7, SMOKESTACK_Z = 28;
 
-    // Sleeping black cat seat position (Wagon 2 crimson sofa slab center) relative to (originX, baseY, originZ)
-    public static final double CAT_LOCAL_X = 2.48;
-    public static final double CAT_LOCAL_Y = 2.50;
-    public static final double CAT_LOCAL_Z = 6.00;
+    // Sleeping black cat seat position (Wagon 2 plush sofa cushion at z=6) relative to (originX, baseY, originZ)
+    public static final double CAT_LOCAL_X = 2.40;
+    public static final double CAT_LOCAL_Y = 2.475;
+    public static final double CAT_LOCAL_Z = 6.45;
 
     // Engineer teleport spot inside Cab (Wagon 1) relative to (originX, baseY, originZ)
     public static final double CAB_TP_X = 0.5;

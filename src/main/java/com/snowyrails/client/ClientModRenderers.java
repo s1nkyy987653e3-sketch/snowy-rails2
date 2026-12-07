@@ -1,13 +1,28 @@
 package com.snowyrails.client;
 
 import com.snowyrails.SnowyRailsMod;
+import com.snowyrails.block.BrakeLeverBlock;
+import com.snowyrails.block.ThrottleLeverBlock;
+import com.snowyrails.block.TrainChairBlock;
+import com.snowyrails.block.TrainSofaBlock;
+import com.snowyrails.client.hud.HudTheme;
 import com.snowyrails.client.model.TrainCatModel;
 import com.snowyrails.client.render.TrainCatRenderer;
 import com.snowyrails.client.render.TrainGaugeRenderer;
 import com.snowyrails.registry.ModBlockEntities;
 import com.snowyrails.registry.ModEntities;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.entity.NoopRenderer;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
+import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
+import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -25,5 +40,58 @@ public final class ClientModRenderers {
     public static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(ModBlockEntities.TRAIN_GAUGE.get(), TrainGaugeRenderer::new);
         event.registerEntityRenderer(ModEntities.TRAIN_CAT.get(), TrainCatRenderer::new);
+        event.registerEntityRenderer(ModEntities.TRAIN_SEAT.get(), NoopRenderer::new);
+    }
+
+    @SubscribeEvent
+    public static void onRegisterOverlays(RegisterGuiOverlaysEvent event) {
+        event.registerAbove(VanillaGuiOverlay.CROSSHAIR.id(), "train_interact_hint", (gui, graphics, partialTick, width, height) ->
+                renderCrosshairHint(graphics, width, height));
+    }
+
+    private static void renderCrosshairHint(GuiGraphics g, int width, int height) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.options.hideGui || mc.player == null || mc.level == null || mc.screen != null || mc.player.isSpectator()) {
+            return;
+        }
+        if (ClientColdState.isKnockedDown(mc.player.getId())) {
+            return;
+        }
+        HitResult hit = mc.hitResult;
+        if (!(hit instanceof BlockHitResult blockHit) || hit.getType() != HitResult.Type.BLOCK) {
+            return;
+        }
+
+        Block block = mc.level.getBlockState(blockHit.getBlockPos()).getBlock();
+        Component text = null;
+        int accentColor = 0xFFE8C068;
+
+        if (block instanceof ThrottleLeverBlock) {
+            Component label = ThrottleLeverBlock.throttleLabel(ClientTrainState.getThrottleLevel());
+            text = Component.translatable("hud.snowyrails.hint.throttle_scroll", label);
+            accentColor = 0xFFF2C974;
+        } else if (block instanceof BrakeLeverBlock) {
+            boolean engaged = ClientTrainState.isBrakeEngaged();
+            Component state = Component.translatable(engaged ? "train.snowyrails.brake.on" : "train.snowyrails.brake.off");
+            text = Component.translatable("hud.snowyrails.hint.brake_scroll", state);
+            accentColor = engaged ? 0xFFF08478 : 0xFF8BE28E;
+        } else if ((block instanceof TrainChairBlock || block instanceof TrainSofaBlock) && !mc.player.isPassenger()) {
+            text = Component.translatable("hud.snowyrails.hint.sit");
+            accentColor = 0xFFF5E6C8;
+        }
+
+        if (text == null) {
+            return;
+        }
+
+        Font font = mc.font;
+        int tw = font.width(text);
+        int pw = tw + 12;
+        int ph = 15;
+        int px = (width - pw) / 2;
+        int py = height / 2 + 14;
+
+        HudTheme.drawThemedPanel(g, px, py, pw, ph, 0.0F, false, 0.88F);
+        g.drawString(font, text, px + 6, py + 4, accentColor, true);
     }
 }
