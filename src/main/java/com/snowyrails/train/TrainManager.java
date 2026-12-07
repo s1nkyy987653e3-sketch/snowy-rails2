@@ -68,12 +68,24 @@ public final class TrainManager {
             return;
         }
 
+        tickCounter++;
+
+        // Guard against any player staying frozen with stale VS2 drag info referencing a deleted/absent ship
+        if (tickCounter % 20 == 0 && ValkyrienSkiesBridge.isAvailable()) {
+            for (ServerPlayer sp : level.players()) {
+                long dragged = ValkyrienSkiesBridge.getDraggedShipId(sp);
+                if (dragged >= 0L && ValkyrienSkiesBridge.getShipById(level, dragged) == null) {
+                    ValkyrienSkiesBridge.clearEntityDragState(sp);
+                    level.getChunkSource().move(sp);
+                }
+            }
+        }
+
         TrainSavedData data = TrainSavedData.get(level);
         if (!data.hasTrain()) {
             return;
         }
 
-        tickCounter++;
         boolean dirtyForSync = false;
 
         boolean vsReady = data.isVsAssembled() && ValkyrienSkiesBridge.isAvailable();

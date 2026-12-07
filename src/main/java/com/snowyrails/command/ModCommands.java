@@ -160,10 +160,47 @@ public final class ModCommands {
                                                     TrainConstants.CAB_TP_Z
                                             );
                                             // Face South (yaw=0) directly toward the locomotive console!
+                                            ValkyrienSkiesBridge.clearEntityDragState(player);
                                             player.teleportTo(overworld, cab.x, cab.y, cab.z, 0.0F, 6.0F);
+                                            overworld.getChunkSource().move(player);
                                             ctx.getSource().sendSuccess(
                                                     () -> Component.translatable("message.snowyrails.train.teleported")
                                                             .withStyle(ChatFormatting.GOLD),
+                                                    false
+                                            );
+                                            return Command.SINGLE_SUCCESS;
+                                        }))
+                                .then(Commands.literal("sync")
+                                        .executes(ctx -> {
+                                            ServerPlayer player = ctx.getSource().getPlayerOrException();
+                                            ServerLevel sl = player.serverLevel();
+                                            if (player.getVehicle() instanceof com.snowyrails.entity.TrainSeatEntity seat) {
+                                                player.stopRiding();
+                                                seat.discard();
+                                            }
+                                            ValkyrienSkiesBridge.clearEntityDragState(player);
+                                            double px = player.getX();
+                                            double py = player.getY();
+                                            double pz = player.getZ();
+                                            if (ValkyrienSkiesBridge.isPosInShipyard(sl, px, py, pz)) {
+                                                TrainSavedData data = TrainSavedData.get(sl);
+                                                if (data.hasTrain()) {
+                                                    Vector3d cab = TrainManager.localToWorld(
+                                                            sl, data,
+                                                            TrainConstants.CAB_TP_X,
+                                                            TrainConstants.CAB_TP_Y,
+                                                            TrainConstants.CAB_TP_Z
+                                                    );
+                                                    px = cab.x;
+                                                    py = cab.y;
+                                                    pz = cab.z;
+                                                }
+                                            }
+                                            player.teleportTo(sl, px, py, pz, player.getYRot(), player.getXRot());
+                                            sl.getChunkSource().move(player);
+                                            ctx.getSource().sendSuccess(
+                                                    () -> Component.translatable("command.snowyrails.train.synced")
+                                                            .withStyle(ChatFormatting.GREEN),
                                                     false
                                             );
                                             return Command.SINGLE_SUCCESS;

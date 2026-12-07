@@ -40,6 +40,7 @@ public class SnowyRailsMod {
         event.enqueueWork(() -> {
             ModNetwork.register();
             ValkyrienSkiesBridge.init();
+            ValkyrienSkiesBridge.registerShipyardEntityHandler(ModEntities.TRAIN_SEAT.get());
             CozyZoneRegistry.register(TrainManager::isPlayerInsideTrain);
         });
         LOGGER.info("Snowy Rails initialized (mod_id={})", MOD_ID);

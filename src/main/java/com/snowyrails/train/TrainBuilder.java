@@ -10,6 +10,7 @@ import com.snowyrails.block.TrainGaugeBlock;
 import com.snowyrails.block.TrainSofaBlock;
 import com.snowyrails.block.TrainWorkbenchBlock;
 import com.snowyrails.entity.TrainCatEntity;
+import com.snowyrails.entity.TrainSeatEntity;
 import com.snowyrails.registry.ModBlocks;
 import com.snowyrails.registry.ModEntities;
 import com.snowyrails.registry.ModItems;
@@ -78,6 +79,27 @@ public final class TrainBuilder {
         TrainSavedData data = TrainSavedData.get(level);
         if (!data.hasTrain()) {
             return;
+        }
+
+        // Cleanly dismount any players seated on this train and clear VS2 drag info BEFORE deleting the ship
+        for (net.minecraft.server.level.ServerPlayer sp : level.players()) {
+            if (sp.getVehicle() instanceof TrainSeatEntity seat) {
+                if (seat.getBoundShipId() == data.getShipId() || !data.isVsAssembled()) {
+                    double wx = sp.getX();
+                    double wy = sp.getY() + 0.2;
+                    double wz = sp.getZ();
+                    sp.stopRiding();
+                    seat.discard();
+                    ValkyrienSkiesBridge.clearEntityDragState(sp);
+                    if (!ValkyrienSkiesBridge.isPosInShipyard(level, wx, wy, wz)) {
+                        sp.teleportTo(level, wx, wy, wz, sp.getYRot(), sp.getXRot());
+                    }
+                    level.getChunkSource().move(sp);
+                }
+            } else if (data.isVsAssembled() && ValkyrienSkiesBridge.getDraggedShipId(sp) == data.getShipId()) {
+                ValkyrienSkiesBridge.clearEntityDragState(sp);
+                level.getChunkSource().move(sp);
+            }
         }
 
         // Remove sleeping cat entity

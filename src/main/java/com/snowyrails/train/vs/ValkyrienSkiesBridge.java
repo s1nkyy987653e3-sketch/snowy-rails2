@@ -69,6 +69,10 @@ public final class ValkyrienSkiesBridge {
     private static Method getShipObjectWorldMethod;
     private static Method getDimensionIdMethod;
     private static Method getShipManagingPosMethod;
+    private static Method isBlockInShipyardDoubleMethod;
+    private static Method isBlockInShipyardPosMethod;
+    private static Class<?> draggingProviderInterface;
+    private static Method getDraggingInfoMethod;
     private static Object vsModInstance;
     private static Object vsCoreInstance;
     private static Method getEntityPhysListenersMethod;
@@ -122,6 +126,13 @@ public final class ValkyrienSkiesBridge {
             getShipManagingPosMethod = findMethod(vsUtils, "getLoadedShipManagingPos", Level.class, net.minecraft.core.Vec3i.class);
             if (getShipManagingPosMethod == null) {
                 getShipManagingPosMethod = findMethod(vsUtils, "getShipManagingPos", Level.class, net.minecraft.core.Vec3i.class);
+            }
+            isBlockInShipyardDoubleMethod = findMethod(vsUtils, "isBlockInShipyard", Level.class, double.class, double.class, double.class);
+            isBlockInShipyardPosMethod = findMethod(vsUtils, "isBlockInShipyard", Level.class, BlockPos.class);
+            try {
+                draggingProviderInterface = Class.forName("org.valkyrienskies.mod.common.util.IEntityDraggingInformationProvider");
+                getDraggingInfoMethod = findNoArgMethod(draggingProviderInterface, "getDraggingInformation");
+            } catch (ClassNotFoundException ignored) {
             }
 
             Class<?> vsModClass = Class.forName("org.valkyrienskies.mod.common.ValkyrienSkiesMod");
@@ -578,6 +589,129 @@ public final class ValkyrienSkiesBridge {
             return mat.transformPosition(new Vector3d(sx, sy, sz));
         } catch (Throwable ignored) {
             return null;
+        }
+    }
+
+    /**
+     * Explicitly pairs an EntityType with VS2's DefaultShipyardEntityHandler so seats live natively
+     * in shipyard coordinates on both VS 2.4.x and VS 2.3.x (smooth 60Hz+ renderTransform mounting).
+     */
+    public static void registerShipyardEntityHandler(net.minecraft.world.entity.EntityType<?> entityType) {
+        if (!available || entityType == null) {
+            return;
+        }
+        try {
+            Class<?> mgrCls = Class.forName("org.valkyrienskies.mod.common.entity.handling.VSEntityManager");
+            Object mgr = mgrCls.getField("INSTANCE").get(null);
+            Class<?> handlerCls = Class.forName("org.valkyrienskies.mod.common.entity.handling.DefaultShipyardEntityHandler");
+            Object handler = handlerCls.getField("INSTANCE").get(null);
+            Method pair = findMethodByNameAndArity(mgrCls, "pair", 2);
+            if (pair != null) {
+                pair.invoke(mgr, entityType, handler);
+                SnowyRailsMod.LOGGER.info("Paired {} with VS2 DefaultShipyardEntityHandler", entityType);
+            }
+        } catch (Throwable t) {
+            SnowyRailsMod.LOGGER.debug("VS2 VSEntityManager.pair skipped (heuristic still active): {}", t.toString());
+        }
+    }
+
+    /**
+     * Returns true when the given BlockPos lies inside Valkyrien Skies 2's shipyard region.
+     */
+    public static boolean isBlockInShipyard(Level level, BlockPos pos) {
+        if (!available || level == null || pos == null) {
+            return false;
+        }
+        try {
+            if (isBlockInShipyardPosMethod != null) {
+                return Boolean.TRUE.equals(isBlockInShipyardPosMethod.invoke(null, level, pos));
+            }
+            if (isBlockInShipyardDoubleMethod != null) {
+                return Boolean.TRUE.equals(isBlockInShipyardDoubleMethod.invoke(
+                        null, level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5));
+            }
+        } catch (Throwable ignored) {
+        }
+        return getShipIdManagingPos(level, pos) >= 0L;
+    }
+
+    /**
+     * Returns true when the given coordinates lie inside Valkyrien Skies 2's shipyard region.
+     */
+    public static boolean isPosInShipyard(Level level, double x, double y, double z) {
+        if (!available || level == null) {
+            return false;
+        }
+        try {
+            if (isBlockInShipyardDoubleMethod != null) {
+                return Boolean.TRUE.equals(isBlockInShipyardDoubleMethod.invoke(null, level, x, y, z));
+            }
+        } catch (Throwable ignored) {
+        }
+        return isBlockInShipyard(level, BlockPos.containing(x, y, z));
+    }
+
+    /**
+     * Clears stale VS2 ship-dragging metadata from an entity (e.g. after seat dismount, train removal,
+     * or teleport) so MixinServerEntity cannot keep broadcasting a frozen PacketEntityShipMotion position.
+     */
+    public static void clearEntityDragState(net.minecraft.world.entity.Entity entity) {
+        if (!available || entity == null || draggingProviderInterface == null || getDraggingInfoMethod == null) {
+            return;
+        }
+        if (!draggingProviderInterface.isInstance(entity)) {
+            return;
+        }
+        try {
+            Object info = getDraggingInfoMethod.invoke(entity);
+            if (info == null) {
+                return;
+            }
+            Class<?> cls = info.getClass();
+            invokeIfPresent(cls, info, "setLastShipStoodOn", new Object[]{null});
+            invokeIfPresent(cls, info, "setLastShipStoodOnServerWriteOnly", new Object[]{null});
+            invokeIfPresent(cls, info, "setServerRelativePlayerPosition", new Object[]{null});
+            invokeIfPresent(cls, info, "setServerRelativePlayerYaw", new Object[]{null});
+            invokeIfPresent(cls, info, "setMountedToEntity", new Object[]{Boolean.FALSE});
+            invokeIfPresent(cls, info, "setTicksSinceStoodOnShip", new Object[]{999});
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /**
+     * Returns the VS2 ship ID currently dragging the entity, or -1 if none.
+     */
+    public static long getDraggedShipId(net.minecraft.world.entity.Entity entity) {
+        if (!available || entity == null || draggingProviderInterface == null || getDraggingInfoMethod == null) {
+            return -1L;
+        }
+        if (!draggingProviderInterface.isInstance(entity)) {
+            return -1L;
+        }
+        try {
+            Object info = getDraggingInfoMethod.invoke(entity);
+            if (info == null) {
+                return -1L;
+            }
+            Method getter = findNoArgMethod(info.getClass(), "getLastShipStoodOn");
+            if (getter != null) {
+                Object val = getter.invoke(info);
+                if (val instanceof Number n) {
+                    return n.longValue();
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return -1L;
+    }
+
+    private static void invokeIfPresent(Class<?> cls, Object target, String methodName, Object[] args) {
+        Method m = findMethodByNameAndArity(cls, methodName, args.length);
+        if (m != null) {
+            try {
+                m.invoke(target, args);
+            } catch (Throwable ignored) {
+            }
         }
     }
 

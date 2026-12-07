@@ -237,6 +237,7 @@
   "command.snowyrails.train.coal_set": "Train coal set to %s%%.",
   "command.snowyrails.train.extended": "Extended railway track by +%1$s blocks (now to Z=%2$s).",
   "command.snowyrails.train.status": "Train | Speed: %1$s km/h | Throttle: %2$s | Brake: %3$s | Coal: %4$s%% | Physics: %5$s",
+  "command.snowyrails.train.synced": "Position & chunk tracking resynced.",
   "command.snowyrails.prog.status": "Progression: %1$s | T2: %2$s/4 | T3: %3$s/4 | T4: %4$s/4",
   "command.snowyrails.prog.set": "Progression stage set to %1$s (%2$s).",
   "command.snowyrails.prog.kit": "Granted test kit: %s."

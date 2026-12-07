@@ -237,6 +237,7 @@
   "command.snowyrails.train.coal_set": "Запас угля в поезде установлен на %s%%.",
   "command.snowyrails.train.extended": "Рельсы продлены на +%1$s блоков (до Z=%2$s).",
   "command.snowyrails.train.status": "Поезд | Скорость: %1$s км/ч | Газ: %2$s | Тормоз: %3$s | Уголь: %4$s%% | Физика: %5$s",
+  "command.snowyrails.train.synced": "Позиция и прогрузка чанков пересинхронизированы.",
   "command.snowyrails.prog.status": "Прогресс: %1$s | Т2: %2$s/4 | Т3: %3$s/4 | Т4: %4$s/4",
   "command.snowyrails.prog.set": "Этап прогрессии установлен: %1$s (%2$s).",
   "command.snowyrails.prog.kit": "Выдан тестовый набор: %s."
