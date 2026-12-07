@@ -546,7 +546,9 @@ public final class ModCommands {
                                         .then(Commands.literal("panel")
                                                 .executes(ctx -> listPoisCmd(ctx.getSource(), RouteConstants.POI_KIND_PANEL_BLOCK)))
                                         .then(Commands.literal("city")
-                                                .executes(ctx -> listPoisCmd(ctx.getSource(), RouteConstants.POI_KIND_RUINED_CITY))))
+                                                .executes(ctx -> listPoisCmd(ctx.getSource(), RouteConstants.POI_KIND_RUINED_CITY)))
+                                        .then(Commands.literal("micro")
+                                                .executes(ctx -> listPoisCmd(ctx.getSource(), RouteConstants.POI_KIND_MICRO_RUIN))))
                                 .then(Commands.literal("tp")
                                         .requires(src -> src.hasPermission(2))
                                         .then(Commands.argument("id", IntegerArgumentType.integer(0, 500))
@@ -580,7 +582,14 @@ public final class ModCommands {
                                 .then(Commands.literal("spawn")
                                         .executes(ctx -> spawnSurvivorCmd(ctx.getSource(), -1))
                                         .then(Commands.argument("variant", IntegerArgumentType.integer(0, SurvivorEntity.VARIANT_COUNT - 1))
-                                                .executes(ctx -> spawnSurvivorCmd(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "variant"))))))
+                                                .executes(ctx -> spawnSurvivorCmd(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "variant")))))
+                                .then(Commands.literal("trader")
+                                        .then(Commands.literal("fuel")
+                                                .executes(ctx -> spawnTraderCmd(ctx.getSource(), SurvivorEntity.ROLE_TRADER_FUEL, 0)))
+                                        .then(Commands.literal("medic")
+                                                .executes(ctx -> spawnTraderCmd(ctx.getSource(), SurvivorEntity.ROLE_TRADER_MEDIC, 1)))
+                                        .then(Commands.literal("gear")
+                                                .executes(ctx -> spawnTraderCmd(ctx.getSource(), SurvivorEntity.ROLE_TRADER_GEAR, 2)))))
         );
     }
 
@@ -602,17 +611,13 @@ public final class ModCommands {
             if (filterKind >= 0 && poi.kind() != filterKind) continue;
             int wz = poi.worldZ(oz);
             if (wz < refZ - 600 && shown == 0) continue;
-            String kindKey = switch (poi.kind()) {
-                case RouteConstants.POI_KIND_SURVIVOR_HOUSE -> "command.snowyrails.poi.kind.survivor";
-                case RouteConstants.POI_KIND_PANEL_BLOCK -> "command.snowyrails.poi.kind.panel";
-                case RouteConstants.POI_KIND_RUINED_CITY -> "command.snowyrails.poi.kind.city";
-                default -> "command.snowyrails.poi.kind.hut";
-            };
+            String kindKey = RouteConstants.poiKindLangKey(poi.kind());
             boolean built = route.isPoiBuilt(poi.id());
             ChatFormatting color = built ? ChatFormatting.GREEN : switch (poi.kind()) {
                 case RouteConstants.POI_KIND_SURVIVOR_HOUSE -> ChatFormatting.GOLD;
                 case RouteConstants.POI_KIND_RUINED_CITY -> ChatFormatting.RED;
                 case RouteConstants.POI_KIND_PANEL_BLOCK -> ChatFormatting.YELLOW;
+                case RouteConstants.POI_KIND_MICRO_RUIN -> ChatFormatting.AQUA;
                 default -> ChatFormatting.GRAY;
             };
             source.sendSuccess(
@@ -645,6 +650,24 @@ public final class ModCommands {
         level.addFreshEntity(survivor);
         source.sendSuccess(
                 () -> Component.translatable("command.snowyrails.survivor.spawned", v).withStyle(ChatFormatting.GOLD),
+                true
+        );
+        return Command.SINGLE_SUCCESS;
+    }
+
+    private static int spawnTraderCmd(net.minecraft.commands.CommandSourceStack source, int role, int variant) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        ServerPlayer p = source.getPlayerOrException();
+        ServerLevel level = p.serverLevel();
+        SurvivorEntity trader = ModEntities.SURVIVOR.get().create(level);
+        if (trader == null) return 0;
+        net.minecraft.world.phys.Vec3 look = p.getLookAngle();
+        BlockPos pos = BlockPos.containing(p.getX() + look.x * 3.0, p.getY(), p.getZ() + look.z * 3.0);
+        trader.moveTo(pos.getX() + 0.5, pos.getY() + 0.1, pos.getZ() + 0.5, p.getYRot() + 180.0F, 0.0F);
+        trader.configureForDepot(pos, 1, variant, role);
+        level.addFreshEntity(trader);
+        Component label = trader.getCustomName() != null ? trader.getCustomName() : trader.getName();
+        source.sendSuccess(
+                () -> Component.translatable("command.snowyrails.survivor.trader_spawned", label).withStyle(ChatFormatting.GOLD),
                 true
         );
         return Command.SINGLE_SUCCESS;

@@ -286,12 +286,17 @@ public final class TrainBuilder {
         BlockState air = Blocks.AIR.defaultBlockState();
 
         boolean flatWorld = SnowyPlainsChunkGenerator.isSnowyRailsWorld(level);
+        double bufferStopZ = RouteManager.getBufferStopWorldZ(level);
         BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
         for (int z = zStart; z <= zEnd; z++) {
             boolean isSleeper = Math.floorMod(z, 2) == 0;
             boolean isPillar = !flatWorld && Math.floorMod(z, 16) == 0;
             boolean inSpecialZone = RouteManager.isZInSpecialZone(level, z);
             boolean builtStation = RouteManager.isBuiltStationAtZ(level, z);
+            // Never overwrite Station 4's end-of-line buffer stop or anything behind it inside the Depot!
+            if (builtStation && z >= bufferStopZ) {
+                continue;
+            }
             boolean isLampPost = !flatWorld && !inSpecialZone && Math.floorMod(z, 24) == 0;
             int clearHalf = builtStation ? 4 : 5;
 
@@ -308,17 +313,20 @@ public final class TrainBuilder {
 
                 if (Math.abs(dx) <= 4) {
                     cursor.set(wx, bedY, z);
-                    BlockState bedState;
-                    if (Math.abs(dx) <= 2 && isSleeper) {
-                        bedState = sleeper;
-                    } else if (Math.abs(dx) == 3) {
-                        bedState = deepslate;
-                    } else if (Math.abs(dx) == 4) {
-                        bedState = Blocks.SNOW_BLOCK.defaultBlockState();
-                    } else {
-                        bedState = gravel;
+                    // Preserve handcrafted Station 3 asphalt/timber crossing decks & Station 4 depot track bay!
+                    if (!(builtStation && level.getBlockState(cursor).isSolidRender(level, cursor))) {
+                        BlockState bedState;
+                        if (Math.abs(dx) <= 2 && isSleeper) {
+                            bedState = sleeper;
+                        } else if (Math.abs(dx) == 3) {
+                            bedState = deepslate;
+                        } else if (Math.abs(dx) == 4) {
+                            bedState = Blocks.SNOW_BLOCK.defaultBlockState();
+                        } else {
+                            bedState = gravel;
+                        }
+                        level.setBlock(cursor, bedState, PLACE_FLAGS);
                     }
-                    level.setBlock(cursor, bedState, PLACE_FLAGS);
 
                     cursor.set(wx, bedY - 1, z);
                     if (level.getBlockState(cursor).isAir() || !level.getBlockState(cursor).getFluidState().isEmpty()) {
@@ -343,7 +351,7 @@ public final class TrainBuilder {
             level.setBlock(new BlockPos(originX - 2, bedY + 1, z), railNS, PLACE_FLAGS);
             level.setBlock(new BlockPos(originX + 2, bedY + 1, z), railNS, PLACE_FLAGS);
 
-            if (!isLampPost && Math.floorMod(z, 3) != 0) {
+            if (!builtStation && !isLampPost && Math.floorMod(z, 3) != 0) {
                 level.setBlock(new BlockPos(originX - 4, bedY + 1, z), snow, PLACE_FLAGS);
                 level.setBlock(new BlockPos(originX + 4, bedY + 1, z), snow, PLACE_FLAGS);
             }

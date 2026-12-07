@@ -1,5 +1,6 @@
 package com.snowyrails.entity;
 
+import com.snowyrails.registry.ModItems;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -29,6 +30,11 @@ import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import net.minecraft.world.entity.ai.util.DefaultRandomPos;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.trading.Merchant;
+import net.minecraft.world.item.trading.MerchantOffer;
+import net.minecraft.world.item.trading.MerchantOffers;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
@@ -38,21 +44,36 @@ import org.jetbrains.annotations.Nullable;
 import java.util.EnumSet;
 
 /**
- * Ordinary peaceful winter survivor living inside intact, lit houses scattered far across the snowy plain.
- * Survivors never attack players, let travelers step inside to thaw out by the stove,
- * speak brief calm lines on RMB, keep their own storage crates locked, and drop zero loot.
+ * Ordinary peaceful winter survivor living inside intact warm houses scattered across the snowy plains
+ * and inside the Station 4 "Depot" safe hub (where specialist traders also offer barter trades).
+ * Survivors never attack players, let travelers warm up indoors, and drop zero loot or XP.
  */
-public class SurvivorEntity extends PathfinderMob {
+public class SurvivorEntity extends PathfinderMob implements Merchant {
     public static final int VARIANT_COUNT = 3;
-    private static final int DIALOGUE_COUNT = 5;
+    private static final int HOUSE_DIALOGUE_COUNT = 5;
+    private static final int DEPOT_DIALOGUE_COUNT = 4;
+
+    public static final int ROLE_HOUSE_RESIDENT = 0;
+    public static final int ROLE_DEPOT_RESIDENT = 1;
+    public static final int ROLE_TRADER_FUEL = 2;
+    public static final int ROLE_TRADER_MEDIC = 3;
+    public static final int ROLE_TRADER_GEAR = 4;
 
     private static final EntityDataAccessor<Integer> DATA_VARIANT =
+            SynchedEntityData.defineId(SurvivorEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> DATA_ROLE =
             SynchedEntityData.defineId(SurvivorEntity.class, EntityDataSerializers.INT);
 
     @Nullable
     private BlockPos homePos;
     private int homeRadius = 4;
     private long lastTalkTick = -200L;
+
+    @Nullable
+    private Player tradingPlayer;
+    @Nullable
+    private MerchantOffers offers;
+    private long lastRestockTick = 0L;
 
     public SurvivorEntity(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
@@ -74,13 +95,14 @@ public class SurvivorEntity extends PathfinderMob {
     protected void defineSynchedData() {
         super.defineSynchedData();
         this.entityData.define(DATA_VARIANT, 0);
+        this.entityData.define(DATA_ROLE, ROLE_HOUSE_RESIDENT);
     }
 
     @Override
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new FloatGoal(this));
         this.goalSelector.addGoal(1, new OpenDoorGoal(this, true));
-        this.goalSelector.addGoal(2, new StayInWarmHouseGoal(this, 0.55));
+        this.goalSelector.addGoal(2, new StayInWarmHomeGoal(this, 0.55));
         this.goalSelector.addGoal(3, new LookAtPlayerGoal(this, Player.class, 8.0F));
         this.goalSelector.addGoal(4, new RandomLookAroundGoal(this));
     }
@@ -93,10 +115,42 @@ public class SurvivorEntity extends PathfinderMob {
         this.entityData.set(DATA_VARIANT, Math.floorMod(variant, VARIANT_COUNT));
     }
 
+    public int getRole() {
+        return Mth.clamp(this.entityData.get(DATA_ROLE), ROLE_HOUSE_RESIDENT, ROLE_TRADER_GEAR);
+    }
+
+    public void setRole(int role) {
+        int clamped = Mth.clamp(role, ROLE_HOUSE_RESIDENT, ROLE_TRADER_GEAR);
+        this.entityData.set(DATA_ROLE, clamped);
+        this.offers = null;
+        if (clamped >= ROLE_TRADER_FUEL) {
+            String nameKey = switch (clamped) {
+                case ROLE_TRADER_FUEL -> "entity.snowyrails.survivor.trader_fuel";
+                case ROLE_TRADER_MEDIC -> "entity.snowyrails.survivor.trader_medic";
+                default -> "entity.snowyrails.survivor.trader_gear";
+            };
+            this.setCustomName(Component.translatable(nameKey).withStyle(ChatFormatting.GOLD));
+            this.setCustomNameVisible(true);
+        }
+    }
+
+    public boolean isTrader() {
+        return getRole() >= ROLE_TRADER_FUEL;
+    }
+
     public void configureForHouse(BlockPos home, int radius, int variant) {
         this.homePos = home.immutable();
-        this.homeRadius = Mth.clamp(radius, 2, 10);
+        this.homeRadius = Mth.clamp(radius, 2, 12);
         this.setVariant(variant);
+        this.setRole(ROLE_HOUSE_RESIDENT);
+        this.setPersistenceRequired();
+    }
+
+    public void configureForDepot(BlockPos home, int radius, int variant, int role) {
+        this.homePos = home.immutable();
+        this.homeRadius = Mth.clamp(radius, 1, 14);
+        this.setVariant(variant);
+        this.setRole(role);
         this.setPersistenceRequired();
     }
 
@@ -119,19 +173,58 @@ public class SurvivorEntity extends PathfinderMob {
             return InteractionResult.PASS;
         }
         if (!this.level().isClientSide) {
+            if (isTrader() && this.isAlive()) {
+                if (this.tradingPlayer != null && (!this.tradingPlayer.isAlive()
+                        || this.tradingPlayer.distanceToSqr(this) > 64.0)) {
+                    this.tradingPlayer = null;
+                }
+                if (this.tradingPlayer == null) {
+                    restockIfNeeded();
+                    this.setTradingPlayer(player);
+                    this.openTradingScreen(player, this.getDisplayName(), 1);
+                } else {
+                    player.displayClientMessage(
+                            Component.translatable("message.snowyrails.trader.busy").withStyle(ChatFormatting.YELLOW),
+                            true
+                    );
+                }
+                return InteractionResult.CONSUME;
+            }
+
             long now = this.level().getGameTime();
             if (now - lastTalkTick >= 35L) {
                 lastTalkTick = now;
                 RandomSource rng = this.getRandom();
-                int line = 1 + rng.nextInt(DIALOGUE_COUNT);
-                player.displayClientMessage(
-                        Component.translatable("message.snowyrails.survivor.talk_" + line)
-                                .withStyle(ChatFormatting.GOLD),
-                        true
-                );
+                if (getRole() == ROLE_DEPOT_RESIDENT) {
+                    int line = 1 + rng.nextInt(DEPOT_DIALOGUE_COUNT);
+                    player.displayClientMessage(
+                            Component.translatable("message.snowyrails.survivor.depot_talk_" + line)
+                                    .withStyle(ChatFormatting.GOLD),
+                            true
+                    );
+                } else {
+                    int line = 1 + rng.nextInt(HOUSE_DIALOGUE_COUNT);
+                    player.displayClientMessage(
+                            Component.translatable("message.snowyrails.survivor.talk_" + line)
+                                    .withStyle(ChatFormatting.GOLD),
+                            true
+                    );
+                }
             }
         }
         return InteractionResult.sidedSuccess(this.level().isClientSide);
+    }
+
+    @Override
+    public void die(DamageSource cause) {
+        this.setTradingPlayer(null);
+        super.die(cause);
+    }
+
+    @Override
+    public void remove(RemovalReason reason) {
+        this.setTradingPlayer(null);
+        super.remove(reason);
     }
 
     @Override
@@ -141,7 +234,7 @@ public class SurvivorEntity extends PathfinderMob {
 
     @Override
     protected boolean shouldDropLoot() {
-        return false; // Zero loot incentive to harm peaceful survivors
+        return false; // Zero loot incentive to harm peaceful survivors or traders
     }
 
     @Override
@@ -153,6 +246,7 @@ public class SurvivorEntity extends PathfinderMob {
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putInt("Variant", getVariant());
+        tag.putInt("Role", getRole());
         tag.putInt("HomeRadius", homeRadius);
         if (homePos != null) {
             tag.putInt("HomeX", homePos.getX());
@@ -165,7 +259,10 @@ public class SurvivorEntity extends PathfinderMob {
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         setVariant(tag.getInt("Variant"));
-        homeRadius = Mth.clamp(tag.contains("HomeRadius") ? tag.getInt("HomeRadius") : 4, 2, 10);
+        if (tag.contains("Role")) {
+            setRole(tag.getInt("Role"));
+        }
+        homeRadius = Mth.clamp(tag.contains("HomeRadius") ? tag.getInt("HomeRadius") : 4, 1, 14);
         if (tag.contains("HomeX")) {
             homePos = new BlockPos(tag.getInt("HomeX"), tag.getInt("HomeY"), tag.getInt("HomeZ"));
         }
@@ -174,7 +271,7 @@ public class SurvivorEntity extends PathfinderMob {
     @Nullable
     @Override
     protected SoundEvent getAmbientSound() {
-        return null; // Quiet peaceful folks staying warm indoors
+        return null;
     }
 
     @Override
@@ -192,17 +289,149 @@ public class SurvivorEntity extends PathfinderMob {
         this.playSound(state.getSoundType(level(), pos, this).getStepSound(), 0.14F, 0.96F + random.nextFloat() * 0.08F);
     }
 
+    // ==================== MERCHANT IMPLEMENTATION (DEPOT TRADERS) ====================
+
+    private void restockIfNeeded() {
+        long now = this.level().getGameTime();
+        if (this.offers != null && now - lastRestockTick >= 6000L) {
+            for (MerchantOffer offer : this.offers) {
+                offer.resetUses();
+            }
+            lastRestockTick = now;
+        }
+    }
+
+    private MerchantOffers buildOffersForRole(int role) {
+        MerchantOffers list = new MerchantOffers();
+        switch (role) {
+            case ROLE_TRADER_FUEL -> {
+                list.add(new MerchantOffer(new ItemStack(ModItems.SCRAP_METAL.get(), 2),
+                        new ItemStack(Items.COAL, 6), 64, 0, 0.0F));
+                list.add(new MerchantOffer(new ItemStack(ModItems.SCRAP_METAL.get(), 3),
+                        new ItemStack(ModItems.TRAIN_COAL.get(), 3), 64, 0, 0.0F));
+                list.add(new MerchantOffer(new ItemStack(Items.IRON_INGOT, 3),
+                        new ItemStack(ModItems.TRAIN_COAL.get(), 4), 64, 0, 0.0F));
+                list.add(new MerchantOffer(new ItemStack(ModItems.THICK_FABRIC.get(), 4),
+                        new ItemStack(ModItems.TRAIN_COAL.get(), 2), 64, 0, 0.0F));
+                list.add(new MerchantOffer(new ItemStack(ModItems.SCRAP_METAL.get(), 6),
+                        new ItemStack(ModItems.COPPER_WIRING.get(), 2),
+                        new ItemStack(ModItems.COAL_BRIQUETTE.get(), 1), 32, 0, 0.0F));
+                list.add(new MerchantOffer(new ItemStack(Items.COAL, 12),
+                        new ItemStack(ModItems.COAL_BRIQUETTE.get(), 1), 64, 0, 0.0F));
+            }
+            case ROLE_TRADER_MEDIC -> {
+                list.add(new MerchantOffer(new ItemStack(ModItems.THICK_FABRIC.get(), 1),
+                        new ItemStack(ModItems.BANDAGE.get(), 3), 64, 0, 0.0F));
+                list.add(new MerchantOffer(new ItemStack(ModItems.WOLF_PELT.get(), 2),
+                        new ItemStack(Items.BREAD, 8), 64, 0, 0.0F));
+                list.add(new MerchantOffer(new ItemStack(ModItems.SCRAP_METAL.get(), 2),
+                        new ItemStack(Items.COOKED_BEEF, 6), 64, 0, 0.0F));
+                list.add(new MerchantOffer(new ItemStack(ModItems.THICK_FABRIC.get(), 3),
+                        new ItemStack(ModItems.SCRAP_METAL.get(), 2),
+                        new ItemStack(ModItems.MEDKIT.get(), 1), 32, 0, 0.0F));
+                list.add(new MerchantOffer(new ItemStack(ModItems.REINFORCED_CLOTH.get(), 3),
+                        new ItemStack(ModItems.THERMAL_LINING.get(), 2),
+                        new ItemStack(ModItems.ARMY_MEDKIT.get(), 1), 24, 0, 0.0F));
+                list.add(new MerchantOffer(new ItemStack(ModItems.CRYO_ALLOY.get(), 2),
+                        new ItemStack(Items.GOLDEN_APPLE, 2), 16, 0, 0.0F));
+            }
+            case ROLE_TRADER_GEAR -> {
+                list.add(new MerchantOffer(new ItemStack(ModItems.SCRAP_METAL.get(), 2),
+                        new ItemStack(ModItems.AMMO_BULLET.get(), 12), 64, 0, 0.0F));
+                list.add(new MerchantOffer(new ItemStack(Items.IRON_INGOT, 2),
+                        new ItemStack(ModItems.AMMO_BULLET.get(), 16), 64, 0, 0.0F));
+                list.add(new MerchantOffer(new ItemStack(ModItems.SCRAP_METAL.get(), 5),
+                        new ItemStack(ModItems.CROWBAR.get(), 1), 16, 0, 0.0F));
+                list.add(new MerchantOffer(new ItemStack(ModItems.SCRAP_METAL.get(), 6),
+                        new ItemStack(ModItems.THICK_FABRIC.get(), 3),
+                        new ItemStack(ModItems.FIRE_AXE.get(), 1), 16, 0, 0.0F));
+                list.add(new MerchantOffer(new ItemStack(ModItems.SCRAP_METAL.get(), 6),
+                        new ItemStack(ModItems.COPPER_WIRING.get(), 3),
+                        new ItemStack(ModItems.SCRAP_PISTOL.get(), 1), 12, 0, 0.0F));
+                list.add(new MerchantOffer(new ItemStack(ModItems.CRYO_ALLOY.get(), 4),
+                        new ItemStack(ModItems.HEATING_COIL.get(), 2),
+                        new ItemStack(ModItems.HUNTING_RIFLE.get(), 1), 12, 0, 0.0F));
+                list.add(new MerchantOffer(new ItemStack(ModItems.CRYO_ALLOY.get(), 3),
+                        new ItemStack(ModItems.POLAR_MEMBRANE.get(), 2),
+                        new ItemStack(ModItems.ICE_PICK.get(), 1), 12, 0, 0.0F));
+            }
+            default -> {
+            }
+        }
+        return list;
+    }
+
+    @Override
+    public void setTradingPlayer(@Nullable Player player) {
+        this.tradingPlayer = player;
+    }
+
+    @Nullable
+    @Override
+    public Player getTradingPlayer() {
+        return this.tradingPlayer;
+    }
+
+    @Override
+    public MerchantOffers getOffers() {
+        if (this.offers == null) {
+            this.offers = buildOffersForRole(getRole());
+            this.lastRestockTick = this.level().getGameTime();
+        }
+        return this.offers;
+    }
+
+    @Override
+    public void overrideOffers(MerchantOffers offers) {
+        this.offers = offers;
+    }
+
+    @Override
+    public void notifyTrade(MerchantOffer offer) {
+        offer.increaseUses();
+        this.playSound(SoundEvents.VILLAGER_YES, 0.7F, 0.95F + this.random.nextFloat() * 0.1F);
+    }
+
+    @Override
+    public void notifyTradeUpdated(ItemStack stack) {
+        // Silent, crisp barter UI
+    }
+
+    @Override
+    public int getVillagerXp() {
+        return 0;
+    }
+
+    @Override
+    public void overrideXp(int xp) {
+    }
+
+    @Override
+    public boolean showProgressBar() {
+        return false;
+    }
+
+    @Override
+    public SoundEvent getNotifyTradeSound() {
+        return SoundEvents.VILLAGER_YES;
+    }
+
+    @Override
+    public boolean isClientSide() {
+        return this.level().isClientSide;
+    }
+
     /**
-     * Keeps survivors calmly wandering within their cozy heated house and walking back inside
-     * if they ever get nudged near the doorway.
+     * Keeps survivors calmly wandering inside their warm house / Depot stall.
+     * Depot traders stay right behind their counter and pause while trading.
      */
-    private static final class StayInWarmHouseGoal extends Goal {
+    private static final class StayInWarmHomeGoal extends Goal {
         private final SurvivorEntity mob;
         private final double speed;
         private double tx, ty, tz;
         private int cooldown = 40;
 
-        StayInWarmHouseGoal(SurvivorEntity mob, double speed) {
+        StayInWarmHomeGoal(SurvivorEntity mob, double speed) {
             this.mob = mob;
             this.speed = speed;
             this.setFlags(EnumSet.of(Flag.MOVE));
@@ -210,12 +439,26 @@ public class SurvivorEntity extends PathfinderMob {
 
         @Override
         public boolean canUse() {
+            if (mob.tradingPlayer != null) {
+                mob.getNavigation().stop();
+                return false;
+            }
             if (cooldown > 0) {
                 cooldown--;
                 return false;
             }
             BlockPos home = mob.homePos != null ? mob.homePos : mob.blockPosition();
             double distSqr = mob.distanceToSqr(home.getX() + 0.5, home.getY(), home.getZ() + 0.5);
+            if (mob.isTrader()) {
+                if (distSqr <= 1.8) {
+                    cooldown = 60;
+                    return false;
+                }
+                tx = home.getX() + 0.5;
+                ty = home.getY();
+                tz = home.getZ() + 0.5;
+                return true;
+            }
             Vec3 dest;
             if (distSqr > (double) (mob.homeRadius * mob.homeRadius)) {
                 dest = DefaultRandomPos.getPosTowards(mob, 6, 2, Vec3.atBottomCenterOf(home), Math.PI / 2.0);
@@ -244,7 +487,7 @@ public class SurvivorEntity extends PathfinderMob {
 
         @Override
         public boolean canContinueToUse() {
-            return !mob.getNavigation().isDone();
+            return mob.tradingPlayer == null && !mob.getNavigation().isDone();
         }
 
         @Override

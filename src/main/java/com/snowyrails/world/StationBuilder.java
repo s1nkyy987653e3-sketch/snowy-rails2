@@ -69,7 +69,7 @@ public final class StationBuilder {
 
     // ==================== LIGHTWEIGHT COORDINATE CANVAS ====================
 
-    private static final class Canvas {
+    static final class Canvas {
         final ServerLevel level;
         final int ox, by, oz;
         final Random rng;
@@ -285,6 +285,26 @@ public final class StationBuilder {
             survivor.moveTo(spawnPos.getX() + 0.5, spawnPos.getY() + 0.05, spawnPos.getZ() + 0.5, rng.nextFloat() * 360.0F, 0.0F);
             survivor.configureForHouse(new BlockPos(ox + homeDx, by + homeDy, oz + homeDz), radius, variant);
             level.addFreshEntity(survivor);
+        }
+
+        void spawnDepotResident(int dx, int dy, int dz, int homeDx, int homeDy, int homeDz, int radius, int variant) {
+            SurvivorEntity survivor = ModEntities.SURVIVOR.get().create(level);
+            if (survivor == null) return;
+            BlockPos spawnPos = new BlockPos(ox + dx, by + dy, oz + dz);
+            survivor.moveTo(spawnPos.getX() + 0.5, spawnPos.getY() + 0.05, spawnPos.getZ() + 0.5, rng.nextFloat() * 360.0F, 0.0F);
+            survivor.configureForDepot(new BlockPos(ox + homeDx, by + homeDy, oz + homeDz), radius, variant, SurvivorEntity.ROLE_DEPOT_RESIDENT);
+            level.addFreshEntity(survivor);
+        }
+
+        void spawnTrader(int dx, int dy, int dz, int traderRole, int variant) {
+            SurvivorEntity trader = ModEntities.SURVIVOR.get().create(level);
+            if (trader == null) return;
+            BlockPos spawnPos = new BlockPos(ox + dx, by + dy, oz + dz);
+            float yaw = dx >= 0 ? 90.0F : -90.0F; // Face inward toward track/customers
+            trader.moveTo(spawnPos.getX() + 0.5, spawnPos.getY() + 0.05, spawnPos.getZ() + 0.5, yaw, 0.0F);
+            trader.setYHeadRot(yaw);
+            trader.configureForDepot(spawnPos, 1, variant, traderRole);
+            level.addFreshEntity(trader);
         }
 
         BlockState panelBlock() {
@@ -523,7 +543,7 @@ public final class StationBuilder {
      * @param baseDy   floor slab top Y (2 for platform-mounted station, 0 for ground POI)
      * @param backdrop if true, builds a fast exterior-only dark silhouette (zero entities/loot!)
      */
-    private static void buildKhrushchyovka3Story(
+    static void buildKhrushchyovka3Story(
             Canvas c,
             int baseX,
             int sideSign,
@@ -1477,7 +1497,7 @@ public final class StationBuilder {
         c.spawnBandit(courtX, baseDy + 1, centerZ + 5, courtX, baseDy + 1, centerZ, 18, tier);
     }
 
-    private static ItemStack[] buildBonusCacheForTier(int tier, boolean cityScale) {
+    static ItemStack[] buildBonusCacheForTier(int tier, boolean cityScale) {
         int mult = cityScale ? 2 : 1;
         return switch (tier) {
             case 2 -> new ItemStack[]{
@@ -1606,7 +1626,7 @@ public final class StationBuilder {
         c.set(cx + 1, 5, cz - 5, Blocks.COBWEB);
     }
 
-    private static void buildBufferStop(Canvas c, int dz) {
+    static void buildBufferStop(Canvas c, int dz) {
         for (int x = -3; x <= 3; x++) {
             c.set(x, 1, dz, Blocks.DEEPSLATE_BRICKS);
             c.set(x, 2, dz, Math.abs(x) % 2 == 0 ? Blocks.GRAY_CONCRETE : Blocks.RED_CONCRETE);
@@ -1761,61 +1781,35 @@ public final class StationBuilder {
         c.ensureTrackCorridorClear(-38, 42);
     }
 
-    // ==================== FLAT-WORLD DISTANT CAMPAIGN STATIONS (STRICTLY Y = by, FAR FROM RAILS) ====================
+    // ==================== 0.9.0 CAMPAIGN STATIONS DISPATCHER ====================
 
     /**
-     * Places a major 5,000-block campaign station strictly at ground level ({@code baseDy = 0})
-     * and FAR away from the railway ({@code |dx| = FLAT_STATION_SIDE_X = 52}) so NOTHING spawns
-     * next to the tracks in the independent "Snowy Rails (Flat Winter)" world type.
+     * Builds one of the 4 signature 0.9.0 campaign stations strictly aligned with the track bed ({@code Y = by}):
+     * <ol>
+     *   <li>Four-Story Block («Четырёхэтажка», Z=5000) — dangerous multi-room building beside the tracks.</li>
+     *   <li>Abandoned Village («Заброшенная деревня», Z=10000) — 10 ruined houses (5 left, 5 right, chaotic &amp; 45° angled).</li>
+     *   <li>Dead City («Мёртвый город», Z=15000) — railway slicing through avenues, crossings, traffic lights, cars, garages &amp; Khrushchyovkas.</li>
+     *   <li>Covered Safe Depot («Депо», Z=20000) — warm safe hub with campfires, barricades, generators, tents, survivors &amp; traders.</li>
+     * </ol>
      */
-    public static void buildFlatDistantStation(ServerLevel level, int ox, int by, int sz,
-                                               int stationNum, List<ShelterBox> coldRuins) {
-        Canvas c = new Canvas(level, ox, by, sz, 0x5F00L + stationNum * 101L);
-        int dist = RouteConstants.FLAT_STATION_SIDE_X;
-        int tier = Math.max(1, Math.min(4, stationNum));
-        ResourceLocation loot = RouteConstants.lootForTier(tier);
-        ItemStack[] bonus = buildBonusCacheForTier(tier, true);
-
-        // Minimal flush concrete halt strip at ground level (no buildings or walls beside the rails!)
-        for (int z = -18; z <= 18; z++) {
-            for (int x = 5; x <= 7; x++) {
-                c.set(x, 0, z, x == 5 ? Blocks.POLISHED_ANDESITE.defaultBlockState() : c.grimeFloor());
-            }
-        }
-
+    public static void buildCampaignStation(ServerLevel level, int ox, int by, int sz, int stationNum,
+                                            List<ShelterBox> coldRuins, List<ShelterBox> warmShelters) {
         switch (stationNum) {
-            case 1 -> {
-                buildKhrushchyovka3Story(c, dist, 1, 0, 12, 27, 0, false,
-                        loot, 10, 4, 1, coldRuins, bonus);
-                c.coldCampfire(dist - 4, 1, -14, Direction.WEST);
-            }
-            case 2 -> {
-                buildKhrushchyovka3Story(c, dist, 1, 0, 13, 29, 0, false,
-                        loot, 11, 4, 2, coldRuins, bonus);
-                buildVillageHut(c, dist, 1, -22, 0, false, 2, loot, 1, coldRuins);
-                buildDerelictWaterTower(c, -dist - 4, -14);
-            }
-            case 3 -> {
-                buildKhrushchyovka3Story(c, dist, 1, 0, 13, 29, 0, false,
-                        loot, 10, 4, 3, coldRuins, bonus);
-                buildKhrushchyovka3Story(c, -dist, -1, -2, 11, 23, 0, false,
-                        RouteConstants.LOOT_KHRUSHCHYOVKA_RICH, 7, 3, 3, coldRuins, null);
-                // Tall unlit rooftop radar mast on east block
-                int mastX = dist + 6, mastY = 16;
-                for (int dy = 0; dy <= 10; dy++) {
-                    c.setConn(mastX, mastY + dy, 0, dy % 3 == 0 ? Blocks.DEEPSLATE_BRICKS : Blocks.IRON_BARS);
-                }
-                c.set(mastX, mastY + 11, 0, Blocks.LIGHTNING_ROD);
-            }
-            default -> {
-                buildRuinedCity(c, dist, 1, 0, 0, 4, 4, coldRuins);
-                buildBufferStop(c, RouteConstants.BUFFER_STOP_OFFSET - 20000);
-            }
+            case 1 -> StationSetpieces.buildStation1FourStory(level, ox, by, sz, coldRuins);
+            case 2 -> StationSetpieces.buildStation2AbandonedVillage(level, ox, by, sz, coldRuins);
+            case 3 -> StationSetpieces.buildStation3DeadCity(level, ox, by, sz, coldRuins);
+            default -> StationSetpieces.buildStation4Depot(level, ox, by, sz, warmShelters);
         }
-        c.ensureTrackCorridorClear(-40, 42);
     }
 
-    // ==================== RANDOM POIs (4 DISTINCT STRUCTURE TYPES) ====================
+    // ==================== FLAT-WORLD DISTANT CAMPAIGN STATIONS (LEGACY DELEGATE) ====================
+
+    public static void buildFlatDistantStation(ServerLevel level, int ox, int by, int sz,
+                                               int stationNum, List<ShelterBox> coldRuins) {
+        buildCampaignStation(level, ox, by, sz, stationNum, coldRuins, new java.util.ArrayList<>());
+    }
+
+    // ==================== RANDOM POIs (5 DISTINCT STRUCTURE TYPES) ====================
 
     public static void buildRandomPoi(ServerLevel level, int ox, int by, int pz, PoiSpec poi,
                                       boolean flatWorld, List<ShelterBox> coldRuins,
@@ -1837,6 +1831,10 @@ public final class StationBuilder {
         }
 
         switch (poi.kind()) {
+            case RouteConstants.POI_KIND_MICRO_RUIN -> {
+                StationSetpieces.buildMicroRuinPoi(c, baseX, sideSign, baseDy, poi.variant(), poi.tier(),
+                        poi.distant() ? null : coldRuins);
+            }
             case RouteConstants.POI_KIND_SURVIVOR_HOUSE -> {
                 buildSurvivorHouse(c, baseX, sideSign, 0, baseDy, Math.max(2, poi.variant()), warmShelters);
             }
@@ -2022,6 +2020,30 @@ public final class StationBuilder {
                         int ty = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, wx, z);
                         placeFallenLog(level, wx, ty, z, rng.nextBoolean());
                     }
+                    // Plains corridor detailing in classic worlds (boulders, dead trees, broken fences — strictly |dx| >= 10!)
+                    if (nearD <= 0.10F) {
+                        if (rng.nextFloat() < 0.22F) {
+                            int wx = ox + side * (10 + rng.nextInt(14));
+                            int ty = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, wx, z);
+                            placeClassicBoulder(level, wx, ty, z, rng);
+                        } else if (rng.nextFloat() < 0.08F) {
+                            int wx = ox + side * (16 + rng.nextInt(16));
+                            int ty = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, wx, z);
+                            placeClassicDeadTree(level, wx, ty, z, rng);
+                        } else if (rng.nextFloat() < 0.06F) {
+                            int wx = ox + side * (11 + rng.nextInt(10));
+                            int ty = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, wx, z);
+                            for (int f = 0; f < 3; f++) {
+                                if (rng.nextFloat() < 0.75F) {
+                                    BlockPos fp = new BlockPos(wx, ty, z + f);
+                                    if (level.getBlockState(fp.below()).isSolidRender(level, fp.below())
+                                            && level.getBlockState(fp).isAir()) {
+                                        level.setBlock(fp, Blocks.SPRUCE_FENCE.defaultBlockState(), FLAGS_FAST);
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
 
                 // Far background horizon zone (dx = 28..52): visible dark forest wall in DISTANT_FOREST & split moods!
@@ -2103,5 +2125,43 @@ public final class StationBuilder {
                 }
             }
         }
+    }
+
+    private static void placeClassicBoulder(ServerLevel level, int wx, int wy, int wz, Random rng) {
+        if (wy <= level.getMinBuildHeight() + 5 || wy >= level.getMaxBuildHeight() - 5) return;
+        BlockPos base = new BlockPos(wx, wy - 1, wz);
+        if (!level.getBlockState(base).isSolidRender(level, base)) return;
+        BlockState stone = rng.nextBoolean() ? Blocks.COBBLESTONE.defaultBlockState() : Blocks.ANDESITE.defaultBlockState();
+        BlockState snow = Blocks.SNOW.defaultBlockState().setValue(SnowLayerBlock.LAYERS, 1);
+        for (int dx = 0; dx <= 1; dx++) {
+            for (int dz = 0; dz <= 1; dz++) {
+                if (dx == 1 && dz == 1 && rng.nextBoolean()) continue;
+                BlockPos p = new BlockPos(wx + dx, wy, wz + dz);
+                if (level.getBlockState(p).isAir() || level.getBlockState(p).is(Blocks.SNOW)) {
+                    level.setBlock(p, stone, FLAGS_FAST);
+                    if (level.getBlockState(p.above()).isAir()) {
+                        level.setBlock(p.above(), snow, FLAGS_FAST);
+                    }
+                }
+            }
+        }
+        if (rng.nextFloat() < 0.45F) {
+            BlockPos top = new BlockPos(wx, wy + 1, wz);
+            level.setBlock(top, Blocks.COBBLESTONE_SLAB.defaultBlockState(), FLAGS_FAST);
+        }
+    }
+
+    private static void placeClassicDeadTree(ServerLevel level, int wx, int wy, int wz, Random rng) {
+        if (wy <= level.getMinBuildHeight() + 5 || wy >= level.getMaxBuildHeight() - 10) return;
+        BlockPos base = new BlockPos(wx, wy - 1, wz);
+        BlockState under = level.getBlockState(base);
+        if (!under.isSolidRender(level, base) || under.is(Blocks.ICE)) return;
+        int h = 4 + rng.nextInt(4);
+        BlockState log = Blocks.ACACIA_LOG.defaultBlockState();
+        for (int y = 0; y < h; y++) {
+            level.setBlock(new BlockPos(wx, wy + y, wz), log, FLAGS_FAST);
+        }
+        level.setBlock(new BlockPos(wx + 1, wy + h - 2, wz), Blocks.SPRUCE_FENCE.defaultBlockState(), FLAGS_FAST);
+        level.setBlock(new BlockPos(wx, wy + h - 1, wz - 1), Blocks.SPRUCE_FENCE.defaultBlockState(), FLAGS_FAST);
     }
 }

@@ -230,8 +230,17 @@ public final class TrainManager {
                         ? route.getOriginZ() + RouteConstants.MAX_TRACK_OFFSET
                         : Integer.MAX_VALUE;
 
-                if (data.isAutoExtendTrack() && speed > 0.1
-                        && frontZ + TrainConstants.TRACK_EXTEND_THRESHOLD > data.getTrackMaxZ()
+                // Continuous forward railway generation ahead of the train (even while coasting/stopped!)
+                double extendAnchorZ = frontZ;
+                for (ServerPlayer sp : level.players()) {
+                    if (Math.abs(sp.getX() - data.getTrackOriginX()) < 140.0
+                            && sp.getZ() > extendAnchorZ
+                            && sp.getZ() <= data.getTrackMaxZ() + 260.0) {
+                        extendAnchorZ = sp.getZ();
+                    }
+                }
+                if (data.isAutoExtendTrack()
+                        && extendAnchorZ + TrainConstants.TRACK_EXTEND_THRESHOLD > data.getTrackMaxZ()
                         && data.getTrackMaxZ() < maxRouteTrackZ) {
                     int newStart = data.getTrackMaxZ() + 1;
                     int newEnd = Math.min(maxRouteTrackZ, data.getTrackMaxZ() + TrainConstants.TRACK_EXTEND_CHUNK);
@@ -273,6 +282,29 @@ public final class TrainManager {
                     notifyNearbyPlayers(level, data,
                             Component.translatable("message.snowyrails.train.track_end").withStyle(ChatFormatting.YELLOW));
                     dirtyForSync = true;
+                }
+            }
+        } else if (data.isAutoExtendTrack() && (tickCounter % 10) == 0) {
+            // Static-train fallback (no VS2): still extend continuous railway ahead of players exploring on foot!
+            RouteSavedData route = RouteManager.ensureInitialized(level, data);
+            int maxRouteTrackZ = route.isInitialized()
+                    ? route.getOriginZ() + RouteConstants.MAX_TRACK_OFFSET
+                    : Integer.MAX_VALUE;
+            double extendAnchorZ = currentTrainZ + 30.0;
+            for (ServerPlayer sp : level.players()) {
+                if (Math.abs(sp.getX() - data.getTrackOriginX()) < 140.0
+                        && sp.getZ() > extendAnchorZ
+                        && sp.getZ() <= data.getTrackMaxZ() + 260.0) {
+                    extendAnchorZ = sp.getZ();
+                }
+            }
+            if (extendAnchorZ + TrainConstants.TRACK_EXTEND_THRESHOLD > data.getTrackMaxZ()
+                    && data.getTrackMaxZ() < maxRouteTrackZ) {
+                int newStart = data.getTrackMaxZ() + 1;
+                int newEnd = Math.min(maxRouteTrackZ, data.getTrackMaxZ() + TrainConstants.TRACK_EXTEND_CHUNK);
+                if (newEnd >= newStart) {
+                    TrainBuilder.layTrackSegment(level, data.getTrackOriginX(), data.getTrackBedY(), newStart, newEnd, true);
+                    data.setTrackMaxZ(newEnd);
                 }
             }
         }

@@ -81,11 +81,11 @@ public final class TrainConstants {
             { 0, 4,-22, 0}, // Wagon 4 Workshop rear
     };
 
-    // Default track lengths for Stage 4 test track
+    // Default track lengths for continuous ahead-of-train railway generation
     public static final int INITIAL_TRACK_BACK = 48;
-    public static final int INITIAL_TRACK_AHEAD = 340;
-    public static final int TRACK_EXTEND_THRESHOLD = 96;
-    public static final int TRACK_EXTEND_CHUNK = 48;
+    public static final int INITIAL_TRACK_AHEAD = 380;
+    public static final int TRACK_EXTEND_THRESHOLD = 192;
+    public static final int TRACK_EXTEND_CHUNK = 64;
 
     private TrainConstants() {
     }
