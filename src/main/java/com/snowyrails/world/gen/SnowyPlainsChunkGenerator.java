@@ -190,7 +190,11 @@ public class SnowyPlainsChunkGenerator extends ChunkGenerator {
     @Override
     public void buildSurface(WorldGenRegion region, StructureManager structureManager,
                              RandomState random, ChunkAccess chunk) {
-        long seed = region.getSeed();
+        sculptSurface(region.getSeed(), chunk);
+    }
+
+    // Package-visible so a headless Forge GameTest can verify the actual chunk and heightmaps.
+    static void sculptSurface(long seed, ChunkAccess chunk) {
         ChunkPos cp = chunk.getPos();
         int baseX = cp.getMinBlockX();
         int baseZ = cp.getMinBlockZ();

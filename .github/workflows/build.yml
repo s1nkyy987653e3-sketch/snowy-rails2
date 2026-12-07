@@ -47,6 +47,10 @@ jobs:
           fi
           rm -f "$LOG"
 
+      - name: Run headless Forge terrain and saved-route tests
+        shell: bash
+        run: ./gradlew runGameTestServer --no-daemon
+
       - name: Verify built JAR
         id: verify
         shell: bash
