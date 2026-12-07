@@ -202,10 +202,13 @@ public final class ColdEventHandler {
             int oldMax = data.getMaxColdTicks();
             int oldTimer = data.getColdTimerTicks();
             data.setMaxColdTicks(newMax);
-            if (!activeInCold || data.isCozy()) {
+            if (!activeInCold) {
                 data.setColdTimerTicks(newMax);
             } else if (data.isKnockedDown() || oldTimer <= 0) {
                 data.setColdTimerTicks(0);
+            } else if (data.isCozy()) {
+                // Keep current warmth instead of instant jump so swapping armor indoors warms up gradually
+                data.setColdTimerTicks(Math.min(newMax, oldTimer));
             } else {
                 int scaled = Math.max(1, Math.min(newMax, Math.round((float) oldTimer * newMax / oldMax)));
                 data.setColdTimerTicks(scaled);
@@ -254,13 +257,19 @@ public final class ColdEventHandler {
             data.setNeedsWarmthRecheck(false);
         }
 
+        boolean warmingUp = false;
         if (data.isCozy()) {
-            if (data.getColdTimerTicks() < newMax) {
-                data.setColdTimerTicks(newMax);
-                forceSync = true;
+            int cur = data.getColdTimerTicks();
+            if (cur < newMax) {
+                int next = Math.min(newMax, cur + ColdConstants.COZY_WARMUP_TICKS_PER_TICK);
+                data.setColdTimerTicks(next);
+                warmingUp = true;
+                if (next == newMax) {
+                    forceSync = true;
+                }
             }
             if (player.getTicksFrozen() > 0) {
-                player.setTicksFrozen(0);
+                player.setTicksFrozen(Math.max(0, player.getTicksFrozen() - 3));
             }
         } else {
             int remaining = data.getColdTimerTicks() - 1;
@@ -272,7 +281,7 @@ public final class ColdEventHandler {
             }
         }
 
-        if (forceSync || (!data.isCozy() && player.tickCount % 5 == 0)) {
+        if (forceSync || ((!data.isCozy() || warmingUp) && player.tickCount % 5 == 0)) {
             syncPlayerToAll(player, data);
         }
     }

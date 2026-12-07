@@ -12,6 +12,7 @@ import com.snowyrails.block.TrainWorkbenchBlock;
 import com.snowyrails.entity.TrainCatEntity;
 import com.snowyrails.registry.ModBlocks;
 import com.snowyrails.registry.ModEntities;
+import com.snowyrails.registry.ModItems;
 import com.snowyrails.train.vs.ValkyrienSkiesBridge;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -853,28 +854,31 @@ public final class TrainBuilder {
     }
 
     private static void stockStarterContainers(ServerLevel level, int ox, int by, int oz) {
-        // Cab coal barrel: 32 coal + 2 coal blocks for immediate testing
+        // Cab coal barrel: starter coal + high-grade train coal
         putItems(level, new BlockPos(ox - 2, by + 2, oz + 22),
-                new ItemStack(Items.COAL, 32),
-                new ItemStack(Items.COAL_BLOCK, 2),
-                new ItemStack(Items.CHARCOAL, 16)
+                new ItemStack(ModItems.TRAIN_COAL.get(), 8),
+                new ItemStack(Items.COAL, 24),
+                new ItemStack(ModItems.COAL_BRIQUETTE.get(), 1),
+                new ItemStack(Items.CHARCOAL, 12)
         );
 
-        // Kitchen pantry barrel: cozy winter travel provisions
+        // Kitchen pantry barrel: cozy winter travel provisions + starter bandages
         putItems(level, new BlockPos(ox - 2, by + 2, oz + 6),
                 new ItemStack(Items.BREAD, 16),
                 new ItemStack(Items.COOKED_BEEF, 8),
                 new ItemStack(Items.BAKED_POTATO, 12),
-                new ItemStack(Items.COOKIE, 16)
+                new ItemStack(Items.COOKIE, 16),
+                new ItemStack(ModItems.BANDAGE.get(), 4)
         );
 
-        // Workshop supply barrel
+        // Workshop supply barrel: starter iron, wood & emergency crowbar
         putItems(level, new BlockPos(ox + 2, by + 2, oz - 23),
-                new ItemStack(Items.COAL, 16),
+                new ItemStack(ModItems.CROWBAR.get(), 1),
+                new ItemStack(ModItems.TRAIN_COAL.get(), 4),
                 new ItemStack(Items.IRON_INGOT, 12),
                 new ItemStack(Items.SPRUCE_PLANKS, 32),
-                new ItemStack(Items.STICK, 16),
-                new ItemStack(Items.TORCH, 16)
+                new ItemStack(Items.GUNPOWDER, 8),
+                new ItemStack(Items.FLINT, 4)
         );
     }
 

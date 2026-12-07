@@ -170,10 +170,25 @@ public final class ClientColdState {
                 displayColdTicks = serverTicks;
                 prevDisplayColdTicks = serverTicks;
                 displayInitialized = true;
-            } else if (!active || self.isCozy()) {
+            } else if (!active) {
                 displayColdTicks = Mth.lerp(0.45F, displayColdTicks, self.maxColdTicks());
                 if (Math.abs(self.maxColdTicks() - displayColdTicks) < 0.8F) {
                     displayColdTicks = self.maxColdTicks();
+                }
+            } else if (self.isCozy()) {
+                if (self.coldTimerTicks() >= self.maxColdTicks()) {
+                    displayColdTicks = Mth.lerp(0.45F, displayColdTicks, self.maxColdTicks());
+                    if (Math.abs(self.maxColdTicks() - displayColdTicks) < 0.8F) {
+                        displayColdTicks = self.maxColdTicks();
+                    }
+                } else {
+                    float predicted = Math.min(self.maxColdTicks(), displayColdTicks + 1.0F);
+                    float diff = serverTicks - predicted;
+                    if (Math.abs(diff) > 12.0F) {
+                        displayColdTicks = Mth.lerp(0.5F, predicted, serverTicks);
+                    } else {
+                        displayColdTicks = predicted + diff * 0.25F;
+                    }
                 }
             } else if (knockedDown) {
                 displayColdTicks = 0.0F;

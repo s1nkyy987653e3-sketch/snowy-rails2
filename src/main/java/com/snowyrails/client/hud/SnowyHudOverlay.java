@@ -507,8 +507,11 @@ public final class SnowyHudOverlay {
         int bossOffset = ClientColdState.getBossBarCount() * 20;
         int panelY = 9 + bossOffset;
 
+        boolean isWarmingUp = self.isCozy() && self.coldTimerTicks() < self.maxColdTicks();
+
         // Smoothly morph plaque size between compact cozy plate and prominent frosted timer plate
-        int panelW = Math.round(Mth.lerp(cold, 166.0F, 198.0F));
+        float cozyW = isWarmingUp ? 192.0F : 166.0F;
+        int panelW = Math.round(Mth.lerp(cold, cozyW, 198.0F));
         int panelH = Math.round(Mth.lerp(cold, 28.0F, 39.0F));
         int panelX = cx - panelW / 2;
 
@@ -564,25 +567,38 @@ public final class SnowyHudOverlay {
             HudTheme.drawIcon16(gg, panelX + 6, panelY + 5, iconU, iconV, contentAlpha);
 
             if (alphaByte >= 10) {
-                Component title = Component.translatable("hud.snowyrails.cozy");
+                Component title = Component.translatable(isWarmingUp ? "hud.snowyrails.warming" : "hud.snowyrails.cozy");
                 Component reason = Component.translatable(self.cozyReason().getTranslationKey());
-                int titleCol = (alphaByte << 24) | 0xFFD26A;
+                int titleCol = (alphaByte << 24) | (isWarmingUp ? 0xFFBC5A : 0xFFD26A);
                 int subCol = (alphaByte << 24) | 0xF5E1BE;
 
                 int textX = panelX + 26;
                 gg.drawString(font, title, textX, panelY + 6, titleCol, true);
                 int reasonX = textX + font.width(title) + 4;
-                drawScaledLeftShadowText(gg, font, Component.literal("• ").append(reason), reasonX, panelY + 7.0F, 0.82F, subCol);
 
-                // Right max protection pill
-                int maxW = font.width(maxStr);
-                int pillX = panelX + panelW - maxW - 10;
-                gg.fill(pillX, panelY + 5, pillX + maxW + 4, panelY + 15, HudTheme.withAlpha(0x88160C06, contentAlpha));
-                gg.drawString(font, maxStr, pillX + 2, panelY + 6, (alphaByte << 24) | 0xFFF2D6, true);
+                // Right timer pill: shows live ascending cur/max while refilling, or max when full
+                String pillStr = isWarmingUp
+                        ? ColdConstants.formatTicksAsTimer(Math.round(dispTicks)) + "/" + maxStr
+                        : maxStr;
+                int pillTextW = font.width(pillStr);
+                int pillX = panelX + panelW - pillTextW - 10;
+
+                // Ensure subtle reason text never collides with the right timer pill
+                Component reasonComp = Component.literal("• ").append(reason);
+                int availReasonW = Math.max(0, pillX - reasonX - 4);
+                if (availReasonW >= 18) {
+                    int rawW = font.width(reasonComp);
+                    float rScale = rawW > 0 ? Math.min(0.82F, availReasonW / (float) rawW) : 0.82F;
+                    drawScaledLeftShadowText(gg, font, reasonComp, reasonX, panelY + 7.0F, rScale, subCol);
+                }
+
+                gg.fill(pillX, panelY + 5, pillX + pillTextW + 4, panelY + 15, HudTheme.withAlpha(0x88160C06, contentAlpha));
+                int pillCol = isWarmingUp ? 0xFFE294 : 0xFFF2D6;
+                gg.drawString(font, pillStr, pillX + 2, panelY + 6, (alphaByte << 24) | pillCol, true);
             }
 
-            // Warm hearth glow progress bar (always full golden ember shimmer)
-            float shimmer = 0.5F + 0.5F * Mth.sin(time * 0.09F);
+            // Warm hearth glow progress bar (smoothly rises second-by-second while warming!)
+            float shimmer = 0.5F + 0.5F * Mth.sin(time * (isWarmingUp ? 0.16F : 0.09F));
             int barTop = HudTheme.lerpColor(0xFFFFC95C, 0xFFFFE088, shimmer);
             int barBot = HudTheme.lerpColor(0xFFD97324, 0xFFEA882E, shimmer);
             HudTheme.drawGaugeBar(

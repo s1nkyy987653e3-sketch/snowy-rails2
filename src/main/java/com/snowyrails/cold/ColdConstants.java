@@ -25,6 +25,9 @@ public final class ColdConstants {
     /** Interval between indoor/heat warmth checks per player (ticks). */
     public static final int WARMTH_CHECK_INTERVAL_TICKS = 10;
 
+    /** Warmth ticks recovered per game tick while inside a cozy zone (+1 = +1 second per real second). */
+    public static final int COZY_WARMUP_TICKS_PER_TICK = 1;
+
     private ColdConstants() {
     }
 

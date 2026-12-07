@@ -36,6 +36,7 @@ public final class ClientColdEvents {
     public static void onClientLogout(ClientPlayerNetworkEvent.LoggingOut event) {
         ClientColdState.clear();
         ClientTrainState.clear();
+        ClientProgressionState.clear();
         lastReviveTargetId = -1;
         wasHoldingRevive = false;
         reviveHeartbeatCounter = 0;

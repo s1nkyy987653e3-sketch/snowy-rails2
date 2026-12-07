@@ -34,6 +34,30 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.TAILOR_STATION.get());
                         output.accept(ModItems.TRAIN_CAT_SPAWN_EGG.get());
 
+                        // Stage 5: Station Resources (Stations 1, 2, 3)
+                        output.accept(ModItems.WOLF_PELT.get());
+                        output.accept(ModItems.THICK_FABRIC.get());
+                        output.accept(ModItems.SCRAP_METAL.get());
+                        output.accept(ModItems.THERMAL_LINING.get());
+                        output.accept(ModItems.REINFORCED_CLOTH.get());
+                        output.accept(ModItems.COPPER_WIRING.get());
+                        output.accept(ModItems.POLAR_MEMBRANE.get());
+                        output.accept(ModItems.HEATING_COIL.get());
+                        output.accept(ModItems.CRYO_ALLOY.get());
+
+                        // Stage 5: Extra Loot — Coal, Medkits, Weapons & Ammo
+                        output.accept(ModItems.TRAIN_COAL.get());
+                        output.accept(ModItems.COAL_BRIQUETTE.get());
+                        output.accept(ModItems.BANDAGE.get());
+                        output.accept(ModItems.MEDKIT.get());
+                        output.accept(ModItems.ARMY_MEDKIT.get());
+                        output.accept(ModItems.CROWBAR.get());
+                        output.accept(ModItems.FIRE_AXE.get());
+                        output.accept(ModItems.ICE_PICK.get());
+                        output.accept(ModItems.SCRAP_PISTOL.get());
+                        output.accept(ModItems.HUNTING_RIFLE.get());
+                        output.accept(ModItems.AMMO_BULLET.get());
+
                         // Tier 1 (30s)
                         output.accept(ModItems.STARTER_HAT.get());
                         output.accept(ModItems.STARTER_COAT.get());

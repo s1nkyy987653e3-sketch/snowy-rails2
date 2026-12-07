@@ -25,6 +25,32 @@
   "item.snowyrails.train_deployer": "Ключ сборки поезда",
   "item.snowyrails.train_cat_spawn_egg": "Яйцо призыва поездного кота",
 
+  "item.snowyrails.wolf_pelt": "Волчья шкура",
+  "item.snowyrails.thick_fabric": "Плотная ткань",
+  "item.snowyrails.scrap_metal": "Металлолом",
+
+  "item.snowyrails.thermal_lining": "Термоподкладка",
+  "item.snowyrails.reinforced_cloth": "Армированная ткань",
+  "item.snowyrails.copper_wiring": "Медная проводка",
+
+  "item.snowyrails.polar_membrane": "Полярная мембрана",
+  "item.snowyrails.heating_coil": "Нагревательная спираль",
+  "item.snowyrails.cryo_alloy": "Криосплав",
+
+  "item.snowyrails.bandage": "Бинт",
+  "item.snowyrails.medkit": "Полевая аптечка",
+  "item.snowyrails.army_medkit": "Армейская аптечка",
+
+  "item.snowyrails.train_coal": "Поездной уголь",
+  "item.snowyrails.coal_briquette": "Угольный брикет",
+
+  "item.snowyrails.crowbar": "Монтировка",
+  "item.snowyrails.fire_axe": "Пожарный топор",
+  "item.snowyrails.ice_pick": "Полярный ледоруб",
+  "item.snowyrails.scrap_pistol": "Самодельный пистолет",
+  "item.snowyrails.hunting_rifle": "Охотничья винтовка",
+  "item.snowyrails.ammo_bullet": "Патрон",
+
   "block.snowyrails.throttle_lever": "Рычаг газа",
   "block.snowyrails.brake_lever": "Рычаг тормоза",
   "block.snowyrails.coffee_mug": "Кружка горячего кофе",
@@ -41,6 +67,7 @@
   "entity.snowyrails.train_seat": "Сиденье",
 
   "container.snowyrails.train_workbench": "Инженерный верстак",
+  "container.snowyrails.tailor_station": "Швейный стол",
 
   "tooltip.snowyrails.armor_tier": "Зимняя одежда — Тир %s",
   "tooltip.snowyrails.cold_bonus": "Теплозащита: +%s сек",
@@ -48,12 +75,88 @@
   "tooltip.snowyrails.train_deployer.line1": "ПКМ по земле: строит рельсы и поезд (4 вагона)",
   "tooltip.snowyrails.train_deployer.line2": "Автоматически подключает физику Valkyrien Skies 2",
 
+  "tooltip.snowyrails.station_source": "Добывается на Станции %s",
+  "tooltip.snowyrails.res.wolf_pelt": "Густой зимний мех для крафта брони Тир 2.",
+  "tooltip.snowyrails.res.thick_fabric": "Тёплая шерстяная ткань для брони Тир 2 и бинтов.",
+  "tooltip.snowyrails.res.scrap_metal": "Железный лом для застёжек, оружия и патронов.",
+  "tooltip.snowyrails.res.thermal_lining": "Стёганая фольгированная подкладка для брони Тир 3.",
+  "tooltip.snowyrails.res.reinforced_cloth": "Непродуваемая ткань для брони Тир 3 и аптечек.",
+  "tooltip.snowyrails.res.copper_wiring": "Медные жилы для обогрева брони Тир 3 и оружия.",
+  "tooltip.snowyrails.res.polar_membrane": "Мембранное полотно для Полярного костюма Тир 4.",
+  "tooltip.snowyrails.res.heating_coil": "Термоэлемент для костюма Тир 4 и арм. аптечек.",
+  "tooltip.snowyrails.res.cryo_alloy": "Морозостойкий слиток для Тир 4 и лучшего оружия.",
+
+  "tooltip.snowyrails.medkit.heal": "Лечит +%s сердец",
+  "tooltip.snowyrails.medkit.warmth": "Экстренный согрев: +%sс",
+  "tooltip.snowyrails.medkit.regen": "Регенерация %1$s (%2$sс)",
+  "tooltip.snowyrails.medkit.hold": "Зажмите ПКМ (%sс) для применения",
+
+  "tooltip.snowyrails.train_coal.firebox": "Топливо для топки поезда: +%s%%",
+  "tooltip.snowyrails.train_coal.hint": "ПКМ по топке в Вагоне 1 (Shift+ПКМ — весь стак)",
+
+  "tooltip.snowyrails.weapon.crowbar": "Быстрая и надёжная монтировка для ближнего боя.",
+  "tooltip.snowyrails.weapon.fire_axe": "Тяжёлый топор с высоким уроном.",
+  "tooltip.snowyrails.weapon.ice_pick": "Ледоруб из криосплава: замедляет и морозит врагов.",
+  "tooltip.snowyrails.weapon.scrap_pistol": "Компактный пистолет. Быстрая стрельба и хэды.",
+  "tooltip.snowyrails.weapon.hunting_rifle": "Дальнобойная винтовка. Мощный урон в голову.",
+  "tooltip.snowyrails.gun.damage": "Урон: %1$s | Дальность: %2$sм (бонус в голову)",
+  "tooltip.snowyrails.gun.ammo": "Боеприпасы: Патрон (ПКМ — выстрел)",
+
+  "recipe.snowyrails.desc.tier2": "Полный Тир 2 (60с) откроет Станцию 2 и Тир 3!",
+  "recipe.snowyrails.desc.tier3": "Полный Тир 3 (2:30) откроет Станцию 3 и Тир 4!",
+  "recipe.snowyrails.desc.tier4": "Полный Тир 4 (5:00) откроет путь к финалу!",
+  "recipe.snowyrails.desc.ammo": "Патроны для пистолета и охотничьей винтовки.",
+  "recipe.snowyrails.desc.bandage": "Быстрая перевязка (+2 сердца).",
+  "recipe.snowyrails.desc.medkit": "+5 сердец, Регенерация I и +15с тепла.",
+  "recipe.snowyrails.desc.army_medkit": "+9 сердец, Реген II, щит и +45с тепла.",
+  "recipe.snowyrails.desc.train_coal": "Обогащает обычный уголь (+15% в топку).",
+  "recipe.snowyrails.desc.briquette": "Спрессованный брикет (+50% в топку!).",
+
+  "progression.snowyrails.stage.0": "Станция 1",
+  "progression.snowyrails.stage.1": "Станция 2",
+  "progression.snowyrails.stage.2": "Станция 3",
+  "progression.snowyrails.stage.3": "Финал открыт!",
+  "progression.snowyrails.goal.0": "Скрафтите полный комплект Тир 2 из лута Станции 1",
+  "progression.snowyrails.goal.1": "Скрафтите полный комплект Тир 3 из лута Станции 2",
+  "progression.snowyrails.goal.2": "Скрафтите полный комплект Тир 4 из лута Станции 3",
+  "progression.snowyrails.goal.3": "Путь к выжившим и финальному боссу открыт!",
+
+  "gui.snowyrails.workbench.tab.armor": "Броня",
+  "gui.snowyrails.workbench.tab.weapons": "Оружие",
+  "gui.snowyrails.workbench.tab.supplies": "Припасы",
+  "gui.snowyrails.workbench.tab.progress": "Прогресс",
+  "gui.snowyrails.workbench.materials": "Нужные ресурсы:",
+  "gui.snowyrails.workbench.available": "Доступно",
+  "gui.snowyrails.workbench.counted": "Зачтено в сет ✓",
+  "gui.snowyrails.workbench.tier_progress": "Сет Тир %1$s: %2$s/4",
+  "gui.snowyrails.workbench.locked_tier": "Нужен полный Тир %s",
+  "gui.snowyrails.workbench.btn_craft": "СКРАФТИТЬ",
+  "gui.snowyrails.workbench.btn_craft_batch": "СКРАФТИТЬ x4 (SHIFT)",
+  "gui.snowyrails.workbench.btn_locked": "ЗАКРЫТО",
+  "gui.snowyrails.workbench.btn_missing": "НЕТ РЕСУРСОВ",
+
+  "gui.snowyrails.prog.st1.title": "1. Станция 1 — Деревянные избы",
+  "gui.snowyrails.prog.st1.sub": "Лут: шкура, плотная ткань, металлолом -> Тир 2",
+  "gui.snowyrails.prog.st2.title": "2. Станция 2 — Малые хрущёвки",
+  "gui.snowyrails.prog.st2.sub": "Лут: термоподкладка, арм. ткань, медь -> Тир 3",
+  "gui.snowyrails.prog.st3.title": "3. Станция 3 — Пригород из хрущёвок",
+  "gui.snowyrails.prog.st3.sub": "Лут: мембрана, спираль, криосплав -> Тир 4",
+  "gui.snowyrails.prog.finale.title": "4. Финал — Путь к выжившим",
+  "gui.snowyrails.prog.finale.open": "Открыт! Готово к боссу Йети и финалу.",
+  "gui.snowyrails.prog.finale.locked": "Скрафтите полный Полярный костюм Тир 4 (4/4).",
+  "gui.snowyrails.prog.tier2_bar": "Тир 2: %1$s/%2$s",
+  "gui.snowyrails.prog.tier3_bar": "Тир 3: %1$s/%2$s",
+  "gui.snowyrails.prog.tier4_bar": "Тир 4: %1$s/%2$s",
+  "gui.snowyrails.prog.done": "ОТКРЫТО ✓",
+  "gui.snowyrails.prog.closed": "ЗАКРЫТО",
+
   "status.snowyrails.cozy_reason.none": "на улице",
   "status.snowyrails.cozy_reason.indoors": "в помещении",
   "status.snowyrails.cozy_reason.heat_source": "у тепла",
   "status.snowyrails.cozy_reason.train_aura": "в поезде",
 
   "hud.snowyrails.cozy": "УЮТ",
+  "hud.snowyrails.warming": "СОГРЕВ",
   "hud.snowyrails.freezing": "МОРОЗ",
   "hud.snowyrails.critical": "ОБМОРОЖЕНИЕ!",
   "hud.snowyrails.max_time": "макс. %s",
@@ -73,6 +176,15 @@
 
   "message.snowyrails.revived_by": "%s поднял вас из снега!",
   "message.snowyrails.you_revived": "Вы подняли игрока %s!",
+
+  "message.snowyrails.workbench.crafted": "Скрафчено: %1$s x%2$s",
+  "message.snowyrails.progression.unlock_station2": "Комплект Тир 2 собран! Открыты крафты Тир 3 и Станция 2!",
+  "message.snowyrails.progression.unlock_station3": "Комплект Тир 3 собран! Открыты крафты Тир 4 и Станция 3!",
+  "message.snowyrails.progression.unlock_finale": "Полярный костюм Тир 4 собран! Путь к выжившим ОТКРЫТ!",
+  "message.snowyrails.medkit.full": "Здоровье и тепло уже на максимуме.",
+  "message.snowyrails.medkit.used": "Вылечено +%s сердец!",
+  "message.snowyrails.medkit.used_warm": "Вылечено +%1$s сердец и согрето +%2$sс!",
+  "message.snowyrails.gun.no_ammo": "Нет патронов! Нужны патроны (Rifle Cartridge).",
 
   "train.snowyrails.throttle.reverse": "ЗАДНИЙ ХОД (-14 км/ч)",
   "train.snowyrails.throttle.stop": "СТОП (0)",
@@ -105,7 +217,7 @@
 
   "message.snowyrails.gauge.speed": "Скорость: %1$s км/ч (%2$s) | Газ: %3$s",
   "message.snowyrails.gauge.coal": "Запас угля: %1$s%% (%2$s / %3$s угля)",
-  "message.snowyrails.firebox.hint": "Топка: %1$s%% (%2$s/%3$s) — ПКМ углём, древесным углём или блоком угля",
+  "message.snowyrails.firebox.hint": "Топка: %1$s%% (%2$s/%3$s) — ПКМ обычным, поездным углём или брикетом",
   "message.snowyrails.firebox.full": "Топка уже заполнена на 100%!",
   "message.snowyrails.firebox.loaded": "Загружено топлива: +%1$s (топка: %2$s%%).",
   "message.snowyrails.coffee.sip": "Вы делаете уютный глоток горячего кофе.",
@@ -113,7 +225,6 @@
   "message.snowyrails.cat.pet": "Чёрный кот сладко мурлычет во сне...",
   "message.snowyrails.seat.occupied": "Это место уже занято.",
   "message.snowyrails.seat.cat_sleeping": "Здесь спит кот — присядьте рядом!",
-  "message.snowyrails.tailor_station.info": "Текущая защита от холода: %s сек (крафт Тир 2–4 появится на Этапе 5).",
 
   "death.attack.snowyrails.freezing": "%1$s замёрз насмерть",
   "death.attack.snowyrails.freezing.player": "%1$s замёрз насмерть, спасаясь от %2$s",
@@ -125,5 +236,8 @@
   "command.snowyrails.cold.set": "Таймер холода установлен на %s.",
   "command.snowyrails.train.coal_set": "Запас угля в поезде установлен на %s%%.",
   "command.snowyrails.train.extended": "Рельсы продлены на +%1$s блоков (до Z=%2$s).",
-  "command.snowyrails.train.status": "Поезд | Скорость: %1$s км/ч | Газ: %2$s | Тормоз: %3$s | Уголь: %4$s%% | Физика: %5$s"
+  "command.snowyrails.train.status": "Поезд | Скорость: %1$s км/ч | Газ: %2$s | Тормоз: %3$s | Уголь: %4$s%% | Физика: %5$s",
+  "command.snowyrails.prog.status": "Прогресс: %1$s | Т2: %2$s/4 | Т3: %3$s/4 | Т4: %4$s/4",
+  "command.snowyrails.prog.set": "Этап прогрессии установлен: %1$s (%2$s).",
+  "command.snowyrails.prog.kit": "Выдан тестовый набор: %s."
 }

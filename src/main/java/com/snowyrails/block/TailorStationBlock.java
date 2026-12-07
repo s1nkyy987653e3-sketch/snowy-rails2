@@ -1,11 +1,9 @@
 package com.snowyrails.block;
 
-import com.snowyrails.cold.ColdConstants;
-import com.snowyrails.cold.PlayerColdProvider;
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
@@ -20,6 +18,8 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.phys.BlockHitResult;
 
 public class TailorStationBlock extends HorizontalDirectionalBlock {
+    private static final Component TITLE = Component.translatable("container.snowyrails.tailor_station");
+
     public TailorStationBlock(Properties properties) {
         super(properties);
         this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH));
@@ -43,18 +43,12 @@ public class TailorStationBlock extends HorizontalDirectionalBlock {
         if (level.isClientSide) {
             return InteractionResult.SUCCESS;
         }
-
-        level.playSound(null, player.getX(), player.getY(), player.getZ(),
-                SoundEvents.WOOL_PLACE, SoundSource.BLOCKS, 0.65F, 1.15F);
-
-        int maxSeconds = player.getCapability(PlayerColdProvider.PLAYER_COLD)
-                .map(d -> d.getMaxColdTicks() / ColdConstants.TICKS_PER_SECOND)
-                .orElse(ColdConstants.BASE_COLD_SECONDS);
-        player.displayClientMessage(
-                Component.translatable("message.snowyrails.tailor_station.info", maxSeconds)
-                        .withStyle(ChatFormatting.AQUA),
-                true
-        );
+        if (player instanceof ServerPlayer sp) {
+            level.playSound(null, player.getX(), player.getY(), player.getZ(),
+                    SoundEvents.WOOL_PLACE, SoundSource.BLOCKS, 0.55F, 1.15F);
+            // Opens directly on the Armor progression tab!
+            TrainWorkbenchBlock.openWorkbench(sp, 0, TITLE);
+        }
         return InteractionResult.CONSUME;
     }
 }

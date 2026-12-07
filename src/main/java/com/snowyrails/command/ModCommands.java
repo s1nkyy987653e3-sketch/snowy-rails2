@@ -7,6 +7,9 @@ import com.snowyrails.block.ThrottleLeverBlock;
 import com.snowyrails.cold.ColdConstants;
 import com.snowyrails.cold.ColdEventHandler;
 import com.snowyrails.cold.PlayerColdProvider;
+import com.snowyrails.progression.ProgressionManager;
+import com.snowyrails.progression.ProgressionSavedData;
+import com.snowyrails.registry.ModItems;
 import com.snowyrails.train.TrainBuilder;
 import com.snowyrails.train.TrainConstants;
 import com.snowyrails.train.TrainManager;
@@ -17,6 +20,8 @@ import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -239,6 +244,114 @@ public final class ModCommands {
                                             );
                                             return Command.SINGLE_SUCCESS;
                                         })))
+                        .then(Commands.literal("progression")
+                                .then(Commands.literal("status")
+                                        .executes(ctx -> {
+                                            ServerLevel overworld = ctx.getSource().getServer().getLevel(Level.OVERWORLD);
+                                            if (overworld == null) return 0;
+                                            ProgressionSavedData prog = ProgressionSavedData.get(overworld);
+                                            ctx.getSource().sendSuccess(
+                                                    () -> Component.translatable("command.snowyrails.prog.status",
+                                                                    Component.translatable(prog.getStage().getTitleKey()),
+                                                                    ProgressionSavedData.countBits(prog.getTier2Mask()),
+                                                                    ProgressionSavedData.countBits(prog.getTier3Mask()),
+                                                                    ProgressionSavedData.countBits(prog.getTier4Mask()))
+                                                            .withStyle(ChatFormatting.GOLD),
+                                                    false
+                                            );
+                                            return Command.SINGLE_SUCCESS;
+                                        }))
+                                .then(Commands.literal("reset")
+                                        .requires(src -> src.hasPermission(2))
+                                        .executes(ctx -> {
+                                            ServerLevel overworld = ctx.getSource().getServer().getLevel(Level.OVERWORLD);
+                                            if (overworld == null) return 0;
+                                            ProgressionSavedData prog = ProgressionSavedData.get(overworld);
+                                            prog.forceSetStage(0);
+                                            ProgressionManager.broadcastAll(ctx.getSource().getServer(), prog);
+                                            ctx.getSource().sendSuccess(
+                                                    () -> Component.translatable("command.snowyrails.prog.set",
+                                                                    0, Component.translatable(prog.getStage().getTitleKey()))
+                                                            .withStyle(ChatFormatting.YELLOW),
+                                                    true
+                                            );
+                                            return Command.SINGLE_SUCCESS;
+                                        }))
+                                .then(Commands.literal("set")
+                                        .requires(src -> src.hasPermission(2))
+                                        .then(Commands.argument("stage", IntegerArgumentType.integer(0, 3))
+                                                .executes(ctx -> {
+                                                    ServerLevel overworld = ctx.getSource().getServer().getLevel(Level.OVERWORLD);
+                                                    if (overworld == null) return 0;
+                                                    int st = IntegerArgumentType.getInteger(ctx, "stage");
+                                                    ProgressionSavedData prog = ProgressionSavedData.get(overworld);
+                                                    prog.forceSetStage(st);
+                                                    ProgressionManager.broadcastAll(ctx.getSource().getServer(), prog);
+                                                    ctx.getSource().sendSuccess(
+                                                            () -> Component.translatable("command.snowyrails.prog.set",
+                                                                            st, Component.translatable(prog.getStage().getTitleKey()))
+                                                                    .withStyle(ChatFormatting.YELLOW),
+                                                            true
+                                                    );
+                                                    return Command.SINGLE_SUCCESS;
+                                                })))
+                                .then(Commands.literal("kit")
+                                        .requires(src -> src.hasPermission(2))
+                                        .then(Commands.literal("station1").executes(ctx -> {
+                                            ServerPlayer p = ctx.getSource().getPlayerOrException();
+                                            giveOrDrop(p, new ItemStack(ModItems.WOLF_PELT.get(), 11));
+                                            giveOrDrop(p, new ItemStack(ModItems.THICK_FABRIC.get(), 13));
+                                            giveOrDrop(p, new ItemStack(ModItems.SCRAP_METAL.get(), 12));
+                                            giveOrDrop(p, new ItemStack(ModItems.TRAIN_COAL.get(), 4));
+                                            ctx.getSource().sendSuccess(() -> Component.translatable("command.snowyrails.prog.kit", "station1")
+                                                    .withStyle(ChatFormatting.GREEN), false);
+                                            return Command.SINGLE_SUCCESS;
+                                        }))
+                                        .then(Commands.literal("station2").executes(ctx -> {
+                                            ServerPlayer p = ctx.getSource().getPlayerOrException();
+                                            giveOrDrop(p, new ItemStack(ModItems.THERMAL_LINING.get(), 12));
+                                            giveOrDrop(p, new ItemStack(ModItems.REINFORCED_CLOTH.get(), 13));
+                                            giveOrDrop(p, new ItemStack(ModItems.COPPER_WIRING.get(), 10));
+                                            giveOrDrop(p, new ItemStack(ModItems.SCRAP_METAL.get(), 8));
+                                            ctx.getSource().sendSuccess(() -> Component.translatable("command.snowyrails.prog.kit", "station2")
+                                                    .withStyle(ChatFormatting.AQUA), false);
+                                            return Command.SINGLE_SUCCESS;
+                                        }))
+                                        .then(Commands.literal("station3").executes(ctx -> {
+                                            ServerPlayer p = ctx.getSource().getPlayerOrException();
+                                            giveOrDrop(p, new ItemStack(ModItems.POLAR_MEMBRANE.get(), 13));
+                                            giveOrDrop(p, new ItemStack(ModItems.HEATING_COIL.get(), 10));
+                                            giveOrDrop(p, new ItemStack(ModItems.CRYO_ALLOY.get(), 20));
+                                            giveOrDrop(p, new ItemStack(ModItems.COPPER_WIRING.get(), 6));
+                                            giveOrDrop(p, new ItemStack(ModItems.SCRAP_METAL.get(), 10));
+                                            ctx.getSource().sendSuccess(() -> Component.translatable("command.snowyrails.prog.kit", "station3")
+                                                    .withStyle(ChatFormatting.LIGHT_PURPLE), false);
+                                            return Command.SINGLE_SUCCESS;
+                                        }))
+                                        .then(Commands.literal("loot").executes(ctx -> {
+                                            ServerPlayer p = ctx.getSource().getPlayerOrException();
+                                            giveOrDrop(p, new ItemStack(ModItems.BANDAGE.get(), 4));
+                                            giveOrDrop(p, new ItemStack(ModItems.MEDKIT.get(), 2));
+                                            giveOrDrop(p, new ItemStack(ModItems.ARMY_MEDKIT.get(), 2));
+                                            giveOrDrop(p, new ItemStack(ModItems.TRAIN_COAL.get(), 8));
+                                            giveOrDrop(p, new ItemStack(ModItems.COAL_BRIQUETTE.get(), 2));
+                                            giveOrDrop(p, new ItemStack(ModItems.CROWBAR.get(), 1));
+                                            giveOrDrop(p, new ItemStack(ModItems.FIRE_AXE.get(), 1));
+                                            giveOrDrop(p, new ItemStack(ModItems.ICE_PICK.get(), 1));
+                                            giveOrDrop(p, new ItemStack(ModItems.SCRAP_PISTOL.get(), 1));
+                                            giveOrDrop(p, new ItemStack(ModItems.HUNTING_RIFLE.get(), 1));
+                                            giveOrDrop(p, new ItemStack(ModItems.AMMO_BULLET.get(), 48));
+                                            giveOrDrop(p, new ItemStack(Items.GUNPOWDER, 8));
+                                            ctx.getSource().sendSuccess(() -> Component.translatable("command.snowyrails.prog.kit", "loot")
+                                                    .withStyle(ChatFormatting.GOLD), false);
+                                            return Command.SINGLE_SUCCESS;
+                                        }))))
         );
+    }
+
+    private static void giveOrDrop(ServerPlayer player, ItemStack stack) {
+        if (!player.getInventory().add(stack)) {
+            player.drop(stack, false);
+        }
     }
 }

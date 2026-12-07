@@ -22,9 +22,11 @@ public final class TrainConstants {
     public static final double COAST_DECEL_PER_TICK = 0.04; // 0.8 m/s^2
     public static final double BRAKE_DECEL_PER_TICK = 0.22; // 4.4 m/s^2
 
-    // Coal fuel economy (1 coal = 1200 ticks = 60s at slow speed; tank holds 20 coal max)
+    // Coal fuel economy (1 vanilla coal = 1200 ticks = 5%; train coal = 15%; briquette = 50%)
     public static final int COAL_ITEM_TICKS = 1200;
     public static final int COAL_BLOCK_TICKS = COAL_ITEM_TICKS * 9;
+    public static final int TRAIN_COAL_TICKS = 3600;       // 3x vanilla coal (15% of firebox)
+    public static final int COAL_BRIQUETTE_TICKS = 12000;  // 10x vanilla coal (50% of firebox)
     public static final int MAX_COAL_UNITS = 20;
     public static final int MAX_COAL_TICKS = MAX_COAL_UNITS * COAL_ITEM_TICKS; // 24000 ticks
     public static final int STARTER_COAL_TICKS = 8 * COAL_ITEM_TICKS;          // 40% loaded on spawn

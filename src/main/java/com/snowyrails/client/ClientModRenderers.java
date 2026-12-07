@@ -9,11 +9,14 @@ import com.snowyrails.client.hud.HudTheme;
 import com.snowyrails.client.model.TrainCatModel;
 import com.snowyrails.client.render.TrainCatRenderer;
 import com.snowyrails.client.render.TrainGaugeRenderer;
+import com.snowyrails.client.screen.TrainWorkbenchScreen;
 import com.snowyrails.registry.ModBlockEntities;
 import com.snowyrails.registry.ModEntities;
+import com.snowyrails.registry.ModMenus;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.renderer.entity.NoopRenderer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.block.Block;
@@ -25,10 +28,17 @@ import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
 import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 
 @Mod.EventBusSubscriber(modid = SnowyRailsMod.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class ClientModRenderers {
     private ClientModRenderers() {
+    }
+
+    @SubscribeEvent
+    public static void onClientSetup(FMLClientSetupEvent event) {
+        event.enqueueWork(() ->
+                MenuScreens.register(ModMenus.TRAIN_WORKBENCH.get(), TrainWorkbenchScreen::new));
     }
 
     @SubscribeEvent

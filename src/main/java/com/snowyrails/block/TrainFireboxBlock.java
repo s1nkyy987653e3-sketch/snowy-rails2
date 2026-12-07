@@ -1,5 +1,6 @@
 package com.snowyrails.block;
 
+import com.snowyrails.item.TrainCoalItem;
 import com.snowyrails.train.TrainConstants;
 import com.snowyrails.train.TrainManager;
 import com.snowyrails.train.TrainSavedData;
@@ -153,6 +154,9 @@ public class TrainFireboxBlock extends HorizontalDirectionalBlock {
     }
 
     private static int fuelValueTicks(ItemStack stack) {
+        if (stack.getItem() instanceof TrainCoalItem trainCoal) {
+            return trainCoal.getFireboxTicks();
+        }
         if (stack.is(Items.COAL) || stack.is(Items.CHARCOAL)) {
             return TrainConstants.COAL_ITEM_TICKS;
         }
