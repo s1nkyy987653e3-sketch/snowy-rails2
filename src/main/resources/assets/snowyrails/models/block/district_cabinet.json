@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "north": "snowyrails:block/district_cabinet_front",
+    "south": "snowyrails:block/district_residential_wood",
+    "east": "snowyrails:block/district_residential_wood",
+    "west": "snowyrails:block/district_residential_wood",
+    "up": "snowyrails:block/district_residential_wood",
+    "down": "snowyrails:block/district_residential_wood",
+    "particle": "snowyrails:block/district_residential_wood"
+  }
+}

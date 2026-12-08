@@ -15,6 +15,10 @@ BLOCKS = [
     'district_fridge_lower', 'district_fridge_upper', 'district_elevator',
     'district_floor_sign', 'district_station_sign', 'district_entry_sign',
     'district_elevator_panel', 'district_exit_sign',
+    'district_panel_plain', 'district_panel_stained', 'district_panel_spalled', 'district_panel_ribbed',
+    'district_plaster_plain', 'district_plaster_peeling', 'district_sofa_green', 'district_bed_red',
+    'district_armchair', 'district_table', 'district_kitchen_drawer', 'district_kitchen_cabinet',
+    'district_sink', 'district_dresser', 'district_cabinet', 'district_beacon_post',
 ]
 
 
@@ -124,9 +128,32 @@ w, h, pixels = png_pixels(ASSETS / 'textures/block/district_parking_line_top.png
 assert (w, h) == (32, 32)
 light = sum(1 for row in pixels for r, g, b, a in row if r > 145 and g > 145 and b > 135 and a == 255)
 assert 30 <= light <= 250, f'parking stripe should be narrow and worn, not a solid white square: {light}'
-for item in ('district_bench', 'district_sofa'):
+items = ('district_bench', 'district_sofa', 'district_sofa_green', 'district_armchair', 'district_table',
+         'district_bed', 'district_bed_red', 'district_fridge_lower', 'district_fridge_upper',
+         'district_kitchen_drawer', 'district_kitchen_cabinet', 'district_sink', 'district_dresser',
+         'district_cabinet', 'district_beacon_post', 'district_panel_plain', 'district_panel_stained',
+         'district_panel_spalled', 'district_panel_ribbed', 'district_plaster_plain', 'district_plaster_peeling')
+for item in items:
     model = load(ASSETS / 'models/item' / f'{item}.json')
     check_model(model['parent'], visited)
     loot = load(ROOT / 'data/snowyrails/loot_tables/blocks' / f'{item}.json')
     assert loot['pools'][0]['entries'][0]['name'] == f'snowyrails:{item}'
-print(f'Station 1 assets OK: {len(BLOCKS)} blockstates, 14 floor numbers, {len(visited)} models')
+
+for block in ('district_fridge_lower', 'district_fridge_upper', 'district_kitchen_drawer',
+              'district_kitchen_cabinet', 'district_sink', 'district_dresser', 'district_cabinet'):
+    states = load(ASSETS / 'blockstates' / f'{block}.json')['variants']
+    for direction, rotation in (('north', 0), ('east', 90), ('south', 180), ('west', 270)):
+        assert states[f'facing={direction}'].get('y', 0) == rotation, (block, direction)
+    # The visible front is the north face in the unrotated model; blockstates
+    # must turn that same face toward the interior for all kitchen layouts.
+    model = load(ASSETS / 'models/block' / f'{block}.json')
+    if block != 'district_sink':
+        assert model['textures']['north'].endswith('_front'), block
+
+facades = ('district_panel', 'district_panel_cracked', 'district_panel_plain', 'district_panel_stained',
+           'district_panel_spalled', 'district_panel_ribbed')
+assert len({hashlib.sha256((ASSETS / 'textures/block' / f'{name}.png').read_bytes()).digest()
+            for name in facades}) == len(facades), 'facade textures must be visually distinct'
+assert (ASSETS / 'textures/block/district_sofa_fabric_green.png').read_bytes() != \
+       (ASSETS / 'textures/block/district_sofa_fabric.png').read_bytes()
+print(f'Station 1 assets OK: {len(BLOCKS)} blockstates, {len(items)} items, 14 floor numbers, {len(visited)} models')

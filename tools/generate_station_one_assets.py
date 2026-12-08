@@ -111,7 +111,7 @@ for x in range(2, 32, 8): d.line((x, 0, x, 31), fill=(74, 88, 88, 255), width=2)
 for y in range(4, 32, 8): d.line((0, y, 31, y), fill=(130, 136, 126, 255))
 cracks(d, 3, color=(70, 79, 77, 255)); save(im, 'district_bed_blanket')
 
-# Two-part enamel refrigerator, rusty and lightly frosted, not a working container.
+# Two independently usable enamel refrigerator compartments, rusty and lightly frosted.
 side = pixels('fridge-side', (146, 155, 149), variation=8); d = ImageDraw.Draw(side)
 for _ in range(55):
     x, y = rng.randrange(32), rng.randrange(32)
@@ -277,4 +277,163 @@ for item, model in (('district_bench', 'district_bench'), ('district_sofa', 'dis
     save_json(LOOT / f'{item}.json', {'type': 'minecraft:block', 'pools': [{'rolls': 1,
         'entries': [{'type': 'minecraft:item', 'name': f'snowyrails:{item}'}],
         'conditions': [{'condition': 'minecraft:survives_explosion'}]}]})
+# Additional concrete/plaster variations are generated after the original assets,
+# keeping all existing textures deterministic and unchanged across regeneration.
+for name, base in (
+    ('district_panel_plain', (132, 138, 135)),
+    ('district_panel_stained', (118, 124, 121)),
+    ('district_panel_spalled', (133, 132, 123)),
+    ('district_panel_ribbed', (121, 130, 129)),
+):
+    im = pixels(name, base, variation=10); d = ImageDraw.Draw(im)
+    if name.endswith('plain'):
+        for _ in range(40):
+            x, y = rng.randrange(32), rng.randrange(32)
+            d.point((x, y), fill=(162, 166, 157, 255))
+        cracks(d, 1, color=(99, 103, 99, 255))
+    elif name.endswith('stained'):
+        for _ in range(9):
+            x, y = rng.randrange(32), rng.randrange(4, 21)
+            d.line((x, 0, x + rng.randrange(-1, 2), y), fill=(91, 101, 97, 255), width=rng.choice((1, 1, 2)))
+        cracks(d, 1, color=(78, 85, 81, 255))
+    elif name.endswith('spalled'):
+        d.polygon([(0, 8), (4, 6), (8, 11), (12, 10), (16, 15), (14, 22), (8, 24), (4, 20), (0, 22)],
+                  fill=(103, 107, 101, 255))
+        for _ in range(45):
+            x, y = rng.randrange(1, 16), rng.randrange(8, 24)
+            d.point((x, y), fill=rng.choice([(82, 87, 83, 255), (171, 167, 149, 255)]))
+        cracks(d, 2, color=(84, 87, 82, 255))
+    else:
+        for y in (6, 14, 22, 30):
+            d.line((0, y, 31, y), fill=(99, 109, 106, 255))
+            d.line((0, y + 1, 31, y + 1), fill=(148, 155, 150, 255))
+        cracks(d, 1, color=(91, 95, 92, 255))
+    save(im, name); cube(name)
+
+for name, base in (('district_plaster_plain', (136, 155, 146)),
+                   ('district_plaster_peeling', (132, 151, 141))):
+    im = pixels(name, base, variation=7); d = ImageDraw.Draw(im)
+    if name.endswith('peeling'):
+        d.polygon([(0, 16), (5, 13), (9, 15), (13, 12), (18, 18), (15, 25), (9, 27), (3, 24), (0, 25)],
+                  fill=(166, 164, 147, 255))
+        cracks(d, 3, color=(96, 108, 98, 255))
+    else:
+        cracks(d, 1, color=(113, 128, 119, 255))
+    save(im, name); cube(name)
+
+# Faded fabric and plaid provide visibly different apartments while retaining
+# the functional chair/sofa and two-part bed blockstate geometry.
+im = pixels('district_sofa_fabric_green', (93, 116, 105), variation=9); d = ImageDraw.Draw(im)
+for x in range(4, 32, 8): d.line((x, 0, x, 31), fill=(70, 90, 81, 255))
+for _ in range(18): d.point((rng.randrange(32), rng.randrange(32)), fill=(155, 164, 149, 255))
+cracks(d, 2, color=(68, 79, 70, 255)); save(im, 'district_sofa_fabric_green')
+im = pixels('district_bed_blanket_red', (123, 87, 79), variation=9); d = ImageDraw.Draw(im)
+for x in range(3, 32, 8): d.line((x, 0, x, 31), fill=(92, 61, 57, 255), width=2)
+for y in range(4, 32, 8): d.line((0, y, 31, y), fill=(160, 128, 107, 255))
+cracks(d, 2, color=(76, 64, 58, 255)); save(im, 'district_bed_blanket_red')
+for part in ('single', 'left', 'middle', 'right'):
+    save_json(MODEL / f'district_sofa_green_{part}.json', {'parent': f'snowyrails:block/train_sofa_{part}',
+        'textures': {'particle': 'snowyrails:block/district_sofa_fabric_green',
+                     'velvet': 'snowyrails:block/district_sofa_fabric_green',
+                     'wood': 'snowyrails:block/district_bench_wood', 'brass': 'snowyrails:block/district_rust'}})
+save_json(STATE / 'district_sofa_green.json', json.loads(json.dumps(sofa).replace('train_sofa_', 'district_sofa_green_')))
+for part in ('head', 'foot'):
+    save_json(MODEL / f'district_bed_red_{part}.json', {'parent': f'snowyrails:block/train_bed_blue_{part}',
+        'textures': {'particle': 'snowyrails:block/district_bed_blanket_red',
+                     'blanket': 'snowyrails:block/district_bed_blanket_red',
+                     'wood': 'snowyrails:block/district_bench_wood', 'plank': 'snowyrails:block/district_bench_wood',
+                     'brass': 'snowyrails:block/district_rust'}})
+save_json(STATE / 'district_bed_red.json', json.loads(json.dumps(bed).replace('train_bed_blue_', 'district_bed_red_')))
+save_json(MODEL / 'district_armchair.json', {'parent': 'snowyrails:block/train_chair',
+    'textures': {'particle': 'snowyrails:block/district_sofa_fabric_green',
+                 'velvet': 'snowyrails:block/district_sofa_fabric_green',
+                 'wood': 'snowyrails:block/district_bench_wood', 'brass': 'snowyrails:block/district_rust'}})
+directional('district_armchair')
+save_json(MODEL / 'district_table.json', {'textures': {'particle': 'snowyrails:block/district_bench_wood',
+    'wood': 'snowyrails:block/district_bench_wood'}, 'elements': [
+    element([1, 13, 1], [15, 16, 15], 'wood'), element([2, 0, 2], [4, 13, 4], 'wood'),
+    element([12, 0, 2], [14, 13, 4], 'wood'), element([2, 0, 12], [4, 13, 14], 'wood'),
+    element([12, 0, 12], [14, 13, 14], 'wood')]})
+save_json(STATE / 'district_table.json', {'variants': {'': {'model': 'snowyrails:block/district_table'}}})
+
+# Matte, worn kitchen furniture: restrained wood/enamel rather than train livery.
+for name, base in (('district_kitchen_side', (147, 151, 138)),
+                   ('district_kitchen_top', (112, 104, 91)),
+                   ('district_residential_wood', (91, 75, 61))):
+    im = pixels(name, base, variation=7); d = ImageDraw.Draw(im)
+    for y in (7, 16, 25):
+        d.line((0, y, 31, y), fill=tuple(max(0, c - 20) for c in base) + (255,))
+    for _ in range(24):
+        x, y = rng.randrange(32), rng.randrange(32)
+        d.line((x, y, min(31, x + rng.randrange(1, 5)), y),
+               fill=tuple(min(255, c + 15) for c in base) + (255,))
+    save(im, name)
+for name, base, cabinet in (('district_kitchen_drawer_front', (152, 158, 145), False),
+                             ('district_kitchen_cabinet_front', (125, 145, 135), True),
+                             ('district_dresser_front', (104, 83, 67), False),
+                             ('district_cabinet_front', (98, 86, 71), True)):
+    im = pixels(name, base, variation=8); d = ImageDraw.Draw(im)
+    border = tuple(max(0, c - 37) for c in base) + (255,)
+    highlight = tuple(min(255, c + 23) for c in base) + (255,)
+    d.rectangle((1, 1, 30, 30), outline=border, width=2)
+    if cabinet:
+        for a, b in ((3, 15), (16, 28)):
+            d.rectangle((a, 3, b, 28), outline=border)
+            d.line((a + 2, 5, b - 2, 5), fill=highlight)
+        d.rectangle((13, 13, 14, 18), fill=(65, 67, 61, 255))
+        d.rectangle((17, 13, 18, 18), fill=(65, 67, 61, 255))
+    else:
+        for y in (3, 12, 21):
+            d.rectangle((3, y, 28, y + 7), outline=border)
+            d.line((5, y + 1, 26, y + 1), fill=highlight)
+            d.rectangle((12, y + 3, 19, y + 4), fill=(61, 65, 59, 255))
+    for _ in range(18):
+        x, y = rng.randrange(2, 30), rng.randrange(2, 30)
+        d.point((x, y), fill=highlight if rng.random() < .55 else border)
+    save(im, name)
+im = pixels('district_sink_top', (150, 155, 145), variation=6); d = ImageDraw.Draw(im)
+d.rectangle((3, 3, 28, 26), fill=(99, 110, 105, 255), outline=(191, 195, 180, 255), width=2)
+d.rectangle((7, 7, 24, 22), fill=(120, 135, 128, 255), outline=(72, 84, 80, 255))
+d.ellipse((14, 14, 17, 17), fill=(63, 70, 67, 255)); save(im, 'district_sink_top')
+
+def storage_model(name, front, side, top):
+    save_json(MODEL / f'{name}.json', {'parent': 'minecraft:block/cube', 'textures': {
+        'north': f'snowyrails:block/{front}', 'south': f'snowyrails:block/{side}',
+        'east': f'snowyrails:block/{side}', 'west': f'snowyrails:block/{side}',
+        'up': f'snowyrails:block/{top}', 'down': f'snowyrails:block/{side}',
+        'particle': f'snowyrails:block/{side}'}})
+    directional(name)
+for name in ('district_kitchen_drawer', 'district_kitchen_cabinet'):
+    storage_model(name, name + '_front', 'district_kitchen_side', 'district_kitchen_top')
+for name in ('district_dresser', 'district_cabinet'):
+    storage_model(name, name + '_front', 'district_residential_wood', 'district_residential_wood')
+save_json(MODEL / 'district_sink.json', {'parent': 'snowyrails:block/train_sink', 'textures': {
+    'particle': 'snowyrails:block/district_sink_top', 'front': 'snowyrails:block/district_kitchen_cabinet_front',
+    'top': 'snowyrails:block/district_sink_top', 'enamel': 'snowyrails:block/district_kitchen_side',
+    'brass': 'snowyrails:block/district_rust'}})
+directional('district_sink')
+
+save_json(MODEL / 'district_beacon_post.json', {'textures': {'particle': 'snowyrails:block/district_rust',
+    'metal': 'snowyrails:block/district_rust'}, 'elements': [
+    element([4, 0, 4], [12, 16, 12], 'metal')]})
+save_json(STATE / 'district_beacon_post.json', {'variants': {'': {'model': 'snowyrails:block/district_beacon_post'}}})
+
+# New usable district blocks have matching item models and normal self-drops.
+for item, model in (
+    ('district_sofa_green', 'district_sofa_green_single'), ('district_armchair', 'district_armchair'),
+    ('district_table', 'district_table'), ('district_bed', 'district_bed_foot'),
+    ('district_bed_red', 'district_bed_red_foot'), ('district_fridge_lower', 'district_fridge_lower'),
+    ('district_fridge_upper', 'district_fridge_upper'), ('district_kitchen_drawer', 'district_kitchen_drawer'),
+    ('district_kitchen_cabinet', 'district_kitchen_cabinet'), ('district_sink', 'district_sink'),
+    ('district_dresser', 'district_dresser'), ('district_cabinet', 'district_cabinet'),
+    ('district_beacon_post', 'district_beacon_post'), ('district_panel_plain', 'district_panel_plain'),
+    ('district_panel_stained', 'district_panel_stained'), ('district_panel_spalled', 'district_panel_spalled'),
+    ('district_panel_ribbed', 'district_panel_ribbed'), ('district_plaster_plain', 'district_plaster_plain'),
+    ('district_plaster_peeling', 'district_plaster_peeling'),
+):
+    save_json(ITEM / f'{item}.json', {'parent': f'snowyrails:block/{model}'})
+    save_json(LOOT / f'{item}.json', {'type': 'minecraft:block', 'pools': [{'rolls': 1,
+        'entries': [{'type': 'minecraft:item', 'name': f'snowyrails:{item}'}],
+        'conditions': [{'condition': 'minecraft:survives_explosion'}]}]})
+
 print('Generated Station 1 textures, models, state variants and loot.')

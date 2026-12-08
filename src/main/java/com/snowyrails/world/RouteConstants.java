@@ -845,7 +845,7 @@ public final class RouteConstants {
             minDist = Math.min(minDist, distanceToRectangle(wx, wz, 5, 10, -22, 22));
         }
         if (Math.abs((long) wz - 5000) <= 55) {
-            // The platform, lowered parking and new residential block use this footprint.
+            // The raised platform, ground-level parking and residential block use this footprint.
             // Terrain outside it is still free to rise into snowdrifts and hills.
             minDist = Math.min(minDist, distanceToRectangle(wx, wz - 5000, 9, 58, -25, 25));
         }

@@ -28,7 +28,10 @@ import java.util.List;
 final class StationOneDistrict {
     static final int FLOORS = 14;
     static final int FLOOR_HEIGHT = 4;
-    static final int BASE = -3;
+    // In the winter preset the natural ground and the rail bed are both at by.
+    // The platform is raised to the wagon floor; the car park and house are not excavated.
+    static final int BASE = 0;
+    static final int PLATFORM = 2;
     static final int ROOF = BASE + FLOORS * FLOOR_HEIGHT;
     static final int X_FRONT = 36, X_BACK = 57, Z_FRONT = -20, Z_BACK = 20;
     private static final int[] APARTMENT_CENTRES = {-15, -5, 5, 15};
@@ -41,7 +44,7 @@ final class StationOneDistrict {
         // Clear only the actual construction footprint and only up to the existing
         // surface. In particular, never level the hills behind the building.
         clearOccupied(c, 5, -25, 58, 25, BASE + 1, ROOF + 7);
-        c.supportDown(5, -24, 10, 24, -1, 24, Blocks.COBBLESTONE.defaultBlockState());
+        c.supportDown(5, -24, 10, 24, PLATFORM - 1, 24, Blocks.COBBLESTONE.defaultBlockState());
         c.supportDown(11, -24, 35, 24, BASE - 1, 24, Blocks.COBBLESTONE.defaultBlockState());
         c.supportDown(X_FRONT, Z_FRONT, X_BACK, Z_BACK, BASE - 1, 32, Blocks.COBBLESTONE.defaultBlockState());
         buildPlatform(c);
@@ -79,48 +82,49 @@ final class StationOneDistrict {
             for (int x = 5; x <= 10; x++) {
                 BlockState surface = x == 5 ? Blocks.POLISHED_ANDESITE.defaultBlockState()
                         : (c.rng.nextFloat() < 0.2F ? Blocks.CRACKED_STONE_BRICKS.defaultBlockState() : c.grimeFloor());
-                c.set(x, 0, z, surface);
-                if (x == 10 && Math.abs(z) > 5 && c.rng.nextFloat() < 0.16F) c.snow(x, 1, z, 1);
+                c.set(x, PLATFORM, z, surface);
+                if (x == 10 && Math.abs(z) > 5 && c.rng.nextFloat() < 0.16F) c.snow(x, PLATFORM + 1, z, 1);
             }
         }
         // Two three-seat timber benches; every individual segment is right-click sittable.
         for (int z : new int[]{-17, -16, -15, 14, 15, 16}) {
-            c.set(8, 1, z, ModBlocks.DISTRICT_BENCH.get().defaultBlockState()
+            c.set(8, PLATFORM + 1, z, ModBlocks.DISTRICT_BENCH.get().defaultBlockState()
                     .setValue(TrainChairBlock.FACING, Direction.WEST));
         }
-        c.set(7, 1, -6, Blocks.CAMPFIRE.defaultBlockState().setValue(CampfireBlock.LIT, true));
-        c.slab(6, 1, -7, Blocks.COBBLESTONE_SLAB, false);
-        c.slab(8, 1, -7, Blocks.COBBLESTONE_SLAB, false);
-        c.barrel(9, 1, -19, Direction.UP);
+        c.set(7, PLATFORM + 1, -6, Blocks.CAMPFIRE.defaultBlockState().setValue(CampfireBlock.LIT, true));
+        c.slab(6, PLATFORM + 1, -7, Blocks.COBBLESTONE_SLAB, false);
+        c.slab(8, PLATFORM + 1, -7, Blocks.COBBLESTONE_SLAB, false);
+        c.barrel(9, PLATFORM + 1, -19, Direction.UP);
         // A real weathered station name board faces the arriving train.
-        c.set(10, 1, 9, Blocks.COBBLESTONE_WALL);
-        c.set(10, 2, 9, Blocks.COBBLESTONE_WALL);
-        c.deco(9, 2, 9, ModBlocks.DISTRICT_STATION_SIGN.get(), Direction.WEST);
-        c.snow(10, 3, 9, 1);
+        c.set(10, PLATFORM + 1, 9, Blocks.COBBLESTONE_WALL);
+        c.set(10, PLATFORM + 2, 9, Blocks.COBBLESTONE_WALL);
+        c.deco(9, PLATFORM + 2, 9, ModBlocks.DISTRICT_STATION_SIGN.get(), Direction.WEST);
+        c.snow(10, PLATFORM + 3, 9, 1);
     }
 
     private static void buildRampAndParking(Canvas c) {
-        // Retaining wall and a broad, unobstructed four-step descent toward the house.
+        // A raised platform, not an excavated car park: three wide steps descend
+        // to the original ground level and a paved landing continues to the entry.
         for (int x = 11; x <= 14; x++) {
             for (int z = -24; z <= 24; z++) {
                 if (Math.abs(z) <= 3) continue;
-                for (int y = BASE; y <= 0; y++) {
+                for (int y = BASE; y <= PLATFORM; y++) {
                     c.set(x, y, z, (Math.floorMod(x + z + y, 11) == 0)
                             ? Blocks.CRACKED_STONE_BRICKS : Blocks.STONE_BRICKS);
                 }
-                if (Math.floorMod(z + x, 9) == 0) c.snow(x, 1, z, 1);
+                if (Math.floorMod(z + x, 9) == 0) c.snow(x, PLATFORM + 1, z, 1);
             }
         }
         for (int step = 0; step < 4; step++) {
-            int x = 11 + step, dy = -step;
+            int x = 11 + step, dy = Math.max(BASE, PLATFORM - step);
             for (int z = -2; z <= 2; z++) {
                 for (int y = BASE; y < dy; y++) c.set(x, y, z, Blocks.STONE_BRICKS);
-                c.stair(x, dy, z, Blocks.STONE_BRICK_STAIRS, Direction.WEST, false);
-                c.clearAir(x, dy + 1, z, x, 3, z);
+                if (step < 3) c.stair(x, dy, z, Blocks.STONE_BRICK_STAIRS, Direction.WEST, false);
+                else c.set(x, BASE, z, Blocks.STONE_BRICKS);
+                c.clearAir(x, dy + 1, z, x, PLATFORM + 4, z);
             }
             for (int z : new int[]{-3, 3}) {
-                for (int y = BASE; y < dy; y++) c.set(x, y, z, Blocks.STONE_BRICKS);
-                c.set(x, dy, z, Blocks.STONE_BRICKS);
+                for (int y = BASE; y <= dy; y++) c.set(x, y, z, Blocks.STONE_BRICKS);
                 c.setConn(x, dy + 1, z, Blocks.IRON_BARS);
             }
         }
@@ -189,8 +193,7 @@ final class StationOneDistrict {
             for (int z = Z_FRONT; z <= Z_BACK; z++) {
                 boolean edge = x == X_FRONT || x == X_BACK || z == Z_FRONT || z == Z_BACK;
                 BlockState material = edge ? ModBlocks.DISTRICT_PANEL.get().defaultBlockState()
-                        : x >= 46 && (Math.floorMod(z + floor, 13) != 0)
-                                ? Blocks.SPRUCE_PLANKS.defaultBlockState() : Blocks.ANDESITE.defaultBlockState();
+                        : x >= 46 ? apartmentFloor(floor, x, z) : Blocks.ANDESITE.defaultBlockState();
                 c.set(x, fy, z, material);
             }
         }
@@ -206,7 +209,13 @@ final class StationOneDistrict {
             }
         }
         for (int z = -17; z <= 16; z += 6) {
-            if (!(floor == 0 && Math.abs(z) <= 2)) brokenWindow(c, X_FRONT, fy + 2, z, true);
+            if (z == -11) {
+                // The stair flight spans -12..-11; put both panes in that same
+                // opening instead of shifting the window one block to the right.
+                stairwellWindow(c, fy, floor);
+            } else if (!(floor == 0 && Math.abs(z) <= 2)) {
+                brokenWindow(c, X_FRONT, fy + 2, z, true);
+            }
             brokenWindow(c, X_BACK, fy + 2, z, true);
         }
         for (int x = 39; x <= 54; x += 5) {
@@ -221,15 +230,16 @@ final class StationOneDistrict {
             boolean stair = z >= -13 && z <= -9;
             boolean entry = Math.abs(z) <= 2;
             for (int y = fy + 1; y <= fy + 3; y++) {
-                if (!stair && !entry) c.set(41, y, z, ModBlocks.DISTRICT_PLASTER.get());
-                c.set(45, y, z, ModBlocks.DISTRICT_PLASTER.get());
+                if (!stair && !entry) c.set(41, y, z, interior(floor, 41, y - fy, z));
+                c.set(45, y, z, interior(floor, 45, y - fy, z));
             }
         }
         for (int z : new int[]{-16, -6, 6, 14}) c.clearAir(41, fy + 1, z, 41, fy + 2, z);
         for (int z : new int[]{-10, 0, 10}) {
             for (int x = 46; x <= 56; x++) {
                 for (int y = fy + 1; y <= fy + 3; y++) {
-                    c.set(x, y, z, (x + floor) % 6 == 0 ? Blocks.CRACKED_STONE_BRICKS : ModBlocks.DISTRICT_PLASTER.get());
+                    c.set(x, y, z, (x + floor) % 11 == 0
+                            ? Blocks.CRACKED_STONE_BRICKS.defaultBlockState() : interior(floor, x, y - fy, z));
                 }
             }
         }
@@ -239,9 +249,10 @@ final class StationOneDistrict {
             // Within each apartment, a kitchen and a living/sleeping room are
             // divided by a wall with a permanently accessible opening.
             for (int z = zc - 4; z <= zc + 4; z++) {
-                for (int y = fy + 1; y <= fy + 3; y++) c.set(51, y, z, ModBlocks.DISTRICT_PLASTER.get());
+                for (int y = fy + 1; y <= fy + 3; y++) c.set(51, y, z, interior(floor, 51, y - fy, z));
             }
-            c.clearAir(51, fy + 1, zc, 51, fy + 2, zc);
+            int innerDoor = zc + apartmentDoorOffset(floor, room);
+            c.clearAir(51, fy + 1, innerDoor, 51, fy + 2, innerDoor);
             furnishApartment(c, floor, room, fy, zc);
         }
         // A full 2x2 rusted lift face: no moving door, open shaft, button or redstone.
@@ -271,20 +282,58 @@ final class StationOneDistrict {
         }
     }
 
-    private static BlockState exterior(Canvas c, int floor, int along, int y) {
-        if (Math.floorMod(along + floor * 3, 13) == 0 || c.rng.nextFloat() < 0.10F) {
-            return ModBlocks.DISTRICT_PANEL_CRACKED.get().defaultBlockState();
+    private static BlockState apartmentFloor(int floor, int x, int z) {
+        int room = Math.max(0, Math.min(3, Math.floorDiv(z + 20, 10)));
+        if (Math.floorMod(x * 7 + z * 3 + floor * 11, 31) == 0) {
+            return Blocks.CRACKED_STONE_BRICKS.defaultBlockState();
         }
-        return Math.floorMod(along, 6) == 0 || y == 1 && floor % 4 == 0
-                ? Blocks.GRAY_CONCRETE.defaultBlockState() : ModBlocks.DISTRICT_PANEL.get().defaultBlockState();
+        return switch (Math.floorMod(floor * 3 + room, 4)) {
+            case 0 -> Blocks.SPRUCE_PLANKS.defaultBlockState();
+            case 1 -> Blocks.OAK_PLANKS.defaultBlockState();
+            case 2 -> Blocks.DARK_OAK_PLANKS.defaultBlockState();
+            default -> Blocks.BIRCH_PLANKS.defaultBlockState();
+        };
+    }
+
+    private static BlockState interior(int floor, int x, int y, int z) {
+        int patch = Math.floorMod(floor * 37 + x * 19 + z * 13 + y * 31, 17);
+        if (patch < 3) return ModBlocks.DISTRICT_PLASTER_PEELING.get().defaultBlockState();
+        if (patch == 3) return ModBlocks.DISTRICT_PLASTER.get().defaultBlockState();
+        return ModBlocks.DISTRICT_PLASTER_PLAIN.get().defaultBlockState();
+    }
+
+    private static BlockState exterior(Canvas c, int floor, int along, int y) {
+        // Several different panels, instead of repeating the same crack on every
+        // square. The floor band is interrupted by weathering and chipped patches.
+        int r = c.rng.nextInt(100);
+        if (r < 11) return ModBlocks.DISTRICT_PANEL_CRACKED.get().defaultBlockState();
+        if (r < 24) return ModBlocks.DISTRICT_PANEL_STAINED.get().defaultBlockState();
+        if (r < 36) return ModBlocks.DISTRICT_PANEL_SPALLED.get().defaultBlockState();
+        if (r < 54) return ModBlocks.DISTRICT_PANEL_PLAIN.get().defaultBlockState();
+        if (r < 64) return ModBlocks.DISTRICT_PANEL_RIBBED.get().defaultBlockState();
+        if ((Math.floorMod(along, 7) == 0 || y == 1 && floor % 4 == 0) && r < 80) {
+            return Blocks.GRAY_CONCRETE.defaultBlockState();
+        }
+        return ModBlocks.DISTRICT_PANEL.get().defaultBlockState();
     }
 
     private static void brokenWindow(Canvas c, int x, int y, int z, boolean alongZ) {
         int x2 = x + (alongZ ? 0 : 1), z2 = z + (alongZ ? 1 : 0);
         c.clearAir(x, y, z, x2, y + 1, z2);
-        if (c.rng.nextFloat() < 0.75F) c.setConn(x, y, z, Blocks.GLASS_PANE);
-        if (c.rng.nextFloat() < 0.47F) c.setConn(x2, y + 1, z2, Blocks.GLASS_PANE);
-        if (c.rng.nextFloat() < 0.12F) c.set(x2, y, z2, Blocks.SPRUCE_SLAB);
+        // Both panes remain in the wall plane and the same column; individual
+        // missing panes still make the abandoned windows look damaged.
+        if (c.rng.nextFloat() < 0.80F) c.setConn(x, y, z, Blocks.GLASS_PANE);
+        if (c.rng.nextFloat() < 0.60F) c.setConn(x, y + 1, z, Blocks.GLASS_PANE);
+        if (c.rng.nextFloat() < 0.28F) c.setConn(x2, y, z2, Blocks.GLASS_PANE);
+        if (c.rng.nextFloat() < 0.12F) c.set(x2, y + 1, z2, Blocks.SPRUCE_SLAB);
+    }
+
+    private static void stairwellWindow(Canvas c, int fy, int floor) {
+        c.clearAir(X_FRONT, fy + 2, -12, X_FRONT, fy + 3, -11);
+        c.setConn(X_FRONT, fy + 2, -12, Blocks.GLASS_PANE);
+        c.setConn(X_FRONT, fy + 2, -11, Blocks.GLASS_PANE);
+        c.setConn(X_FRONT, fy + 3, -12, Blocks.GLASS_PANE);
+        if (floor % 3 != 0) c.setConn(X_FRONT, fy + 3, -11, Blocks.GLASS_PANE);
     }
 
     private static void buildBalconies(Canvas c, int floor, int fy) {
@@ -302,46 +351,116 @@ final class StationOneDistrict {
         }
     }
 
+    private static int apartmentStyle(int floor, int room) {
+        return Math.floorMod(floor * 3 + room, 4);
+    }
+
+    private static int apartmentDoorOffset(int floor, int room) {
+        return switch (apartmentStyle(floor, room)) {
+            case 1 -> -1;
+            case 2 -> 1;
+            default -> 0;
+        };
+    }
+
     private static void furnishApartment(Canvas c, int floor, int room, int fy, int z) {
-        // Scuffed enamel refrigerator and counters in every kitchen.
-        c.deco(49, fy + 1, z - 2, ModBlocks.DISTRICT_FRIDGE_LOWER.get(), Direction.WEST);
-        c.deco(49, fy + 2, z - 2, ModBlocks.DISTRICT_FRIDGE_UPPER.get(), Direction.WEST);
-        c.deco(48, fy + 1, z - 2, ModBlocks.TRAIN_COUNTER.get(), Direction.WEST);
-        c.deco(47, fy + 1, z - 2, ModBlocks.TRAIN_SINK.get(), Direction.WEST);
-        if ((floor + room) % 2 == 0) {
-            c.set(50, fy + 1, z - 2, Blocks.FURNACE.defaultBlockState()
-                    .setValue(net.minecraft.world.level.block.FurnaceBlock.FACING, Direction.WEST));
-        } else {
-            c.set(50, fy + 1, z - 2, Blocks.BARREL);
+        int style = apartmentStyle(floor, room);
+        int wallSide = (style & 1) == 0 ? -1 : 1;
+        int kitchenZ = z + wallSide * 4;
+        Direction face = wallSide < 0 ? Direction.SOUTH : Direction.NORTH;
+        boolean mirrored = (style & 2) != 0;
+        int fridgeX = mirrored ? 50 : 46;
+        int drawerX = mirrored ? 49 : 47;
+        int stoveX = mirrored ? 47 : 49;
+        int cupboardX = mirrored ? 46 : 50;
+
+        // Each block is directly against the apartment's outer/partition wall;
+        // all fronts, including the fridge and furnace, face the room. Kitchen
+        // inventories and both fridge compartments start empty, with no loot table.
+        c.lootBox(fridgeX, fy + 1, kitchenZ, ModBlocks.DISTRICT_FRIDGE_LOWER.get(), face, null);
+        c.lootBox(fridgeX, fy + 2, kitchenZ, ModBlocks.DISTRICT_FRIDGE_UPPER.get(), face, null);
+        c.lootBox(drawerX, fy + 1, kitchenZ, ModBlocks.DISTRICT_KITCHEN_DRAWER.get(), face, null);
+        c.deco(48, fy + 1, kitchenZ, ModBlocks.DISTRICT_SINK.get(), face);
+        c.set(stoveX, fy + 1, kitchenZ, Blocks.FURNACE.defaultBlockState()
+                .setValue(net.minecraft.world.level.block.FurnaceBlock.FACING, face));
+        c.lootBox(cupboardX, fy + 1, kitchenZ, ModBlocks.DISTRICT_KITCHEN_CABINET.get(), face, null);
+
+        // Move the dining group to the opposite side as the kitchen changes wall.
+        int diningZ = z - wallSide * 2;
+        c.set(48, fy + 1, diningZ, ModBlocks.DISTRICT_TABLE.get());
+        Block chair = (floor + room) % 3 == 0 ? ModBlocks.DISTRICT_BENCH.get() : ModBlocks.DISTRICT_ARMCHAIR.get();
+        c.set(49, fy + 1, diningZ, chair.defaultBlockState().setValue(TrainChairBlock.FACING, Direction.WEST));
+
+        Block sofa = (floor + room) % 2 == 0 ? ModBlocks.DISTRICT_SOFA_GREEN.get() : ModBlocks.DISTRICT_SOFA.get();
+        Block bed = (floor * 2 + room) % 3 == 0 ? ModBlocks.DISTRICT_BED_RED.get() : ModBlocks.DISTRICT_BED.get();
+        int dresserX, dresserZ;
+        Direction dresserFace;
+        switch (style) {
+            case 0 -> {
+                sofaPair(c, sofa, 56, z - 2, 56, z - 1, fy + 1, Direction.WEST);
+                bed(c, bed, 55, fy + 1, z + 2, Direction.EAST);
+                dresserX = 52; dresserZ = z + 2; dresserFace = Direction.EAST;
+                c.deco(52, fy + 1, z - 3, ModBlocks.TRAIN_BOOKSHELF.get(), Direction.EAST);
+                c.deco(56, fy + 1, z + 4, ModBlocks.TRAIN_RADIATOR.get(), Direction.WEST);
+                c.set(54, fy + 1, z + 3, ModBlocks.DISTRICT_TABLE.get());
+            }
+            case 1 -> {
+                sofaPair(c, sofa, 53, z + 4, 54, z + 4, fy + 1, Direction.NORTH);
+                bed(c, bed, 55, fy + 1, z - 2, Direction.EAST);
+                dresserX = 56; dresserZ = z + 2; dresserFace = Direction.WEST;
+                c.deco(52, fy + 1, z - 3, ModBlocks.TRAIN_BOOKSHELF.get(), Direction.EAST);
+                c.deco(52, fy + 1, z + 2, ModBlocks.TRAIN_RADIATOR.get(), Direction.EAST);
+                c.set(53, fy + 1, z - 2, ModBlocks.DISTRICT_TABLE.get());
+            }
+            case 2 -> {
+                sofaPair(c, sofa, 56, z + 1, 56, z + 2, fy + 1, Direction.WEST);
+                bed(c, bed, 54, fy + 1, z - 3, Direction.NORTH);
+                dresserX = 52; dresserZ = z + 2; dresserFace = Direction.EAST;
+                c.deco(56, fy + 1, z - 2, ModBlocks.TRAIN_BOOKSHELF.get(), Direction.WEST);
+                c.deco(52, fy + 1, z - 3, ModBlocks.TRAIN_RADIATOR.get(), Direction.EAST);
+                c.set(54, fy + 1, z + 3, ModBlocks.DISTRICT_TABLE.get());
+            }
+            default -> {
+                sofaPair(c, sofa, 53, z - 4, 54, z - 4, fy + 1, Direction.SOUTH);
+                bed(c, bed, 55, fy + 1, z + 3, Direction.SOUTH);
+                dresserX = 56; dresserZ = z - 2; dresserFace = Direction.WEST;
+                c.deco(52, fy + 1, z + 2, ModBlocks.TRAIN_BOOKSHELF.get(), Direction.EAST);
+                c.deco(52, fy + 1, z - 2, ModBlocks.TRAIN_RADIATOR.get(), Direction.EAST);
+                c.set(53, fy + 1, z + 2, ModBlocks.DISTRICT_TABLE.get());
+            }
         }
-        c.set(48, fy + 1, z + 2, ModBlocks.TRAIN_TABLE.get());
-        if (!(floor == FLOORS - 1 && room == 3)) {
-            c.set(49, fy + 1, z + 2, ModBlocks.DISTRICT_BENCH.get().defaultBlockState()
-                    .setValue(TrainChairBlock.FACING, Direction.WEST));
-        }
-        // Faded, functional modular sofa and two-part bed in the living room.
-        c.set(56, fy + 1, z - 2, ModBlocks.DISTRICT_SOFA.get().defaultBlockState()
-                .setValue(TrainSofaBlock.FACING, Direction.WEST).setValue(TrainSofaBlock.PART, TrainSofaBlock.SofaPart.RIGHT));
-        c.set(56, fy + 1, z - 1, ModBlocks.DISTRICT_SOFA.get().defaultBlockState()
-                .setValue(TrainSofaBlock.FACING, Direction.WEST).setValue(TrainSofaBlock.PART, TrainSofaBlock.SofaPart.LEFT));
-        BlockState foot = ModBlocks.DISTRICT_BED.get().defaultBlockState()
-                .setValue(TrainBedBlock.FACING, Direction.EAST).setValue(TrainBedBlock.PART, BedPart.FOOT)
-                .setValue(TrainBedBlock.OCCUPIED, false);
-        c.set(54, fy + 1, z + 2, foot);
-        c.set(55, fy + 1, z + 2, foot.setValue(TrainBedBlock.PART, BedPart.HEAD));
-        if ((floor + room) % 2 == 0) c.set(53, fy + 1, z - 3, ModBlocks.TRAIN_TABLE.get());
-        else c.deco(56, fy + 1, z + 3, ModBlocks.TRAIN_BOOKSHELF.get(), Direction.WEST);
+        c.set(53, fy + 1, z + 1, style % 2 == 0 ? Blocks.GRAY_CARPET : Blocks.BLUE_CARPET);
         if ((floor + room) % 3 == 0) c.set(52, fy + 3, z + 3, Blocks.COBWEB);
-        if ((floor + room) % 4 == 0) c.snow(55, fy + 1, z + 3, 1);
-        // One station-tier container per floor, plus occasional extra finds.
-        if (room == Math.floorMod(floor, 4) || (room == 0 && floor % 2 == 0)) {
-            c.lootBox(47, fy + 1, z + 2, (floor % 3 == 0 ? ModBlocks.TRAIN_LOCKER : ModBlocks.TRAIN_CRATE).get(),
-                    Direction.EAST, RouteConstants.LOOT_STATION_1);
-        }
+        if ((floor + room) % 4 == 0) c.snow(55, fy + 1, z - 3, 1);
+
+        // Residential wooden furniture replaces generic industrial crates. Some
+        // contain station-tier loot; unlike the kitchen drawers these are not all empty.
+        Block storage = (floor + room) % 2 == 0 ? ModBlocks.DISTRICT_DRESSER.get() : ModBlocks.DISTRICT_CABINET.get();
         if (floor == FLOORS - 1 && room == 3) {
-            c.bonusCrate(49, fy + 1, z + 2, ModBlocks.TRAIN_CRATE.get(), Direction.EAST,
+            c.bonusCrate(dresserX, fy + 1, dresserZ, storage, dresserFace,
                     StationBuilder.buildBonusCacheForTier(1, true));
+        } else {
+            boolean containsLoot = room == Math.floorMod(floor, 4) || room == 0 && floor % 2 == 0;
+            c.lootBox(dresserX, fy + 1, dresserZ, storage, dresserFace,
+                    containsLoot ? RouteConstants.LOOT_STATION_1 : null);
         }
+    }
+
+    private static void bed(Canvas c, Block block, int x, int y, int z, Direction facing) {
+        BlockState foot = block.defaultBlockState().setValue(TrainBedBlock.FACING, facing)
+                .setValue(TrainBedBlock.PART, BedPart.FOOT).setValue(TrainBedBlock.OCCUPIED, false);
+        c.set(x, y, z, foot);
+        c.set(x + facing.getStepX(), y, z + facing.getStepZ(), foot.setValue(TrainBedBlock.PART, BedPart.HEAD));
+    }
+
+    private static void sofaPair(Canvas c, Block block, int x1, int z1, int x2, int z2, int y, Direction facing) {
+        Direction right = facing.getClockWise();
+        boolean secondOnRight = x2 == x1 + right.getStepX() && z2 == z1 + right.getStepZ();
+        BlockState state = block.defaultBlockState().setValue(TrainSofaBlock.FACING, facing);
+        c.set(x1, y, z1, state.setValue(TrainSofaBlock.PART,
+                secondOnRight ? TrainSofaBlock.SofaPart.LEFT : TrainSofaBlock.SofaPart.RIGHT));
+        c.set(x2, y, z2, state.setValue(TrainSofaBlock.PART,
+                secondOnRight ? TrainSofaBlock.SofaPart.RIGHT : TrainSofaBlock.SofaPart.LEFT));
     }
 
     private static void buildRoof(Canvas c) {
@@ -353,8 +472,13 @@ final class StationOneDistrict {
                 else if (x > 45 && c.rng.nextFloat() < 0.40F) c.snow(x, ROOF + 1, z, 1);
             }
         }
-        c.roofBeacon(37, ROOF + 1, -19);
-        c.roofBeacon(37, ROOF + 1, 19);
+        for (int z : new int[]{-19, 19}) {
+            // The two-block metal mast raises the lens above the parapet. Its
+            // cap provides the sturdy top face required by RoofBeaconBlock.
+            c.set(37, ROOF + 1, z, ModBlocks.DISTRICT_BEACON_POST.get());
+            c.set(37, ROOF + 2, z, ModBlocks.DISTRICT_BEACON_POST.get());
+            c.roofBeacon(37, ROOF + 3, z);
+        }
         for (int z : new int[]{-2, 12}) {
             c.fill(51, ROOF + 1, z, 52, ROOF + 2, z + 1, Blocks.STONE_BRICKS);
             c.slab(51, ROOF + 3, z, Blocks.STONE_BRICK_SLAB, false);
@@ -402,13 +526,15 @@ final class StationOneDistrict {
         c.clearAir(X_FRONT, BASE + 1, -1, X_FRONT, BASE + 2, 0);
         c.doubleDoorOpen(X_FRONT, BASE + 1, -1, Direction.EAST, Blocks.SPRUCE_DOOR, true, true);
         for (int z = -3; z <= 3; z++) {
-            c.slab(35, 1, z, Blocks.STONE_BRICK_SLAB, true);
-            c.slab(34, 1, z, Blocks.STONE_BRICK_SLAB, true);
-            if (Math.floorMod(z, 2) == 0) c.snow(34, 2, z, 1);
+            c.slab(35, BASE + 3, z, Blocks.STONE_BRICK_SLAB, true);
+            c.slab(34, BASE + 3, z, Blocks.STONE_BRICK_SLAB, true);
+            // The balcony above the canopy may already occupy this cell.
+            BlockPos snow = new BlockPos(c.ox + 34, c.by + BASE + 4, c.oz + z);
+            if (Math.floorMod(z, 2) == 0 && c.level.getBlockState(snow).isAir()) c.snow(34, BASE + 4, z, 1);
         }
         for (int z : new int[]{-3, 3}) {
-            for (int y = BASE + 1; y <= 0; y++) c.setConn(34, y, z, Blocks.IRON_BARS);
+            for (int y = BASE + 1; y <= BASE + 2; y++) c.setConn(34, y, z, Blocks.IRON_BARS);
         }
-        c.deco(35, 0, 3, ModBlocks.DISTRICT_ENTRY_SIGN.get(), Direction.WEST);
+        c.deco(35, BASE + 2, 3, ModBlocks.DISTRICT_ENTRY_SIGN.get(), Direction.WEST);
     }
 }

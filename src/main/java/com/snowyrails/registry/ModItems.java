@@ -81,6 +81,25 @@ public final class ModItems {
     public static final RegistryObject<Item> TRAIN_SOFA = registerBlockItem("train_sofa", ModBlocks.TRAIN_SOFA);
     public static final RegistryObject<Item> DISTRICT_BENCH = registerBlockItem("district_bench", ModBlocks.DISTRICT_BENCH);
     public static final RegistryObject<Item> DISTRICT_SOFA = registerBlockItem("district_sofa", ModBlocks.DISTRICT_SOFA);
+    public static final RegistryObject<Item> DISTRICT_SOFA_GREEN = registerBlockItem("district_sofa_green", ModBlocks.DISTRICT_SOFA_GREEN);
+    public static final RegistryObject<Item> DISTRICT_ARMCHAIR = registerBlockItem("district_armchair", ModBlocks.DISTRICT_ARMCHAIR);
+    public static final RegistryObject<Item> DISTRICT_TABLE = registerBlockItem("district_table", ModBlocks.DISTRICT_TABLE);
+    public static final RegistryObject<Item> DISTRICT_BED = registerBlockItem("district_bed", ModBlocks.DISTRICT_BED);
+    public static final RegistryObject<Item> DISTRICT_BED_RED = registerBlockItem("district_bed_red", ModBlocks.DISTRICT_BED_RED);
+    public static final RegistryObject<Item> DISTRICT_FRIDGE_LOWER = registerBlockItem("district_fridge_lower", ModBlocks.DISTRICT_FRIDGE_LOWER);
+    public static final RegistryObject<Item> DISTRICT_FRIDGE_UPPER = registerBlockItem("district_fridge_upper", ModBlocks.DISTRICT_FRIDGE_UPPER);
+    public static final RegistryObject<Item> DISTRICT_KITCHEN_DRAWER = registerBlockItem("district_kitchen_drawer", ModBlocks.DISTRICT_KITCHEN_DRAWER);
+    public static final RegistryObject<Item> DISTRICT_KITCHEN_CABINET = registerBlockItem("district_kitchen_cabinet", ModBlocks.DISTRICT_KITCHEN_CABINET);
+    public static final RegistryObject<Item> DISTRICT_SINK = registerBlockItem("district_sink", ModBlocks.DISTRICT_SINK);
+    public static final RegistryObject<Item> DISTRICT_DRESSER = registerBlockItem("district_dresser", ModBlocks.DISTRICT_DRESSER);
+    public static final RegistryObject<Item> DISTRICT_CABINET = registerBlockItem("district_cabinet", ModBlocks.DISTRICT_CABINET);
+    public static final RegistryObject<Item> DISTRICT_BEACON_POST = registerBlockItem("district_beacon_post", ModBlocks.DISTRICT_BEACON_POST);
+    public static final RegistryObject<Item> DISTRICT_PANEL_PLAIN = registerBlockItem("district_panel_plain", ModBlocks.DISTRICT_PANEL_PLAIN);
+    public static final RegistryObject<Item> DISTRICT_PANEL_STAINED = registerBlockItem("district_panel_stained", ModBlocks.DISTRICT_PANEL_STAINED);
+    public static final RegistryObject<Item> DISTRICT_PANEL_SPALLED = registerBlockItem("district_panel_spalled", ModBlocks.DISTRICT_PANEL_SPALLED);
+    public static final RegistryObject<Item> DISTRICT_PANEL_RIBBED = registerBlockItem("district_panel_ribbed", ModBlocks.DISTRICT_PANEL_RIBBED);
+    public static final RegistryObject<Item> DISTRICT_PLASTER_PLAIN = registerBlockItem("district_plaster_plain", ModBlocks.DISTRICT_PLASTER_PLAIN);
+    public static final RegistryObject<Item> DISTRICT_PLASTER_PEELING = registerBlockItem("district_plaster_peeling", ModBlocks.DISTRICT_PLASTER_PEELING);
     public static final RegistryObject<Item> TRAIN_TABLE = registerBlockItem("train_table", ModBlocks.TRAIN_TABLE);
 
     // Stage 5: Station 1 Resources (Wooden cabins -> Tier 2 armor)

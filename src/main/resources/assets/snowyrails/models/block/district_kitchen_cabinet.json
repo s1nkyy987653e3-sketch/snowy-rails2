@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "north": "snowyrails:block/district_kitchen_cabinet_front",
+    "south": "snowyrails:block/district_kitchen_side",
+    "east": "snowyrails:block/district_kitchen_side",
+    "west": "snowyrails:block/district_kitchen_side",
+    "up": "snowyrails:block/district_kitchen_top",
+    "down": "snowyrails:block/district_kitchen_side",
+    "particle": "snowyrails:block/district_kitchen_side"
+  }
+}

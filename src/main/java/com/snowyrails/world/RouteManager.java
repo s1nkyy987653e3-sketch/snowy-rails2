@@ -21,6 +21,7 @@ import net.minecraft.tags.BiomeTags;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.levelgen.Heightmap;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -557,11 +558,18 @@ public final class RouteManager {
             default -> route.getOriginX() + 7;
         };
         int landZ = switch (stationNum) {
+            case 1 -> sz + 2; // Avoid the campfire at z=0 in the pre-0.12 station.
             case 3 -> sz - 25; // Right beside the North asphalt level crossing & traffic lights
             case 4 -> sz - 12; // Inside the warm covered Safe Depot near campfires & traders
             default -> sz;
         };
-        return new BlockPos(landX, route.getBedY() + 1, landZ);
+        // Station 1 has had multiple platform heights. Sample the actual surface
+        // so a teleport does not put the player inside either a new raised platform
+        // or the ground of a station built by an older version.
+        int landY = stationNum == 1
+                ? level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, landX, landZ)
+                : route.getBedY() + 1;
+        return new BlockPos(landX, landY, landZ);
     }
 
     @Nullable

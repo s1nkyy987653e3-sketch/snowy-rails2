@@ -3,6 +3,8 @@ package com.snowyrails.registry;
 import com.snowyrails.SnowyRailsMod;
 import com.snowyrails.block.BrakeLeverBlock;
 import com.snowyrails.block.CoffeeMugBlock;
+import com.snowyrails.block.DistrictBeaconPostBlock;
+import com.snowyrails.block.DistrictTableBlock;
 import com.snowyrails.block.FlickeringLampBlock;
 import com.snowyrails.block.RoofBeaconBlock;
 import com.snowyrails.block.StationElevatorDoorBlock;
@@ -284,7 +286,19 @@ public final class ModBlocks {
             BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(2.3F, 6.0F).sound(SoundType.STONE));
     public static final RegistryObject<Block> DISTRICT_PANEL_CRACKED = solid("district_panel_cracked",
             BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(2.0F, 5.0F).sound(SoundType.STONE));
+    public static final RegistryObject<Block> DISTRICT_PANEL_PLAIN = solid("district_panel_plain",
+            BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(2.3F, 6.0F).sound(SoundType.STONE));
+    public static final RegistryObject<Block> DISTRICT_PANEL_STAINED = solid("district_panel_stained",
+            BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(2.3F, 6.0F).sound(SoundType.STONE));
+    public static final RegistryObject<Block> DISTRICT_PANEL_SPALLED = solid("district_panel_spalled",
+            BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(2.0F, 5.0F).sound(SoundType.STONE));
+    public static final RegistryObject<Block> DISTRICT_PANEL_RIBBED = solid("district_panel_ribbed",
+            BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(2.3F, 6.0F).sound(SoundType.STONE));
     public static final RegistryObject<Block> DISTRICT_PLASTER = solid("district_plaster",
+            BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_CYAN).strength(1.7F, 4.0F).sound(SoundType.STONE));
+    public static final RegistryObject<Block> DISTRICT_PLASTER_PLAIN = solid("district_plaster_plain",
+            BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_CYAN).strength(1.7F, 4.0F).sound(SoundType.STONE));
+    public static final RegistryObject<Block> DISTRICT_PLASTER_PEELING = solid("district_plaster_peeling",
             BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_CYAN).strength(1.7F, 4.0F).sound(SoundType.STONE));
     public static final RegistryObject<Block> DISTRICT_ASPHALT = solid("district_asphalt",
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY).strength(2.0F, 5.0F).sound(SoundType.STONE));
@@ -295,13 +309,38 @@ public final class ModBlocks {
     public static final RegistryObject<Block> DISTRICT_SOFA = BLOCKS.register("district_sofa",
             () -> new TrainSofaBlock(BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_BROWN)
                     .strength(1.5F, 3.0F).sound(SoundType.WOOL).noOcclusion()));
+    public static final RegistryObject<Block> DISTRICT_SOFA_GREEN = BLOCKS.register("district_sofa_green",
+            () -> new TrainSofaBlock(BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_CYAN)
+                    .strength(1.5F, 3.0F).sound(SoundType.WOOL).noOcclusion()));
+    public static final RegistryObject<Block> DISTRICT_ARMCHAIR = BLOCKS.register("district_armchair",
+            () -> new TrainChairBlock(woodProps(MapColor.TERRACOTTA_BROWN, 1.8F).noOcclusion()));
+    public static final RegistryObject<Block> DISTRICT_TABLE = BLOCKS.register("district_table",
+            () -> new DistrictTableBlock(woodProps(MapColor.PODZOL, 1.8F).noOcclusion()));
     public static final RegistryObject<Block> DISTRICT_BED = BLOCKS.register("district_bed",
             () -> new TrainBedBlock(BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_LIGHT_BLUE)
                     .strength(1.2F, 3.0F).sound(SoundType.WOOL).noOcclusion()));
-    public static final RegistryObject<Block> DISTRICT_FRIDGE_LOWER = deco("district_fridge_lower", ShapePreset.FULL,
-            metalProps(MapColor.TERRACOTTA_WHITE, 2.2F));
-    public static final RegistryObject<Block> DISTRICT_FRIDGE_UPPER = deco("district_fridge_upper", ShapePreset.FULL,
-            metalProps(MapColor.TERRACOTTA_WHITE, 2.2F));
+    public static final RegistryObject<Block> DISTRICT_BED_RED = BLOCKS.register("district_bed_red",
+            () -> new TrainBedBlock(BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_BROWN)
+                    .strength(1.2F, 3.0F).sound(SoundType.WOOL).noOcclusion()));
+    // The old decorative fridge IDs and their facing property are retained. Old
+    // blocks have no block entity; Minecraft creates an empty one on first use.
+    // Both doors are independent compartments, including when generated anew.
+    public static final RegistryObject<Block> DISTRICT_FRIDGE_LOWER = BLOCKS.register("district_fridge_lower",
+            () -> new TrainStorageBlock(true, metalProps(MapColor.TERRACOTTA_WHITE, 2.2F)));
+    public static final RegistryObject<Block> DISTRICT_FRIDGE_UPPER = BLOCKS.register("district_fridge_upper",
+            () -> new TrainStorageBlock(true, metalProps(MapColor.TERRACOTTA_WHITE, 2.2F)));
+    public static final RegistryObject<Block> DISTRICT_KITCHEN_DRAWER = BLOCKS.register("district_kitchen_drawer",
+            () -> new TrainStorageBlock(false, woodProps(MapColor.TERRACOTTA_WHITE, 2.0F)));
+    public static final RegistryObject<Block> DISTRICT_KITCHEN_CABINET = BLOCKS.register("district_kitchen_cabinet",
+            () -> new TrainStorageBlock(false, woodProps(MapColor.TERRACOTTA_CYAN, 2.0F)));
+    public static final RegistryObject<Block> DISTRICT_SINK = deco("district_sink", ShapePreset.FULL,
+            metalProps(MapColor.TERRACOTTA_WHITE, 2.2F).noOcclusion());
+    public static final RegistryObject<Block> DISTRICT_DRESSER = BLOCKS.register("district_dresser",
+            () -> new TrainStorageBlock(false, woodProps(MapColor.PODZOL, 2.2F)));
+    public static final RegistryObject<Block> DISTRICT_CABINET = BLOCKS.register("district_cabinet",
+            () -> new TrainStorageBlock(false, woodProps(MapColor.PODZOL, 2.2F)));
+    public static final RegistryObject<Block> DISTRICT_BEACON_POST = BLOCKS.register("district_beacon_post",
+            () -> new DistrictBeaconPostBlock(metalProps(MapColor.METAL, 2.0F).noOcclusion()));
     public static final RegistryObject<Block> DISTRICT_ELEVATOR = BLOCKS.register("district_elevator",
             () -> new StationElevatorDoorBlock(metalProps(MapColor.METAL, 4.0F)));
     public static final RegistryObject<Block> DISTRICT_FLOOR_SIGN = BLOCKS.register("district_floor_sign",

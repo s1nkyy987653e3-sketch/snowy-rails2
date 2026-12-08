@@ -258,12 +258,37 @@ public class SnowyTerrainGameTests {
         succeedAndLog(helper, "microPoiPreservesNearbyDrifts");
     }
 
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void stationOneNaturalGroundMatchesRailBed(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var generator = new SnowyPlainsChunkGenerator(level.getChunkSource().getGenerator().getBiomeSource());
+        // Generate actual surface chunks at the station, not an invented fixture.
+        // All these samples lie in the protected construction footprint.
+        for (long seed : new long[]{42L, 192837L}) {
+            for (int wx : new int[]{15, 23, 35, 47, 57}) {
+                int wz = 5000;
+                ChunkPos cp = new ChunkPos(Math.floorDiv(wx, 16), Math.floorDiv(wz, 16));
+                ProtoChunk chunk = new ProtoChunk(cp, UpgradeData.EMPTY, level,
+                        level.registryAccess().registryOrThrow(Registries.BIOME), null);
+                chunk.setStatus(ChunkStatus.BIOMES);
+                generator.fillFromNoise(Runnable::run, null, null, null, chunk).join();
+                chunk.setStatus(ChunkStatus.NOISE);
+                SnowyPlainsChunkGenerator.sculptSurface(seed, chunk);
+                int top = chunk.getOrCreateHeightmapUnprimed(Heightmap.Types.WORLD_SURFACE_WG)
+                        .getFirstAvailable(Math.floorMod(wx, 16), Math.floorMod(wz, 16));
+                require(top == SnowyPlainsChunkGenerator.GROUND_Y + 1,
+                        "natural station terrain differs from rail bed at x=" + wx + " seed=" + seed + ": " + top);
+            }
+        }
+        succeedAndLog(helper, "stationOneNaturalGroundMatchesRailBed");
+    }
+
     @GameTest(template = "empty", timeoutTicks = 600)
     public static void stationOnePreservesNearbyDrifts(GameTestHelper helper) {
         var level = helper.getLevel();
         int ox = 1536, bed = 200, sz = 2304;
         makeDistrictFixtureGround(level, ox, bed, sz);
-        BlockPos foundation = new BlockPos(ox + 47, bed - 4, sz);
+        BlockPos foundation = new BlockPos(ox + 47, bed - 1, sz);
         for (int dy = 0; dy < 4; dy++) level.setBlock(foundation.below(dy), Blocks.AIR.defaultBlockState(), 3);
         level.setBlock(foundation.below(4), Blocks.STONE.defaultBlockState(), 3);
         BlockPos drift = new BlockPos(ox + 61, bed + 1, sz);
@@ -282,13 +307,24 @@ public class SnowyTerrainGameTests {
                 "district erased the snow behind the building");
         require(level.getBlockState(foundation).is(Blocks.COBBLESTONE)
                         && level.getBlockState(foundation.below(3)).is(Blocks.COBBLESTONE)
-                        && level.getBlockState(foundation.above()).is(Blocks.ANDESITE),
+                        && Block.isShapeFullBlock(level.getBlockState(foundation.above()).getCollisionShape(level, foundation.above())),
                 "district lost its supported foundation");
-        require(ruins.size() == 1 && ruins.get(0).contains(ox + 48, bed - 2, sz)
-                        && ruins.get(0).contains(ox + 48, bed + 50, sz),
+        require(ruins.size() == 1 && ruins.get(0).contains(ox + 48, bed + 1, sz)
+                        && ruins.get(0).contains(ox + 48, bed + 55, sz),
                 "the entire building is not registered as a cold ruin");
-        assertRoofBeacon(level, new BlockPos(ox + 37, bed + 54, sz - 19));
-        assertRoofBeacon(level, new BlockPos(ox + 37, bed + 54, sz + 19));
+        for (int dz : new int[]{-19, 19}) {
+            BlockPos beacon = new BlockPos(ox + 37, bed + 59, sz + dz);
+            assertRoofBeacon(level, beacon);
+            require(level.getBlockState(beacon.below()).is(ModBlocks.DISTRICT_BEACON_POST.get())
+                            && level.getBlockState(beacon.below(2)).is(ModBlocks.DISTRICT_BEACON_POST.get())
+                            && level.getBlockState(beacon.below()).isFaceSturdy(level, beacon.below(), Direction.UP),
+                    "roof beacon has no sturdy small mast");
+            for (Direction direction : Direction.Plane.HORIZONTAL) {
+                BlockPos sight = beacon.relative(direction);
+                require(level.getBlockState(sight).getCollisionShape(level, sight).isEmpty(),
+                        "roof parapet hides beacon at " + sight);
+            }
+        }
         for (int z : new int[]{-30, -15, 0, 15, 30}) {
             for (int x : new int[]{-2, 2}) {
                 require(level.getBlockState(new BlockPos(ox + x, bed + 1, sz + z)).is(Blocks.RAIL),
@@ -303,11 +339,11 @@ public class SnowyTerrainGameTests {
             }
         }
         for (int z : new int[]{-17, -16, -15, 14, 15, 16}) {
-            require(level.getBlockState(new BlockPos(ox + 8, bed + 1, sz + z)).is(ModBlocks.DISTRICT_BENCH.get()),
+            require(level.getBlockState(new BlockPos(ox + 8, bed + 3, sz + z)).is(ModBlocks.DISTRICT_BENCH.get()),
                     "platform bench segment missing at " + z);
         }
-        BlockPos platformFire = new BlockPos(ox + 7, bed + 1, sz - 6);
-        BlockPos indoorFire = new BlockPos(ox + 38, bed - 2, sz + 6);
+        BlockPos platformFire = new BlockPos(ox + 7, bed + 3, sz - 6);
+        BlockPos indoorFire = new BlockPos(ox + 38, bed + 1, sz + 6);
         for (BlockPos fire : new BlockPos[]{platformFire, indoorFire}) {
             var state = level.getBlockState(fire);
             require(state.is(Blocks.CAMPFIRE) && state.getValue(CampfireBlock.LIT)
@@ -338,27 +374,35 @@ public class SnowyTerrainGameTests {
             level.setChunkForced(pcx, pcz, false);
             level.setChunkForced(icx, icz, false);
         }
-        for (int step = 0; step < 4; step++) {
-            BlockPos stair = new BlockPos(ox + 11 + step, bed - step, sz);
-            require(level.getBlockState(stair).is(Blocks.STONE_BRICK_STAIRS)
-                            && level.getBlockState(stair.above()).isAir()
-                            && level.getBlockState(stair.above(2)).isAir(),
-                    "descent from the platform is blocked at " + stair);
+        BlockPos platform = new BlockPos(ox + 7, bed + 2, sz + 2);
+        require(!level.getBlockState(platform).isAir()
+                        && level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, platform.getX(), platform.getZ()) == bed + 3,
+                "raised platform or teleport landing is at the wrong elevation");
+        for (int step = 0; step < 3; step++) {
+            BlockPos stair = new BlockPos(ox + 11 + step, bed + 2 - step, sz);
+            var state = level.getBlockState(stair);
+            require(state.is(Blocks.STONE_BRICK_STAIRS)
+                            && state.getValue(net.minecraft.world.level.block.StairBlock.FACING) == Direction.WEST
+                            && level.getBlockState(stair.above()).getCollisionShape(level, stair.above()).isEmpty()
+                            && level.getBlockState(stair.above(2)).getCollisionShape(level, stair.above(2)).isEmpty(),
+                    "descent from the platform is blocked or reversed at " + stair);
         }
-        for (int x = 15; x <= 35; x++) {
-            require(level.getBlockState(new BlockPos(ox + x, bed - 2, sz)).isAir()
-                            && level.getBlockState(new BlockPos(ox + x, bed - 1, sz)).isAir(),
-                    "parking-to-entry route is blocked at x=" + x);
+        for (int x = 14; x <= 35; x++) {
+            BlockPos ground = new BlockPos(ox + x, bed, sz);
+            require(Block.isShapeFullBlock(level.getBlockState(ground).getCollisionShape(level, ground))
+                            && level.getBlockState(ground.above()).getCollisionShape(level, ground.above()).isEmpty()
+                            && level.getBlockState(ground.above(2)).getCollisionShape(level, ground.above(2)).isEmpty(),
+                    "parking route is not at natural ground level or is blocked at x=" + x);
         }
         int stripes = 0, wheels = 0;
         for (int x = 15; x <= 34; x++) {
             for (int z = -24; z <= 24; z++) {
-                if (level.getBlockState(new BlockPos(ox + x, bed - 3, sz + z)).is(ModBlocks.DISTRICT_PARKING_LINE.get())) stripes++;
-                if (level.getBlockState(new BlockPos(ox + x, bed - 2, sz + z)).is(Blocks.BLACK_CONCRETE)) wheels++;
+                if (level.getBlockState(new BlockPos(ox + x, bed, sz + z)).is(ModBlocks.DISTRICT_PARKING_LINE.get())) stripes++;
+                if (level.getBlockState(new BlockPos(ox + x, bed + 1, sz + z)).is(Blocks.BLACK_CONCRETE)) wheels++;
             }
         }
         require(stripes > 30 && wheels >= 15, "car park is missing its painted bays or abandoned vehicles");
-        var door = level.getBlockState(new BlockPos(ox + 36, bed - 2, sz - 1));
+        var door = level.getBlockState(new BlockPos(ox + 36, bed + 1, sz - 1));
         require(door.is(Blocks.SPRUCE_DOOR) && door.getValue(DoorBlock.OPEN), "lobby entrance is not open");
 
         // A station already marked built in a saved route must never be replaced by
@@ -368,10 +412,17 @@ public class SnowyTerrainGameTests {
         old.markStationBuilt(1);
         old = RouteSavedData.load(old.save(new CompoundTag()));
         BlockPos marker = new BlockPos(ox + 20, bed + 3, sz);
+        BlockPos playerChest = marker.east();
         level.setBlock(marker, Blocks.DIAMOND_BLOCK.defaultBlockState(), 3);
+        level.setBlock(playerChest, ModBlocks.TRAIN_CRATE.get().defaultBlockState(), 3);
+        var playerStorage = (TrainStorageBlockEntity) level.getBlockEntity(playerChest);
+        playerStorage.setItem(0, new ItemStack(Items.DIAMOND, 4));
         RouteManager.buildStationNow(level, old, com.snowyrails.train.TrainSavedData.get(level),
                 RouteConstants.getStation(1), true);
-        require(level.getBlockState(marker).is(Blocks.DIAMOND_BLOCK), "an already-built station was overwritten");
+        require(level.getBlockState(marker).is(Blocks.DIAMOND_BLOCK)
+                        && level.getBlockEntity(playerChest) == playerStorage
+                        && playerStorage.getItem(0).is(Items.DIAMOND) && playerStorage.getItem(0).getCount() == 4,
+                "an already-built station or player inventory was overwritten");
         succeedAndLog(helper, "stationOnePreservesNearbyDrifts");
     }
 
@@ -394,7 +445,87 @@ public class SnowyTerrainGameTests {
         require(seat.isRemoved() && !first.isPassenger(), "removing the bench did not release its passenger");
         first.discard();
         second.discard();
+        for (Block furniture : new Block[]{ModBlocks.DISTRICT_ARMCHAIR.get(), ModBlocks.DISTRICT_SOFA_GREEN.get()}) {
+            helper.setBlock(local, furniture);
+            Player sitter = helper.makeMockSurvivalPlayer();
+            helper.useBlock(local, sitter);
+            require(sitter.getVehicle() instanceof TrainSeatEntity, "new apartment furniture is not sittable: " + furniture);
+            TrainSeatEntity furnitureSeat = (TrainSeatEntity) sitter.getVehicle();
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+            furnitureSeat.tick();
+            require(furnitureSeat.isRemoved() && !sitter.isPassenger(), "removing apartment seating left a passenger stuck");
+            sitter.discard();
+        }
         succeedAndLog(helper, "stationOneBenchSeatsPlayers");
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void stationOneKitchenStorageOpensAndMigrates(GameTestHelper helper) {
+        var level = helper.getLevel();
+        class MenuProbe extends Player {
+            net.minecraft.world.MenuProvider provider;
+            net.minecraft.world.inventory.AbstractContainerMenu opened;
+            MenuProbe() {
+                super(level, BlockPos.ZERO, 0.0F,
+                        new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "sr_storage_probe"));
+            }
+            @Override public boolean isSpectator() { return false; }
+            @Override public boolean isCreative() { return false; }
+            @Override public java.util.OptionalInt openMenu(net.minecraft.world.MenuProvider menu) {
+                provider = menu;
+                opened = menu == null ? null : menu.createMenu(7, getInventory(), this);
+                return opened == null ? java.util.OptionalInt.empty() : java.util.OptionalInt.of(7);
+            }
+        }
+        MenuProbe probe = new MenuProbe();
+        BlockPos local = new BlockPos(2, 1, 2), pos = helper.absolutePos(local);
+        Block[] types = {ModBlocks.DISTRICT_FRIDGE_LOWER.get(), ModBlocks.DISTRICT_FRIDGE_UPPER.get(),
+                ModBlocks.DISTRICT_KITCHEN_DRAWER.get(), ModBlocks.DISTRICT_KITCHEN_CABINET.get(),
+                ModBlocks.DISTRICT_DRESSER.get(), ModBlocks.DISTRICT_CABINET.get()};
+        for (Block type : types) {
+            helper.setBlock(local, type);
+            // An older 0.12.0 refrigerator has the same saved block state but no
+            // block entity. Exercise lazy creation through the actual right click.
+            if (type == ModBlocks.DISTRICT_FRIDGE_LOWER.get() || type == ModBlocks.DISTRICT_FRIDGE_UPPER.get()) {
+                level.removeBlockEntity(pos);
+            }
+            probe.provider = null; probe.opened = null;
+            helper.useBlock(local, probe);
+            var entity = level.getBlockEntity(pos);
+            require(entity instanceof TrainStorageBlockEntity && probe.provider == entity
+                            && probe.opened instanceof net.minecraft.world.inventory.ChestMenu,
+                    "right click did not open district storage: " + type);
+            var storage = (TrainStorageBlockEntity) entity;
+            require(storage.getType().isValid(level.getBlockState(pos)) && storage.isEmpty()
+                            && !storage.saveWithoutMetadata().contains("LootTable")
+                            && ((net.minecraft.world.inventory.ChestMenu) probe.opened).getRowCount() == 3,
+                    "storage is invalid, not empty, or has an unexpected menu: " + type);
+            probe.opened.getSlot(0).set(new ItemStack(Items.APPLE, 3));
+            require(storage.getItem(0).is(Items.APPLE) && storage.getItem(0).getCount() == 3,
+                    "menu does not write to the actual inventory: " + type);
+            CompoundTag saved = storage.saveWithoutMetadata();
+            var restored = new TrainStorageBlockEntity(pos, level.getBlockState(pos));
+            restored.load(saved);
+            require(restored.getItem(0).is(Items.APPLE) && restored.getItem(0).getCount() == 3,
+                    "stored items did not survive NBT save/load: " + type);
+            probe.opened.removed(probe);
+            storage.clearContent();
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+        }
+        // Both fridge doors are independent empty containers, not two views of a
+        // duplicate item stack. Breaking one still drops its stored contents.
+        helper.setBlock(local, ModBlocks.DISTRICT_FRIDGE_LOWER.get());
+        helper.setBlock(local.above(), ModBlocks.DISTRICT_FRIDGE_UPPER.get());
+        var lower = (TrainStorageBlockEntity) level.getBlockEntity(pos);
+        var upper = (TrainStorageBlockEntity) level.getBlockEntity(pos.above());
+        lower.setItem(0, new ItemStack(Items.APPLE, 3));
+        require(upper.isEmpty(), "fridge compartments incorrectly share or duplicate items");
+        level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+        int dropped = level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(1.0)).stream()
+                .filter(item -> item.getItem().is(Items.APPLE)).mapToInt(item -> item.getItem().getCount()).sum();
+        require(dropped == 3 && upper.isEmpty(), "breaking a fridge lost or duplicated inventory items");
+        probe.discard();
+        succeedAndLog(helper, "stationOneKitchenStorageOpensAndMigrates");
     }
 
     @GameTest(template = "empty", timeoutTicks = 800)
@@ -1002,8 +1133,11 @@ public class SnowyTerrainGameTests {
         makeDistrictFixtureGround(level, ox, bed, z);
         StationBuilder.buildCampaignStation(level, ox, bed, z, 1, new ArrayList<>(), new ArrayList<>());
         int[] apartmentZ = {-15, -5, 5, 15};
+        int stylesSeen = 0;
+        java.util.Set<Block> sofaTypes = new java.util.HashSet<>(), bedTypes = new java.util.HashSet<>();
+        java.util.Set<Block> facadeTypes = new java.util.HashSet<>(), floorTypes = new java.util.HashSet<>();
         for (int floor = 0; floor < 14; floor++) {
-            int fy = bed - 3 + floor * 4;
+            int fy = bed + floor * 4;
             BlockPos sign = new BlockPos(ox + 44, fy + 2, z + 3);
             var signState = level.getBlockState(sign);
             require(signState.is(ModBlocks.DISTRICT_FLOOR_SIGN.get())
@@ -1018,40 +1152,108 @@ public class SnowyTerrainGameTests {
             require(level.getBlockState(new BlockPos(ox + 44, fy + 2, z - 3))
                             .is(ModBlocks.DISTRICT_ELEVATOR_PANEL.get()), "broken elevator controls missing");
             for (int dz = -19; dz <= 19; dz++) {
+                BlockPos face = new BlockPos(ox + 36, fy + 1, z + dz);
+                facadeTypes.add(level.getBlockState(face).getBlock());
                 for (int dy = 1; dy <= 2; dy++) {
                     BlockPos corridor = new BlockPos(ox + 43, fy + dy, z + dz);
                     require(level.getBlockState(corridor).getCollisionShape(level, corridor).isEmpty(),
                             "corridor is blocked on floor " + (floor + 1) + " at " + corridor);
                 }
             }
-            for (int zc : apartmentZ) {
-                for (int dx : new int[]{45, 51}) {
+            // The two-block glass aperture must line up with the stair flight,
+            // not the next block over, and both lower panes must connect.
+            assertPaneConnectsNorthSouth(level, new BlockPos(ox + 36, fy + 2, z - 12));
+            assertPaneConnectsNorthSouth(level, new BlockPos(ox + 36, fy + 2, z - 11));
+            BlockPos nextToWindow = new BlockPos(ox + 36, fy + 2, z - 10);
+            require(!level.getBlockState(nextToWindow).isAir() && !level.getBlockState(nextToWindow).is(Blocks.GLASS_PANE),
+                    "stairwell window is shifted one block at " + nextToWindow);
+
+            for (int room = 0; room < apartmentZ.length; room++) {
+                int zc = apartmentZ[room], style = Math.floorMod(floor * 3 + room, 4);
+                stylesSeen |= 1 << style;
+                int offset = style == 1 ? -1 : style == 2 ? 1 : 0;
+                for (int dx = 45; dx <= 50; dx++) {
                     for (int dy = 1; dy <= 2; dy++) {
-                        BlockPos doorway = new BlockPos(ox + dx, fy + dy, z + zc);
-                        require(level.getBlockState(doorway).getCollisionShape(level, doorway).isEmpty(),
-                                "apartment or kitchen entry is blocked at " + doorway);
+                        BlockPos path = new BlockPos(ox + dx, fy + dy, z + zc);
+                        require(level.getBlockState(path).getCollisionShape(level, path).isEmpty(),
+                                "kitchen entry is blocked at " + path);
                     }
                 }
-                require(level.getBlockState(new BlockPos(ox + 49, fy + 1, z + zc - 2))
-                                .is(ModBlocks.DISTRICT_FRIDGE_LOWER.get())
-                                && level.getBlockState(new BlockPos(ox + 49, fy + 2, z + zc - 2))
-                                .is(ModBlocks.DISTRICT_FRIDGE_UPPER.get()), "kitchen refrigerator missing");
-                BlockPos foot = new BlockPos(ox + 54, fy + 1, z + zc + 2), head = foot.east();
-                var footState = level.getBlockState(foot);
-                var headState = level.getBlockState(head);
-                require(footState.is(ModBlocks.DISTRICT_BED.get()) && headState.is(ModBlocks.DISTRICT_BED.get())
-                                && footState.getValue(TrainBedBlock.PART) == net.minecraft.world.level.block.state.properties.BedPart.FOOT
-                                && headState.getValue(TrainBedBlock.PART) == net.minecraft.world.level.block.state.properties.BedPart.HEAD,
-                        "two-part bed missing or misaligned");
-                require(level.getBlockState(new BlockPos(ox + 56, fy + 1, z + zc - 2))
-                                .is(ModBlocks.DISTRICT_SOFA.get()), "living-room sofa missing");
+                for (int dx : new int[]{50, 51, 52}) {
+                    for (int dy = 1; dy <= 2; dy++) {
+                        BlockPos path = new BlockPos(ox + dx, fy + dy, z + zc + offset);
+                        require(level.getBlockState(path).getCollisionShape(level, path).isEmpty(),
+                                "living-room entry is blocked at " + path);
+                    }
+                }
+                int side = (style & 1) == 0 ? -1 : 1;
+                int kitchenZ = z + zc + side * 4;
+                Direction face = side < 0 ? Direction.SOUTH : Direction.NORTH;
+                boolean mirrored = (style & 2) != 0;
+                int fridgeX = mirrored ? 50 : 46, drawerX = mirrored ? 49 : 47;
+                int stoveX = mirrored ? 47 : 49, cupboardX = mirrored ? 46 : 50;
+                BlockPos fridge = new BlockPos(ox + fridgeX, fy + 1, kitchenZ);
+                assertEmptyKitchenStorage(level, fridge, ModBlocks.DISTRICT_FRIDGE_LOWER.get(), face);
+                assertEmptyKitchenStorage(level, fridge.above(), ModBlocks.DISTRICT_FRIDGE_UPPER.get(), face);
+                assertEmptyKitchenStorage(level, new BlockPos(ox + drawerX, fy + 1, kitchenZ),
+                        ModBlocks.DISTRICT_KITCHEN_DRAWER.get(), face);
+                assertEmptyKitchenStorage(level, new BlockPos(ox + cupboardX, fy + 1, kitchenZ),
+                        ModBlocks.DISTRICT_KITCHEN_CABINET.get(), face);
+                BlockPos sink = new BlockPos(ox + 48, fy + 1, kitchenZ);
+                BlockPos stove = new BlockPos(ox + stoveX, fy + 1, kitchenZ);
+                require(level.getBlockState(sink).is(ModBlocks.DISTRICT_SINK.get())
+                                && level.getBlockState(sink).getValue(TrainDecoBlock.FACING) == face
+                                && level.getBlockState(stove).is(Blocks.FURNACE)
+                                && level.getBlockState(stove).getValue(net.minecraft.world.level.block.FurnaceBlock.FACING) == face,
+                        "sink or stove faces the wall instead of the room");
+                for (int dx = 46; dx <= 50; dx++) {
+                    BlockPos back = new BlockPos(ox + dx, fy + 1, kitchenZ + side);
+                    BlockPos front = new BlockPos(ox + dx, fy + 1, kitchenZ - side);
+                    require(!level.getBlockState(back).getCollisionShape(level, back).isEmpty()
+                                    && level.getBlockState(front).getCollisionShape(level, front).isEmpty()
+                                    && level.getBlockState(front.above()).getCollisionShape(level, front.above()).isEmpty(),
+                            "kitchen unit is away from wall or inaccessible at " + front);
+                }
+                floorTypes.add(level.getBlockState(new BlockPos(ox + 46, fy, z + zc)).getBlock());
+                int bedParts = 0, sofaParts = 0;
+                for (int dx = 52; dx <= 56; dx++) {
+                    for (int dz = zc - 4; dz <= zc + 4; dz++) {
+                        BlockPos p = new BlockPos(ox + dx, fy + 1, z + dz);
+                        var state = level.getBlockState(p);
+                        if (state.getBlock() instanceof TrainBedBlock) {
+                            bedParts++; bedTypes.add(state.getBlock());
+                            if (state.getValue(TrainBedBlock.PART) == net.minecraft.world.level.block.state.properties.BedPart.FOOT) {
+                                BlockPos head = p.relative(state.getValue(TrainBedBlock.FACING));
+                                var headState = level.getBlockState(head);
+                                require(headState.is(state.getBlock())
+                                                && headState.getValue(TrainBedBlock.PART) == net.minecraft.world.level.block.state.properties.BedPart.HEAD
+                                                && headState.getValue(TrainBedBlock.FACING) == state.getValue(TrainBedBlock.FACING),
+                                        "bed head/foot misaligned at " + p);
+                            }
+                        }
+                        if (state.getBlock() instanceof com.snowyrails.block.TrainSofaBlock) {
+                            sofaParts++; sofaTypes.add(state.getBlock());
+                            require(state.getValue(com.snowyrails.block.TrainSofaBlock.PART)
+                                            != com.snowyrails.block.TrainSofaBlock.SofaPart.SINGLE,
+                                    "sofa sections are not connected at " + p);
+                        }
+                    }
+                }
+                require(bedParts == 2 && sofaParts == 2, "apartment lost its bed or sofa, style " + style);
+                int dresserX = style == 0 || style == 2 ? 52 : 56;
+                int dresserZ = style == 3 ? zc - 2 : zc + 2;
+                BlockPos dresser = new BlockPos(ox + dresserX, fy + 1, z + dresserZ);
+                var chest = level.getBlockEntity(dresser);
+                var dresserState = level.getBlockState(dresser);
+                require((dresserState.is(ModBlocks.DISTRICT_DRESSER.get()) || dresserState.is(ModBlocks.DISTRICT_CABINET.get()))
+                                && chest instanceof TrainStorageBlockEntity,
+                        "residential wooden storage missing at " + dresser);
+                if (room == Math.floorMod(floor, 4)) {
+                    require(((TrainStorageBlockEntity) chest).saveWithoutMetadata().getString("LootTable")
+                                    .equals(RouteConstants.LOOT_STATION_1.toString()),
+                            "station-tier residential loot missing on floor " + (floor + 1));
+                }
             }
-            int lootZ = apartmentZ[floor % apartmentZ.length] + 2;
-            var be = level.getBlockEntity(new BlockPos(ox + 47, fy + 1, z + lootZ));
-            require(be instanceof TrainStorageBlockEntity
-                            && ((TrainStorageBlockEntity) be).saveWithoutMetadata().getString("LootTable")
-                            .equals(RouteConstants.LOOT_STATION_1.toString()),
-                    "station-tier loot missing on floor " + (floor + 1));
             for (int step = 0; step < 4; step++) {
                 for (int dz = -12; dz <= -11; dz++) {
                     BlockPos stair = new BlockPos(ox + 38 + step, fy + 1 + step, z + dz);
@@ -1064,8 +1266,6 @@ public class SnowyTerrainGameTests {
                             "stair has blocked headroom at " + stair);
                 }
             }
-            // A clear return landing connects the higher end of the flight to the
-            // next floor's corridor and to the low end of the following flight.
             for (int x = 37; x <= 42; x++) {
                 BlockPos landing = new BlockPos(ox + x, fy + 4, z - 10);
                 require(Block.isShapeFullBlock(level.getBlockState(landing).getCollisionShape(level, landing))
@@ -1084,16 +1284,32 @@ public class SnowyTerrainGameTests {
                         "next stair flight cannot be reached at " + returnStart);
             }
         }
-        BlockPos roof = new BlockPos(ox + 42, bed + 53, z - 10);
+        require(stylesSeen == 15 && sofaTypes.size() == 2 && bedTypes.size() == 2 && floorTypes.size() >= 4
+                        && facadeTypes.size() >= 6,
+                "apartments or facade do not have enough distinct layouts and materials");
+        BlockPos roof = new BlockPos(ox + 42, bed + 56, z - 10);
         require(Block.isShapeFullBlock(level.getBlockState(roof).getCollisionShape(level, roof))
                         && level.getBlockState(roof.above()).getCollisionShape(level, roof.above()).isEmpty(),
                 "last stair does not reach the roof");
-        BlockPos collapse = new BlockPos(ox + 52, bed - 3 + 2 * 4 + 4, z - 12);
+        BlockPos collapse = new BlockPos(ox + 52, bed + 2 * 4 + 4, z - 12);
         require(level.getBlockState(collapse).isAir(), "collapsed ceiling is not visible from the apartment");
-        var bonus = level.getBlockEntity(new BlockPos(ox + 49, bed - 3 + 13 * 4 + 1, z + 17));
+        var bonus = level.getBlockEntity(new BlockPos(ox + 52, bed + 13 * 4 + 1, z + 17));
         require(bonus instanceof TrainStorageBlockEntity && !((TrainStorageBlockEntity) bonus).isEmpty(),
                 "top-floor bonus cache is empty or missing");
         succeedAndLog(helper, "stationOneRoofStairsAreTraversable");
+    }
+
+    private static void assertEmptyKitchenStorage(net.minecraft.server.level.ServerLevel level, BlockPos pos,
+                                                  Block expected, Direction facing) {
+        var state = level.getBlockState(pos);
+        var entity = level.getBlockEntity(pos);
+        require(state.is(expected) && state.getValue(com.snowyrails.block.TrainStorageBlock.FACING) == facing
+                        && entity instanceof TrainStorageBlockEntity,
+                "kitchen storage missing or facing incorrectly at " + pos);
+        TrainStorageBlockEntity storage = (TrainStorageBlockEntity) entity;
+        require(storage.getType().isValid(state) && storage.getContainerSize() == 27
+                        && !storage.saveWithoutMetadata().contains("LootTable") && storage.isEmpty(),
+                "generated kitchen storage must start empty, without a loot table at " + pos);
     }
 
     @GameTest(template = "empty", timeoutTicks = 400)

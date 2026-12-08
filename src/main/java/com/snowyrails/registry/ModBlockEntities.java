@@ -32,7 +32,13 @@ public final class ModBlockEntities {
                             ModBlocks.TRAIN_CRATE.get(),
                             ModBlocks.TRAIN_LOCKER.get(),
                             ModBlocks.TRAIN_COAL_BIN.get(),
-                            ModBlocks.TRAIN_KITCHEN_CABINET.get()
+                            ModBlocks.TRAIN_KITCHEN_CABINET.get(),
+                            ModBlocks.DISTRICT_FRIDGE_LOWER.get(),
+                            ModBlocks.DISTRICT_FRIDGE_UPPER.get(),
+                            ModBlocks.DISTRICT_KITCHEN_DRAWER.get(),
+                            ModBlocks.DISTRICT_KITCHEN_CABINET.get(),
+                            ModBlocks.DISTRICT_DRESSER.get(),
+                            ModBlocks.DISTRICT_CABINET.get()
                     ).build(null)
             );
 

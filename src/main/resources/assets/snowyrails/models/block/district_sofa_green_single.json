@@ -1,0 +1,9 @@
+{
+  "parent": "snowyrails:block/train_sofa_single",
+  "textures": {
+    "particle": "snowyrails:block/district_sofa_fabric_green",
+    "velvet": "snowyrails:block/district_sofa_fabric_green",
+    "wood": "snowyrails:block/district_bench_wood",
+    "brass": "snowyrails:block/district_rust"
+  }
+}
