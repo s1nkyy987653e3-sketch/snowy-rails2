@@ -1,7 +1,22 @@
 {
   "variants": {
-    "": {
-      "model": "snowyrails:block/district_plaster_peeling"
-    }
+    "": [
+      {
+        "model": "snowyrails:block/district_plaster_peeling",
+        "y": 0
+      },
+      {
+        "model": "snowyrails:block/district_plaster_peeling",
+        "y": 90
+      },
+      {
+        "model": "snowyrails:block/district_plaster_peeling",
+        "y": 180
+      },
+      {
+        "model": "snowyrails:block/district_plaster_peeling",
+        "y": 270
+      }
+    ]
   }
 }

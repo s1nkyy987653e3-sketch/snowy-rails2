@@ -1,6 +1,12 @@
 {
-  "parent": "minecraft:block/cube_all",
+  "parent": "minecraft:block/cube",
   "textures": {
-    "all": "snowyrails:block/district_panel_spalled"
+    "north": "snowyrails:block/district_panel_spalled",
+    "south": "snowyrails:block/district_panel_spalled_south",
+    "east": "snowyrails:block/district_panel_spalled_east",
+    "west": "snowyrails:block/district_panel_spalled_west",
+    "up": "snowyrails:block/district_panel_spalled_up",
+    "down": "snowyrails:block/district_panel_spalled_down",
+    "particle": "snowyrails:block/district_panel_spalled"
   }
 }

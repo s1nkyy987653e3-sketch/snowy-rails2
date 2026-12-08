@@ -238,8 +238,9 @@ final class StationOneDistrict {
         for (int z : new int[]{-10, 0, 10}) {
             for (int x = 46; x <= 56; x++) {
                 for (int y = fy + 1; y <= fy + 3; y++) {
-                    c.set(x, y, z, (x + floor) % 11 == 0
-                            ? Blocks.CRACKED_STONE_BRICKS.defaultBlockState() : interior(floor, x, y - fy, z));
+                    // A room partition should read as one painted wall, not a
+                    // vertical strip of unrelated vanilla masonry.
+                    c.set(x, y, z, interior(floor, x, y - fy, z));
                 }
             }
         }
@@ -295,7 +296,8 @@ final class StationOneDistrict {
         };
     }
 
-    private static BlockState interior(int floor, int x, int y, int z) {
+    // Shared with the targeted upgrade for walls built by 0.12.0/0.12.1.
+    static BlockState interior(int floor, int x, int y, int z) {
         int patch = Math.floorMod(floor * 37 + x * 19 + z * 13 + y * 31, 17);
         if (patch < 3) return ModBlocks.DISTRICT_PLASTER_PEELING.get().defaultBlockState();
         if (patch == 3) return ModBlocks.DISTRICT_PLASTER.get().defaultBlockState();

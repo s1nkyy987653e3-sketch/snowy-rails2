@@ -82,7 +82,7 @@ jobs:
           fi
           # GameTestServer can exit zero on startup failures or when no tests are found.
           # Require a non-vacuous success report before publishing a release.
-          if ! grep -Eq 'All (2[7-9]|[3-9][0-9]|[1-9][0-9][0-9]+) required tests passed' "$LOG"; then
+          if ! grep -Eq 'All (2[89]|[3-9][0-9]|[1-9][0-9][0-9]+) required tests passed' "$LOG"; then
             detail="$(grep -Ei 'SNOWYRAILS_|required tests|failed!|GAME TESTS COMPLETE|error|exception' "$LOG" \
               | tail -n 15 | cut -c1-240 | sed 's/%/%25/g; s/\r/%0D/g' | awk '{printf "%s%%0A", $0}' || true)"
             echo "::error title=No valid GameTest result::${detail:-No test result found.}"
@@ -91,7 +91,7 @@ jobs:
           for test in sculptedTerrainMaintainsHeightmaps baseColumnIsIsolatedAndHeightBounded \
                       terrainReliefReachesPoiAprons microPoiPreservesNearbyDrifts \
                       stationOneNaturalGroundMatchesRailBed stationOnePreservesNearbyDrifts stationOneBenchSeatsPlayers \
-                      stationOneKitchenStorageOpensAndMigrates villagePreservesSnowBetweenBuildings \
+                      stationOneKitchenStorageOpensAndMigrates stationOneWallRetrofitPreservesEdits villagePreservesSnowBetweenBuildings \
                       permanentBlizzardRestoresAfterClear \
                       trainTelemetryPacketRoundTrips powerLineDoesNotOverwriteStoredItems \
                       depotApproachPreservesWiresAndTrainClearance bridgeSurvivesTrackStreaming \
@@ -110,7 +110,7 @@ jobs:
           grep -F 'SNOWYRAILS_TEST_FIXTURE ' "$LOG" | while IFS= read -r line; do
             echo "::notice title=GameTest fixture::${line}"
           done || true
-          echo '::notice title=Snowy Rails GameTests::All 27 required terrain, structures, kitchen storage, seating, campfire, rail, roof-beacon, retrofit, audio and saved-route tests ran and passed.'
+          echo '::notice title=Snowy Rails GameTests::All 28 required terrain, structures, kitchen storage, seating, campfire, rail, roof-beacon, wall retrofit, audio and saved-route tests ran and passed.'
 
       - name: Verify built JAR
         id: verify

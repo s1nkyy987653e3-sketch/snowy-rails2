@@ -47,6 +47,11 @@ public class RouteSavedData extends SavedData {
     // One-time, non-destructive roof-light upgrades for already-built preset structures.
     private final Set<Integer> beaconCheckedPois = new HashSet<>();
     private int beaconCheckedStations = 0;
+    // Three apartment partitions x eleven columns. Missing in old saves = unchecked.
+    // Persist individual columns so unloaded chunks are retried without revisiting edits.
+    static final int STATION_ONE_WALL_COLUMNS = 33;
+    private static final long ALL_STATION_ONE_WALL_COLUMNS = (1L << STATION_ONE_WALL_COLUMNS) - 1L;
+    private long stationOneWallColumnsChecked = 0L;
 
     private final List<ShelterBox> coldRuins = new ArrayList<>();
     private final List<ShelterBox> warmShelters = new ArrayList<>();
@@ -80,6 +85,7 @@ public class RouteSavedData extends SavedData {
             for (int id : tag.getIntArray("BeaconCheckedPois")) d.beaconCheckedPois.add(id);
         }
         d.beaconCheckedStations = tag.getInt("BeaconCheckedStations");
+        d.stationOneWallColumnsChecked = tag.getLong("StationOneWallColumnsChecked") & ALL_STATION_ONE_WALL_COLUMNS;
 
         if (tag.contains("BuiltPois", Tag.TAG_INT_ARRAY)) {
             for (int id : tag.getIntArray("BuiltPois")) {
@@ -137,6 +143,7 @@ public class RouteSavedData extends SavedData {
         tag.putIntArray("RestoredPowerChunks", restoredPowerChunks.stream().mapToInt(Integer::intValue).toArray());
         tag.putIntArray("BeaconCheckedPois", beaconCheckedPois.stream().mapToInt(Integer::intValue).toArray());
         tag.putInt("BeaconCheckedStations", beaconCheckedStations);
+        tag.putLong("StationOneWallColumnsChecked", stationOneWallColumnsChecked);
 
         int[] arr = new int[builtPoiIds.size()];
         int idx = 0;
@@ -169,6 +176,7 @@ public class RouteSavedData extends SavedData {
         this.restoredPowerChunks.clear();
         this.beaconCheckedPois.clear();
         this.beaconCheckedStations = 0;
+        this.stationOneWallColumnsChecked = 0L;
         this.cachedPois = null;
         setDirty();
     }
@@ -236,6 +244,23 @@ public class RouteSavedData extends SavedData {
     public void markBeaconStationChecked(int num) {
         int next = beaconCheckedStations | (1 << num);
         if (next != beaconCheckedStations) { beaconCheckedStations = next; setDirty(); }
+    }
+
+    boolean isStationOneWallColumnChecked(int column) {
+        return (stationOneWallColumnsChecked & (1L << column)) != 0L;
+    }
+    boolean areStationOneWallsChecked() {
+        return stationOneWallColumnsChecked == ALL_STATION_ONE_WALL_COLUMNS;
+    }
+    void markStationOneWallColumnChecked(int column) {
+        long next = stationOneWallColumnsChecked | (1L << column);
+        if (next != stationOneWallColumnsChecked) { stationOneWallColumnsChecked = next; setDirty(); }
+    }
+    void markStationOneWallsChecked() {
+        if (!areStationOneWallsChecked()) {
+            stationOneWallColumnsChecked = ALL_STATION_ONE_WALL_COLUMNS;
+            setDirty();
+        }
     }
 
     public boolean isPoiBuilt(int id) { return builtPoiIds.contains(id); }

@@ -426,6 +426,119 @@ public class SnowyTerrainGameTests {
         succeedAndLog(helper, "stationOnePreservesNearbyDrifts");
     }
 
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void stationOneWallRetrofitPreservesEdits(GameTestHelper helper) {
+        var level = helper.getLevel();
+        int ox = 24576, bed = 200, sz = 24576;
+        RouteSavedData route = new RouteSavedData();
+        route.reset(ox, bed, sz - RouteConstants.STATION_SPACING, level.getSeed(), false);
+        route.markStationBuilt(1);
+        route.addColdRuin(new RouteConstants.ShelterBox(ox + 36, bed + 1, sz - 20,
+                ox + 57, bed + 59, sz + 20));
+        int cx = Math.floorDiv(ox + 55, 16), cz = Math.floorDiv(sz - 10, 16);
+        require(level.getChunkSource().getChunkNow(cx, cz) == null, "retrofit fixture must start unloaded");
+        RouteRetrofitTestAccess.retrofitStationOneWallsNear(level, route, sz + 500);
+        RouteRetrofitTestAccess.retrofitStationOneWallsNear(level, route, sz);
+        require(level.getChunkSource().getChunkNow(cx, cz) == null
+                        && !RouteRetrofitTestAccess.stationOneWallColumnChecked(route, 55, 0)
+                        && !RouteRetrofitTestAccess.stationOneWallsChecked(route),
+                "wall upgrade loaded or prematurely recorded an unavailable chunk");
+        // Persist while chunks are absent, then load one and retry as the player approaches.
+        route = RouteSavedData.load(route.save(new CompoundTag()));
+        int flags = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
+        Block plaster = ModBlocks.DISTRICT_PLASTER_PLAIN.get();
+        BlockPos intact = new BlockPos(ox + 55, bed + 1, sz - 10); // floor 0: (55 + 0) % 11 == 0
+        putOldWallStrip(level, intact.below(), plaster);
+        BlockPos chest = new BlockPos(ox + 54, bed + 5, sz - 10); // floor 1
+        putOldWallStrip(level, chest.below(), plaster);
+        level.setBlock(chest, ModBlocks.TRAIN_CRATE.get().defaultBlockState(), flags);
+        var storage = (TrainStorageBlockEntity) level.getBlockEntity(chest);
+        storage.setItem(0, new ItemStack(Items.EMERALD, 7));
+        BlockPos edited = new BlockPos(ox + 53, bed + 9, sz - 10); // floor 2
+        putOldWallStrip(level, edited.below(), plaster);
+        level.setBlock(edited.east().above(), Blocks.DIAMOND_BLOCK.defaultBlockState(), flags);
+        BlockPos unrelated = new BlockPos(ox + 49, bed + 1, sz - 10); // not a generated strip
+        putOldWallStrip(level, unrelated.below(), plaster);
+        BlockPos fridge = new BlockPos(ox + 48, bed + 1, sz - 11);
+        level.setBlock(fridge, ModBlocks.DISTRICT_FRIDGE_LOWER.get().defaultBlockState(), flags);
+        level.setBlock(fridge.above(), ModBlocks.DISTRICT_FRIDGE_UPPER.get().defaultBlockState(), flags);
+        var lower = (TrainStorageBlockEntity) level.getBlockEntity(fridge);
+        var upper = (TrainStorageBlockEntity) level.getBlockEntity(fridge.above());
+        lower.setItem(0, new ItemStack(Items.DIAMOND, 2));
+        upper.setItem(0, new ItemStack(Items.APPLE, 3));
+
+        // A four-storey or otherwise unrecognised saved station is not a target,
+        // even if a player built matching-looking bricks at these coordinates.
+        RouteSavedData unknown = new RouteSavedData();
+        unknown.reset(ox, bed, sz - RouteConstants.STATION_SPACING, level.getSeed(), false);
+        unknown.markStationBuilt(1);
+        unknown.addColdRuin(new RouteConstants.ShelterBox(ox + 8, bed + 1, sz - 12,
+                ox + 28, bed + 16, sz + 12));
+        RouteRetrofitTestAccess.retrofitStationOneWallsNear(level, unknown, sz);
+        require(level.getBlockState(intact).is(Blocks.CRACKED_STONE_BRICKS)
+                        && RouteRetrofitTestAccess.stationOneWallsChecked(unknown),
+                "an unrecognised station was modified");
+
+        RouteRetrofitTestAccess.retrofitStationOneWallsNear(level, route, sz);
+        for (int dy = 0; dy < 3; dy++) {
+            require(isDistrictPlaster(level.getBlockState(intact.above(dy))), "intact wall strip was not upgraded");
+            require(level.getBlockState(edited.above(dy)).is(Blocks.CRACKED_STONE_BRICKS),
+                    "a strip beside a player-edited wall was modified");
+            require(level.getBlockState(unrelated.above(dy)).is(Blocks.CRACKED_STONE_BRICKS),
+                    "unrelated player bricks were modified");
+        }
+        require(level.getBlockState(chest.above()).is(Blocks.CRACKED_STONE_BRICKS)
+                        && level.getBlockState(chest.above(2)).is(Blocks.CRACKED_STONE_BRICKS)
+                        && level.getBlockEntity(chest) == storage
+                        && storage.getItem(0).is(Items.EMERALD) && storage.getItem(0).getCount() == 7,
+                "a modified strip or player storage was overwritten");
+        require(level.getBlockState(edited.east().above()).is(Blocks.DIAMOND_BLOCK)
+                        && level.getBlockEntity(fridge) == lower && level.getBlockEntity(fridge.above()) == upper
+                        && lower.getItem(0).is(Items.DIAMOND) && lower.getItem(0).getCount() == 2
+                        && upper.getItem(0).is(Items.APPLE) && upper.getItem(0).getCount() == 3,
+                "player edits or refrigerator contents changed during the wall upgrade");
+        require(RouteRetrofitTestAccess.stationOneWallColumnChecked(route, 55, 0), "inspected column was not recorded");
+        RouteSavedData resumed = RouteSavedData.load(route.save(new CompoundTag()));
+        require(RouteRetrofitTestAccess.stationOneWallColumnChecked(resumed, 55, 0), "wall progress did not persist");
+        for (int dy = 0; dy < 3; dy++) level.setBlock(intact.above(dy), Blocks.CRACKED_STONE_BRICKS.defaultBlockState(), flags);
+        RouteRetrofitTestAccess.retrofitStationOneWallsNear(level, resumed, sz);
+        require(level.getBlockState(intact).is(Blocks.CRACKED_STONE_BRICKS),
+                "wall upgrade repeatedly undid a later player edit");
+        RouteSavedData reset = RouteSavedData.load(resumed.save(new CompoundTag()));
+        reset.reset(ox, bed, sz - RouteConstants.STATION_SPACING, level.getSeed(), false);
+        require(!RouteRetrofitTestAccess.stationOneWallColumnChecked(reset, 55, 0), "route reset retained old wall progress");
+
+        // Version 0.12.0 had a lower foundation and a denser, six-block pattern.
+        int oldOx = 28672, oldZ = 28672;
+        RouteSavedData older = new RouteSavedData();
+        older.reset(oldOx, bed, oldZ - RouteConstants.STATION_SPACING, level.getSeed(), false);
+        older.markStationBuilt(1);
+        older.addColdRuin(new RouteConstants.ShelterBox(oldOx + 36, bed - 2, oldZ - 20,
+                oldOx + 57, bed + 56, oldZ + 20));
+        BlockPos oldStrip = new BlockPos(oldOx + 54, bed - 2, oldZ); // floor 0: (54 + 0) % 6 == 0
+        putOldWallStrip(level, oldStrip.below(), ModBlocks.DISTRICT_PLASTER.get());
+        RouteRetrofitTestAccess.retrofitStationOneWallsNear(level, older, oldZ);
+        for (int dy = 0; dy < 3; dy++) {
+            require(isDistrictPlaster(level.getBlockState(oldStrip.above(dy))), "0.12.0 wall was not upgraded");
+        }
+        succeedAndLog(helper, "stationOneWallRetrofitPreservesEdits");
+    }
+
+    private static void putOldWallStrip(net.minecraft.server.level.ServerLevel level, BlockPos floor, Block plaster) {
+        int flags = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
+        for (int dy = 1; dy <= 3; dy++) {
+            BlockPos p = floor.above(dy);
+            level.setBlock(p.west(), plaster.defaultBlockState(), flags);
+            level.setBlock(p.east(), plaster.defaultBlockState(), flags);
+            level.setBlock(p, Blocks.CRACKED_STONE_BRICKS.defaultBlockState(), flags);
+        }
+    }
+
+    private static boolean isDistrictPlaster(net.minecraft.world.level.block.state.BlockState state) {
+        return state.is(ModBlocks.DISTRICT_PLASTER.get()) || state.is(ModBlocks.DISTRICT_PLASTER_PLAIN.get())
+                || state.is(ModBlocks.DISTRICT_PLASTER_PEELING.get());
+    }
+
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void stationOneBenchSeatsPlayers(GameTestHelper helper) {
         var level = helper.getLevel();
@@ -1131,7 +1244,8 @@ public class SnowyTerrainGameTests {
         var level = helper.getLevel();
         int ox = 6144, bed = 200, z = 6144;
         makeDistrictFixtureGround(level, ox, bed, z);
-        StationBuilder.buildCampaignStation(level, ox, bed, z, 1, new ArrayList<>(), new ArrayList<>());
+        var districtRuins = new ArrayList<RouteConstants.ShelterBox>();
+        StationBuilder.buildCampaignStation(level, ox, bed, z, 1, districtRuins, new ArrayList<>());
         int[] apartmentZ = {-15, -5, 5, 15};
         int stylesSeen = 0;
         java.util.Set<Block> sofaTypes = new java.util.HashSet<>(), bedTypes = new java.util.HashSet<>();
@@ -1254,6 +1368,15 @@ public class SnowyTerrainGameTests {
                             "station-tier residential loot missing on floor " + (floor + 1));
                 }
             }
+            for (int partition : new int[]{-10, 0, 10}) {
+                for (int dx = 46; dx <= 56; dx++) {
+                    for (int dy = 1; dy <= 3; dy++) {
+                        BlockPos wall = new BlockPos(ox + dx, fy + dy, z + partition);
+                        require(isDistrictPlaster(level.getBlockState(wall)),
+                                "new apartment wall is not painted plaster at " + wall);
+                    }
+                }
+            }
             for (int step = 0; step < 4; step++) {
                 for (int dz = -12; dz <= -11; dz++) {
                     BlockPos stair = new BlockPos(ox + 38 + step, fy + 1 + step, z + dz);
@@ -1287,6 +1410,51 @@ public class SnowyTerrainGameTests {
         require(stylesSeen == 15 && sofaTypes.size() == 2 && bedTypes.size() == 2 && floorTypes.size() >= 4
                         && facadeTypes.size() >= 6,
                 "apartments or facade do not have enough distinct layouts and materials");
+
+        // Recreate all 0.12.1 brick strips in the actual built district and upgrade
+        // them in place. This checks the full geometry, not just a synthetic strip.
+        int legacyBricks = 0;
+        for (int floor = 0; floor < 14; floor++) {
+            int fy = bed + floor * 4;
+            for (int partition : new int[]{-10, 0, 10}) {
+                for (int dx = 46; dx <= 56; dx++) {
+                    if ((dx + floor) % 11 != 0) continue;
+                    for (int dy = 1; dy <= 3; dy++) {
+                        level.setBlock(new BlockPos(ox + dx, fy + dy, z + partition),
+                                Blocks.CRACKED_STONE_BRICKS.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+                        legacyBricks++;
+                    }
+                }
+            }
+        }
+        require(legacyBricks == 126, "legacy wall fixture did not contain all generated strips");
+        BlockPos storedFridge = new BlockPos(ox + 46, bed + 1, z - 19);
+        var lowerFridge = (TrainStorageBlockEntity) level.getBlockEntity(storedFridge);
+        var upperFridge = (TrainStorageBlockEntity) level.getBlockEntity(storedFridge.above());
+        lowerFridge.setItem(0, new ItemStack(Items.DIAMOND, 2));
+        upperFridge.setItem(0, new ItemStack(Items.APPLE, 3));
+        RouteSavedData legacyDistrict = new RouteSavedData();
+        legacyDistrict.reset(ox, bed, z - RouteConstants.STATION_SPACING, level.getSeed(), false);
+        legacyDistrict.markStationBuilt(1);
+        for (var box : districtRuins) legacyDistrict.addColdRuin(box);
+        RouteRetrofitTestAccess.retrofitStationOneWallsNear(level, legacyDistrict, z);
+        require(RouteRetrofitTestAccess.stationOneWallsChecked(legacyDistrict), "loaded district walls were not all checked");
+        for (int floor = 0; floor < 14; floor++) {
+            int fy = bed + floor * 4;
+            for (int partition : new int[]{-10, 0, 10}) {
+                for (int dx = 46; dx <= 56; dx++) {
+                    if ((dx + floor) % 11 != 0) continue;
+                    for (int dy = 1; dy <= 3; dy++) {
+                        BlockPos wall = new BlockPos(ox + dx, fy + dy, z + partition);
+                        require(isDistrictPlaster(level.getBlockState(wall)), "legacy wall strip was not upgraded at " + wall);
+                    }
+                }
+            }
+        }
+        require(level.getBlockEntity(storedFridge) == lowerFridge && level.getBlockEntity(storedFridge.above()) == upperFridge
+                        && lowerFridge.getItem(0).is(Items.DIAMOND) && lowerFridge.getItem(0).getCount() == 2
+                        && upperFridge.getItem(0).is(Items.APPLE) && upperFridge.getItem(0).getCount() == 3,
+                "upgrading district walls modified refrigerator inventories");
         BlockPos roof = new BlockPos(ox + 42, bed + 56, z - 10);
         require(Block.isShapeFullBlock(level.getBlockState(roof).getCollisionShape(level, roof))
                         && level.getBlockState(roof.above()).getCollisionShape(level, roof.above()).isEmpty(),

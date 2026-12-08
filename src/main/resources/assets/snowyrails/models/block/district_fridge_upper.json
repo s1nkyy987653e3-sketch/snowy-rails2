@@ -2,11 +2,11 @@
   "parent": "minecraft:block/cube",
   "textures": {
     "north": "snowyrails:block/district_fridge_upper_front",
-    "south": "snowyrails:block/district_fridge_side",
-    "east": "snowyrails:block/district_fridge_side",
-    "west": "snowyrails:block/district_fridge_side",
-    "up": "snowyrails:block/district_fridge_side",
-    "down": "snowyrails:block/district_fridge_side",
-    "particle": "snowyrails:block/district_fridge_side"
+    "south": "snowyrails:block/district_fridge_upper_back",
+    "west": "snowyrails:block/district_fridge_upper_left",
+    "east": "snowyrails:block/district_fridge_upper_right",
+    "up": "snowyrails:block/district_fridge_top",
+    "down": "snowyrails:block/district_fridge_joint",
+    "particle": "snowyrails:block/district_fridge_upper_front"
   }
 }

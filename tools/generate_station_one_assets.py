@@ -436,4 +436,178 @@ for item, model in (
         'entries': [{'type': 'minecraft:item', 'name': f'snowyrails:{item}'}],
         'conditions': [{'condition': 'minecraft:survives_explosion'}]}]})
 
+# 0.12.2 texture pass: leave the original seeded pass above in place so that
+# regenerating does not change unrelated signs, furniture or loot. A separate
+# random source creates independently weathered cube faces in one palette.
+art = random.Random(0x12A1F00D)
+face_names = ('north', 'south', 'east', 'west', 'up', 'down')
+def grain(size, base, jitter=6):
+    image = Image.new('RGBA', size)
+    px = image.load()
+    for yy in range(size[1]):
+        for xx in range(size[0]):
+            n = art.randint(-jitter, jitter)
+            px[xx, yy] = tuple(max(0, min(255, c + n)) for c in base) + (255,)
+    return image
+
+def hairline(draw, count, color, max_y=31):
+    for _ in range(count):
+        x, y = art.randrange(3, 28), art.randrange(2, max_y - 5)
+        points = [(x, y)]
+        for _ in range(art.randrange(2, 5)):
+            x = max(1, min(30, x + art.choice((-2, -1, 0, 1, 2))))
+            y = min(max_y, y + art.randrange(2, 5))
+            points.append((x, y))
+        draw.line(points, fill=color, width=1)
+
+def chipped_patch(image, base, x, y, width, height):
+    # Soft, irregular areas of worn paint rather than one repeated light polygon.
+    mask = Image.new('1', image.size, 0); md = ImageDraw.Draw(mask)
+    md.polygon([(x, y + height // 3), (x + 2, y + 1), (x + width // 2, y + 2),
+                (x + width - 2, y), (x + width, y + height // 2),
+                (x + width - 3, y + height - 1), (x + width // 3, y + height),
+                (x + 1, y + height - 2)], fill=1)
+    pix, m = image.load(), mask.load()
+    for py in range(max(0, y), min(image.height, y + height + 1)):
+        for px in range(max(0, x), min(image.width, x + width + 1)):
+            if m[px, py]:
+                delta = art.randint(-4, 4)
+                pix[px, py] = tuple(max(0, min(255, c + delta)) for c in base) + (255,)
+
+def distinct_cube(name, kind):
+    textures = {}
+    for face in face_names:
+        tex_name = name if face == 'north' else f'{name}_{face}'
+        if kind.startswith('plaster'):
+            im = grain((32, 32), (130, 149, 141), 5)
+            draw = ImageDraw.Draw(im)
+            if kind == 'plaster_peeling' and face not in ('up', 'down'):
+                # Keep most of the painted surface intact and the chip close in
+                # colour to the surrounding paint, with a different shape per face.
+                for _ in range(1 + art.randrange(2)):
+                    x, y = art.randrange(3, 20), art.randrange(4, 22)
+                    chipped_patch(im, (145, 150, 139), x, y, art.randrange(5, 10), art.randrange(4, 8))
+                hairline(draw, 1, (103, 122, 113, 255))
+            elif kind == 'plaster_old' and face not in ('up', 'down'):
+                chipped_patch(im, (139, 148, 138), art.randrange(3, 19), art.randrange(4, 22), 6, 5)
+                hairline(draw, 1, (110, 128, 120, 255))
+            elif face not in ('up', 'down') and art.random() < 0.55:
+                hairline(draw, 1, (118, 136, 127, 255))
+        else:
+            im = grain((32, 32), (128, 134, 130), 7); draw = ImageDraw.Draw(im)
+            if kind in ('panel', 'panel_cracked'):
+                draw.line((0, 0, 31, 0), fill=(88, 98, 93, 255), width=1)
+                draw.line((0, 0, 0, 31), fill=(89, 98, 93, 255), width=1)
+                hairline(draw, 2 if kind == 'panel_cracked' else 1, (91, 99, 94, 255))
+            elif kind == 'panel_stained':
+                for _ in range(4):
+                    x = art.randrange(2, 30)
+                    draw.line((x, 0, x + art.choice((-1, 0, 1)), art.randrange(8, 25)),
+                              fill=(109, 119, 113, 255), width=1)
+                hairline(draw, 1, (96, 104, 99, 255))
+            elif kind == 'panel_spalled':
+                chipped_patch(im, (112, 120, 113), art.randrange(3, 18), art.randrange(5, 19), 9, 7)
+                hairline(draw, 1, (94, 103, 97, 255))
+            elif kind == 'panel_ribbed':
+                for yy in (7, 15, 23, 31):
+                    draw.line((0, yy, 31, yy), fill=(110, 121, 115, 255))
+                hairline(draw, 1, (102, 111, 105, 255))
+            elif face not in ('up', 'down') and art.random() < 0.6:
+                hairline(draw, 1, (106, 114, 108, 255))
+        save(im, tex_name)
+        textures[face] = f'snowyrails:block/{tex_name}'
+    textures['particle'] = textures['north']
+    save_json(MODEL / f'{name}.json', {'parent': 'minecraft:block/cube', 'textures': textures})
+    # Position-seeded rotations vary neighbouring tiles without changing block IDs.
+    save_json(STATE / f'{name}.json', {'variants': {'': [
+        {'model': f'snowyrails:block/{name}', 'y': angle} for angle in (0, 90, 180, 270)]}})
+
+for block_name, kind in (
+    ('district_plaster', 'plaster_old'), ('district_plaster_plain', 'plaster_plain'),
+    ('district_plaster_peeling', 'plaster_peeling'), ('district_panel', 'panel'),
+    ('district_panel_cracked', 'panel_cracked'), ('district_panel_plain', 'panel_plain'),
+    ('district_panel_stained', 'panel_stained'), ('district_panel_spalled', 'panel_spalled'),
+    ('district_panel_ribbed', 'panel_ribbed'),
+):
+    distinct_cube(block_name, kind)
+
+# Draw ONE 32x64 refrigerator, then crop its upper/lower blocks. A continuous
+# outer case replaces the two nested cupboard frames. The subtle door seam is
+# exactly at the block boundary: clicking either visible door opens its own
+# compartment, without changing storage behaviour or existing block entities.
+fridge_front = grain((32, 64), (158, 164, 150), 4)
+p = fridge_front.load()
+for y in range(3, 61):
+    if y in (31, 32):
+        continue
+    base = (170, 177, 162) if y < 31 else (164, 171, 156)
+    for x in range(3, 29):
+        noise = art.randint(-2, 2)
+        p[x, y] = tuple(c + noise for c in base) + (255,)
+d = ImageDraw.Draw(fridge_front)
+d.rectangle((0, 0, 31, 63), outline=(92, 104, 97, 255), width=1)
+d.line((2, 1, 2, 61), fill=(181, 187, 172, 255))
+d.line((29, 1, 29, 61), fill=(117, 129, 119, 255))
+d.line((4, 4, 27, 4), fill=(190, 195, 180, 255))
+d.line((4, 5, 4, 29), fill=(180, 186, 171, 255))
+d.line((28, 4, 28, 30), fill=(120, 130, 120, 255))
+d.line((3, 31, 28, 31), fill=(91, 104, 96, 255))
+d.line((3, 32, 28, 32), fill=(181, 188, 173, 255))
+d.line((4, 34, 27, 34), fill=(186, 193, 178, 255))
+d.line((4, 35, 4, 59), fill=(178, 186, 170, 255))
+d.line((28, 34, 28, 59), fill=(120, 130, 120, 255))
+# A small horizontal freezer pull and a longer vertical main-door handle make
+# the doors visually different, while each remains entirely within its block.
+d.rounded_rectangle((16, 24, 25, 26), radius=1, fill=(80, 88, 82, 255))
+d.line((17, 24, 24, 24), fill=(178, 186, 173, 255))
+d.rounded_rectangle((21, 38, 24, 52), radius=1, fill=(76, 84, 79, 255))
+d.line((22, 39, 22, 51), fill=(186, 191, 174, 255))
+d.line((8, 62, 24, 62), fill=(96, 108, 100, 255))
+# A few small chips, avoiding handles and the join.
+for _ in range(32):
+    x, y = art.randrange(1, 31), art.randrange(1, 63)
+    if 23 <= y <= 33 or (20 <= x <= 25 and 37 <= y <= 53):
+        continue
+    d.point((x, y), fill=art.choice(((128, 115, 95, 255), (190, 195, 181, 255), (136, 148, 136, 255))))
+
+# Left, right and back use different, continuous 32x64 images. Cooling coils
+# are on the back only; side grain and rust stains are in different places.
+fridge_left = grain((32, 64), (146, 155, 145), 5); d = ImageDraw.Draw(fridge_left)
+d.line((1, 0, 1, 63), fill=(181, 187, 173, 255)); d.line((30, 0, 30, 63), fill=(111, 123, 114, 255))
+for x, y, length in ((6, 8, 7), (21, 19, 9), (9, 45, 6)):
+    d.line((x, y, x, y + length), fill=(125, 133, 122, 255))
+fridge_right = grain((32, 64), (148, 156, 145), 5); d = ImageDraw.Draw(fridge_right)
+d.line((1, 0, 1, 63), fill=(174, 184, 169, 255)); d.line((30, 0, 30, 63), fill=(110, 121, 113, 255))
+for x, y, length in ((24, 7, 6), (8, 24, 7), (19, 46, 8)):
+    d.line((x, y, x, y + length), fill=(123, 133, 123, 255))
+fridge_back = grain((32, 64), (119, 129, 121), 6); d = ImageDraw.Draw(fridge_back)
+d.rectangle((3, 5, 28, 56), outline=(83, 95, 88, 255), width=1)
+for y in range(10, 51, 5):
+    d.line((7, y, 24, y), fill=(65, 75, 70, 255), width=1)
+    if y < 50: d.line((24 if (y // 5) % 2 == 0 else 7, y,
+                       24 if (y // 5) % 2 == 0 else 7, y + 5), fill=(65, 75, 70, 255))
+d.rectangle((10, 53, 22, 60), fill=(75, 84, 79, 255), outline=(97, 106, 98, 255))
+fridge_top = grain((32, 32), (151, 160, 147), 5); d = ImageDraw.Draw(fridge_top)
+d.rectangle((1, 1, 30, 30), outline=(111, 122, 112, 255))
+d.line((3, 3, 26, 3), fill=(185, 191, 176, 255))
+fridge_bottom = grain((32, 32), (105, 115, 108), 5); d = ImageDraw.Draw(fridge_bottom)
+d.rectangle((2, 2, 29, 29), outline=(76, 86, 80, 255))
+for x in (6, 11, 16, 21, 26): d.line((x, 8, x, 23), fill=(82, 92, 85, 255))
+fridge_joint = grain((32, 32), (139, 148, 137), 4)
+save(fridge_top, 'district_fridge_top'); save(fridge_bottom, 'district_fridge_bottom')
+save(fridge_joint, 'district_fridge_joint')
+for part, y in (('upper', 0), ('lower', 32)):
+    for side_name, image in (('front', fridge_front), ('left', fridge_left),
+                             ('right', fridge_right), ('back', fridge_back)):
+        save(image.crop((0, y, 32, y + 32)), f'district_fridge_{part}_{side_name}')
+    name = f'district_fridge_{part}'
+    mapping = {'north': f'{name}_front', 'south': f'{name}_back',
+               'west': f'{name}_left', 'east': f'{name}_right',
+               'up': 'district_fridge_top' if part == 'upper' else 'district_fridge_joint',
+               'down': 'district_fridge_joint' if part == 'upper' else 'district_fridge_bottom',
+               'particle': f'{name}_front'}
+    save_json(MODEL / f'{name}.json', {'parent': 'minecraft:block/cube',
+        'textures': {face: f'snowyrails:block/{tex}' for face, tex in mapping.items()}})
+    directional(name)
+
 print('Generated Station 1 textures, models, state variants and loot.')

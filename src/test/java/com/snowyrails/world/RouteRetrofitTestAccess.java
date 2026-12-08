@@ -30,4 +30,16 @@ public final class RouteRetrofitTestAccess {
     public static int retrofitRoofBeaconsNear(ServerLevel level, RouteSavedData route, double anchorZ, int budget) {
         return RouteManager.retrofitRoofBeaconsNear(level, route, anchorZ, budget);
     }
+
+    public static void retrofitStationOneWallsNear(ServerLevel level, RouteSavedData route, double anchorZ) {
+        StationOneWallRetrofit.applyNear(level, route, anchorZ);
+    }
+
+    public static boolean stationOneWallsChecked(RouteSavedData route) {
+        return route.areStationOneWallsChecked();
+    }
+
+    public static boolean stationOneWallColumnChecked(RouteSavedData route, int relativeX, int partition) {
+        return route.isStationOneWallColumnChecked((relativeX - 46) * 3 + partition);
+    }
 }

@@ -152,8 +152,72 @@ for block in ('district_fridge_lower', 'district_fridge_upper', 'district_kitche
 
 facades = ('district_panel', 'district_panel_cracked', 'district_panel_plain', 'district_panel_stained',
            'district_panel_spalled', 'district_panel_ribbed')
+plasters = ('district_plaster', 'district_plaster_plain', 'district_plaster_peeling')
 assert len({hashlib.sha256((ASSETS / 'textures/block' / f'{name}.png').read_bytes()).digest()
             for name in facades}) == len(facades), 'facade textures must be visually distinct'
+
+faces = ('north', 'south', 'east', 'west', 'up', 'down')
+plaster_averages = []
+for block in facades + plasters:
+    model = load(ASSETS / 'models/block' / f'{block}.json')
+    assert model['parent'] == 'minecraft:block/cube', f'{block} must use separate face textures'
+    refs = [model['textures'][face] for face in faces]
+    assert len(set(refs)) == 6, f'{block} reuses an image on multiple faces'
+    images = [png_pixels(ASSETS / 'textures' / (ref.split(':', 1)[1] + '.png')) for ref in refs]
+    pixel_hashes = {hashlib.sha256(bytes(channel for row in rows for pixel in row for channel in pixel)).digest()
+                    for _, _, rows in images}
+    assert len(pixel_hashes) == 6, f'{block} face images are identical despite distinct filenames'
+    states = load(ASSETS / 'blockstates' / f'{block}.json')['variants']['']
+    assert isinstance(states, list) and {s.get('y', 0) for s in states} == {0, 90, 180, 270}
+    assert all(s['model'] == f'snowyrails:block/{block}' for s in states)
+    for width, height, rows in images:
+        assert (width, height) == (32, 32)
+        assert all(pixel[3] == 255 for row in rows for pixel in row)
+        if block in plasters:
+            # The old wall texture had an unrelated bright stripe across its top.
+            top = sum(sum(p[:3]) for row in rows[:8] for p in row) / (8 * width * 3)
+            bottom = sum(sum(p[:3]) for row in rows[8:] for p in row) / (24 * width * 3)
+            assert abs(top - bottom) < 12, f'{block} has a conspicuous horizontal stripe'
+            plaster_averages.append(tuple(sum(p[c] for row in rows for p in row) / (width * height) for c in range(3)))
+    if block == 'district_plaster_peeling':
+        # Different noise alone is not enough: the damaged shapes themselves must
+        # be different on the four visible sides of a single block.
+        shapes = []
+        for _, _, rows in images[:4]:
+            shape = frozenset((x, y) for y, row in enumerate(rows) for x, (r, g, b, a) in enumerate(row)
+                              if r >= 140 or r <= 110)
+            assert 8 <= len(shape) <= 150, 'peeling should be noticeable without covering the entire face'
+            shapes.append(shape)
+        assert len(set(shapes)) == 4, 'peeling repeats on multiple sides'
+for channel in range(3):
+    vals = [average[channel] for average in plaster_averages]
+    assert max(vals) - min(vals) < 12, 'plaster colours are visibly mismatched'
+
+# The refrigerator is composed as a single 32x64 body. The door seam coincides
+# with the boundary between independently usable upper and lower block entities.
+fridge = {part: load(ASSETS / 'models/block' / f'district_fridge_{part}.json')['textures']
+          for part in ('upper', 'lower')}
+for part in fridge:
+    assert len({fridge[part][face] for face in faces}) == 6, f'{part} fridge sides repeat'
+assert fridge['upper']['down'] == fridge['lower']['up'], 'fridge joint is inconsistent'
+
+def fridge_rows(part, face):
+    ref = fridge[part][face]
+    width, height, rows = png_pixels(ASSETS / 'textures' / (ref.split(':', 1)[1] + '.png'))
+    assert (width, height) == (32, 32)
+    return rows
+
+upper_front, lower_front = fridge_rows('upper', 'north'), fridge_rows('lower', 'north')
+for x in (0, 2, 29, 31):
+    assert upper_front[31][x] == lower_front[0][x], 'outer refrigerator case breaks at the joint'
+# Different handles belong to their respective block, rather than two cupboard frames.
+assert sum(1 for row in upper_front[23:28] for r, g, b, a in row[15:27] if r < 95) >= 10
+assert sum(1 for row in lower_front[5:22] for r, g, b, a in row[20:26] if r < 95) >= 20
+for face in ('south', 'east', 'west'):
+    upper, lower = fridge_rows('upper', face), fridge_rows('lower', face)
+    seam_diff = sum(abs(upper[31][x][c] - lower[0][x][c]) for x in range(32) for c in range(3)) / 96
+    assert seam_diff < 12, f'refrigerator {face} face has a broken seam'
+
 assert (ASSETS / 'textures/block/district_sofa_fabric_green.png').read_bytes() != \
        (ASSETS / 'textures/block/district_sofa_fabric.png').read_bytes()
-print(f'Station 1 assets OK: {len(BLOCKS)} blockstates, {len(items)} items, 14 floor numbers, {len(visited)} models')
+print(f'Station 1 assets OK: {len(BLOCKS)} blockstates, {len(items)} items, 14 floor numbers, {len(visited)} models; distinct wall faces and continuous fridge')
