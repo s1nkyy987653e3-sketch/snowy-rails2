@@ -28,7 +28,10 @@ import com.snowyrails.block.TrainSofaBlock;
 import com.snowyrails.block.TrainStorageBlock;
 import com.snowyrails.block.TrainTableBlock;
 import com.snowyrails.block.TrainWorkbenchBlock;
+import com.snowyrails.block.VillageBilliardTableBlock;
+import com.snowyrails.block.VillageWallCarpetBlock;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
@@ -282,6 +285,15 @@ public final class ModBlocks {
 
     // Weathered Station 1 materials. These are deliberately unlit; the lift is a
     // solid facade with no shaft, motor, redstone input or accidentally working door.
+    // Village-specific variants keep the existing train carpet and its exterior untouched.
+    public static final RegistryObject<Block> VILLAGE_LOG_WALL = BLOCKS.register("village_log_wall",
+            () -> new RotatedPillarBlock(woodProps(MapColor.PODZOL, 2.2F)));
+    public static final RegistryObject<Block> VILLAGE_WALL_CARPET = BLOCKS.register("village_wall_carpet",
+            () -> new VillageWallCarpetBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_RED)
+                    .strength(0.8F).sound(SoundType.WOOL).noOcclusion().noCollission()));
+    public static final RegistryObject<Block> VILLAGE_BILLIARD_TABLE = BLOCKS.register("village_billiard_table",
+            () -> new VillageBilliardTableBlock(woodProps(MapColor.COLOR_GREEN, 2.0F).noOcclusion()));
+
     public static final RegistryObject<Block> DISTRICT_PANEL = solid("district_panel",
             BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(2.3F, 6.0F).sound(SoundType.STONE));
     public static final RegistryObject<Block> DISTRICT_PANEL_CRACKED = solid("district_panel_cracked",

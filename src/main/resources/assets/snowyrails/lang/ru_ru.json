@@ -423,5 +423,8 @@
   "message.snowyrails.storage.survivor_locked": "Заперто. Выжившие не дают открывать свои припасы.",
   "hud.snowyrails.hint.storage_locked": "Заперто (вещи выживших)",
   "message.snowyrails.train.low_fuel_15": "⚠ В топке осталось 15% угля! Пора заглянуть в далёкие руины за топливом.",
-  "message.snowyrails.train.low_fuel_5": "⚠ Критически мало топлива: осталось всего 5% угля!"
+  "message.snowyrails.train.low_fuel_5": "⚠ Критически мало топлива: осталось всего 5% угля!",
+  "block.snowyrails.village_log_wall": "Стена из мелких брёвен",
+  "block.snowyrails.village_wall_carpet": "Советский настенный ковёр",
+  "block.snowyrails.village_billiard_table": "Старый бильярдный стол"
 }

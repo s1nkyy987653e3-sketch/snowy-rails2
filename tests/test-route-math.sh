@@ -9,7 +9,7 @@ mkdir -p "$tmp/stubs/com/snowyrails" "$tmp/stubs/net/minecraft/resources" "$tmp/
 printf '%s\n' 'package com.snowyrails; public final class SnowyRailsMod { public static final String MOD_ID = "snowyrails"; }' > "$tmp/stubs/com/snowyrails/SnowyRailsMod.java"
 printf '%s\n' 'package net.minecraft.resources; public class ResourceLocation { public ResourceLocation(String a, String b) {} }' > "$tmp/stubs/net/minecraft/resources/ResourceLocation.java"
 printf '%s\n' 'package org.jetbrains.annotations; public @interface Nullable {}' > "$tmp/stubs/org/jetbrains/annotations/Nullable.java"
-sources=("$tmp/stubs/com/snowyrails/SnowyRailsMod.java" "$tmp/stubs/net/minecraft/resources/ResourceLocation.java" "$tmp/stubs/org/jetbrains/annotations/Nullable.java" src/main/java/com/snowyrails/world/RouteConstants.java src/main/java/com/snowyrails/client/AuroraMath.java tests/RouteMathTest.java tests/AuroraMathTest.java)
+sources=("$tmp/stubs/com/snowyrails/SnowyRailsMod.java" "$tmp/stubs/net/minecraft/resources/ResourceLocation.java" "$tmp/stubs/org/jetbrains/annotations/Nullable.java" src/main/java/com/snowyrails/world/VillageLayout.java src/main/java/com/snowyrails/world/RouteConstants.java src/main/java/com/snowyrails/client/AuroraMath.java tests/RouteMathTest.java tests/AuroraMathTest.java)
 if [[ -n "${ECJ_JAR:-}" ]]; then
     "${JAVA:-java}" -cp "$ECJ_JAR" org.eclipse.jdt.internal.compiler.batch.Main -17 -nowarn -d "$tmp/classes" "${sources[@]}"
 else

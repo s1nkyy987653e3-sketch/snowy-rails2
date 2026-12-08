@@ -79,6 +79,9 @@ public final class ModItems {
     public static final RegistryObject<Item> TAILOR_STATION = registerBlockItem("tailor_station", ModBlocks.TAILOR_STATION);
     public static final RegistryObject<Item> TRAIN_CHAIR = registerBlockItem("train_chair", ModBlocks.TRAIN_CHAIR);
     public static final RegistryObject<Item> TRAIN_SOFA = registerBlockItem("train_sofa", ModBlocks.TRAIN_SOFA);
+    public static final RegistryObject<Item> VILLAGE_LOG_WALL = registerBlockItem("village_log_wall", ModBlocks.VILLAGE_LOG_WALL);
+    public static final RegistryObject<Item> VILLAGE_WALL_CARPET = registerBlockItem("village_wall_carpet", ModBlocks.VILLAGE_WALL_CARPET);
+    public static final RegistryObject<Item> VILLAGE_BILLIARD_TABLE = registerBlockItem("village_billiard_table", ModBlocks.VILLAGE_BILLIARD_TABLE);
     public static final RegistryObject<Item> DISTRICT_BENCH = registerBlockItem("district_bench", ModBlocks.DISTRICT_BENCH);
     public static final RegistryObject<Item> DISTRICT_SOFA = registerBlockItem("district_sofa", ModBlocks.DISTRICT_SOFA);
     public static final RegistryObject<Item> DISTRICT_SOFA_GREEN = registerBlockItem("district_sofa_green", ModBlocks.DISTRICT_SOFA_GREEN);

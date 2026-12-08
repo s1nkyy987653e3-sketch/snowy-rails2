@@ -423,5 +423,8 @@
   "message.snowyrails.storage.survivor_locked": "Locked. The survivors keep their meager supplies shut.",
   "hud.snowyrails.hint.storage_locked": "Locked (survivors' belongings)",
   "message.snowyrails.train.low_fuel_15": "⚠ Boiler fuel is down to 15%! Stop at distant ruins to scavenge coal.",
-  "message.snowyrails.train.low_fuel_5": "⚠ Critical fuel warning: only 5% coal left in the firebox!"
+  "message.snowyrails.train.low_fuel_5": "⚠ Critical fuel warning: only 5% coal left in the firebox!",
+  "block.snowyrails.village_log_wall": "Stacked Log Wall",
+  "block.snowyrails.village_wall_carpet": "Soviet Wall Carpet",
+  "block.snowyrails.village_billiard_table": "Old Billiard Table"
 }

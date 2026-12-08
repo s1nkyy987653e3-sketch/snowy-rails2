@@ -19,7 +19,7 @@ import java.util.Random;
  *   <li>ZERO buildings or POIs inside Forest zones — every station &amp; POI sits strictly on Plains.</li>
  *   <li>4 unique campaign stations:
  *     (1) 14-storey residential district and railway platform at Z=5000,
- *     (2) Abandoned Village (~10 chaotic non-grid houses) at Z=10000,
+ *     (2) Abandoned Village (35 individually varied houses) at Z=10000,
  *     (3) Dead City (avenues, crossings, crosswalks, lights, signs, cars, garages, Khrushchyovkas) at Z=15000,
  *     (4) Covered Safe Depot (warm hub, camp, fires, barricades, generators, traders) at Z=20000.</li>
  *   <li>4 major distant POI types (|X| = 52..82) plus frequent Plains micro-ruins (|X| = 15..42).</li>
@@ -335,16 +335,6 @@ public final class RouteConstants {
     private static volatile PoiCache flatPoiCache;
     private static volatile PoiCache legacyFlatPoiCache;
     private static volatile RiverCache riverCache;
-
-    // Small prepared footprints in the abandoned village (relative X and Z).
-    // Open snow between the houses is deliberately not one enormous level terrace.
-    private static final int[][] VILLAGE_FOUNDATIONS = {
-            {-22, -13, -51, -41}, {-38, -28, -29, -19}, {-21, -12, -10, 2},
-            {-41, -31, 17, 26}, {-25, -15, 42, 52}, {15, 25, -54, -44},
-            {30, 40, -26, -16}, {12, 21, 0, 11}, {31, 41, 24, 34},
-            {12, 21, 46, 55}, {14, 18, -17, -13}, {-26, -20, 11, 17},
-            {-14, -10, -28, -23}, {22, 26, 17, 22}
-    };
 
     private RouteConstants() {
     }
@@ -849,12 +839,15 @@ public final class RouteConstants {
             // Terrain outside it is still free to rise into snowdrifts and hills.
             minDist = Math.min(minDist, distanceToRectangle(wx, wz - 5000, 9, 58, -25, 25));
         }
-        if (Math.abs((long) wz - 10000) <= 90) {
-            int z = wz - 10000;
-            for (int[] box : VILLAGE_FOUNDATIONS) {
-                minDist = Math.min(minDist, distanceToRectangle(wx, z, box[0], box[1], box[2], box[3]));
+        if (Math.abs((long) wz - VillageLayout.STATION_Z) <= 90) {
+            int z = wz - VillageLayout.STATION_Z;
+            for (VillageLayout.House house : VillageLayout.houses()) {
+                minDist = Math.min(minDist, distanceToRectangle(wx, z,
+                        house.minX(), house.maxX(), house.minZ(), house.maxZ()));
                 if (minDist == 0) return 0;
             }
+            // The frozen well occupies the otherwise vacant eastern parcel.
+            minDist = Math.min(minDist, distanceToRectangle(wx, z, 40, 44, -2, 2));
         }
         if (Math.abs((long) wz - 15000) <= 110) {
             minDist = Math.min(minDist, distanceToRectangle(wx, wz - 15000, -60, 60, -76, 76));

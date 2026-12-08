@@ -34,6 +34,7 @@ run() {
 run "route math, layouts, aurora"      bash tests/test-route-math.sh
 run "frost texture visibility"         python3 tests/test-frost-textures.py
 run "station one models and textures"  python3 tests/test-station-one-assets.py
+run "station two models and textures"  python3 tests/test-station-two-assets.py
 run "radio distance and filtering"     bash tests/test-radio-acoustics.sh
 
 echo

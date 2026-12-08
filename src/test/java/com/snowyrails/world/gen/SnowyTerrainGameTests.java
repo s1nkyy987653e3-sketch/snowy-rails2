@@ -3,12 +3,16 @@ package com.snowyrails.world.gen;
 import com.snowyrails.audio.RadioOcclusion;
 import com.snowyrails.block.StationElevatorDoorBlock;
 import com.snowyrails.block.StationFloorPlaqueBlock;
+import com.snowyrails.block.SovietCarpetBlock;
+import com.snowyrails.block.VillageBilliardTableBlock;
 import com.snowyrails.block.TrainBedBlock;
 import com.snowyrails.block.TrainDecoBlock;
 import com.snowyrails.entity.TrainSeatEntity;
 import com.snowyrails.blockentity.TrainStorageBlockEntity;
 import com.snowyrails.network.SyncTrainDataS2CPacket;
 import com.snowyrails.registry.ModBlocks;
+import com.snowyrails.registry.ModItems;
+import com.snowyrails.entity.BanditEntity;
 import com.snowyrails.train.TrackStreamingTestAccess;
 import com.snowyrails.world.RouteConstants;
 import com.snowyrails.world.RouteManager;
@@ -16,6 +20,7 @@ import com.snowyrails.world.RouteRetrofitTestAccess;
 import com.snowyrails.world.RouteSavedData;
 import com.snowyrails.world.StationBuilder;
 import com.snowyrails.world.StationConstructionTestAccess;
+import com.snowyrails.world.VillageLayout;
 import io.netty.buffer.Unpooled;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -25,6 +30,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.Container;
+import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
@@ -41,6 +47,8 @@ import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.FallingBlock;
 import net.minecraft.world.level.block.RailBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
+import net.minecraft.world.level.block.entity.SignBlockEntity;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.properties.RailShape;
 import net.minecraft.world.level.chunk.ChunkStatus;
@@ -642,47 +650,175 @@ public class SnowyTerrainGameTests {
     }
 
     @GameTest(template = "empty", timeoutTicks = 800)
+    public static void villageForestFeaturePreservesOccupiedBlocks(GameTestHelper helper) {
+        var level = helper.getLevel();
+        int ox = 32768, bed = 200, sz = 32768;
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (int side : new int[]{-1, 1}) {
+            for (int dx = 65; dx <= 100; dx++) {
+                for (int dz = -25; dz <= 25; dz++) {
+                    level.setBlock(pos.set(ox + side * dx, bed, sz + dz), Blocks.DIRT.defaultBlockState(), Block.UPDATE_CLIENTS);
+                }
+            }
+        }
+        BlockPos protectedChest = new BlockPos(ox + 78, bed + 1, sz);
+        putTestChest(level, protectedChest);
+        StationConstructionTestAccess.villageForest(level, ox, bed, sz);
+        assertTestChest(level, protectedChest);
+        int logs = 0;
+        for (int side : new int[]{-1, 1}) {
+            for (int dx = 65; dx <= 100; dx++) {
+                for (int dz = -25; dz <= 25; dz++) {
+                    for (int y = 1; y <= 12; y++) {
+                        if (level.getBlockState(pos.set(ox + side * dx, bed + y, sz + dz)).is(Blocks.SPRUCE_LOG)) logs++;
+                    }
+                }
+            }
+        }
+        require(logs >= 20, "classic-world village forest feature failed to grow trees: " + logs);
+        succeedAndLog(helper, "villageForestFeaturePreservesOccupiedBlocks");
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 800)
     public static void villagePreservesSnowBetweenBuildings(GameTestHelper helper) {
         var level = helper.getLevel();
         int ox = 1536, bed = 200, sz = 2048;
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         // A synthetic preset-like base high above the GameTest server's noise terrain.
-        for (int z = -66; z <= 66; z++) {
-            for (int x = -50; x <= 50; x++) {
+        for (int z = -70; z <= 70; z++) {
+            for (int x = -55; x <= 55; x++) {
                 level.setBlock(pos.set(ox + x, bed - 1, sz + z), Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
                 level.setBlock(pos.set(ox + x, bed, sz + z), Blocks.SNOW_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
             }
         }
-        BlockPos foundation = new BlockPos(ox + 17, bed - 1, sz + 6);
+        var first = VillageLayout.houses().get(0);
+        BlockPos foundation = new BlockPos(ox + first.x(), bed - 1, sz + first.z());
         level.setBlock(foundation, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
         level.setBlock(foundation.below(), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
         level.setBlock(foundation.below(2), Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
-        BlockPos drift = new BlockPos(ox + 28, bed + 1, sz);
+        BlockPos drift = new BlockPos(ox + 50, bed + 1, sz);
         level.setBlock(drift, Blocks.SNOW_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
         level.setBlock(drift.above(), Blocks.SNOW_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
+        BlockPos powerWire = new BlockPos(ox - 12, bed + 6, sz + 8);
+        level.setBlock(powerWire, Blocks.CHAIN.defaultBlockState(), Block.UPDATE_CLIENTS);
+        var coldRuins = new ArrayList<RouteConstants.ShelterBox>();
 
-        StationBuilder.buildCampaignStation(level, ox, bed, sz, 2, new ArrayList<>(), new ArrayList<>());
-        if (!level.getBlockState(drift).is(Blocks.SNOW_BLOCK)
-                || !level.getBlockState(drift.above()).is(Blocks.SNOW_BLOCK)) {
-            throw new IllegalStateException("village builder erased the snow between houses");
+        StationBuilder.buildCampaignStation(level, ox, bed, sz, 2, coldRuins, new ArrayList<>());
+        require(level.getBlockState(drift).is(Blocks.SNOW_BLOCK) && level.getBlockState(drift.above()).is(Blocks.SNOW_BLOCK),
+                "village builder erased the snow between houses");
+        require(level.getBlockState(foundation).is(Blocks.COBBLESTONE)
+                        && level.getBlockState(foundation.below()).is(Blocks.COBBLESTONE)
+                        && level.getBlockState(foundation.above()).is(Blocks.SPRUCE_PLANKS),
+                "village hut lost its floor or supported foundation");
+        require(level.getBlockState(powerWire).is(Blocks.CHAIN), "village cut the power-line conductor");
+        var logWall = level.getBlockState(new BlockPos(ox + first.minX(), bed + 1, sz + first.z()));
+        require(logWall.is(ModBlocks.VILLAGE_LOG_WALL.get())
+                        && logWall.getValue(RotatedPillarBlock.AXIS) == Direction.Axis.Z,
+                "stacked small logs are not running along the house wall");
+        require(coldRuins.size() == 35, "not all 35 houses were registered as cold ruins");
+
+        int tables = 0, upperFloors = 0, collapsed = 0, buried = 0;
+        BlockPos tablePartToBreak = null;
+        for (var house : VillageLayout.houses()) {
+            int x = ox + house.x(), z = sz + house.z();
+            BlockPos floor = new BlockPos(x, bed, z);
+            require(!level.getBlockState(floor).isAir() && !level.getBlockState(floor).is(Blocks.SNOW_BLOCK),
+                    "house floor missing: " + house);
+            BlockPos signPos = new BlockPos(ox + house.frontX() - house.side(), bed + 4, z);
+            require(level.getBlockEntity(signPos) instanceof SignBlockEntity, "house number sign missing: " + house);
+            SignBlockEntity sign = (SignBlockEntity) level.getBlockEntity(signPos);
+            require(sign.getFrontText().getMessage(1, false).getString().equals("дом № " + house.number()),
+                    "house sign has lost its individual text: " + house);
+            for (int row = 0; row < 2; row++) {
+                for (int col = 0; col < 3; col++) {
+                    var carpet = level.getBlockState(new BlockPos(x + col - 1, bed + 2 + row, sz + house.minZ() + 1));
+                    require(carpet.is(ModBlocks.VILLAGE_WALL_CARPET.get())
+                                    && carpet.getValue(SovietCarpetBlock.COL) == col
+                                    && carpet.getValue(SovietCarpetBlock.ROW) == row,
+                            "incomplete Soviet wall carpet: " + house);
+                }
+            }
+            BlockPos loot = new BlockPos(ox + house.maxX() - 1, bed + 1, sz + house.maxZ() - 1);
+            require(level.getBlockEntity(loot) instanceof TrainStorageBlockEntity,
+                    "house has no working loot container: " + house);
+            int peak = house.wallTop() + 1 + (house.gableAlongZ()
+                    ? house.type().width() / 2 + 1 : house.type().depth() / 2 + 1);
+            assertRoofBeacon(level, new BlockPos(x, bed + peak + 1, z));
+            BlockPos doorway = new BlockPos(ox + house.frontX(), bed + 1, z);
+            require(house.number() % 7 == 0 ? level.getBlockState(doorway).isAir()
+                            : level.getBlockState(doorway).is(Blocks.SPRUCE_DOOR),
+                    "house entrance is blocked: " + house);
+            if (house.collapsedRoof()) {
+                collapsed++;
+                int slope = house.number() % 2 == 0 ? 2 : -2;
+                int hx = house.gableAlongZ() ? house.x() + slope : house.x();
+                int hz = house.gableAlongZ() ? house.z() : house.z() + slope;
+                int rise = house.gableAlongZ()
+                        ? Math.min(hx - (house.minX() - 1), house.maxX() + 1 - hx)
+                        : Math.min(hz - (house.minZ() - 1), house.maxZ() + 1 - hz);
+                require(level.getBlockState(new BlockPos(ox + hx, bed + house.wallTop() + 1 + rise, sz + hz)).isAir(),
+                        "collapsed roof opening was filled in: " + house);
+            }
+            if (house.buriedInSnow()) {
+                buried++;
+                int back = house.side() < 0 ? house.minX() - 1 : house.maxX() + 1;
+                require(level.getBlockState(new BlockPos(ox + back, bed + 2, sz + house.minZ() + 2)).is(Blocks.SNOW_BLOCK),
+                        "snowbound house lost its drift: " + house);
+            }
+            if (house.type().twoStorey()) {
+                upperFloors++;
+                for (int y = 1; y <= 5; y++) {
+                    BlockPos ladder = new BlockPos(ox + house.minX() + 1, bed + y, sz + house.minZ() + 1);
+                    require(level.getBlockState(ladder).is(Blocks.LADDER), "upstairs ladder blocked: " + house);
+                }
+                require(!level.getBlockState(new BlockPos(ox + house.minX() + 2, bed + 4, sz + house.minZ() + 1)).isAir(),
+                        "upper floor absent: " + house);
+            }
+            if (house.type() == VillageLayout.HouseType.CLUB_HOUSE) {
+                tables++;
+                for (int col = 0; col < 3; col++) {
+                    for (int row = 0; row < 2; row++) {
+                        BlockPos tile = new BlockPos(x + col - 1, bed + 1, z + row - 1);
+                        var table = level.getBlockState(tile);
+                        require(table.is(ModBlocks.VILLAGE_BILLIARD_TABLE.get())
+                                        && table.getValue(VillageBilliardTableBlock.COL) == col
+                                        && table.getValue(VillageBilliardTableBlock.ROW) == row,
+                                "broken billiard table: " + house);
+                        if (tablePartToBreak == null && col == 1 && row == 1) tablePartToBreak = tile;
+                    }
+                }
+            }
         }
-        if (!level.getBlockState(foundation).is(Blocks.COBBLESTONE)
-                || !level.getBlockState(foundation.below()).is(Blocks.COBBLESTONE)
-                || !level.getBlockState(foundation.above()).is(Blocks.SPRUCE_PLANKS)) {
-            throw new IllegalStateException("village hut lost its floor or supported foundation");
+        require(tables >= 3 && upperFloors >= 8 && collapsed >= 5 && buried >= 5,
+                "village lost billiards, upper floors, collapsed roofs or snowbound houses");
+        var centralEast = VillageLayout.houses().stream().filter(h -> h.row() == 4 && h.column() == 2).findFirst().orElseThrow();
+        BlockPos bonus = new BlockPos(ox + centralEast.x() + 1, bed + 1, sz + centralEast.maxZ() - 1);
+        require(level.getBlockEntity(bonus) instanceof TrainStorageBlockEntity, "guaranteed tier-two cache missing");
+        var cache = (TrainStorageBlockEntity) level.getBlockEntity(bonus);
+        require(cache.getItem(0).is(ModItems.THERMAL_LINING.get()) && cache.getItem(0).getCount() == 6
+                        && cache.getItem(1).is(ModItems.REINFORCED_CLOTH.get()) && cache.getItem(1).getCount() == 6
+                        && cache.getItem(2).is(ModItems.COPPER_WIRING.get()) && cache.getItem(2).getCount() == 4,
+                "guaranteed progression resources were lost");
+        var centralWest = VillageLayout.houses().stream().filter(h -> h.row() == 4 && h.column() == 1).findFirst().orElseThrow();
+        BlockPos supply = new BlockPos(ox + centralWest.x() + 1, bed + 1, sz + centralWest.maxZ() - 1);
+        require(level.getBlockEntity(supply) instanceof TrainStorageBlockEntity, "guaranteed supplies missing");
+        var supplies = (TrainStorageBlockEntity) level.getBlockEntity(supply);
+        require(supplies.getItem(0).is(ModItems.TRAIN_COAL.get()) && supplies.getItem(0).getCount() == 6
+                        && supplies.getItem(2).is(ModItems.MEDKIT.get()) && supplies.getItem(2).getCount() == 2
+                        && supplies.getItem(3).is(ModItems.AMMO_BULLET.get()) && supplies.getItem(3).getCount() == 24,
+                "guaranteed coal, medicine or ammunition lost");
+        for (int side : new int[]{-1, 1}) {
+            BlockPos lamp = new BlockPos(ox + side * 14, bed + 4, sz - 52);
+            var lampState = level.getBlockState(lamp);
+            require(lampState.is(Blocks.REDSTONE_LAMP) && !lampState.getValue(BlockStateProperties.LIT)
+                            && lampState.getLightEmission() == 0, "street lamp is not dead");
         }
-        int[][] huts = {{-17, -46, 8, 9}, {-16, -4, 8, 11}, {-36, 22, 9, 8},
-                {35, -21, 9, 9}, {17, 6, 8, 10}, {17, 51, 8, 8}};
-        for (int[] hut : huts) {
-            int x0 = hut[0] - hut[2] / 2, z0 = hut[1] - hut[3] / 2;
-            int x = (x0 + x0 + hut[2] - 1) / 2, z = (z0 + z0 + hut[3] - 1) / 2;
-            int y = 5 + (Math.min(hut[2], hut[3]) + 1) / 2;
-            assertRoofBeacon(level, new BlockPos(ox + x, bed + y, sz + z));
+        if (level.getDifficulty() != Difficulty.PEACEFUL) {
+            int bandits = level.getEntitiesOfClass(BanditEntity.class,
+                    new AABB(ox - 55, bed, sz - 70, ox + 55, bed + 20, sz + 70)).size();
+            require(bandits == 11, "expected 11 existing bandits, got " + bandits);
         }
-        for (int[] hut : new int[][]{{-33, -24}, {-20, 47}, {20, -49}, {36, 29}}) {
-            assertRoofBeacon(level, new BlockPos(ox + hut[0], bed + 8, sz + hut[1]));
-        }
-        for (int z : new int[]{-60, 0, 60}) {
+        for (int z : new int[]{-66, -30, 0, 30, 66}) {
             for (int x = -4; x <= 4; x++) {
                 for (int y = 1; y <= 9; y++) {
                     var state = level.getBlockState(pos.set(ox + x, bed + y, sz + z));
@@ -693,7 +829,61 @@ public class SnowyTerrainGameTests {
                 }
             }
         }
+        // Removing any tile must clean up the other five, without leaving orphan pieces.
+        require(tablePartToBreak != null, "no billiard table to remove");
+        BlockPos tableOrigin = tablePartToBreak.offset(-1, 0, -1);
+        level.setBlock(tablePartToBreak, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        for (int col = 0; col < 3; col++) {
+            for (int row = 0; row < 2; row++) {
+                require(level.getBlockState(tableOrigin.offset(col, 0, row)).isAir(), "orphan billiard-table tile");
+            }
+        }
+        Block tableBlock = ModBlocks.VILLAGE_BILLIARD_TABLE.get();
+        var anchor = tableBlock.defaultBlockState();
+        level.setBlock(tableOrigin, anchor, Block.UPDATE_ALL);
+        tableBlock.setPlacedBy(level, tableOrigin, anchor, null, new ItemStack(ModItems.VILLAGE_BILLIARD_TABLE.get()));
+        for (int col = 0; col < 3; col++) {
+            for (int row = 0; row < 2; row++) {
+                var tile = level.getBlockState(tableOrigin.offset(col, 0, row));
+                require(tile.is(tableBlock) && tile.getValue(VillageBilliardTableBlock.COL) == col
+                                && tile.getValue(VillageBilliardTableBlock.ROW) == row,
+                        "placing a table did not assemble all six tiles");
+            }
+        }
+        AABB dropArea = new AABB(tableOrigin).inflate(4);
+        int beforeDrops = level.getEntitiesOfClass(ItemEntity.class, dropArea).stream()
+                .filter(item -> item.getItem().is(ModItems.VILLAGE_BILLIARD_TABLE.get()))
+                .mapToInt(item -> item.getItem().getCount()).sum();
+        level.destroyBlock(tableOrigin.offset(2, 0, 1), true);
+        int afterDrops = level.getEntitiesOfClass(ItemEntity.class, dropArea).stream()
+                .filter(item -> item.getItem().is(ModItems.VILLAGE_BILLIARD_TABLE.get()))
+                .mapToInt(item -> item.getItem().getCount()).sum();
+        int expectedDrops = level.getGameRules().getBoolean(GameRules.RULE_DOBLOCKDROPS) ? 1 : 0;
+        require(afterDrops - beforeDrops == expectedDrops, "breaking a table lost or duplicated its item");
         succeedAndLog(helper, "villagePreservesSnowBetweenBuildings");
+    }
+
+    @GameTest(template = "empty")
+    public static void builtVillageIsNotReplaced(GameTestHelper helper) {
+        var level = helper.getLevel();
+        int ox = 28672, bed = 200, sz = 28672;
+        RouteSavedData saved = new RouteSavedData();
+        saved.reset(ox, bed, sz - VillageLayout.STATION_Z, level.getSeed(), false);
+        saved.markStationBuilt(2);
+        saved = RouteSavedData.load(saved.save(new CompoundTag()));
+        BlockPos marker = new BlockPos(ox + 22, bed + 1, sz);
+        BlockPos playerChest = marker.above();
+        level.setBlock(marker, Blocks.DIAMOND_BLOCK.defaultBlockState(), 3);
+        level.setBlock(playerChest, ModBlocks.TRAIN_CRATE.get().defaultBlockState(), 3);
+        var storage = (TrainStorageBlockEntity) level.getBlockEntity(playerChest);
+        storage.setItem(0, new ItemStack(Items.DIAMOND, 4));
+        RouteManager.buildStationNow(level, saved, com.snowyrails.train.TrainSavedData.get(level),
+                RouteConstants.getStation(2), true);
+        require(level.getBlockState(marker).is(Blocks.DIAMOND_BLOCK)
+                        && level.getBlockEntity(playerChest) == storage
+                        && storage.getItem(0).is(Items.DIAMOND) && storage.getItem(0).getCount() == 4,
+                "previously built village or player inventory was replaced");
+        succeedAndLog(helper, "builtVillageIsNotReplaced");
     }
 
     @GameTest(template = "empty")

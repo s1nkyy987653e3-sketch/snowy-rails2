@@ -1,6 +1,8 @@
 import com.snowyrails.world.RouteConstants;
 import com.snowyrails.world.RouteConstants.PoiSpec;
 import com.snowyrails.world.RouteConstants.RiverSpec;
+import com.snowyrails.world.VillageLayout;
+import com.snowyrails.world.VillageLayout.House;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -142,7 +144,8 @@ public final class RouteMathTest {
         check(RouteConstants.distanceToAnyFlatClearing(seed, 48, 10000) == 0
                         && RouteConstants.distanceToTerrainFoundation(seed, 48, 10000) > 0,
                 "the village is still one level rectangle");
-        check(RouteConstants.distanceToTerrainFoundation(seed, 17, 10006) == 0,
+        House first = VillageLayout.houses().get(0);
+        check(RouteConstants.distanceToTerrainFoundation(seed, first.x(), VillageLayout.STATION_Z + first.z()) == 0,
                 "village hut floor is not reserved");
         check(RouteConstants.distanceToTerrainFoundation(seed, 25, 5000) == 0
                         && RouteConstants.distanceToTerrainFoundation(seed, 57, 5000) == 0
@@ -151,6 +154,86 @@ public final class RouteMathTest {
         check(RouteConstants.distanceToTerrainFoundation(seed, 58, 15070) == 0
                         && RouteConstants.distanceToTerrainFoundation(seed, 23, 20055) == 0,
                 "city or depot working area is not reserved");
+    }
+
+    private static void testVillageLayout() {
+        List<House> houses = VillageLayout.houses();
+        check(houses.size() == 35, "village must contain exactly 35 parcels");
+        var types = java.util.EnumSet.noneOf(VillageLayout.HouseType.class);
+        int left = 0, right = 0, small = 0, twoStorey = 0, collapsed = 0, buried = 0, alongZ = 0;
+        for (int i = 0; i < houses.size(); i++) {
+            House h = houses.get(i);
+            types.add(h.type());
+            check(h.number() == i + 1, "house numbers must be unique and sequential");
+            if (h.side() < 0) left++; else right++;
+            if (h.type().width() <= 7 && h.type().depth() <= 7) small++;
+            if (h.type().twoStorey()) twoStorey++;
+            if (h.collapsedRoof()) collapsed++;
+            if (h.buriedInSnow()) buried++;
+            if (h.gableAlongZ()) alongZ++;
+            check(h.minZ() - 1 >= -70 && h.maxZ() + 1 <= 70
+                            && h.minX() - 1 >= -54 && h.maxX() + 1 <= 54,
+                    "roof escaped the original station reservation: " + h);
+            check(h.side() < 0 ? h.maxX() + 1 < -12 : h.minX() - 1 > 8,
+                    "house or roof intersects rails/power line: " + h);
+            for (int x : new int[]{h.minX(), h.x(), h.maxX()}) {
+                for (int z : new int[]{h.minZ(), h.z(), h.maxZ()}) {
+                    int worldZ = VillageLayout.STATION_Z + z;
+                    check(RouteConstants.distanceToTerrainFoundation(42L, x, worldZ) == 0,
+                            "unprepared house footprint " + h);
+                    check(RouteConstants.sampleRiverDepth(42L, x, worldZ) == 0.0F
+                                    && RouteConstants.sampleLakeRawFactor(42L, x, worldZ) == 0.0F,
+                            "house overlaps water " + h);
+                }
+            }
+            for (int j = i + 1; j < houses.size(); j++) {
+                House b = houses.get(j);
+                boolean roofOverlap = h.minX() - 1 <= b.maxX() + 1 && h.maxX() + 1 >= b.minX() - 1
+                        && h.minZ() - 1 <= b.maxZ() + 1 && h.maxZ() + 1 >= b.minZ() - 1;
+                check(!roofOverlap, "house roofs overlap: " + h + " / " + b);
+            }
+            for (int cross : new int[]{-52, -22, 8, 37}) {
+                int near = Math.min(h.side() * 15, h.side() * 34);
+                int far = Math.max(h.side() * 15, h.side() * 34);
+                boolean blocksCrossStreet = h.minX() <= far && h.maxX() >= near
+                        && h.minZ() <= cross + 1 && h.maxZ() >= cross - 1;
+                check(!blocksCrossStreet, "house blocks an inter-lane path: " + h);
+            }
+        }
+        check(types.size() == 8 && left == 18 && right == 17, "missing house type or side");
+        check(small >= 3 && twoStorey >= 8 && collapsed >= 5 && buried >= 5,
+                "missing small, two-storey or snow-damaged variants");
+        check(alongZ > 0 && alongZ < houses.size(), "all roofs have the same direction");
+        check(VillageLayout.surroundingForestDensity(78, 0) > 0.5F
+                        && VillageLayout.surroundingForestDensity(-78, 0) > 0.5F
+                        && VillageLayout.surroundingForestDensity(30, -100) > 0.5F
+                        && VillageLayout.surroundingForestDensity(-30, 100) > 0.5F,
+                "forest feature does not enclose the village");
+        for (int z = -180; z <= 180; z++) {
+            for (int x = -12; x <= 8; x++) {
+                check(VillageLayout.surroundingForestDensity(x, z) == 0.0F,
+                        "forest enters the train or power-line corridor");
+            }
+        }
+        check(VillageLayout.surroundingForestDensity(80, 180) == 0.0F,
+                "village forest reaches the semaphore");
+        // POI generation must not be shuffled, and neither historical layout may
+        // put a POI into a village parcel (including its clearing footprint).
+        for (long seed : SEEDS) {
+            for (List<PoiSpec> layout : List.of(RouteConstants.getFlatWorldPoisCached(seed),
+                    RouteConstants.getLegacyFlatWorldPoisCached(seed))) {
+                for (PoiSpec poi : layout) {
+                    for (House h : houses) {
+                        for (int x : new int[]{h.minX() - 1, h.maxX() + 1}) {
+                            for (int z : new int[]{h.minZ() - 1, h.maxZ() + 1}) {
+                                check(!poi.overlapsClearing(0, 0, x, VillageLayout.STATION_Z + z, 0),
+                                        "saved POI overlaps village: " + poi + " / " + h);
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 
     private static void testWaterTransitions() {
@@ -226,6 +309,7 @@ public final class RouteMathTest {
         testSavedLayouts();
         testRiversAndPowerLine();
         testSmallerTerrainFoundations();
+        testVillageLayout();
         testWaterTransitions();
         testConcurrentCaches();
         System.out.println("Route math, water transitions, foundations, legacy compatibility, bridge/line and concurrent cache invariants passed.");

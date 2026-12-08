@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.snowyrails.world.RouteConstants;
 import com.snowyrails.world.RouteConstants.RiverSpec;
+import com.snowyrails.world.VillageLayout;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -489,7 +490,10 @@ public class SnowyPlainsChunkGenerator extends ChunkGenerator {
                 int wz = baseZ + gz + rng.nextInt(3) - 1;
                 if (wx >= -13 && wx <= 8) continue; // Keep track & overhead power line clear of trees!
 
-                float density = RouteConstants.sampleFlatTreeDensityAt(seed, wx, wz);
+                // A forest ring around Station 2 uses this same natural spruce feature,
+                // without changing the saved POI layout's forest classification.
+                float density = Math.max(RouteConstants.sampleFlatTreeDensityAt(seed, wx, wz),
+                        VillageLayout.surroundingForestDensity(wx, wz - VillageLayout.STATION_Z));
                 if (density <= 0.06F) continue;
                 // Leave space for the full crown and fallen logs, not only the trunk.
                 if (RouteConstants.distanceToAnyFlatClearing(seed, wx, wz) < 5) continue;
@@ -512,7 +516,8 @@ public class SnowyPlainsChunkGenerator extends ChunkGenerator {
         // 4. Refined Plains detailing: REDUCED stones & dried trees, varied lone snowy spruces, scenic lake/bank accents
         int cx = baseX + 8;
         int cz = baseZ + 8;
-        if ((cx < -13 || cx > 9) && RouteConstants.sampleFlatTreeDensityAt(seed, cx, cz) <= 0.04F) {
+        if ((cx < -13 || cx > 9) && RouteConstants.sampleFlatTreeDensityAt(seed, cx, cz) <= 0.04F
+                && VillageLayout.surroundingForestDensity(cx, cz - VillageLayout.STATION_Z) <= 0.04F) {
             // 4a. Sparse, expressive glacial boulders (~4x rarer than 0.9.0 — no rocky spam!)
             int bx = baseX + 3 + rng.nextInt(10);
             int bz = baseZ + 3 + rng.nextInt(10);
