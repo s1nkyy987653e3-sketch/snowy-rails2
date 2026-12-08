@@ -766,8 +766,10 @@ public final class RouteConstants {
         if (Math.abs((long) wz) <= 54) {
             minDist = Math.min(minDist, distanceToRectangle(wx, wz, 5, 10, -22, 22));
         }
-        if (Math.abs((long) wz - 5000) <= 65) {
-            minDist = Math.min(minDist, distanceToRectangle(wx, wz - 5000, 5, 30, -30, 30));
+        if (Math.abs((long) wz - 5000) <= 50) {
+            // The platform itself is already within the rail corridor. Only the
+            // four-story building and its balconies need this separate foundation.
+            minDist = Math.min(minDist, distanceToRectangle(wx, wz - 5000, 9, 26, -17, 17));
         }
         if (Math.abs((long) wz - 10000) <= 90) {
             int z = wz - 10000;

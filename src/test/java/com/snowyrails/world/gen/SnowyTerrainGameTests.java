@@ -239,6 +239,45 @@ public class SnowyTerrainGameTests {
         succeedAndLog(helper, "microPoiPreservesNearbyDrifts");
     }
 
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void stationOnePreservesNearbyDrifts(GameTestHelper helper) {
+        var level = helper.getLevel();
+        int ox = 1536, bed = 200, sz = 2304;
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (int z = -22; z <= 22; z++) {
+            for (int x = 5; x <= 26; x++) {
+                level.setBlock(pos.set(ox + x, bed - 1, sz + z), Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
+                level.setBlock(pos.set(ox + x, bed, sz + z), Blocks.SNOW_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
+            }
+        }
+        BlockPos foundation = new BlockPos(ox + 17, bed - 2, sz);
+        level.setBlock(foundation, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+        level.setBlock(foundation.below(), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+        level.setBlock(foundation.below(2), Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
+        BlockPos drift = new BlockPos(ox + 29, bed + 1, sz);
+        level.setBlock(drift, Blocks.SNOW_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
+        level.setBlock(drift.above(), Blocks.SNOW_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
+
+        StationBuilder.buildCampaignStation(level, ox, bed, sz, 1, new ArrayList<>(), new ArrayList<>());
+        if (!level.getBlockState(drift).is(Blocks.SNOW_BLOCK)
+                || !level.getBlockState(drift.above()).is(Blocks.SNOW_BLOCK)) {
+            throw new IllegalStateException("four-story station erased the snow behind the building");
+        }
+        if (!level.getBlockState(foundation).is(Blocks.COBBLESTONE)
+                || !level.getBlockState(foundation.below()).is(Blocks.COBBLESTONE)
+                || !level.getBlockState(foundation.above()).is(Blocks.STONE_BRICKS)) {
+            throw new IllegalStateException("four-story station lost its supported foundation");
+        }
+        for (int x = -4; x <= 4; x++) {
+            for (int y = 1; y <= 9; y++) {
+                if (!level.getBlockState(pos.set(ox + x, bed + y, sz)).isAir()) {
+                    throw new IllegalStateException("station one blocks the train corridor at " + pos);
+                }
+            }
+        }
+        succeedAndLog(helper, "stationOnePreservesNearbyDrifts");
+    }
+
     @GameTest(template = "empty", timeoutTicks = 800)
     public static void villagePreservesSnowBetweenBuildings(GameTestHelper helper) {
         var level = helper.getLevel();

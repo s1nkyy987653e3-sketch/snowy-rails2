@@ -132,6 +132,9 @@ public final class RouteMathTest {
                 "the village is still one level rectangle");
         check(RouteConstants.distanceToTerrainFoundation(seed, 17, 10006) == 0,
                 "village hut floor is not reserved");
+        check(RouteConstants.distanceToTerrainFoundation(seed, 25, 5000) == 0
+                        && RouteConstants.distanceToTerrainFoundation(seed, 29, 5000) > 0,
+                "four-story station foundation or its natural apron is wrong");
         check(RouteConstants.distanceToTerrainFoundation(seed, 58, 15070) == 0
                         && RouteConstants.distanceToTerrainFoundation(seed, 23, 20055) == 0,
                 "city or depot working area is not reserved");

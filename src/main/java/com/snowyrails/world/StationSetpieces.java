@@ -60,9 +60,12 @@ final class StationSetpieces {
     static void buildStation1FourStory(ServerLevel level, int ox, int by, int sz, List<ShelterBox> coldRuins) {
         Canvas c = new Canvas(level, ox, by, sz, 0x11004F01L);
 
-        // Flat broken concrete boarding platform along the eastern rail edge (strictly at Y = by!)
-        c.clearAir(-8, 1, -30, 30, 24, 30);
-        c.supportDown(5, -24, 27, 24, -1, 14, Blocks.COBBLESTONE.defaultBlockState());
+        // Prepare the platform and building separately, not a wide surrounding rectangle.
+        // Leave the snow behind and beyond the four-story block undisturbed.
+        c.clearAir(5, 1, -22, 8, 12, 22);
+        c.clearAir(9, 1, -17, 26, 24, 17);
+        c.supportDown(5, -22, 8, 22, -1, 24, Blocks.COBBLESTONE.defaultBlockState());
+        c.supportDown(9, -16, 25, 16, -2, 24, Blocks.COBBLESTONE.defaultBlockState());
         for (int z = -22; z <= 22; z++) {
             for (int x = 5; x <= 8; x++) {
                 c.set(x, 0, z, x == 5 ? Blocks.POLISHED_ANDESITE.defaultBlockState() : c.grimeFloor());
