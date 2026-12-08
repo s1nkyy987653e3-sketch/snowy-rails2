@@ -3,6 +3,8 @@ import com.snowyrails.world.RouteConstants.PoiSpec;
 import com.snowyrails.world.RouteConstants.RiverSpec;
 import com.snowyrails.world.VillageLayout;
 import com.snowyrails.world.VillageLayout.House;
+import com.snowyrails.world.CityLayout;
+import com.snowyrails.world.CityLayout.Building;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -240,6 +242,73 @@ public final class RouteMathTest {
         }
     }
 
+    private static void testCityLayout() {
+        List<Building> buildings = CityLayout.buildings();
+        var station = RouteConstants.getStation(3);
+        check(buildings.size() == 20 && station != null && station.zOffset() == CityLayout.STATION_Z,
+                "station 3 must have exactly 20 main buildings at the original route position");
+        var facades = java.util.EnumSet.noneOf(CityLayout.Facade.class);
+        var shops = java.util.EnumSet.noneOf(CityLayout.Shop.class);
+        var floors = new java.util.HashSet<Integer>();
+        int schools = 0, hospitals = 0;
+        for (int i = 0; i < buildings.size(); i++) {
+            Building b = buildings.get(i);
+            check(b.number() == i + 1 && b.minX() > 8 && b.maxX() <= CityLayout.MAX_X
+                            && b.minZ() >= CityLayout.MIN_Z && b.maxZ() <= CityLayout.MAX_Z,
+                    "city building escaped the east-side station reservation: " + b);
+            check(b.floors() >= 2 && b.floors() <= 4, "invalid floor count: " + b);
+            floors.add(b.floors()); facades.add(b.facade()); shops.add(b.shop());
+            if (b.kind() == CityLayout.Kind.SCHOOL) schools++;
+            if (b.kind() == CityLayout.Kind.HOSPITAL) hospitals++;
+            if (b.kind() == CityLayout.Kind.RESIDENCE) check(b.shop() != CityLayout.Shop.NONE, "shop missing");
+            else check(b.shop() == CityLayout.Shop.NONE, "civic building mislabelled as a shop");
+            for (int road : CityLayout.LONGITUDINAL_ROADS) {
+                check(b.maxX() < road - 1 || b.minX() > road + 1, "building blocks an avenue: " + b);
+            }
+            for (int road : CityLayout.CROSS_STREETS) {
+                check(b.maxZ() < road - 1 || b.minZ() > road + 1, "building blocks a cross street: " + b);
+            }
+            for (int j = 0; j < i; j++) {
+                Building a = buildings.get(j);
+                check(a.maxX() < b.minX() || b.maxX() < a.minX()
+                                || a.maxZ() < b.minZ() || b.maxZ() < a.minZ(),
+                        "city buildings overlap: " + a + " / " + b);
+            }
+            for (long seed : SEEDS) {
+                for (int x : new int[]{b.minX(), b.maxX()}) {
+                    for (int z : new int[]{b.minZ(), b.maxZ()}) {
+                        int worldZ = CityLayout.STATION_Z + z;
+                        check(RouteConstants.sampleFlatTreeDensityAt(seed, x, worldZ) == 0.0F,
+                                "city parcel is inside the forest");
+                        check(RouteConstants.sampleRiverDepth(seed, x, worldZ) <= 0.01F
+                                        && RouteConstants.sampleLakeRawFactor(seed, x, worldZ) <= 0.04F,
+                                "water enters the city");
+                        check(RouteConstants.distanceToTerrainFoundation(seed, x, worldZ) == 0,
+                                "city foundation is not on the station's level terrain");
+                    }
+                }
+                for (List<PoiSpec> layout : List.of(RouteConstants.getFlatWorldPoisCached(seed),
+                        RouteConstants.getLegacyFlatWorldPoisCached(seed))) {
+                    for (PoiSpec p : layout) {
+                        int xEnd = p.sideX() + Integer.signum(p.sideX()) * p.depthOutwardX();
+                        int pMinX = Math.min(p.sideX(), xEnd), pMaxX = Math.max(p.sideX(), xEnd);
+                        int pMinZ = p.zOffset() - p.clearHalfZ(), pMaxZ = p.zOffset() + p.clearHalfZ();
+                        check(pMaxX < b.minX() || b.maxX() < pMinX
+                                        || pMaxZ < CityLayout.STATION_Z + b.minZ()
+                                        || CityLayout.STATION_Z + b.maxZ() < pMinZ,
+                                "saved POI overlaps city: " + p + " / " + b);
+                    }
+                }
+            }
+        }
+        check(schools == 1 && hospitals == 1 && floors.equals(java.util.Set.of(2, 3, 4)),
+                "city needs a small school, hospital and 2/3/4-storey buildings");
+        check(facades.size() == CityLayout.Facade.values().length && shops.size() == CityLayout.Shop.values().length,
+                "city facade or shop variety disappeared");
+        check(CityLayout.MAX_X <= station.clearMaxX() && CityLayout.MIN_Z >= -station.halfLengthZ()
+                        && CityLayout.MAX_Z <= station.halfLengthZ(), "city extends beyond the old station reservation");
+    }
+
     private static void testWaterTransitions() {
         for (long seed : new long[]{0L, 42L, 123456789L}) {
             for (RiverSpec river : RouteConstants.getFlatRiverCrossings(seed)) {
@@ -314,6 +383,7 @@ public final class RouteMathTest {
         testRiversAndPowerLine();
         testSmallerTerrainFoundations();
         testVillageLayout();
+        testCityLayout();
         testWaterTransitions();
         testConcurrentCaches();
         System.out.println("Route math, water transitions, foundations, legacy compatibility, bridge/line and concurrent cache invariants passed.");

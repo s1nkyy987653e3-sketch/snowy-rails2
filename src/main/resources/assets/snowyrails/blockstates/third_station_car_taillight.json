@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "snowyrails:block/third_station_car_taillight",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "snowyrails:block/third_station_car_taillight",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "snowyrails:block/third_station_car_taillight",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "snowyrails:block/third_station_car_taillight",
+      "y": 270
+    }
+  }
+}

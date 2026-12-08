@@ -423,5 +423,19 @@
   "message.snowyrails.storage.survivor_locked": "Заперто. Выжившие не дают открывать свои припасы.",
   "hud.snowyrails.hint.storage_locked": "Заперто (вещи выживших)",
   "message.snowyrails.train.low_fuel_15": "⚠ В топке осталось 15% угля! Пора заглянуть в далёкие руины за топливом.",
-  "message.snowyrails.train.low_fuel_5": "⚠ Критически мало топлива: осталось всего 5% угля!"
+  "message.snowyrails.train.low_fuel_5": "⚠ Критически мало топлива: осталось всего 5% угля!",
+  "block.snowyrails.third_station_car_wheel": "Колесо легкового автомобиля",
+  "block.snowyrails.third_station_car_grille": "Решётка радиатора с номером",
+  "block.snowyrails.third_station_car_headlight": "Автомобильная фара (не горит)",
+  "block.snowyrails.third_station_car_taillight": "Задний фонарь автомобиля",
+  "block.snowyrails.third_station_car_rear": "Задняя панель с номером",
+  "block.snowyrails.third_station_car_door_detail": "Детали автомобильной двери",
+  "block.snowyrails.third_station_pedestrian_sign": "Знак «Пешеходный переход»",
+  "block.snowyrails.third_station_stop_sign": "Знак STOP",
+  "block.snowyrails.third_station_main_road_sign": "Знак «Главная дорога»",
+  "block.snowyrails.third_station_traffic_light": "Неработающий светофор",
+  "block.snowyrails.third_station_six_sign": "Вывеска «Шестёрочка» (красться — правая часть)",
+  "block.snowyrails.third_station_yellow_brown_sign": "Вывеска «Жёлтое коричневое» (красться — правая часть)",
+  "block.snowyrails.third_station_road_line": "Асфальт с осевой разметкой",
+  "block.snowyrails.third_station_road_zebra": "Асфальт с пешеходной зеброй"
 }

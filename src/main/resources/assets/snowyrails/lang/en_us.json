@@ -423,5 +423,19 @@
   "message.snowyrails.storage.survivor_locked": "Locked. The survivors keep their meager supplies shut.",
   "hud.snowyrails.hint.storage_locked": "Locked (survivors' belongings)",
   "message.snowyrails.train.low_fuel_15": "⚠ Boiler fuel is down to 15%! Stop at distant ruins to scavenge coal.",
-  "message.snowyrails.train.low_fuel_5": "⚠ Critical fuel warning: only 5% coal left in the firebox!"
+  "message.snowyrails.train.low_fuel_5": "⚠ Critical fuel warning: only 5% coal left in the firebox!",
+  "block.snowyrails.third_station_car_wheel": "Car Wheel",
+  "block.snowyrails.third_station_car_grille": "Car Grille and Plate",
+  "block.snowyrails.third_station_car_headlight": "Unlit Car Headlight",
+  "block.snowyrails.third_station_car_taillight": "Unlit Car Tail Light",
+  "block.snowyrails.third_station_car_rear": "Rear Panel and Plate",
+  "block.snowyrails.third_station_car_door_detail": "Car Door Detail",
+  "block.snowyrails.third_station_pedestrian_sign": "Pedestrian Crossing Sign",
+  "block.snowyrails.third_station_stop_sign": "STOP Sign",
+  "block.snowyrails.third_station_main_road_sign": "Priority Road Sign",
+  "block.snowyrails.third_station_traffic_light": "Unpowered Traffic Light",
+  "block.snowyrails.third_station_six_sign": "Shestyorochka Sign (sneak for right half)",
+  "block.snowyrails.third_station_yellow_brown_sign": "Yellow and Brown Sign (sneak for right half)",
+  "block.snowyrails.third_station_road_line": "Asphalt Centre Line",
+  "block.snowyrails.third_station_road_zebra": "Asphalt Zebra Crossing"
 }

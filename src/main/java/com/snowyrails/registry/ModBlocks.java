@@ -3,6 +3,7 @@ package com.snowyrails.registry;
 import com.snowyrails.SnowyRailsMod;
 import com.snowyrails.block.BrakeLeverBlock;
 import com.snowyrails.block.CoffeeMugBlock;
+import com.snowyrails.block.CityShopSignBlock;
 import com.snowyrails.block.DistrictBeaconPostBlock;
 import com.snowyrails.block.DistrictTableBlock;
 import com.snowyrails.block.FlickeringLampBlock;
@@ -366,6 +367,35 @@ public final class ModBlocks {
             metalProps(MapColor.METAL, 1.0F).noOcclusion().noCollission());
     public static final RegistryObject<Block> DISTRICT_EXIT_SIGN = deco("district_exit_sign", ShapePreset.WALL_PLAQUE,
             metalProps(MapColor.TERRACOTTA_BLUE, 1.0F).noOcclusion().noCollission());
+
+    // Station 3's purpose-made road signs and vehicle details. All lamps are
+    // decorative and unlit: the abandoned city has no powered traffic system.
+    public static final RegistryObject<Block> CITY_ROAD_LINE = cityRoad("third_station_road_line");
+    public static final RegistryObject<Block> CITY_ROAD_ZEBRA = cityRoad("third_station_road_zebra");
+    public static final RegistryObject<Block> CITY_CAR_WHEEL = deco("third_station_car_wheel", ShapePreset.WHEEL,
+            metalProps(MapColor.COLOR_BLACK, 2.0F).noOcclusion());
+    public static final RegistryObject<Block> CITY_CAR_GRILLE = cityPlaque("third_station_car_grille");
+    public static final RegistryObject<Block> CITY_CAR_HEADLIGHT = cityPlaque("third_station_car_headlight");
+    public static final RegistryObject<Block> CITY_CAR_TAILLIGHT = cityPlaque("third_station_car_taillight");
+    public static final RegistryObject<Block> CITY_CAR_REAR = cityPlaque("third_station_car_rear");
+    public static final RegistryObject<Block> CITY_CAR_DOOR_DETAIL = cityPlaque("third_station_car_door_detail");
+    public static final RegistryObject<Block> CITY_PEDESTRIAN_SIGN = cityPlaque("third_station_pedestrian_sign");
+    public static final RegistryObject<Block> CITY_STOP_SIGN = cityPlaque("third_station_stop_sign");
+    public static final RegistryObject<Block> CITY_MAIN_ROAD_SIGN = cityPlaque("third_station_main_road_sign");
+    public static final RegistryObject<Block> CITY_TRAFFIC_LIGHT = cityPlaque("third_station_traffic_light");
+    public static final RegistryObject<Block> CITY_SIX_SIGN = BLOCKS.register("third_station_six_sign",
+            () -> new CityShopSignBlock(metalProps(MapColor.COLOR_GREEN, 1.0F).noOcclusion().noCollission()));
+    public static final RegistryObject<Block> CITY_YELLOW_BROWN_SIGN = BLOCKS.register("third_station_yellow_brown_sign",
+            () -> new CityShopSignBlock(metalProps(MapColor.COLOR_YELLOW, 1.0F).noOcclusion().noCollission()));
+
+    private static RegistryObject<Block> cityRoad(String id) {
+        return deco(id, ShapePreset.FULL, BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY)
+                .strength(2.0F, 5.0F).sound(SoundType.STONE));
+    }
+
+    private static RegistryObject<Block> cityPlaque(String id) {
+        return deco(id, ShapePreset.WALL_PLAQUE, metalProps(MapColor.METAL, 1.0F).noOcclusion().noCollission());
+    }
 
     // A small visible red lens, not a heat source. Minecraft's propagated block light
     // is monochrome; the lens itself supplies the red visual cue.

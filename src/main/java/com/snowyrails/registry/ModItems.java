@@ -104,6 +104,20 @@ public final class ModItems {
     public static final RegistryObject<Item> DISTRICT_PLASTER_PLAIN = registerBlockItem("district_plaster_plain", ModBlocks.DISTRICT_PLASTER_PLAIN);
     public static final RegistryObject<Item> DISTRICT_PLASTER_PEELING = registerBlockItem("district_plaster_peeling", ModBlocks.DISTRICT_PLASTER_PEELING);
     public static final RegistryObject<Item> TRAIN_TABLE = registerBlockItem("train_table", ModBlocks.TRAIN_TABLE);
+    public static final RegistryObject<Item> CITY_ROAD_LINE = registerBlockItem("third_station_road_line", ModBlocks.CITY_ROAD_LINE);
+    public static final RegistryObject<Item> CITY_ROAD_ZEBRA = registerBlockItem("third_station_road_zebra", ModBlocks.CITY_ROAD_ZEBRA);
+    public static final RegistryObject<Item> CITY_CAR_WHEEL = registerBlockItem("third_station_car_wheel", ModBlocks.CITY_CAR_WHEEL);
+    public static final RegistryObject<Item> CITY_CAR_GRILLE = registerBlockItem("third_station_car_grille", ModBlocks.CITY_CAR_GRILLE);
+    public static final RegistryObject<Item> CITY_CAR_HEADLIGHT = registerBlockItem("third_station_car_headlight", ModBlocks.CITY_CAR_HEADLIGHT);
+    public static final RegistryObject<Item> CITY_CAR_TAILLIGHT = registerBlockItem("third_station_car_taillight", ModBlocks.CITY_CAR_TAILLIGHT);
+    public static final RegistryObject<Item> CITY_CAR_REAR = registerBlockItem("third_station_car_rear", ModBlocks.CITY_CAR_REAR);
+    public static final RegistryObject<Item> CITY_CAR_DOOR_DETAIL = registerBlockItem("third_station_car_door_detail", ModBlocks.CITY_CAR_DOOR_DETAIL);
+    public static final RegistryObject<Item> CITY_PEDESTRIAN_SIGN = registerBlockItem("third_station_pedestrian_sign", ModBlocks.CITY_PEDESTRIAN_SIGN);
+    public static final RegistryObject<Item> CITY_STOP_SIGN = registerBlockItem("third_station_stop_sign", ModBlocks.CITY_STOP_SIGN);
+    public static final RegistryObject<Item> CITY_MAIN_ROAD_SIGN = registerBlockItem("third_station_main_road_sign", ModBlocks.CITY_MAIN_ROAD_SIGN);
+    public static final RegistryObject<Item> CITY_TRAFFIC_LIGHT = registerBlockItem("third_station_traffic_light", ModBlocks.CITY_TRAFFIC_LIGHT);
+    public static final RegistryObject<Item> CITY_SIX_SIGN = registerBlockItem("third_station_six_sign", ModBlocks.CITY_SIX_SIGN);
+    public static final RegistryObject<Item> CITY_YELLOW_BROWN_SIGN = registerBlockItem("third_station_yellow_brown_sign", ModBlocks.CITY_YELLOW_BROWN_SIGN);
 
     // Stage 5: Station 1 Resources (Wooden cabins -> Tier 2 armor)
     public static final RegistryObject<Item> WOLF_PELT = registerResource("wolf_pelt", 1, "tooltip.snowyrails.res.wolf_pelt");
