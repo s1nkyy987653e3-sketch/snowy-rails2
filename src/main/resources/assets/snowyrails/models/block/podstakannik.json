@@ -1,0 +1,214 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "silver": "snowyrails:block/prop_silver",
+    "tea": "snowyrails:block/prop_tea_amber",
+    "glass": "snowyrails:block/train_window",
+    "brass": "snowyrails:block/prop_brass_shiny",
+    "particle": "snowyrails:block/prop_silver"
+  },
+  "elements": [
+    {
+      "from": [
+        6.0,
+        0,
+        6.0
+      ],
+      "to": [
+        10.0,
+        0.8,
+        10.0
+      ],
+      "faces": {
+        "north": {
+          "texture": "#silver"
+        },
+        "south": {
+          "texture": "#silver"
+        },
+        "east": {
+          "texture": "#silver"
+        },
+        "west": {
+          "texture": "#silver"
+        },
+        "up": {
+          "texture": "#silver"
+        },
+        "down": {
+          "texture": "#silver"
+        }
+      }
+    },
+    {
+      "from": [
+        6.1,
+        0.8,
+        6.1
+      ],
+      "to": [
+        9.9,
+        3.9,
+        9.9
+      ],
+      "faces": {
+        "north": {
+          "texture": "#silver"
+        },
+        "south": {
+          "texture": "#silver"
+        },
+        "east": {
+          "texture": "#silver"
+        },
+        "west": {
+          "texture": "#silver"
+        },
+        "up": {
+          "texture": "#silver"
+        },
+        "down": {
+          "texture": "#silver"
+        }
+      }
+    },
+    {
+      "from": [
+        6.4,
+        3.8,
+        6.4
+      ],
+      "to": [
+        9.6,
+        5.8,
+        9.6
+      ],
+      "faces": {
+        "north": {
+          "texture": "#tea"
+        },
+        "south": {
+          "texture": "#tea"
+        },
+        "east": {
+          "texture": "#tea"
+        },
+        "west": {
+          "texture": "#tea"
+        },
+        "up": {
+          "texture": "#tea"
+        },
+        "down": {
+          "texture": "#tea"
+        }
+      }
+    },
+    {
+      "from": [
+        6.2,
+        5.6,
+        6.2
+      ],
+      "to": [
+        9.8,
+        6.4,
+        9.8
+      ],
+      "faces": {
+        "north": {
+          "texture": "#glass"
+        },
+        "south": {
+          "texture": "#glass"
+        },
+        "east": {
+          "texture": "#glass"
+        },
+        "west": {
+          "texture": "#glass"
+        },
+        "up": {
+          "texture": "#glass"
+        },
+        "down": {
+          "texture": "#glass"
+        }
+      }
+    },
+    {
+      "from": [
+        9.8,
+        1.2,
+        7.5
+      ],
+      "to": [
+        11.1,
+        4.0,
+        8.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#silver"
+        },
+        "south": {
+          "texture": "#silver"
+        },
+        "east": {
+          "texture": "#silver"
+        },
+        "west": {
+          "texture": "#silver"
+        },
+        "up": {
+          "texture": "#silver"
+        },
+        "down": {
+          "texture": "#silver"
+        }
+      }
+    },
+    {
+      "from": [
+        7.8,
+        4.0,
+        7.7
+      ],
+      "to": [
+        8.4,
+        8.2,
+        8.3
+      ],
+      "faces": {
+        "north": {
+          "texture": "#brass"
+        },
+        "south": {
+          "texture": "#brass"
+        },
+        "east": {
+          "texture": "#brass"
+        },
+        "west": {
+          "texture": "#brass"
+        },
+        "up": {
+          "texture": "#brass"
+        },
+        "down": {
+          "texture": "#brass"
+        }
+      },
+      "rotation": {
+        "origin": [
+          8,
+          5.5,
+          8
+        ],
+        "axis": "z",
+        "angle": 22.5
+      }
+    }
+  ],
+  "render_type": "minecraft:translucent"
+}

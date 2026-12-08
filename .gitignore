@@ -1,0 +1,34 @@
+# Eclipse
+bin/
+*.launch
+.settings/
+.metadata/
+.classpath
+.project
+
+# IntelliJ IDEA
+out/
+*.ipr
+*.iws
+*.iml
+.idea/
+
+# VS Code
+.vscode/
+
+# Gradle and local scratch tools
+build/
+.gradle/
+.cache/
+
+# Forge / runtime directories
+eclipse/
+run/
+run-data/
+mcmodsrepo/
+forge*changelog.txt
+logs/
+
+# OS files
+.DS_Store
+Thumbs.db

@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "snowyrails:block/hull_crimson"
+    },
+    "facing=east": {
+      "model": "snowyrails:block/hull_crimson",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "snowyrails:block/hull_crimson",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "snowyrails:block/hull_crimson",
+      "y": 270
+    }
+  }
+}

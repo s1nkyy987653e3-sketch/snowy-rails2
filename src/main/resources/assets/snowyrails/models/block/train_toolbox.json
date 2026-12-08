@@ -1,0 +1,212 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "red": "snowyrails:block/prop_toolbox_red",
+    "silver": "snowyrails:block/prop_silver",
+    "iron": "snowyrails:block/prop_cast_iron",
+    "particle": "snowyrails:block/prop_toolbox_red"
+  },
+  "elements": [
+    {
+      "from": [
+        2.0,
+        0,
+        4.2
+      ],
+      "to": [
+        14.0,
+        5.2,
+        11.8
+      ],
+      "faces": {
+        "north": {
+          "texture": "#red"
+        },
+        "south": {
+          "texture": "#red"
+        },
+        "east": {
+          "texture": "#red"
+        },
+        "west": {
+          "texture": "#red"
+        },
+        "up": {
+          "texture": "#red"
+        },
+        "down": {
+          "texture": "#red"
+        }
+      }
+    },
+    {
+      "from": [
+        2.4,
+        5.2,
+        4.6
+      ],
+      "to": [
+        13.6,
+        7.0,
+        11.4
+      ],
+      "faces": {
+        "north": {
+          "texture": "#red"
+        },
+        "south": {
+          "texture": "#red"
+        },
+        "east": {
+          "texture": "#red"
+        },
+        "west": {
+          "texture": "#red"
+        },
+        "up": {
+          "texture": "#red"
+        },
+        "down": {
+          "texture": "#red"
+        }
+      }
+    },
+    {
+      "from": [
+        4.2,
+        4.2,
+        3.9
+      ],
+      "to": [
+        5.4,
+        5.8,
+        4.3
+      ],
+      "faces": {
+        "north": {
+          "texture": "#silver"
+        },
+        "south": {
+          "texture": "#silver"
+        },
+        "east": {
+          "texture": "#silver"
+        },
+        "west": {
+          "texture": "#silver"
+        },
+        "up": {
+          "texture": "#silver"
+        },
+        "down": {
+          "texture": "#silver"
+        }
+      }
+    },
+    {
+      "from": [
+        10.6,
+        4.2,
+        3.9
+      ],
+      "to": [
+        11.8,
+        5.8,
+        4.3
+      ],
+      "faces": {
+        "north": {
+          "texture": "#silver"
+        },
+        "south": {
+          "texture": "#silver"
+        },
+        "east": {
+          "texture": "#silver"
+        },
+        "west": {
+          "texture": "#silver"
+        },
+        "up": {
+          "texture": "#silver"
+        },
+        "down": {
+          "texture": "#silver"
+        }
+      }
+    },
+    {
+      "from": [
+        5.5,
+        7.0,
+        7.5
+      ],
+      "to": [
+        10.5,
+        8.4,
+        8.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#iron"
+        },
+        "south": {
+          "texture": "#iron"
+        },
+        "east": {
+          "texture": "#iron"
+        },
+        "west": {
+          "texture": "#iron"
+        },
+        "up": {
+          "texture": "#iron"
+        },
+        "down": {
+          "texture": "#iron"
+        }
+      }
+    },
+    {
+      "from": [
+        2.6,
+        7.0,
+        5.6
+      ],
+      "to": [
+        9.8,
+        7.6,
+        6.8
+      ],
+      "faces": {
+        "north": {
+          "texture": "#silver"
+        },
+        "south": {
+          "texture": "#silver"
+        },
+        "east": {
+          "texture": "#silver"
+        },
+        "west": {
+          "texture": "#silver"
+        },
+        "up": {
+          "texture": "#silver"
+        },
+        "down": {
+          "texture": "#silver"
+        }
+      },
+      "rotation": {
+        "origin": [
+          6,
+          7.3,
+          6.2
+        ],
+        "axis": "y",
+        "angle": 22.5
+      }
+    }
+  ]
+}

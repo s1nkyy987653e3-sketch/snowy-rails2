@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "snowyrails:block/district_elevator_panel",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "snowyrails:block/district_elevator_panel",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "snowyrails:block/district_elevator_panel",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "snowyrails:block/district_elevator_panel",
+      "y": 270
+    }
+  }
+}

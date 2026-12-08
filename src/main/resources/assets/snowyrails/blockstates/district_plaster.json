@@ -1,0 +1,126 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "snowyrails:block/district_plaster",
+        "y": 0,
+        "weight": 30
+      },
+      {
+        "model": "snowyrails:block/district_plaster",
+        "y": 90,
+        "weight": 30
+      },
+      {
+        "model": "snowyrails:block/district_plaster",
+        "y": 180,
+        "weight": 30
+      },
+      {
+        "model": "snowyrails:block/district_plaster",
+        "y": 270,
+        "weight": 30
+      },
+      {
+        "model": "snowyrails:block/district_plaster_graffiti_vasya",
+        "y": 0,
+        "weight": 1
+      },
+      {
+        "model": "snowyrails:block/district_plaster_graffiti_vasya",
+        "y": 90,
+        "weight": 1
+      },
+      {
+        "model": "snowyrails:block/district_plaster_graffiti_vasya",
+        "y": 180,
+        "weight": 1
+      },
+      {
+        "model": "snowyrails:block/district_plaster_graffiti_vasya",
+        "y": 270,
+        "weight": 1
+      },
+      {
+        "model": "snowyrails:block/district_plaster_graffiti_here",
+        "y": 0,
+        "weight": 1
+      },
+      {
+        "model": "snowyrails:block/district_plaster_graffiti_here",
+        "y": 90,
+        "weight": 1
+      },
+      {
+        "model": "snowyrails:block/district_plaster_graffiti_here",
+        "y": 180,
+        "weight": 1
+      },
+      {
+        "model": "snowyrails:block/district_plaster_graffiti_here",
+        "y": 270,
+        "weight": 1
+      },
+      {
+        "model": "snowyrails:block/district_plaster_graffiti_forgotten",
+        "y": 0,
+        "weight": 1
+      },
+      {
+        "model": "snowyrails:block/district_plaster_graffiti_forgotten",
+        "y": 90,
+        "weight": 1
+      },
+      {
+        "model": "snowyrails:block/district_plaster_graffiti_forgotten",
+        "y": 180,
+        "weight": 1
+      },
+      {
+        "model": "snowyrails:block/district_plaster_graffiti_forgotten",
+        "y": 270,
+        "weight": 1
+      },
+      {
+        "model": "snowyrails:block/district_plaster_graffiti_alive",
+        "y": 0,
+        "weight": 1
+      },
+      {
+        "model": "snowyrails:block/district_plaster_graffiti_alive",
+        "y": 90,
+        "weight": 1
+      },
+      {
+        "model": "snowyrails:block/district_plaster_graffiti_alive",
+        "y": 180,
+        "weight": 1
+      },
+      {
+        "model": "snowyrails:block/district_plaster_graffiti_alive",
+        "y": 270,
+        "weight": 1
+      },
+      {
+        "model": "snowyrails:block/district_plaster_graffiti_heart",
+        "y": 0,
+        "weight": 1
+      },
+      {
+        "model": "snowyrails:block/district_plaster_graffiti_heart",
+        "y": 90,
+        "weight": 1
+      },
+      {
+        "model": "snowyrails:block/district_plaster_graffiti_heart",
+        "y": 180,
+        "weight": 1
+      },
+      {
+        "model": "snowyrails:block/district_plaster_graffiti_heart",
+        "y": 270,
+        "weight": 1
+      }
+    ]
+  }
+}

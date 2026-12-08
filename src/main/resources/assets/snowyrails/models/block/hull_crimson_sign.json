@@ -1,0 +1,82 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "ext": "snowyrails:block/hull_crimson",
+    "wood": "snowyrails:block/hull_wood_panel",
+    "plaque": "snowyrails:block/plaque_loco",
+    "brass": "snowyrails:block/hull_brass_trim",
+    "particle": "snowyrails:block/hull_crimson"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#ext"
+        },
+        "south": {
+          "texture": "#wood"
+        },
+        "east": {
+          "texture": "#ext"
+        },
+        "west": {
+          "texture": "#ext"
+        },
+        "up": {
+          "texture": "#ext"
+        },
+        "down": {
+          "texture": "#ext"
+        }
+      }
+    },
+    {
+      "from": [
+        0.5,
+        4.0,
+        -0.8
+      ],
+      "to": [
+        15.5,
+        12.0,
+        0.0
+      ],
+      "faces": {
+        "north": {
+          "texture": "#plaque",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#brass"
+        },
+        "east": {
+          "texture": "#brass"
+        },
+        "west": {
+          "texture": "#brass"
+        },
+        "up": {
+          "texture": "#brass"
+        },
+        "down": {
+          "texture": "#brass"
+        }
+      }
+    }
+  ]
+}

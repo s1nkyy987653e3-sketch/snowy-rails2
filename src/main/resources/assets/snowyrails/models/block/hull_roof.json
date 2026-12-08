@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "up": "snowyrails:block/hull_roof",
+    "down": "snowyrails:block/hull_ceiling",
+    "north": "snowyrails:block/hull_wood_beam",
+    "south": "snowyrails:block/hull_wood_beam",
+    "east": "snowyrails:block/hull_wood_beam",
+    "west": "snowyrails:block/hull_wood_beam",
+    "particle": "snowyrails:block/hull_roof"
+  }
+}

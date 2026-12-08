@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "north": "snowyrails:block/district_elevator_lower_right",
+    "south": "snowyrails:block/district_rust",
+    "east": "snowyrails:block/district_rust",
+    "west": "snowyrails:block/district_rust",
+    "up": "snowyrails:block/district_rust",
+    "down": "snowyrails:block/district_rust",
+    "particle": "snowyrails:block/district_rust"
+  }
+}

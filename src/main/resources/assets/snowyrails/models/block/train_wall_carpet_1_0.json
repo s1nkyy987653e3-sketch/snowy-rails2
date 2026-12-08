@@ -1,0 +1,79 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "carpet": "snowyrails:block/wall_carpet_1_0",
+    "wood": "snowyrails:block/hull_wood_panel",
+    "ext": "snowyrails:block/hull_green",
+    "brass": "snowyrails:block/prop_brass_shiny",
+    "particle": "snowyrails:block/wall_carpet_1_0"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#wood"
+        },
+        "south": {
+          "texture": "#ext"
+        },
+        "east": {
+          "texture": "#ext"
+        },
+        "west": {
+          "texture": "#ext"
+        },
+        "up": {
+          "texture": "#ext"
+        },
+        "down": {
+          "texture": "#ext"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        0,
+        -0.75
+      ],
+      "to": [
+        16,
+        16,
+        0.0
+      ],
+      "faces": {
+        "north": {
+          "texture": "#carpet",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#carpet"
+        },
+        "west": {
+          "texture": "#carpet"
+        },
+        "up": {
+          "texture": "#carpet"
+        },
+        "down": {
+          "texture": "#carpet"
+        }
+      }
+    }
+  ]
+}

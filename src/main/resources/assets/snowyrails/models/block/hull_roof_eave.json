@@ -1,0 +1,109 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "roof": "snowyrails:block/hull_roof",
+    "snow": "snowyrails:block/hull_snow_top",
+    "ice": "snowyrails:block/train_icicles",
+    "ceil": "snowyrails:block/hull_ceiling",
+    "particle": "snowyrails:block/hull_roof"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        14,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#roof"
+        },
+        "south": {
+          "texture": "#roof"
+        },
+        "east": {
+          "texture": "#roof"
+        },
+        "west": {
+          "texture": "#roof"
+        },
+        "up": {
+          "texture": "#snow"
+        },
+        "down": {
+          "texture": "#ceil"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        13.5,
+        -1.5
+      ],
+      "to": [
+        16,
+        16.5,
+        16.0
+      ],
+      "faces": {
+        "north": {
+          "texture": "#snow"
+        },
+        "south": {
+          "texture": "#snow"
+        },
+        "east": {
+          "texture": "#snow"
+        },
+        "west": {
+          "texture": "#snow"
+        },
+        "up": {
+          "texture": "#snow"
+        },
+        "down": {
+          "texture": "#snow"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        -6.0,
+        -0.9
+      ],
+      "to": [
+        16,
+        13.5,
+        -0.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#ice",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#ice",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    }
+  ],
+  "render_type": "minecraft:translucent"
+}

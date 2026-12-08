@@ -1,0 +1,211 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "front": "snowyrails:block/train_radio_front",
+    "wood": "snowyrails:block/hull_wood_beam",
+    "silver": "snowyrails:block/prop_silver",
+    "brass": "snowyrails:block/prop_brass_shiny",
+    "particle": "snowyrails:block/train_radio_front"
+  },
+  "elements": [
+    {
+      "from": [
+        2.2,
+        0.8,
+        4.6
+      ],
+      "to": [
+        13.8,
+        9.2,
+        11.8
+      ],
+      "faces": {
+        "north": {
+          "texture": "#front",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#wood"
+        },
+        "east": {
+          "texture": "#wood"
+        },
+        "west": {
+          "texture": "#wood"
+        },
+        "up": {
+          "texture": "#wood"
+        },
+        "down": {
+          "texture": "#wood"
+        }
+      }
+    },
+    {
+      "from": [
+        2.8,
+        0,
+        5.4
+      ],
+      "to": [
+        4.2,
+        0.8,
+        11.0
+      ],
+      "faces": {
+        "north": {
+          "texture": "#brass"
+        },
+        "south": {
+          "texture": "#brass"
+        },
+        "east": {
+          "texture": "#brass"
+        },
+        "west": {
+          "texture": "#brass"
+        },
+        "up": {
+          "texture": "#brass"
+        },
+        "down": {
+          "texture": "#brass"
+        }
+      }
+    },
+    {
+      "from": [
+        11.8,
+        0,
+        5.4
+      ],
+      "to": [
+        13.2,
+        0.8,
+        11.0
+      ],
+      "faces": {
+        "north": {
+          "texture": "#brass"
+        },
+        "south": {
+          "texture": "#brass"
+        },
+        "east": {
+          "texture": "#brass"
+        },
+        "west": {
+          "texture": "#brass"
+        },
+        "up": {
+          "texture": "#brass"
+        },
+        "down": {
+          "texture": "#brass"
+        }
+      }
+    },
+    {
+      "from": [
+        3.2,
+        2.4,
+        4.52
+      ],
+      "to": [
+        12.8,
+        3.6,
+        4.62
+      ],
+      "faces": {
+        "north": {
+          "texture": "#front",
+          "uv": [
+            2,
+            10,
+            14,
+            13
+          ]
+        }
+      },
+      "shade": false
+    },
+    {
+      "from": [
+        4.5,
+        9.2,
+        7.6
+      ],
+      "to": [
+        11.5,
+        10.4,
+        8.6
+      ],
+      "faces": {
+        "north": {
+          "texture": "#wood"
+        },
+        "south": {
+          "texture": "#wood"
+        },
+        "east": {
+          "texture": "#wood"
+        },
+        "west": {
+          "texture": "#wood"
+        },
+        "up": {
+          "texture": "#wood"
+        },
+        "down": {
+          "texture": "#wood"
+        }
+      }
+    },
+    {
+      "from": [
+        12.2,
+        9.0,
+        9.8
+      ],
+      "to": [
+        12.7,
+        16.2,
+        10.3
+      ],
+      "faces": {
+        "north": {
+          "texture": "#silver"
+        },
+        "south": {
+          "texture": "#silver"
+        },
+        "east": {
+          "texture": "#silver"
+        },
+        "west": {
+          "texture": "#silver"
+        },
+        "up": {
+          "texture": "#silver"
+        },
+        "down": {
+          "texture": "#silver"
+        }
+      },
+      "rotation": {
+        "origin": [
+          12.4,
+          9.2,
+          10
+        ],
+        "axis": "z",
+        "angle": -22.5
+      }
+    }
+  ]
+}

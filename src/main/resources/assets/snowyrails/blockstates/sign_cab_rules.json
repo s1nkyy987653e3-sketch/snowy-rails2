@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "snowyrails:block/sign_cab_rules"
+    },
+    "facing=east": {
+      "model": "snowyrails:block/sign_cab_rules",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "snowyrails:block/sign_cab_rules",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "snowyrails:block/sign_cab_rules",
+      "y": 270
+    }
+  }
+}

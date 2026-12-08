@@ -1,0 +1,42 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "ice": "snowyrails:block/train_icicles",
+    "particle": "snowyrails:block/train_icicles"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        2,
+        13.8
+      ],
+      "to": [
+        16,
+        16,
+        14.3
+      ],
+      "faces": {
+        "north": {
+          "texture": "#ice",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#ice",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    }
+  ],
+  "render_type": "minecraft:translucent"
+}

@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "snowyrails:block/hull_ceiling_slab"
+    },
+    "facing=east": {
+      "model": "snowyrails:block/hull_ceiling_slab",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "snowyrails:block/hull_ceiling_slab",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "snowyrails:block/hull_ceiling_slab",
+      "y": 270
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "snowyrails:block/district_panel_plain",
+        "y": 0
+      },
+      {
+        "model": "snowyrails:block/district_panel_plain",
+        "y": 90
+      },
+      {
+        "model": "snowyrails:block/district_panel_plain",
+        "y": 180
+      },
+      {
+        "model": "snowyrails:block/district_panel_plain",
+        "y": 270
+      }
+    ]
+  }
+}

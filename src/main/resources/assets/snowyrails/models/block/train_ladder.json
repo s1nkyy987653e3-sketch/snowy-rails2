@@ -1,0 +1,39 @@
+{
+  "ambientocclusion": false,
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "snowyrails:block/train_ladder",
+    "texture": "snowyrails:block/train_ladder"
+  },
+  "elements": [
+    {
+      "from": [0, 0, 14.4],
+      "to": [16, 16, 14.4],
+      "shade": false,
+      "faces": {
+        "north": { "uv": [0, 0, 16, 16], "texture": "#texture" },
+        "south": { "uv": [16, 0, 0, 16], "texture": "#texture" }
+      }
+    },
+    {
+      "from": [2, 0, 14.4],
+      "to": [4, 16, 16],
+      "faces": {
+        "east": { "uv": [2, 0, 4, 16], "texture": "#texture" },
+        "west": { "uv": [2, 0, 4, 16], "texture": "#texture" },
+        "up":   { "uv": [2, 0, 4, 2], "texture": "#texture" },
+        "down": { "uv": [2, 14, 4, 16], "texture": "#texture" }
+      }
+    },
+    {
+      "from": [12, 0, 14.4],
+      "to": [14, 16, 16],
+      "faces": {
+        "east": { "uv": [12, 0, 14, 16], "texture": "#texture" },
+        "west": { "uv": [12, 0, 14, 16], "texture": "#texture" },
+        "up":   { "uv": [12, 0, 14, 2], "texture": "#texture" },
+        "down": { "uv": [12, 14, 14, 16], "texture": "#texture" }
+      }
+    }
+  ]
+}

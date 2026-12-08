@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "snowyrails:block/train_railing_corner"
+    },
+    "facing=east": {
+      "model": "snowyrails:block/train_railing_corner",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "snowyrails:block/train_railing_corner",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "snowyrails:block/train_railing_corner",
+      "y": 270
+    }
+  }
+}

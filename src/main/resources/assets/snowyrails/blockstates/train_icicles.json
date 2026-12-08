@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "snowyrails:block/train_icicles"
+    },
+    "facing=east": {
+      "model": "snowyrails:block/train_icicles",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "snowyrails:block/train_icicles",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "snowyrails:block/train_icicles",
+      "y": 270
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "top": "snowyrails:block/firebox_side",
+    "front": "snowyrails:block/firebox_front_off",
+    "side": "snowyrails:block/firebox_side"
+  }
+}

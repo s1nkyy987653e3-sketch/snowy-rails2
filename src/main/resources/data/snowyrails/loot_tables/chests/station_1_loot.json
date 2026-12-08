@@ -1,0 +1,81 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "name": "station_1_armor_resources",
+      "rolls": { "min": 3, "max": 5 },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "snowyrails:wolf_pelt",
+          "weight": 12,
+          "functions": [{ "function": "minecraft:set_count", "count": { "min": 1, "max": 3 } }]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "snowyrails:thick_fabric",
+          "weight": 12,
+          "functions": [{ "function": "minecraft:set_count", "count": { "min": 1, "max": 3 } }]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "snowyrails:scrap_metal",
+          "weight": 10,
+          "functions": [{ "function": "minecraft:set_count", "count": { "min": 1, "max": 3 } }]
+        }
+      ]
+    },
+    {
+      "name": "station_1_supplies",
+      "rolls": { "min": 2, "max": 3 },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "snowyrails:train_coal",
+          "weight": 12,
+          "functions": [{ "function": "minecraft:set_count", "count": { "min": 2, "max": 4 } }]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "snowyrails:bandage",
+          "weight": 10,
+          "functions": [{ "function": "minecraft:set_count", "count": { "min": 1, "max": 3 } }]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "snowyrails:medkit",
+          "weight": 3,
+          "functions": [{ "function": "minecraft:set_count", "count": 1 }]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "snowyrails:ammo_bullet",
+          "weight": 5,
+          "functions": [{ "function": "minecraft:set_count", "count": { "min": 4, "max": 8 } }]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:gunpowder",
+          "weight": 6,
+          "functions": [{ "function": "minecraft:set_count", "count": { "min": 1, "max": 3 } }]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:bread",
+          "weight": 8,
+          "functions": [{ "function": "minecraft:set_count", "count": { "min": 2, "max": 4 } }]
+        }
+      ]
+    },
+    {
+      "name": "station_1_rare_gear",
+      "rolls": 1,
+      "entries": [
+        { "type": "minecraft:empty", "weight": 72 },
+        { "type": "minecraft:item", "name": "snowyrails:crowbar", "weight": 18 },
+        { "type": "minecraft:item", "name": "snowyrails:scrap_pistol", "weight": 6 },
+        { "type": "minecraft:item", "name": "snowyrails:coal_briquette", "weight": 4 }
+      ]
+    }
+  ]
+}

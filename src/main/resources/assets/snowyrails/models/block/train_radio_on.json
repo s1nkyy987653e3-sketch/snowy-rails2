@@ -1,0 +1,7 @@
+{
+  "parent": "snowyrails:block/train_radio",
+  "textures": {
+    "front": "snowyrails:block/train_radio_front_on",
+    "particle": "snowyrails:block/train_radio_front_on"
+  }
+}

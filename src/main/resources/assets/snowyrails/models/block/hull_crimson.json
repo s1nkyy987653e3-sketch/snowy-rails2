@@ -1,0 +1,42 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "ext": "snowyrails:block/hull_crimson",
+    "wood": "snowyrails:block/hull_wood_panel",
+    "particle": "snowyrails:block/hull_crimson"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#ext"
+        },
+        "south": {
+          "texture": "#wood"
+        },
+        "east": {
+          "texture": "#ext"
+        },
+        "west": {
+          "texture": "#ext"
+        },
+        "up": {
+          "texture": "#ext"
+        },
+        "down": {
+          "texture": "#ext"
+        }
+      }
+    }
+  ]
+}

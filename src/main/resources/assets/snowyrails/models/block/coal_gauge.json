@@ -1,0 +1,79 @@
+{
+  "textures": {
+    "particle": "snowyrails:block/gauge_casing",
+    "casing": "snowyrails:block/gauge_casing",
+    "face": "snowyrails:block/coal_gauge_face"
+  },
+  "elements": [
+    {
+      "from": [
+        1.5,
+        1.5,
+        14.2
+      ],
+      "to": [
+        14.5,
+        14.5,
+        16.0
+      ],
+      "faces": {
+        "north": {
+          "texture": "#casing"
+        },
+        "south": {
+          "texture": "#casing"
+        },
+        "east": {
+          "texture": "#casing"
+        },
+        "west": {
+          "texture": "#casing"
+        },
+        "up": {
+          "texture": "#casing"
+        },
+        "down": {
+          "texture": "#casing"
+        }
+      }
+    },
+    {
+      "from": [
+        2.2,
+        2.2,
+        12.5
+      ],
+      "to": [
+        13.8,
+        13.8,
+        14.2
+      ],
+      "faces": {
+        "north": {
+          "texture": "#face",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#casing"
+        },
+        "east": {
+          "texture": "#casing"
+        },
+        "west": {
+          "texture": "#casing"
+        },
+        "up": {
+          "texture": "#casing"
+        },
+        "down": {
+          "texture": "#casing"
+        }
+      }
+    }
+  ]
+}

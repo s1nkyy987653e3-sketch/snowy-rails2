@@ -1,0 +1,96 @@
+package com.snowyrails.network;
+
+import com.snowyrails.SnowyRailsMod;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraftforge.network.NetworkDirection;
+import net.minecraftforge.network.NetworkRegistry;
+import net.minecraftforge.network.PacketDistributor;
+import net.minecraftforge.network.simple.SimpleChannel;
+
+public final class ModNetwork {
+    private static final String PROTOCOL_VERSION = "14";
+    private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
+            new ResourceLocation(SnowyRailsMod.MOD_ID, "main"),
+            () -> PROTOCOL_VERSION,
+            PROTOCOL_VERSION::equals,
+            PROTOCOL_VERSION::equals
+    );
+
+    private static int packetId = 0;
+
+    private ModNetwork() {
+    }
+
+    public static void register() {
+        CHANNEL.messageBuilder(SyncColdDataS2CPacket.class, nextId(), NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(SyncColdDataS2CPacket::encode)
+                .decoder(SyncColdDataS2CPacket::decode)
+                .consumerMainThread(SyncColdDataS2CPacket::handle)
+                .add();
+
+        CHANNEL.messageBuilder(ReviveInputC2SPacket.class, nextId(), NetworkDirection.PLAY_TO_SERVER)
+                .encoder(ReviveInputC2SPacket::encode)
+                .decoder(ReviveInputC2SPacket::decode)
+                .consumerMainThread(ReviveInputC2SPacket::handle)
+                .add();
+
+        CHANNEL.messageBuilder(SyncTrainDataS2CPacket.class, nextId(), NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(SyncTrainDataS2CPacket::encode)
+                .decoder(SyncTrainDataS2CPacket::decode)
+                .consumerMainThread(SyncTrainDataS2CPacket::handle)
+                .add();
+
+        CHANNEL.messageBuilder(LeverScrollC2SPacket.class, nextId(), NetworkDirection.PLAY_TO_SERVER)
+                .encoder(LeverScrollC2SPacket::encode)
+                .decoder(LeverScrollC2SPacket::decode)
+                .consumerMainThread(LeverScrollC2SPacket::handle)
+                .add();
+
+        CHANNEL.messageBuilder(SyncProgressionS2CPacket.class, nextId(), NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(SyncProgressionS2CPacket::encode)
+                .decoder(SyncProgressionS2CPacket::decode)
+                .consumerMainThread(SyncProgressionS2CPacket::handle)
+                .add();
+
+        CHANNEL.messageBuilder(CraftRecipeC2SPacket.class, nextId(), NetworkDirection.PLAY_TO_SERVER)
+                .encoder(CraftRecipeC2SPacket::encode)
+                .decoder(CraftRecipeC2SPacket::decode)
+                .consumerMainThread(CraftRecipeC2SPacket::handle)
+                .add();
+
+        CHANNEL.messageBuilder(RadioActionC2SPacket.class, nextId(), NetworkDirection.PLAY_TO_SERVER)
+                .encoder(RadioActionC2SPacket::encode)
+                .decoder(RadioActionC2SPacket::decode)
+                .consumerMainThread(RadioActionC2SPacket::handle)
+                .add();
+
+        CHANNEL.messageBuilder(RadioStateS2CPacket.class, nextId(), NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(RadioStateS2CPacket::encode)
+                .decoder(RadioStateS2CPacket::decode)
+                .consumerMainThread(RadioStateS2CPacket::handle)
+                .add();
+
+        CHANNEL.messageBuilder(RadioCommandS2CPacket.class, nextId(), NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(RadioCommandS2CPacket::encode)
+                .decoder(RadioCommandS2CPacket::decode)
+                .consumerMainThread(RadioCommandS2CPacket::handle)
+                .add();
+    }
+
+    private static int nextId() {
+        return packetId++;
+    }
+
+    public static void sendToPlayer(ServerPlayer player, Object packet) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), packet);
+    }
+
+    public static void sendToTrackingAndSelf(ServerPlayer player, Object packet) {
+        CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> player), packet);
+    }
+
+    public static void sendToServer(Object packet) {
+        CHANNEL.sendToServer(packet);
+    }
+}

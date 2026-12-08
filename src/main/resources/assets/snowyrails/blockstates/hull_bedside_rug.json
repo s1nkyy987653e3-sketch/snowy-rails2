@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "snowyrails:block/hull_bedside_rug"
+    },
+    "facing=east": {
+      "model": "snowyrails:block/hull_bedside_rug",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "snowyrails:block/hull_bedside_rug",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "snowyrails:block/hull_bedside_rug",
+      "y": 270
+    }
+  }
+}

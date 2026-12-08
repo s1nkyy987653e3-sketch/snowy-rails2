@@ -1,0 +1,172 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "plow": "snowyrails:block/train_snowplow",
+    "iron": "snowyrails:block/prop_cast_iron",
+    "snow": "snowyrails:block/hull_snow_top",
+    "particle": "snowyrails:block/train_snowplow"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        8.0
+      ],
+      "to": [
+        16,
+        12.0,
+        16.0
+      ],
+      "faces": {
+        "north": {
+          "texture": "#iron"
+        },
+        "south": {
+          "texture": "#iron"
+        },
+        "east": {
+          "texture": "#iron"
+        },
+        "west": {
+          "texture": "#iron"
+        },
+        "up": {
+          "texture": "#iron"
+        },
+        "down": {
+          "texture": "#iron"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        0,
+        3.0
+      ],
+      "to": [
+        16,
+        5.0,
+        9.0
+      ],
+      "faces": {
+        "north": {
+          "texture": "#plow",
+          "uv": [
+            0,
+            10,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#plow"
+        },
+        "east": {
+          "texture": "#plow"
+        },
+        "west": {
+          "texture": "#plow"
+        },
+        "up": {
+          "texture": "#plow",
+          "uv": [
+            0,
+            0,
+            16,
+            8
+          ]
+        },
+        "down": {
+          "texture": "#plow"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        1.5,
+        1.5
+      ],
+      "to": [
+        16,
+        12.5,
+        5.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#plow",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#plow"
+        },
+        "east": {
+          "texture": "#plow"
+        },
+        "west": {
+          "texture": "#plow"
+        },
+        "up": {
+          "texture": "#plow",
+          "uv": [
+            0,
+            0,
+            16,
+            4
+          ]
+        },
+        "down": {
+          "texture": "#plow"
+        }
+      },
+      "rotation": {
+        "origin": [
+          8,
+          2,
+          4
+        ],
+        "axis": "x",
+        "angle": 22.5
+      }
+    },
+    {
+      "from": [
+        0.5,
+        11.2,
+        7.2
+      ],
+      "to": [
+        15.5,
+        13.0,
+        14.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#snow"
+        },
+        "south": {
+          "texture": "#snow"
+        },
+        "east": {
+          "texture": "#snow"
+        },
+        "west": {
+          "texture": "#snow"
+        },
+        "up": {
+          "texture": "#snow"
+        },
+        "down": {
+          "texture": "#snow"
+        }
+      }
+    }
+  ]
+}

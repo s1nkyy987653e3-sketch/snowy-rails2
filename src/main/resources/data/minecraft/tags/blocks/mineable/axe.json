@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "snowyrails:train_workbench",
+    "snowyrails:tailor_station",
+    "snowyrails:train_chair",
+    "snowyrails:train_sofa",
+    "snowyrails:train_table"
+  ]
+}

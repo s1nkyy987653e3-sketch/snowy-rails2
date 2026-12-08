@@ -1,0 +1,43 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "ceil": "snowyrails:block/hull_ceiling",
+    "roof": "snowyrails:block/hull_roof",
+    "beam": "snowyrails:block/hull_wood_beam",
+    "particle": "snowyrails:block/hull_ceiling"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        8,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "up": {
+          "texture": "#roof"
+        },
+        "down": {
+          "texture": "#ceil"
+        },
+        "north": {
+          "texture": "#beam"
+        },
+        "south": {
+          "texture": "#beam"
+        },
+        "east": {
+          "texture": "#beam"
+        },
+        "west": {
+          "texture": "#beam"
+        }
+      }
+    }
+  ]
+}

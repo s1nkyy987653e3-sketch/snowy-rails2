@@ -1,0 +1,10 @@
+{
+  "parent": "snowyrails:block/train_sink",
+  "textures": {
+    "particle": "snowyrails:block/district_sink_top",
+    "front": "snowyrails:block/district_kitchen_cabinet_front",
+    "top": "snowyrails:block/district_sink_top",
+    "enamel": "snowyrails:block/district_kitchen_side",
+    "brass": "snowyrails:block/district_rust"
+  }
+}

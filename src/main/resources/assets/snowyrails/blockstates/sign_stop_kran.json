@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "snowyrails:block/sign_stop_kran"
+    },
+    "facing=east": {
+      "model": "snowyrails:block/sign_stop_kran",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "snowyrails:block/sign_stop_kran",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "snowyrails:block/sign_stop_kran",
+      "y": 270
+    }
+  }
+}

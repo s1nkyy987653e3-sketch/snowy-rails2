@@ -1,0 +1,10 @@
+{
+  "parent": "snowyrails:block/train_bed_blue_foot",
+  "textures": {
+    "particle": "snowyrails:block/district_bed_blanket_red",
+    "blanket": "snowyrails:block/district_bed_blanket_red",
+    "wood": "snowyrails:block/district_bench_wood",
+    "plank": "snowyrails:block/district_bench_wood",
+    "brass": "snowyrails:block/district_rust"
+  }
+}

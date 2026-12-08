@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "snowyrails:throttle_lever",
+    "snowyrails:brake_lever",
+    "snowyrails:speedometer",
+    "snowyrails:coal_gauge",
+    "snowyrails:train_firebox",
+    "snowyrails:coffee_mug"
+  ]
+}

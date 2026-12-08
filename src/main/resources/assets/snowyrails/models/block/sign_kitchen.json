@@ -1,0 +1,48 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "t": "snowyrails:block/sign_kitchen",
+    "iron": "snowyrails:block/prop_cast_iron",
+    "particle": "snowyrails:block/sign_kitchen"
+  },
+  "elements": [
+    {
+      "from": [
+        1.0,
+        3.6,
+        15.0
+      ],
+      "to": [
+        15.0,
+        12.4,
+        16.0
+      ],
+      "faces": {
+        "north": {
+          "texture": "#t",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#iron"
+        },
+        "east": {
+          "texture": "#iron"
+        },
+        "west": {
+          "texture": "#iron"
+        },
+        "up": {
+          "texture": "#iron"
+        },
+        "down": {
+          "texture": "#iron"
+        }
+      }
+    }
+  ]
+}
