@@ -176,7 +176,8 @@ jobs:
           # Иначе "релиз" это просто свежая сборка посреди работы, и игроки
           # скачают недоделанную деревню/текстуры.
           MAIN_PROPERTIES="$(git show origin/main:gradle.properties 2>/dev/null || true)"
-          MAIN_VERSION="$(printf '%s' "${MAIN_PROPERTIES}" | grep -E '^mod_version=' | cut -d'=' -f2- | tr -d '\r')"
+          # grep выходит с кодом 1, если поля нет; при set -e это убило бы шаг.
+          MAIN_VERSION="$(printf '%s' "${MAIN_PROPERTIES}" | grep -E '^mod_version=' | cut -d'=' -f2- | tr -d '\r' || true)"
           RELEASE_READY=true
           if [[ -n "${MAIN_VERSION}" && "${MOD_VERSION}" == "${MAIN_VERSION}" ]]; then
             RELEASE_READY=false
