@@ -5,6 +5,7 @@ import com.snowyrails.block.CityShopSignBlock;
 import com.snowyrails.block.StationElevatorDoorBlock;
 import com.snowyrails.block.StationFloorPlaqueBlock;
 import com.snowyrails.block.SovietCarpetBlock;
+import com.snowyrails.block.TimedCampfireBlock;
 import com.snowyrails.block.VillageBilliardTableBlock;
 import com.snowyrails.block.TrainBedBlock;
 import com.snowyrails.block.TrainDecoBlock;
@@ -990,6 +991,7 @@ public class SnowyTerrainGameTests {
         require(level.getBlockState(cable).is(Blocks.CHAIN) && level.getBlockState(westMarker).is(Blocks.DIAMOND_BLOCK)
                         && level.getBlockState(rail).is(Blocks.RAIL), "city disturbed the railway, cable or west side");
         require(ruins.size() == 23, "20 cold buildings, garage yard and two kiosks must be registered, got " + ruins.size());
+        var streets = cityReachableStreets(level, ox, bed, sz);
         int shops = 0, schools = 0, hospitals = 0;
         for (var b : CityLayout.buildings()) {
             int x0 = ox + b.minX(), x1 = ox + b.maxX(), z = sz + b.z();
@@ -1020,6 +1022,7 @@ public class SnowyTerrainGameTests {
             for (int dz : new int[]{-3, 3}) {
                 BlockPos door = new BlockPos(x0, bed + 1, z + dz);
                 require(cityPassable(level, door) && cityPassable(level, door.above()), "blocked exterior entrance " + b);
+                require(streets.contains(door.west()), "city entrance cannot be reached from the railway: " + b + " door=" + door);
             }
             BlockPos groundStorage = new BlockPos(x1 - 1, bed + 1,
                     z + (b.kind() == CityLayout.Kind.RESIDENCE ? -5 : -2));
@@ -1083,6 +1086,15 @@ public class SnowyTerrainGameTests {
             }
         }
         require(shops == 18 && schools == 1 && hospitals == 1, "wrong city buildings");
+        for (BlockPos fire : new BlockPos[]{new BlockPos(ox + 10, bed + 1, sz - 8),
+                new BlockPos(ox + 29, bed + 1, sz + 19)}) {
+            var state = level.getBlockState(fire);
+            require(state.is(ModBlocks.STATION_CAMPFIRE.get()) && !state.getValue(TimedCampfireBlock.LIT)
+                            && !state.getValue(TimedCampfireBlock.EXHAUSTED)
+                            && state.getValue(TimedCampfireBlock.BURN_STAGE) == 0
+                            && hasVillageApproach(streets, fire),
+                    "a reachable, fresh extinguished city campfire is missing: " + fire);
+        }
         require(level.getBlockState(new BlockPos(ox + 30, bed, sz)).is(ModBlocks.DISTRICT_ASPHALT.get())
                         && level.getBlockState(new BlockPos(ox + 31, bed, sz)).is(ModBlocks.CITY_ROAD_LINE.get())
                         && level.getBlockState(new BlockPos(ox + 30, bed, sz - 8)).is(ModBlocks.CITY_ROAD_ZEBRA.get()),
@@ -1107,9 +1119,11 @@ public class SnowyTerrainGameTests {
         require(level.getBlockEntity(truckCrate) instanceof TrainStorageBlockEntity
                         && cityPassable(level, truckAccess) && cityPassable(level, truckAccess.above()),
                 "cargo truck or its accessible supply crate is missing");
+        BlockPos garageCrate = new BlockPos(ox + 59, bed + 1, sz - 6);
         require(level.getBlockEntity(new BlockPos(ox + 52, bed + 3, sz + 1)) instanceof SignBlockEntity
-                        && level.getBlockEntity(new BlockPos(ox + 59, bed + 1, sz - 6)) instanceof TrainStorageBlockEntity,
-                "garage sign or equipment is missing");
+                        && level.getBlockEntity(garageCrate) instanceof TrainStorageBlockEntity
+                        && hasVillageApproach(streets, garageCrate),
+                "garage sign or accessible equipment is missing");
         for (BlockPos kioskSign : new BlockPos[]{new BlockPos(ox + 49, bed + 3, sz + 5),
                 new BlockPos(ox + 57, bed + 3, sz + 7)}) {
             require(level.getBlockEntity(kioskSign) instanceof SignBlockEntity
@@ -1118,12 +1132,34 @@ public class SnowyTerrainGameTests {
         }
         for (BlockPos kioskAisle : new BlockPos[]{new BlockPos(ox + 51, bed + 1, sz + 5),
                 new BlockPos(ox + 57, bed + 1, sz + 5)}) {
-            require(cityPassable(level, kioskAisle) && cityPassable(level, kioskAisle.above())
+            require(streets.contains(kioskAisle)
                             && level.getBlockEntity(kioskAisle.east()) instanceof TrainStorageBlockEntity,
                     "kiosk entrance or storage approach is blocked: " + kioskAisle);
         }
         System.out.println("SNOWYRAILS_TEST_FIXTURE station3 buildings=20 shops=18 school=1 hospital=1 kiosks=2 rails=preserved");
         succeedAndLog(helper, "stationThreeCityIsWalkableAndOneSided");
+    }
+
+    /** Flat, two-block-high walking paths, starting at the railway edge and avoiding city obstacles. */
+    private static java.util.Set<BlockPos> cityReachableStreets(net.minecraft.server.level.ServerLevel level,
+            int ox, int bed, int sz) {
+        var visited = new java.util.HashSet<BlockPos>();
+        var queue = new java.util.ArrayDeque<BlockPos>();
+        BlockPos start = new BlockPos(ox + CityLayout.MIN_X, bed + 1, sz);
+        require(cityPassable(level, start) && cityPassable(level, start.above()), "railway-to-city approach is blocked");
+        visited.add(start); queue.add(start);
+        while (!queue.isEmpty()) {
+            BlockPos p = queue.removeFirst();
+            for (Direction dir : Direction.Plane.HORIZONTAL) {
+                BlockPos q = p.relative(dir);
+                int rx = q.getX() - ox, rz = q.getZ() - sz;
+                if (rx < CityLayout.MIN_X || rx > CityLayout.MAX_X || rz < CityLayout.MIN_Z || rz > CityLayout.MAX_Z
+                        || visited.contains(q) || !cityPassable(level, q) || !cityPassable(level, q.above())
+                        || level.getBlockState(q.below()).getCollisionShape(level, q.below()).isEmpty()) continue;
+                visited.add(q); queue.add(q);
+            }
+        }
+        return visited;
     }
 
     private static java.util.Set<BlockPos> cityReachableRoom(net.minecraft.server.level.ServerLevel level,
