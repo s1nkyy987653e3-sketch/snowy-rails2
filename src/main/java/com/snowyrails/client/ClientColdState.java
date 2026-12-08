@@ -154,7 +154,8 @@ public final class ClientColdState {
         // Knockdown screen darkening
         if (knockedDown) {
             float progressToDeath = 1.0F - self.knockdownFractionRemaining();
-            float targetDarkness = 0.68F + 0.24F * progressToDeath;
+            // Still signal the knockdown, but keep the surroundings discernible for co-op.
+            float targetDarkness = 0.42F + 0.18F * progressToDeath;
             knockdownDarkenAlpha += (targetDarkness - knockdownDarkenAlpha) * 0.14F;
         } else {
             knockdownDarkenAlpha += (0.0F - knockdownDarkenAlpha) * 0.25F;

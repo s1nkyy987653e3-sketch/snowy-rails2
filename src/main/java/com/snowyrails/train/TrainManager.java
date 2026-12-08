@@ -125,6 +125,11 @@ public final class TrainManager {
         }
 
         tickCounter++;
+        // Do this even without a train: old preset saves and explicit /weather changes
+        // must not silently leave the winter world in clear weather.
+        if (tickCounter % 20 == 0) {
+            RouteManager.maintainWinterWeather(level);
+        }
 
         // Guard against any player staying frozen with stale VS2 drag info referencing a deleted/absent ship
         if (tickCounter % 20 == 0 && ValkyrienSkiesBridge.isAvailable()) {

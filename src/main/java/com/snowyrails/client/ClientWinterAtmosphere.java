@@ -12,7 +12,6 @@ import com.snowyrails.client.audio.ClientWindSoundInstance;
 import com.snowyrails.cold.CozyReason;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.FogRenderer;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -35,8 +34,9 @@ import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 
 /**
- * A low-cost winter atmosphere: the same slow gust drives fog, wind and snow. The heated train
- * keeps its clear view and muffled wind; particles are never intentionally spawned inside it.
+ * A low-cost winter atmosphere: the same slow gust drives wind and snow. The heated train
+ * keeps its muffled wind; particles are never intentionally spawned inside it. Fog is left to
+ * vanilla and other mods, so fluids and status effects retain their normal behaviour.
  */
 @Mod.EventBusSubscriber(modid = SnowyRailsMod.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
 public final class ClientWinterAtmosphere {
@@ -198,36 +198,6 @@ public final class ClientWinterAtmosphere {
     }
 
     @SubscribeEvent
-    public static void onFogColor(ViewportEvent.ComputeFogColor event) {
-        Minecraft mc = Minecraft.getInstance();
-        if (!isWinterWorld(mc) || event.getCamera().getFluidInCamera() != FogType.NONE) return;
-        float amount = interpolatedExposure((float) event.getPartialTick())
-                * (0.10F + 0.13F * interpolatedGust((float) event.getPartialTick()));
-        event.setRed(Mth.lerp(amount, event.getRed(), 0.29F));
-        event.setGreen(Mth.lerp(amount, event.getGreen(), 0.40F));
-        event.setBlue(Mth.lerp(amount, event.getBlue(), 0.50F));
-    }
-
-    @SubscribeEvent
-    public static void onRenderFog(ViewportEvent.RenderFog event) {
-        Minecraft mc = Minecraft.getInstance();
-        if (!isWinterWorld(mc) || event.getType() != FogType.NONE
-                || event.getMode() != FogRenderer.FogMode.FOG_TERRAIN
-                || mc.player.hasEffect(MobEffects.BLINDNESS) || mc.player.hasEffect(MobEffects.DARKNESS)) return;
-        float partial = (float) event.getPartialTick();
-        float amount = interpolatedExposure(partial);
-        float oldFar = event.getFarPlaneDistance();
-        if (amount < 0.01F || oldFar <= 12.0F) return;
-        float stormFar = Mth.lerp(interpolatedGust(partial), 94.0F, 54.0F);
-        float far = Mth.lerp(amount, oldFar, Math.min(oldFar, stormFar));
-        // Never increase the chosen view distance, including low-render-distance settings.
-        event.setFarPlaneDistance(far);
-        event.setNearPlaneDistance(Mth.lerp(amount, event.getNearPlaneDistance(),
-                Math.min(event.getNearPlaneDistance(), far * 0.36F)));
-        event.setCanceled(true);
-    }
-
-    @SubscribeEvent
     public static void onCameraAngles(ViewportEvent.ComputeCameraAngles event) {
         Minecraft mc = Minecraft.getInstance();
         if (!isWinterWorld(mc) || mc.player.isSpectator() || event.getCamera().getEntity() != mc.player) return;
@@ -256,6 +226,8 @@ public final class ClientWinterAtmosphere {
         Vec3 skyCamera = event.getCamera().getPosition();
         if (mc.level.effects().isFoggyAt(Mth.floor(skyCamera.x), Mth.floor(skyCamera.y))
                 || mc.gui.getBossOverlay().shouldCreateWorldFog()) return;
+        // ClientLevel's star-brightness value is based on time, not the rain strength.
+        // Don't multiply by vanilla's rain fade: the aurora should survive a blizzard.
         float night = Mth.clamp(mc.level.getStarBrightness(event.getPartialTick()) * 1.8F, 0.0F, 1.0F);
         if (night < 0.03F) return;
 
@@ -297,13 +269,22 @@ public final class ClientWinterAtmosphere {
         float y1 = 18.0F + ribbon * 6.0F + 3.5F * Mth.sin(a1 * 4.0F + time + ribbon);
         float height = ribbon == 0 ? 14.0F : 10.0F;
         float alpha = night * (ribbon == 0 ? 0.12F : 0.07F);
+        float alpha0 = alpha * AuroraMath.endFade(segment / 28.0F);
+        float alpha1 = alpha * AuroraMath.endFade((segment + 1) / 28.0F);
         float red = ribbon == 0 ? 0.20F : 0.28F;
         float green = ribbon == 0 ? 0.82F : 0.45F;
         float blue = ribbon == 0 ? 0.63F : 0.85F;
         float x0 = Mth.sin(a0) * radius, z0 = -Mth.cos(a0) * radius;
         float x1 = Mth.sin(a1) * radius, z1 = -Mth.cos(a1) * radius;
-        buffer.vertex(pose, x0, y0, z0).color(red, green, blue, alpha).endVertex();
-        buffer.vertex(pose, x1, y1, z1).color(red, green, blue, alpha).endVertex();
+        float middle = height * 0.32F;
+        // A transparent lower edge and upper edge, with the same end fade at shared
+        // vertices, avoid a rectangular cut-off or bright seams between segments.
+        buffer.vertex(pose, x0, y0, z0).color(red, green, blue, 0.0F).endVertex();
+        buffer.vertex(pose, x1, y1, z1).color(red, green, blue, 0.0F).endVertex();
+        buffer.vertex(pose, x1, y1 + middle, z1).color(red, green, blue, alpha1).endVertex();
+        buffer.vertex(pose, x0, y0 + middle, z0).color(red, green, blue, alpha0).endVertex();
+        buffer.vertex(pose, x0, y0 + middle, z0).color(red, green, blue, alpha0).endVertex();
+        buffer.vertex(pose, x1, y1 + middle, z1).color(red, green, blue, alpha1).endVertex();
         buffer.vertex(pose, x1, y1 + height, z1).color(red, green, blue, 0.0F).endVertex();
         buffer.vertex(pose, x0, y0 + height, z0).color(red, green, blue, 0.0F).endVertex();
     }

@@ -29,9 +29,12 @@ jobs:
       - name: Make Gradle wrapper executable
         run: chmod +x ./gradlew
 
-      - name: Check route math and saved-layout compatibility
+      - name: Check route math, saved layouts and aurora fade
         shell: bash
         run: bash tests/test-route-math.sh
+
+      - name: Check frost texture visibility
+        run: python3 tests/test-frost-textures.py
 
       - name: Build mod JAR
         shell: bash
@@ -66,13 +69,15 @@ jobs:
           fi
           # GameTestServer can exit zero on startup failures or when no tests are found.
           # Require a non-vacuous success report before publishing a release.
-          if ! grep -Eq 'All ([8-9]|[1-9][0-9]+) required tests passed' "$LOG"; then
+          if ! grep -Eq 'All (1[2-9]|[2-9][0-9]|[1-9][0-9][0-9]+) required tests passed' "$LOG"; then
             detail="$(grep -Ei 'SNOWYRAILS_|required tests|failed!|GAME TESTS COMPLETE|error|exception' "$LOG" \
               | tail -n 15 | cut -c1-240 | sed 's/%/%25/g; s/\r/%0D/g' | awk '{printf "%s%%0A", $0}' || true)"
             echo "::error title=No valid GameTest result::${detail:-No test result found.}"
             exit 1
           fi
           for test in sculptedTerrainMaintainsHeightmaps baseColumnIsIsolatedAndHeightBounded \
+                      terrainReliefReachesPoiAprons microPoiPreservesNearbyDrifts \
+                      villagePreservesSnowBetweenBuildings permanentBlizzardRestoresAfterClear \
                       trainTelemetryPacketRoundTrips powerLineDoesNotOverwriteStoredItems \
                       depotApproachPreservesWiresAndTrainClearance bridgeSurvivesTrackStreaming \
                       retrofitOnlyTouchesLoadedChunks legacyRouteStateRoundTrips; do
@@ -84,7 +89,7 @@ jobs:
           grep -F 'SNOWYRAILS_TEST_FIXTURE ' "$LOG" | while IFS= read -r line; do
             echo "::notice title=GameTest fixture::${line}"
           done || true
-          echo '::notice title=Snowy Rails GameTests::All 8 required terrain, column, telemetry, power-line, depot, bridge-streaming, retrofit and legacy-route tests ran and passed.'
+          echo '::notice title=Snowy Rails GameTests::All 12 required terrain, foundations, weather, telemetry, power-line, depot, bridge-streaming, retrofit and legacy-route tests ran and passed.'
 
       - name: Verify built JAR
         id: verify

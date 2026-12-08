@@ -41,8 +41,8 @@ public final class RouteManager {
 
     /**
      * Configures a brand-new "Snowy Rails (Flat Winter)" world on first load:
-     * permanent crisp winter night, disabled vanilla mob/weather cycles, default spawn next to the
-     * locomotive boarding ladder, and auto-spawns the train strictly at {@code (0, GROUND_Y, 0)}.
+     * permanent winter night and thunder-snow, disabled vanilla mob/weather cycles, default spawn
+     * next to the locomotive, and auto-spawns the train at {@code (0, GROUND_Y, 0)}.
      *
      * @return true if this call just initialized a fresh flat world for the very first time
      */
@@ -50,20 +50,20 @@ public final class RouteManager {
         if (level.dimension() != Level.OVERWORLD || !SnowyPlainsChunkGenerator.isSnowyRailsWorld(level)) {
             return false;
         }
+        // This must run on every startup, including saves configured by older versions.
+        maintainWinterWeather(level);
         RouteSavedData route = RouteSavedData.get(level);
         if (route.isFlatWorldConfigured()) {
             return false;
         }
         route.setFlatWorldConfigured(true);
 
-        // Lock crisp eternal winter night & disable distracting vanilla mob/rain spam
+        // Lock eternal winter night and disable vanilla mob spawning.
         GameRules rules = level.getGameRules();
         rules.getRule(GameRules.RULE_DAYLIGHT).set(false, level.getServer());
         rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, level.getServer());
-        rules.getRule(GameRules.RULE_WEATHER_CYCLE).set(false, level.getServer());
         rules.getRule(GameRules.RULE_SPAWN_RADIUS).set(0, level.getServer());
         level.setDayTime(17500L);
-        level.setWeatherParameters(1_000_000, 0, false, false);
 
         int groundY = SnowyPlainsChunkGenerator.GROUND_Y;
         level.setDefaultSpawnPos(new BlockPos(7, groundY + 1, 19), 90.0F);
@@ -74,6 +74,25 @@ public final class RouteManager {
             SnowyRailsMod.LOGGER.info("Auto-spawned Snowy Rails train in custom flat winter world at (0, {}, 0)", groundY);
         }
         return true;
+    }
+
+    /** Keep thunder active in the custom winter preset, including old saves and after /weather clear. */
+    public static void maintainWinterWeather(ServerLevel level) {
+        if (level.dimension() != Level.OVERWORLD || !SnowyPlainsChunkGenerator.isSnowyRailsWorld(level)) return;
+        applyPermanentBlizzard(level);
+    }
+
+    // Package-visible for a headless test of the real vanilla weather flags and gamerule.
+    static void applyPermanentBlizzard(ServerLevel level) {
+        GameRules rules = level.getGameRules();
+        if (rules.getBoolean(GameRules.RULE_WEATHER_CYCLE)) {
+            rules.getRule(GameRules.RULE_WEATHER_CYCLE).set(false, level.getServer());
+        }
+        if (!level.getLevelData().isRaining() || !level.getLevelData().isThundering()) {
+            // Equivalent to /weather thunder; with the weather cycle off, this does not expire.
+            // Vanilla interpolates and synchronizes rain/thunder strength on subsequent ticks.
+            level.setWeatherParameters(0, 1_000_000, true, true);
+        }
     }
 
     public static void initForNewTrain(ServerLevel level, int originX, int bedY, int originZ) {

@@ -7,6 +7,7 @@ import com.snowyrails.registry.ModBlocks;
 import com.snowyrails.registry.ModItems;
 import com.snowyrails.world.RouteConstants.ShelterBox;
 import com.snowyrails.world.StationBuilder.Canvas;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -27,9 +28,12 @@ import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.level.block.state.properties.DoorHingeSide;
 import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.level.block.state.properties.RailShape;
+import net.minecraft.world.level.levelgen.Heightmap;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Large handcrafted procedural setpieces introduced in Snowy Rails 0.9.0:
@@ -386,14 +390,19 @@ final class StationSetpieces {
 
     static void buildStation2AbandonedVillage(ServerLevel level, int ox, int by, int sz, List<ShelterBox> coldRuins) {
         Canvas c = new Canvas(level, ox, by, sz, 0x2200A802L);
-        c.clearAir(-50, 1, -66, 50, 16, 66);
-        // Paths, wells and detached buildings need the same grounded terrace as their houses.
-        c.supportDown(-50, -66, 50, 66, -1, 24, Blocks.STONE.defaultBlockState());
+        // Prepare the individual houses, landmarks and winding paths below rather than
+        // bulldozing a 101-by-133 rectangle. Existing snow hills between them remain.
 
         // Simple low snowy wooden halt plank crossing near center (flush at Y = by)
         for (int z = -12; z <= 12; z++) {
-            for (int x = 5; x <= 7; x++) c.set(x, 0, z, Blocks.GRAVEL);
-            for (int x = -7; x <= -5; x++) c.set(x, 0, z, Blocks.GRAVEL);
+            for (int x = 5; x <= 7; x++) {
+                prepareVillagePathColumn(c, x, z);
+                c.set(x, 0, z, Blocks.GRAVEL);
+            }
+            for (int x = -7; x <= -5; x++) {
+                prepareVillagePathColumn(c, x, z);
+                c.set(x, 0, z, Blocks.GRAVEL);
+            }
         }
 
         // Winding non-grid dirt/gravel country tracks branching into both sides of the village
@@ -443,12 +452,12 @@ final class StationSetpieces {
             int fx = -10 - c.rng.nextInt(32);
             int fz = -56 + i * 15 + c.rng.nextInt(5);
             for (int k = 0; k < 4; k++) {
-                if (c.rng.nextFloat() < 0.72F) c.set(fx - k, 1, fz + (k % 2), Blocks.SPRUCE_FENCE);
+                if (c.rng.nextFloat() < 0.72F) placeVillageFence(c, fx - k, fz + (k % 2));
             }
             int rx = 10 + c.rng.nextInt(32);
             int rz = -52 + i * 14 + c.rng.nextInt(5);
             for (int k = 0; k < 4; k++) {
-                if (c.rng.nextFloat() < 0.72F) c.set(rx + (k % 2), 1, rz + k, Blocks.SPRUCE_FENCE);
+                if (c.rng.nextFloat() < 0.72F) placeVillageFence(c, rx + (k % 2), rz + k);
             }
         }
 
@@ -457,17 +466,37 @@ final class StationSetpieces {
         c.coldCampfire(-12, 1, 10, Direction.EAST);
 
         // Moderate bandit presence (5 Tier 2 raiders patrolling between the 10 houses)
-        c.spawnBandit(-15, 1, -24, -18, 1, -24, 18, 2);
-        c.spawnBandit(-22, 1, 20, -24, 1, 20, 18, 2);
-        c.spawnBandit(18, 1, -18, 20, 1, -18, 18, 2);
-        c.spawnBandit(19, 1, 16, 20, 1, 14, 18, 2);
-        c.spawnBandit(18, 1, 42, 18, 1, 44, 16, 2);
+        spawnVillageBandit(c, -15, -24, -18, -24, 18);
+        spawnVillageBandit(c, -22, 20, -24, 20, 18);
+        spawnVillageBandit(c, 18, -18, 20, -18, 18);
+        spawnVillageBandit(c, 19, 16, 20, 14, 18);
+        spawnVillageBandit(c, 18, 42, 18, 44, 16);
 
         c.ensureTrackCorridorClear(-70, 70);
     }
 
+    private static void placeVillageFence(Canvas c, int x, int z) {
+        int wx = c.ox + x, wz = c.oz + z;
+        int top = c.level.getHeight(Heightmap.Types.WORLD_SURFACE, wx, wz) - 1;
+        BlockPos pos = new BlockPos(wx, top, wz);
+        BlockState ground = c.level.getBlockState(pos);
+        // Do not put random fence posts on top of a house or a roof.
+        if (!(ground.is(Blocks.SNOW) || ground.is(Blocks.SNOW_BLOCK) || ground.is(Blocks.DIRT)
+                || ground.is(Blocks.GRASS_BLOCK) || ground.is(Blocks.COARSE_DIRT)
+                || ground.is(Blocks.GRAVEL) || ground.is(Blocks.STONE))) return;
+        int y = ground.is(Blocks.SNOW) ? top : top + 1;
+        if (y >= c.by - 2 && y <= c.by + 5) c.set(x, y - c.by, z, Blocks.SPRUCE_FENCE);
+    }
+
+    private static void spawnVillageBandit(Canvas c, int x, int z, int homeX, int homeZ, int radius) {
+        int y = c.level.getHeight(Heightmap.Types.WORLD_SURFACE, c.ox + x, c.oz + z) - c.by;
+        int homeY = c.level.getHeight(Heightmap.Types.WORLD_SURFACE, c.ox + homeX, c.oz + homeZ) - c.by;
+        c.spawnBandit(x, Math.max(1, y), z, homeX, Math.max(1, homeY), homeZ, radius, 2);
+    }
+
     private static void paintWindingPath(Canvas c, int x0, int z0, int x1, int z1) {
         int steps = Math.max(Math.abs(x1 - x0), Math.abs(z1 - z0)) * 2 + 1;
+        Set<Long> prepared = new HashSet<>();
         for (int i = 0; i <= steps; i++) {
             float t = i / (float) steps;
             double wobble = Math.sin(t * Math.PI * 2.5) * 1.6;
@@ -476,14 +505,32 @@ final class StationSetpieces {
             if (Math.abs(px) <= 4) continue;
             for (int dz = -1; dz <= 1; dz++) {
                 for (int dx = -1; dx <= 1; dx++) {
-                    if (Math.abs(px + dx) <= 4) continue;
+                    int x = px + dx, z = pz + dz;
+                    if (Math.abs(x) <= 4) continue;
                     if (Math.abs(dx) == 1 && Math.abs(dz) == 1 && c.rng.nextFloat() < 0.65F) continue;
+                    long key = ((long) x << 32) ^ (z & 0xFFFFFFFFL);
+                    if (prepared.add(key)) prepareVillagePathColumn(c, x, z);
                     if (c.rng.nextFloat() < 0.72F) {
-                        c.set(px + dx, 0, pz + dz, c.rng.nextFloat() < 0.65F ? Blocks.GRAVEL : Blocks.COARSE_DIRT);
+                        c.set(x, 0, z, c.rng.nextFloat() < 0.65F ? Blocks.GRAVEL : Blocks.COARSE_DIRT);
                     }
                 }
             }
         }
+    }
+
+    private static void prepareVillagePathColumn(Canvas c, int x, int z) {
+        int wx = c.ox + x, wz = c.oz + z;
+        int top = Math.min(c.by + 17, c.level.getHeight(Heightmap.Types.WORLD_SURFACE, wx, wz));
+        // No terrain is raised in the power corridor. Keep its conductors overhead.
+        if (x >= -12 && x <= 8) top = Math.min(top, c.by + 6);
+        for (int y = c.by + 1; y < top; y++) {
+            c.cursor.set(wx, y, wz);
+            BlockState state = c.level.getBlockState(c.cursor);
+            if (!state.isAir() && !state.hasBlockEntity()) {
+                c.level.setBlock(c.cursor, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+            }
+        }
+        c.supportDown(x, z, x, z, -1, 24, Blocks.STONE.defaultBlockState());
     }
 
     /** Arbitrary-facing weathered wooden/stone village hut with collapsed roof, snowdrifts &amp; 2-3 loot crates. */
@@ -494,7 +541,8 @@ final class StationSetpieces {
         int x1 = x0 + sizeX - 1;
         int z0 = cz - sizeZ / 2;
         int z1 = z0 + sizeZ - 1;
-        c.supportDown(x0, z0, x1, z1, -1, 14, Blocks.COBBLESTONE.defaultBlockState());
+        c.clearAir(x0 - 1, 1, z0 - 1, x1 + 1, 12, z1 + 1);
+        c.supportDown(x0, z0, x1, z1, -1, 24, Blocks.COBBLESTONE.defaultBlockState());
         c.fill(x0, 0, z0, x1, 0, z1, Blocks.COBBLESTONE);
         c.fill(x0 + 1, 0, z0 + 1, x1 - 1, 0, z1 - 1, Blocks.SPRUCE_PLANKS);
 
@@ -594,6 +642,8 @@ final class StationSetpieces {
                                                  ResourceLocation lootTable, List<ShelterBox> coldRuins) {
         int r = halfU; // e.g. 4 -> 9x9 diamond footprint rotated 45°!
         int halfV = r + 1;
+        c.clearAir(cx - r - 1, 1, cz - r - 1, cx + r + 1, 12, cz + r + 1);
+        c.supportDown(cx - r, cz - r, cx + r, cz + r, -2, 24, Blocks.COBBLESTONE.defaultBlockState());
         BlockState logV = Blocks.ACACIA_LOG.defaultBlockState();
         BlockState plank = Blocks.SPRUCE_PLANKS.defaultBlockState();
 
@@ -649,6 +699,8 @@ final class StationSetpieces {
     }
 
     private static void buildVillageWell(Canvas c, int cx, int cz) {
+        c.clearAir(cx - 2, 1, cz - 2, cx + 2, 8, cz + 2);
+        c.supportDown(cx - 1, cz - 1, cx + 1, cz + 1, -1, 24, Blocks.COBBLESTONE.defaultBlockState());
         for (int dz = -1; dz <= 1; dz++) {
             for (int dx = -1; dx <= 1; dx++) {
                 boolean center = dx == 0 && dz == 0;
@@ -671,6 +723,8 @@ final class StationSetpieces {
     }
 
     private static void buildBurntShed(Canvas c, int cx, int cz) {
+        c.clearAir(cx - 3, 1, cz - 3, cx + 3, 8, cz + 3);
+        c.supportDown(cx - 3, cz - 3, cx + 3, cz + 3, -1, 24, Blocks.STONE.defaultBlockState());
         for (int dz = -3; dz <= 3; dz++) {
             for (int dx = -3; dx <= 3; dx++) {
                 boolean wall = Math.abs(dx) == 3 || Math.abs(dz) == 3;
@@ -687,6 +741,8 @@ final class StationSetpieces {
     }
 
     private static void buildBrokenWagon(Canvas c, int cx, int cz) {
+        c.clearAir(cx - 2, 1, cz - 2, cx + 2, 6, cz + 3);
+        c.supportDown(cx - 1, cz - 1, cx + 1, cz + 2, 0, 24, Blocks.STONE.defaultBlockState());
         for (int dz = -1; dz <= 2; dz++) {
             for (int dx = -1; dx <= 1; dx++) {
                 c.slab(cx + dx, 1, cz + dz, Blocks.SPRUCE_SLAB, true);
@@ -1633,7 +1689,7 @@ final class StationSetpieces {
         int cx = baseX + sideSign * 3;
         Direction faceRail = sideSign > 0 ? Direction.WEST : Direction.EAST;
         ResourceLocation basicLoot = RouteConstants.LOOT_RUINED_HOUSE;
-        c.clearAir(cx - 4, baseDy + 1, -5, cx + 4, baseDy + 7, 5);
+        c.clearAir(cx - 3, baseDy + 1, -4, cx + 3, baseDy + 7, 4);
         c.supportDown(cx - 3, -4, cx + 3, 4, baseDy - 1, 10, Blocks.COBBLESTONE.defaultBlockState());
 
         switch (Math.floorMod(variant, 4)) {

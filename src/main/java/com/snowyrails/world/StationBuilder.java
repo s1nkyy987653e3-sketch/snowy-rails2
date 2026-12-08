@@ -1202,7 +1202,8 @@ public final class StationBuilder {
         Direction faceTrack = enterDir.getOpposite();
 
         c.supportDown(x0 - 2, z0 - 2, x1 + 2, z1 + 2, baseDy - 1, 16, Blocks.STONE_BRICKS.defaultBlockState());
-        c.clearAir(x0 - 3, baseDy + 1, z0 - 2, x1 + 3, baseDy + 12, z1 + 2);
+        // The porch needs two clear blocks; leave the surrounding drifts intact.
+        c.clearAir(x0 - 2, baseDy + 1, z0 - 1, x1 + 2, baseDy + 12, z1 + 1);
 
         // Neat stone-brick foundation & warm dry oak floorboards flush at baseDy
         c.fill(x0, baseDy - 1, z0, x1, baseDy - 1, z1, Blocks.STONE_BRICKS);
@@ -1837,8 +1838,8 @@ public final class StationBuilder {
             }
         }
 
-        // Level only the planned footprint, remove terrain above its floor and fill underneath
-        // down to solid ground. This also protects 0.9.0 saved POIs in newly generated terrain.
+        // Prepare the actual building/door footprint, not the surrounding snowfield.
+        // This also protects 0.9.0 saved POIs in newly generated terrain.
         preparePoiGround(c, poi, baseDy);
 
         switch (poi.kind()) {
@@ -1905,11 +1906,9 @@ public final class StationBuilder {
 
     private static void preparePoiGround(Canvas c, PoiSpec poi, int baseDy) {
         int sign = poi.sideX() >= 0 ? 1 : -1;
-        int front = poi.sideX() - sign * 2;
-        int back = poi.sideX() + sign * (poi.depthOutwardX() + 2);
-        int x0 = Math.min(front, back);
-        int x1 = Math.max(front, back);
-        int halfZ = poi.clearHalfZ() + 2;
+        int x0 = poi.groundMinX();
+        int x1 = poi.groundMaxX();
+        int halfZ = poi.groundHalfZ();
         // Never cut the railway or the west-side power-line corridor.
         if (sign < 0) x1 = Math.min(x1, RouteConstants.POWER_LINE_X - 3);
         else x0 = Math.max(x0, 9);

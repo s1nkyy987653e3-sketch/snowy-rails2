@@ -40,10 +40,10 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 
 /**
- * Custom independent ChunkGenerator for the "Snowy Rails" winter world preset (0.10.0):
+ * Custom independent ChunkGenerator for the "Snowy Rails" winter world preset:
  * <ul>
- *   <li>Railway corridor, starting pad, all 4 stations &amp; every POI sit cleanly on smoothly
- *       graded level terraces strictly at {@link #GROUND_Y} = 63 (no floating corners or buried doors).</li>
+ *   <li>The railway, power line and actual structure foundations stay level at {@link #GROUND_Y} = 63;
+ *       nearby snowdrifts and rolling ground blend into the surrounding terrain.</li>
  *   <li>Varied cold relief: rolling snowy hills, dramatic distant rocky snow-capped mountain ridges,
  *       12 meandering frozen rivers spanned by heavy iron-truss railway bridges, and organic frozen lakes.</li>
  *   <li>Continuous overhead power line (ЛЭП) along {@code X = -9} with steel-concrete lattice pylons
@@ -185,8 +185,8 @@ public class SnowyPlainsChunkGenerator extends ChunkGenerator {
 
     /**
      * Fast direct-chunk terrain sculpting: carves meandering frozen rivers &amp; natural frozen lakes,
-     * raises soft rolling snowy hills and dramatic distant rocky mountain ridges, while smoothly
-     * flattening to exact {@link #GROUND_Y} = 63 on the railway, power-line shoulder, stations, and POIs.
+     * raises soft rolling snowy hills and distant mountain ridges, flattening only the railway,
+     * power-line shoulder and actual structure foundations to {@link #GROUND_Y} = 63.
      */
     @Override
     public void buildSurface(WorldGenRegion region, StructureManager structureManager,
@@ -210,10 +210,12 @@ public class SnowyPlainsChunkGenerator extends ChunkGenerator {
                 int absX = Math.abs(wx);
 
                 float riverD = RouteConstants.sampleRiverDepth(seed, wx, wz);
-                int clearingDistance = RouteConstants.distanceToAnyFlatClearing(seed, wx, wz);
-                float driftFade = RouteConstants.reliefFadeForDistance(clearingDistance, 10.0F);
-                float hillFade = RouteConstants.reliefFadeForDistance(clearingDistance, 22.0F);
-                float mtnFade = RouteConstants.terrainMountainFade(wx, clearingDistance);
+                int reservationDistance = RouteConstants.distanceToAnyFlatClearing(seed, wx, wz);
+                int foundationDistance = RouteConstants.distanceToTerrainFoundation(seed, wx, wz);
+                float waterFade = RouteConstants.reliefFadeForDistance(reservationDistance, 10.0F);
+                float driftFade = RouteConstants.reliefFadeForDistance(foundationDistance, 5.0F);
+                float hillFade = RouteConstants.reliefFadeForDistance(foundationDistance, 12.0F);
+                float mtnFade = RouteConstants.terrainMountainFade(wx, foundationDistance);
 
                 // 1) Frozen River channel (carves straight underneath railway bridges too!)
                 if (riverD > 0.01F) {
@@ -256,14 +258,15 @@ public class SnowyPlainsChunkGenerator extends ChunkGenerator {
                     continue;
                 }
 
-                // Reserved flat terrace (railway, power-line strip, start pad, stations, POIs) stays exact Y = 63!
+                // The actual floor/rail/power footprint stays exact Y = 63, not its entire apron.
                 if (driftFade <= 0.005F) {
                     continue;
                 }
 
-                // 2) Organic Frozen Lakes on open land (strictly masked away from stations, rails, power line & POIs!)
+                // Lakes still use the larger safety reservation, independent of the smaller
+                // relief footprint, so a naturally hilly apron never floods a building.
                 float lakeRaw = RouteConstants.sampleLakeRawFactor(seed, wx, wz);
-                float lakeD = lakeRaw * driftFade;
+                float lakeD = lakeRaw * waterFade;
                 if (lakeD > 0.04F) {
                     float nDetail = RouteConstants.smoothValueNoise(seed ^ 0x44A10CL, wx / 8.0F, wz / 8.0F);
                     int bedY = Math.max(56, GROUND_Y - Math.round(lakeD * 7.2F));
@@ -300,8 +303,8 @@ public class SnowyPlainsChunkGenerator extends ChunkGenerator {
 
                 // Smoothly suppress upland elevation right beside rivers & lakes so valleys meet shorelines naturally
                 float waterSuppress = 1.0F;
-                if (lakeRaw > 0.001F) {
-                    waterSuppress *= Math.max(0.0F, 1.0F - lakeRaw * 3.0F);
+                if (lakeD > 0.001F) {
+                    waterSuppress *= Math.max(0.0F, 1.0F - lakeD * 3.0F);
                 }
 
                 // 3) Multi-octave noise for drifts, plowed embankments, rolling hills & dramatic horizon mountains
@@ -326,6 +329,13 @@ public class SnowyPlainsChunkGenerator extends ChunkGenerator {
                     if (t > 0.0F) ridge = t * (0.45F + 0.55F * detail) * 0.85F;
                 }
 
+                // Low irregular snowbanks in the otherwise tree/water-free structure
+                // reservations. They rise gradually from the small foundation footprint,
+                // rather than outlining the old rectangular clearing.
+                float apronNoise = RouteConstants.smoothValueNoise(seed ^ 0x70A9B1L, wx / 13.0F, wz / 13.0F);
+                float apronBlend = 1.0F - RouteConstants.reliefFadeForDistance(reservationDistance, 10.0F);
+                float apronDrift = Math.max(0.0F, apronNoise - 0.18F) * 2.0F * apronBlend * driftFade;
+
                 // Rolling snow-blanketed hills (+0 .. +9.5 blocks)
                 float hillVal = Math.max(0.0F, (hillLow * 0.68F + hillMid * 0.32F) - 0.32F);
                 float hillH = hillVal * hillVal * 22.0F * hillFade * waterSuppress;
@@ -348,7 +358,7 @@ public class SnowyPlainsChunkGenerator extends ChunkGenerator {
                     continue;
                 }
 
-                float totalH = (drift + ridge) * driftFade * waterSuppress + hillH + mtnH;
+                float totalH = ((drift + ridge) * driftFade + apronDrift) * waterSuppress + hillH + mtnH;
                 int fullBlocks = (int) Math.floor(totalH);
                 int snowLayers = Math.round((totalH - fullBlocks) * 8.0F);
                 if (snowLayers >= 8) {

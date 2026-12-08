@@ -150,6 +150,47 @@ public final class RouteConstants {
             };
         }
 
+        // Only the actual floor, access/roof clearance and city courtyard need a level
+        // foundation. Keep the larger placement/forest/water reservation above unchanged:
+        // it is also part of the persisted deterministic POI layout.
+        private int groundFrontOffset() {
+            return switch (kind) {
+                case POI_KIND_MICRO_RUIN -> 0;
+                case POI_KIND_RUINED_HOUSE -> -1;
+                default -> -2;
+            };
+        }
+
+        private int groundBackOffset() {
+            return switch (kind) {
+                case POI_KIND_RUINED_CITY -> 31;
+                case POI_KIND_PANEL_BLOCK -> 13;
+                case POI_KIND_SURVIVOR_HOUSE -> 11;
+                case POI_KIND_MICRO_RUIN -> 6;
+                default -> 8;
+            };
+        }
+
+        public int groundMinX() {
+            int sign = sideX >= 0 ? 1 : -1;
+            return Math.min(sideX + sign * groundFrontOffset(), sideX + sign * groundBackOffset());
+        }
+
+        public int groundMaxX() {
+            int sign = sideX >= 0 ? 1 : -1;
+            return Math.max(sideX + sign * groundFrontOffset(), sideX + sign * groundBackOffset());
+        }
+
+        public int groundHalfZ() {
+            return switch (kind) {
+                case POI_KIND_RUINED_CITY -> 24;
+                case POI_KIND_PANEL_BLOCK -> 10;
+                case POI_KIND_SURVIVOR_HOUSE -> 6;
+                case POI_KIND_MICRO_RUIN -> 4;
+                default -> 5;
+            };
+        }
+
         public boolean overlapsClearing(int originX, int originZ, int wx, int wz, int margin) {
             return distanceOutsideClearing(originX, originZ, wx, wz, margin) <= 0;
         }
@@ -294,6 +335,16 @@ public final class RouteConstants {
     private static volatile PoiCache flatPoiCache;
     private static volatile PoiCache legacyFlatPoiCache;
     private static volatile RiverCache riverCache;
+
+    // Small prepared footprints in the abandoned village (relative X and Z).
+    // Open snow between the houses is deliberately not one enormous level terrace.
+    private static final int[][] VILLAGE_FOUNDATIONS = {
+            {-22, -13, -51, -41}, {-38, -28, -29, -19}, {-21, -12, -10, 2},
+            {-41, -31, 17, 26}, {-25, -15, 42, 52}, {15, 25, -54, -44},
+            {30, 40, -26, -16}, {12, 21, 0, 11}, {31, 41, 24, 34},
+            {12, 21, 46, 55}, {14, 18, -17, -13}, {-26, -20, 11, 17},
+            {-14, -10, -28, -23}, {22, 26, 17, 22}
+    };
 
     private RouteConstants() {
     }
@@ -636,17 +687,17 @@ public final class RouteConstants {
     }
 
     /**
-     * Returns {@code true} if {@code (wx, wz)} is inside a reserved flat-world building/road/track footprint
-     * where trees, boulders, snowdrifts, and random fences must NOT spawn.
+     * Returns {@code true} inside the conservative flat-world reservation where trees,
+     * boulders and random decorations must not spawn. Snow relief can extend into its apron.
      */
     public static boolean isFlatWorldClearing(long seed, int wx, int wz) {
         return distanceToAnyFlatClearing(seed, wx, wz) <= 0;
     }
 
     /**
-     * Minimum Chebyshev distance in blocks outside the nearest reserved level footprint
-     * (railway corridor, power-line shoulder, start pad, semaphore gates, all 4 stations, and all POIs).
-     * Guarantees every structure sits cleanly on a solid, level {@code Y = 63} terrace!
+     * Conservative distance outside the railway, power-line, station and POI reservations.
+     * This larger mask keeps water and decorations away; the relief mask below uses much
+     * smaller actual foundations, so the entire reservation no longer becomes a flat rectangle.
      */
     public static int distanceToAnyFlatClearing(long seed, int wx, int wz) {
         // Central railway track corridor (|X| <= 8) + west overhead power line strip (X = -12..-6)
@@ -675,7 +726,7 @@ public final class RouteConstants {
             }
         }
 
-        // Major campaign stations (exact cleared rectangles + generous terrace apron!)
+        // Major campaign stations: a conservative reservation for water and decorations.
         for (StationSpec st : STATIONS) {
             int hz = st.halfLengthZ() + 10;
             if (Math.abs(wz - st.zOffset()) <= hz + 36) {
@@ -701,28 +752,81 @@ public final class RouteConstants {
     }
 
     /**
-     * Smooth terrain-relief mask in {@code [0, 1]} for near-ground snowdrifts &amp; small details (10-block transition).
+     * Distance outside the actual level foundations used by terrain sculpting. Rounded
+     * corners and short transitions let snowdrifts and small hills approach buildings,
+     * while the rail/power envelope and each floor and entrance remain level. The larger
+     * {@link #distanceToAnyFlatClearing} reservation still protects water and decorations.
+     * Both saved POI layouts are included because the chunk generator cannot read saved route
+     * data when it sculpts a chunk. This does not change any POI IDs or positions.
+     */
+    public static int distanceToTerrainFoundation(long seed, int wx, int wz) {
+        if (wx >= -12 && wx <= 8) return 0;
+        int minDist = wx < -12 ? -12 - wx : wx - 8;
+
+        if (Math.abs((long) wz) <= 54) {
+            minDist = Math.min(minDist, distanceToRectangle(wx, wz, 5, 10, -22, 22));
+        }
+        if (Math.abs((long) wz - 5000) <= 65) {
+            minDist = Math.min(minDist, distanceToRectangle(wx, wz - 5000, 5, 30, -30, 30));
+        }
+        if (Math.abs((long) wz - 10000) <= 90) {
+            int z = wz - 10000;
+            for (int[] box : VILLAGE_FOUNDATIONS) {
+                minDist = Math.min(minDist, distanceToRectangle(wx, z, box[0], box[1], box[2], box[3]));
+                if (minDist == 0) return 0;
+            }
+        }
+        if (Math.abs((long) wz - 15000) <= 110) {
+            minDist = Math.min(minDist, distanceToRectangle(wx, wz - 15000, -60, 60, -76, 76));
+        }
+        if (Math.abs((long) wz - 20000) <= 90) {
+            minDist = Math.min(minDist, distanceToRectangle(wx, wz - 20000, -24, 24, -50, 56));
+        }
+        if (minDist == 0) return 0;
+        minDist = distanceToPoiFoundations(getFlatWorldPoisCached(seed), wx, wz, minDist);
+        if (minDist == 0) return 0;
+        return distanceToPoiFoundations(getLegacyFlatWorldPoisCached(seed), wx, wz, minDist);
+    }
+
+    private static int distanceToPoiFoundations(List<PoiSpec> pois, int wx, int wz, int minDist) {
+        for (PoiSpec poi : pois) {
+            // Only the nearest 30 blocks affect the widest terrain fade.
+            if (Math.abs((long) wz - poi.zOffset()) > poi.groundHalfZ() + 30) continue;
+            int d = distanceToRectangle(wx, wz - poi.zOffset(), poi.groundMinX(), poi.groundMaxX(),
+                    -poi.groundHalfZ(), poi.groundHalfZ());
+            if (d < minDist) {
+                minDist = d;
+                if (minDist == 0) return 0;
+            }
+        }
+        return minDist;
+    }
+
+    private static int distanceToRectangle(int x, int z, int x0, int x1, int z0, int z1) {
+        int dx = x < x0 ? x0 - x : (x > x1 ? x - x1 : 0);
+        int dz = z < z0 ? z0 - z : (z > z1 ? z - z1 : 0);
+        // Euclidean distance makes the transition fan out smoothly at corners.
+        return (int) Math.sqrt((double) dx * dx + (double) dz * dz);
+    }
+
+    /**
+     * Conservative reservation fade for decorations (10-block transition).
      */
     public static float flatReliefFade(long seed, int wx, int wz) {
         return smoothstep(distanceToAnyFlatClearing(seed, wx, wz) / 10.0F);
     }
 
-    /**
-     * Broad, gentle transition mask in {@code [0, 1]} for rolling hills (22-block graded slopes around structures).
-     */
+    /** Gentle rolling-hill transition around the actual foundations. */
     public static float terrainHillFade(long seed, int wx, int wz) {
-        return smoothstep(distanceToAnyFlatClearing(seed, wx, wz) / 22.0F);
+        return smoothstep(distanceToTerrainFoundation(seed, wx, wz) / 12.0F);
     }
 
-    /**
-     * Wide horizon mask in {@code [0, 1]} for dramatic distant snow-capped mountain ridges
-     * ({@code |X| >= 56}, graded smoothly around distant POIs so every building sits in a clean level basin).
-     */
+    /** Wide horizon mask for distant ridges, graded around actual foundations. */
     public static float terrainMountainFade(long seed, int wx, int wz) {
-        return terrainMountainFade(wx, distanceToAnyFlatClearing(seed, wx, wz));
+        return terrainMountainFade(wx, distanceToTerrainFoundation(seed, wx, wz));
     }
 
-    /** Reuse a single clearing lookup for all three terrain masks in each generated column. */
+    /** Reuse a distance lookup for smoothly graded terrain masks. */
     public static float reliefFadeForDistance(int distance, float transitionWidth) {
         return smoothstep(distance / transitionWidth);
     }

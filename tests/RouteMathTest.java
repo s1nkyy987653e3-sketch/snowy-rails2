@@ -101,6 +101,42 @@ public final class RouteMathTest {
         }
     }
 
+    private static void testSmallerTerrainFoundations() {
+        long seed = 42L;
+        for (int z : new int[]{0, 444, 5000, 10000, 15000, 19966, 20000}) {
+            for (int x = -12; x <= 8; x++) {
+                check(RouteConstants.distanceToTerrainFoundation(seed, x, z) == 0,
+                        "railway or power corridor lost clearance at " + x + "," + z);
+            }
+        }
+        for (List<PoiSpec> layout : List.of(RouteConstants.getFlatWorldPoisCached(seed),
+                RouteConstants.getLegacyFlatWorldPoisCached(seed))) {
+            for (PoiSpec p : layout) {
+                for (int x : new int[]{p.groundMinX(), (p.groundMinX() + p.groundMaxX()) / 2, p.groundMaxX()}) {
+                    for (int z : new int[]{p.zOffset() - p.groundHalfZ(), p.zOffset(), p.zOffset() + p.groundHalfZ()}) {
+                        check(RouteConstants.distanceToTerrainFoundation(seed, x, z) == 0,
+                                "POI foundation is not level: " + p + " at " + x + "," + z);
+                    }
+                }
+            }
+        }
+        PoiSpec micro = RouteConstants.getFlatWorldPoisCached(seed).stream()
+                .filter(p -> p.kind() == RouteConstants.POI_KIND_MICRO_RUIN).findFirst().orElseThrow();
+        int apronX = micro.sideX() < 0 ? micro.groundMinX() - 4 : micro.groundMaxX() + 4;
+        check(RouteConstants.distanceToAnyFlatClearing(seed, apronX, micro.zOffset()) == 0,
+                "fixture must be inside the old large reservation");
+        check(RouteConstants.distanceToTerrainFoundation(seed, apronX, micro.zOffset()) >= 3,
+                "micro-ruin apron is still an entirely level rectangle");
+        check(RouteConstants.distanceToAnyFlatClearing(seed, 48, 10000) == 0
+                        && RouteConstants.distanceToTerrainFoundation(seed, 48, 10000) > 0,
+                "the village is still one level rectangle");
+        check(RouteConstants.distanceToTerrainFoundation(seed, 17, 10006) == 0,
+                "village hut floor is not reserved");
+        check(RouteConstants.distanceToTerrainFoundation(seed, 58, 15070) == 0
+                        && RouteConstants.distanceToTerrainFoundation(seed, 23, 20055) == 0,
+                "city or depot working area is not reserved");
+    }
+
     private static void testConcurrentCaches() throws Exception {
         Map<Long, List<PoiSpec>> expected = new HashMap<>();
         for (long seed : SEEDS) expected.put(seed, RouteConstants.generatePois(seed, true));
@@ -128,7 +164,8 @@ public final class RouteMathTest {
     public static void main(String[] args) throws Exception {
         testSavedLayouts();
         testRiversAndPowerLine();
+        testSmallerTerrainFoundations();
         testConcurrentCaches();
-        System.out.println("Route math, legacy compatibility, bridge/line and concurrent cache invariants passed.");
+        System.out.println("Route math, smaller foundations, legacy compatibility, bridge/line and concurrent cache invariants passed.");
     }
 }

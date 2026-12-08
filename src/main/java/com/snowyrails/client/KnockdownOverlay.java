@@ -46,7 +46,7 @@ public final class KnockdownOverlay {
         }
 
         int a = Math.min(232, Math.max(0, Math.round(alpha * 255.0F)));
-        int edgeA = Math.min(250, Math.round(Math.min(1.0F, alpha + 0.14F) * 255.0F));
+        int edgeA = Math.min(220, Math.round(Math.min(1.0F, alpha + 0.08F) * 255.0F));
         int centerColor = (a << 24) | 0x050A14;
         int edgeColor = (edgeA << 24) | 0x02040A;
 
@@ -58,7 +58,7 @@ public final class KnockdownOverlay {
         // Frozen crystalline rim framing the blackout screen
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
-        gg.setColor(0.85F, 0.96F, 1.0F, Math.min(0.88F, alpha * 0.95F));
+        gg.setColor(0.85F, 0.96F, 1.0F, Math.min(0.28F, alpha * 0.40F));
         gg.blit(HudTheme.FROST_VIGNETTE_HEAVY, 0, 0, width, height, 0.0F, 0.0F, 256, 256, 256, 256);
         gg.setColor(1.0F, 1.0F, 1.0F, 1.0F);
         RenderSystem.disableBlend();

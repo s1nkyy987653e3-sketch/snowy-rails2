@@ -3,6 +3,7 @@ package com.snowyrails.world.gen;
 import com.snowyrails.network.SyncTrainDataS2CPacket;
 import com.snowyrails.train.TrackStreamingTestAccess;
 import com.snowyrails.world.RouteConstants;
+import com.snowyrails.world.RouteManager;
 import com.snowyrails.world.RouteRetrofitTestAccess;
 import com.snowyrails.world.RouteSavedData;
 import com.snowyrails.world.StationBuilder;
@@ -18,6 +19,7 @@ import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -33,6 +35,8 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Map;
 
 /** Headless integration coverage against Minecraft's actual 1.20.1 chunk implementation. */
 @GameTestHolder("snowyrails")
@@ -150,6 +154,169 @@ public class SnowyTerrainGameTests {
             }
         }
         throw new IllegalStateException("could not find a representative lake");
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void terrainReliefReachesPoiAprons(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var generator = new SnowyPlainsChunkGenerator(level.getChunkSource().getGenerator().getBiomeSource());
+        var poi = RouteConstants.getFlatWorldPoisCached(SEED).stream()
+                .filter(p -> p.kind() == RouteConstants.POI_KIND_MICRO_RUIN).findFirst().orElseThrow();
+        Map<Long, ProtoChunk> chunks = new HashMap<>();
+        BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+        int raisedColumns = 0;
+        for (int z = poi.zOffset() - poi.groundHalfZ() - 8; z <= poi.zOffset() + poi.groundHalfZ() + 8; z++) {
+            for (int x = poi.groundMinX() - 8; x <= poi.groundMaxX() + 8; x++) {
+                int cx = Math.floorDiv(x, 16), cz = Math.floorDiv(z, 16);
+                long key = ((long) cx << 32) ^ (cz & 0xFFFFFFFFL);
+                ProtoChunk chunk = chunks.get(key);
+                if (chunk == null) {
+                    chunk = new ProtoChunk(new ChunkPos(cx, cz), UpgradeData.EMPTY, level,
+                            level.registryAccess().registryOrThrow(Registries.BIOME), null);
+                    chunk.setStatus(ChunkStatus.BIOMES);
+                    generator.fillFromNoise(Runnable::run, null, null, null, chunk).join();
+                    chunk.setStatus(ChunkStatus.NOISE);
+                    SnowyPlainsChunkGenerator.sculptSurface(SEED, chunk);
+                    chunks.put(key, chunk);
+                }
+                var aboveBed = chunk.getBlockState(cursor.set(Math.floorMod(x, 16),
+                        SnowyPlainsChunkGenerator.GROUND_Y + 1, Math.floorMod(z, 16)));
+                boolean inFoundation = x >= poi.groundMinX() && x <= poi.groundMaxX()
+                        && Math.abs(z - poi.zOffset()) <= poi.groundHalfZ();
+                if (inFoundation && !aboveBed.isAir()) {
+                    throw new IllegalStateException("micro-ruin floor or entrance buried at " + x + "," + z);
+                }
+                if (!inFoundation && RouteConstants.distanceToAnyFlatClearing(SEED, x, z) == 0
+                        && aboveBed.is(Blocks.SNOW_BLOCK)) raisedColumns++;
+            }
+        }
+        if (raisedColumns < 10) {
+            throw new IllegalStateException("old POI apron remains flat; raised columns=" + raisedColumns);
+        }
+        succeedAndLog(helper, "terrainReliefReachesPoiAprons");
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void microPoiPreservesNearbyDrifts(GameTestHelper helper) {
+        var level = helper.getLevel();
+        int ox = 1024, bed = 200;
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (int variant = 0; variant < 4; variant++) {
+            int sign = variant % 2 == 0 ? 1 : -1;
+            int pz = 2048 + variant * 32;
+            var poi = new RouteConstants.PoiSpec(900 + variant, pz, sign * 21,
+                    RouteConstants.POI_KIND_MICRO_RUIN, false, 1, variant);
+            for (int z = -4; z <= 4; z++) {
+                for (int x = poi.groundMinX(); x <= poi.groundMaxX(); x++) {
+                    level.setBlock(pos.set(ox + x, bed - 3, pz + z), Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
+                    level.setBlock(pos.set(ox + x, bed - 2, pz + z), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+                    level.setBlock(pos.set(ox + x, bed - 1, pz + z), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+                    level.setBlock(pos.set(ox + x, bed, pz + z), Blocks.SNOW_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
+                    for (int y = bed + 1; y <= bed + 8; y++) {
+                        level.setBlock(pos.set(ox + x, y, pz + z), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+                    }
+                }
+            }
+            int edgeX = sign > 0 ? poi.groundMaxX() + 1 : poi.groundMinX() - 1;
+            BlockPos driftX = new BlockPos(ox + edgeX, bed + 1, pz);
+            BlockPos driftZ = new BlockPos(ox + poi.sideX() + sign * 3, bed + 1, pz + 5);
+            for (BlockPos drift : new BlockPos[]{driftX, driftZ}) {
+                level.setBlock(drift, Blocks.SNOW_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
+                level.setBlock(drift.above(), Blocks.SNOW_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
+            }
+            StationBuilder.buildRandomPoi(level, ox, bed, pz, poi, true, new ArrayList<>(), new ArrayList<>());
+            for (BlockPos drift : new BlockPos[]{driftX, driftZ}) {
+                if (!level.getBlockState(drift).is(Blocks.SNOW_BLOCK)
+                        || !level.getBlockState(drift.above()).is(Blocks.SNOW_BLOCK)) {
+                    throw new IllegalStateException("micro variant " + variant + " bulldozed snow at " + drift);
+                }
+            }
+            BlockPos support = new BlockPos(ox + poi.sideX() + sign * 3, bed - 1, pz);
+            if (level.getBlockState(support).isAir() || level.getBlockState(support.below()).isAir()) {
+                throw new IllegalStateException("micro variant " + variant + " has a floating foundation");
+            }
+        }
+        succeedAndLog(helper, "microPoiPreservesNearbyDrifts");
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 800)
+    public static void villagePreservesSnowBetweenBuildings(GameTestHelper helper) {
+        var level = helper.getLevel();
+        int ox = 1536, bed = 200, sz = 2048;
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        // A synthetic preset-like base high above the GameTest server's noise terrain.
+        for (int z = -66; z <= 66; z++) {
+            for (int x = -50; x <= 50; x++) {
+                level.setBlock(pos.set(ox + x, bed - 1, sz + z), Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
+                level.setBlock(pos.set(ox + x, bed, sz + z), Blocks.SNOW_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
+            }
+        }
+        BlockPos foundation = new BlockPos(ox + 17, bed - 1, sz + 6);
+        level.setBlock(foundation, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+        level.setBlock(foundation.below(), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+        level.setBlock(foundation.below(2), Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
+        BlockPos drift = new BlockPos(ox + 28, bed + 1, sz);
+        level.setBlock(drift, Blocks.SNOW_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
+        level.setBlock(drift.above(), Blocks.SNOW_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
+
+        StationBuilder.buildCampaignStation(level, ox, bed, sz, 2, new ArrayList<>(), new ArrayList<>());
+        if (!level.getBlockState(drift).is(Blocks.SNOW_BLOCK)
+                || !level.getBlockState(drift.above()).is(Blocks.SNOW_BLOCK)) {
+            throw new IllegalStateException("village builder erased the snow between houses");
+        }
+        if (!level.getBlockState(foundation).is(Blocks.COBBLESTONE)
+                || !level.getBlockState(foundation.below()).is(Blocks.COBBLESTONE)
+                || !level.getBlockState(foundation.above()).is(Blocks.SPRUCE_PLANKS)) {
+            throw new IllegalStateException("village hut lost its floor or supported foundation");
+        }
+        for (int z : new int[]{-60, 0, 60}) {
+            for (int x = -4; x <= 4; x++) {
+                for (int y = 1; y <= 9; y++) {
+                    if (!level.getBlockState(pos.set(ox + x, bed + y, sz + z)).isAir()) {
+                        throw new IllegalStateException("village blocks the train corridor at " + pos);
+                    }
+                }
+            }
+        }
+        succeedAndLog(helper, "villagePreservesSnowBetweenBuildings");
+    }
+
+    @GameTest(template = "empty")
+    public static void permanentBlizzardRestoresAfterClear(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var data = level.getServer().getWorldData().overworldData();
+        var rule = level.getGameRules().getRule(GameRules.RULE_WEATHER_CYCLE);
+        boolean cycle = rule.get(), wasRaining = data.isRaining(), wasThundering = data.isThundering();
+        int clearTime = data.getClearWeatherTime(), rainTime = data.getRainTime(), thunderTime = data.getThunderTime();
+        try {
+            // The normal GameTest world is not our preset and must not be changed by the gate.
+            if (SnowyPlainsChunkGenerator.isSnowyRailsWorld(level)) {
+                throw new IllegalStateException("weather isolation fixture unexpectedly uses the custom generator");
+            }
+            rule.set(true, level.getServer());
+            level.setWeatherParameters(1000, 0, false, false);
+            RouteManager.maintainWinterWeather(level);
+            if (!rule.get() || data.isRaining() || data.isThundering()) {
+                throw new IllegalStateException("winter weather leaked into a normal Overworld");
+            }
+            RouteRetrofitTestAccess.applyPermanentBlizzard(level);
+            if (rule.get() || !data.isRaining() || !data.isThundering()
+                    || data.getClearWeatherTime() != 0 || data.getRainTime() <= 0 || data.getThunderTime() <= 0) {
+                throw new IllegalStateException("thunder weather flags or frozen cycle were not installed");
+            }
+            // A later /weather clear or gamerule change must be corrected by the same operation.
+            rule.set(true, level.getServer());
+            level.setWeatherParameters(500, 0, false, false);
+            RouteRetrofitTestAccess.applyPermanentBlizzard(level);
+            if (rule.get() || !data.isRaining() || !data.isThundering() || data.getClearWeatherTime() != 0) {
+                throw new IllegalStateException("the blizzard was not restored after clearing the weather");
+            }
+        } finally {
+            level.setWeatherParameters(clearTime, rainTime, wasRaining, wasThundering);
+            data.setThunderTime(thunderTime);
+            rule.set(cycle, level.getServer());
+        }
+        succeedAndLog(helper, "permanentBlizzardRestoresAfterClear");
     }
 
     @GameTest(template = "empty")
