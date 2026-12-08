@@ -105,7 +105,7 @@ Git делает различие веток только при мерже; а�
 | `src/main/java/com/snowyrails/registry/ModBlocks.java` | **только чат №2** |
 | `src/main/java/com/snowyrails/registry/ModItems.java`, `ModBlockEntities.java`, `ModMenus.java`, `ModEntities.java`, `ModCreativeTabs.java`, `ModWorldGen.java` | **только чат №2** |
 | `build.gradle` | **никто** без человека |
-| `gradle.properties` | **никто** без человека |
+| `gradle.properties` (в том числе `mod_version`) | **никто** без человека — **релиз поднимает версию только человек** (см. `docs/RELEASE.md`) |
 | `src/main/resources/META-INF/mods.toml` | **никто** без человека |
 | `.github/workflows/build.yml` | **никто** без человека |
 | `TEAM.md`, `TASKS.md`, `AGENT-BRIEF.md`, `KICKOFF.md` | **только человек** |
@@ -156,7 +156,9 @@ Git делает различие веток только при мерже; а�
    (сообщение вида `wip(textures): ...`). Долгих «тихих» периодов быть не должно.
 4. Push — **только в свою ветку**.
 5. PR — **только из своей ветки в `main`**. Никогда не мержить самому: мержит человек.
-6. В `main` — **не пушить никогда**.
+6. В `main` — **не пушить никогда**. **Релиз — не твоя работа:** версию не поднимать,
+   `Run workflow` не запускать, PR не мержить. Готово к релизу — напиши человеку в отчёте
+   (`docs/RELEASE.md`).
 
 Формат сообщения коммита:
 

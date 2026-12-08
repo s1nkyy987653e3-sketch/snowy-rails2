@@ -172,6 +172,18 @@ jobs:
             exit 1
           fi
 
+          # --- Release gate: версия должна быть поднята относительно main ---
+          # Иначе "релиз" это просто свежая сборка посреди работы, и игроки
+          # скачают недоделанную деревню/текстуры.
+          MAIN_PROPERTIES="$(git show origin/main:gradle.properties 2>/dev/null || true)"
+          MAIN_VERSION="$(printf '%s' "${MAIN_PROPERTIES}" | grep -E '^mod_version=' | cut -d'=' -f2- | tr -d '\r')"
+          RELEASE_READY=true
+          if [[ -n "${MAIN_VERSION}" && "${MOD_VERSION}" == "${MAIN_VERSION}" ]]; then
+            RELEASE_READY=false
+            echo "::warning title=Not a release build::mod_version=${MOD_VERSION} не поднят относительно main (${MAIN_VERSION}). Релиз не публикуется — это обычная сборка."
+          fi
+          echo "release_ready=${RELEASE_READY}" >> "${GITHUB_OUTPUT}"
+
           SHORT_SHA="${GITHUB_SHA::7}"
           TAG="v${MOD_VERSION}-build.${GITHUB_RUN_NUMBER}-${SHORT_SHA}"
           JAR_NAME="$(basename "${JAR_PATH}")"
@@ -194,12 +206,14 @@ jobs:
           if-no-files-found: error
 
       - name: Explain skipped release
-        if: env.PUBLISH != 'true'
+        if: env.PUBLISH != 'true' || steps.verify.outputs.release_ready != 'true'
         run: |
-          echo "::notice title=Release skipped::Сборка и тесты прошли. Релиз не публикуется: он делается вручную (workflow_dispatch с publish=true) или пушем в main."
+          echo "::notice title=Release skipped::Сборка и тесты прошли, JAR доступен как artifact. Релиз не публикуется:"
+          echo "::notice::  1) релиз делает человек — пушем в main или Actions → Run workflow с publish=true;"
+          echo "::notice::  2) и только если mod_version в gradle.properties поднят относительно main."
 
       - name: Publish GitHub Release
-        if: env.PUBLISH == 'true'
+        if: env.PUBLISH == 'true' && steps.verify.outputs.release_ready == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ steps.verify.outputs.tag }}
