@@ -156,6 +156,51 @@ public final class ModItems {
     public static final RegistryObject<Item> CITY_BOTTLE_SHELF = registerBlockItem("third_station_bottle_shelf", ModBlocks.CITY_BOTTLE_SHELF);
     public static final RegistryObject<Item> CITY_CASH_REGISTER = registerBlockItem("third_station_cash_register", ModBlocks.CITY_CASH_REGISTER);
 
+    public static final RegistryObject<Item> CITY_POSTER_FLOWERS = registerBlockItem("third_station_poster_flowers", ModBlocks.CITY_POSTER_FLOWERS);
+    public static final RegistryObject<Item> CITY_POSTER_CLOTHES = registerBlockItem("third_station_poster_clothes", ModBlocks.CITY_POSTER_CLOTHES);
+    public static final RegistryObject<Item> CITY_POSTER_TOYS = registerBlockItem("third_station_poster_toys", ModBlocks.CITY_POSTER_TOYS);
+    public static final RegistryObject<Item> CITY_POSTER_BOTTLES = registerBlockItem("third_station_poster_bottles", ModBlocks.CITY_POSTER_BOTTLES);
+    public static final RegistryObject<Item> CITY_POSTER_PARCELS = registerBlockItem("third_station_poster_parcels", ModBlocks.CITY_POSTER_PARCELS);
+    public static final RegistryObject<Item> CITY_POSTER_WATCHES = registerBlockItem("third_station_poster_watches", ModBlocks.CITY_POSTER_WATCHES);
+
+    // Purpose-built station-three furniture and pickup-point sign.
+    public static final RegistryObject<Item> CITY_DISPLAY_BREAD = registerBlockItem("third_station_display_bread", ModBlocks.CITY_DISPLAY_BREAD);
+    public static final RegistryObject<Item> CITY_DISPLAY_PRODUCE = registerBlockItem("third_station_display_produce", ModBlocks.CITY_DISPLAY_PRODUCE);
+    public static final RegistryObject<Item> CITY_DISPLAY_TOOLS = registerBlockItem("third_station_display_tools", ModBlocks.CITY_DISPLAY_TOOLS);
+    public static final RegistryObject<Item> CITY_DISPLAY_MAGAZINES = registerBlockItem("third_station_display_magazines", ModBlocks.CITY_DISPLAY_MAGAZINES);
+    public static final RegistryObject<Item> CITY_DISPLAY_BOOKS = registerBlockItem("third_station_display_books", ModBlocks.CITY_DISPLAY_BOOKS);
+    public static final RegistryObject<Item> CITY_DISPLAY_FLOWERS = registerBlockItem("third_station_display_flowers", ModBlocks.CITY_DISPLAY_FLOWERS);
+    public static final RegistryObject<Item> CITY_DISPLAY_CLOTHES = registerBlockItem("third_station_display_clothes", ModBlocks.CITY_DISPLAY_CLOTHES);
+    public static final RegistryObject<Item> CITY_DISPLAY_TOYS = registerBlockItem("third_station_display_toys", ModBlocks.CITY_DISPLAY_TOYS);
+    public static final RegistryObject<Item> CITY_DISPLAY_ELECTRONICS = registerBlockItem("third_station_display_electronics", ModBlocks.CITY_DISPLAY_ELECTRONICS);
+    public static final RegistryObject<Item> CITY_DISPLAY_MEAT = registerBlockItem("third_station_display_meat", ModBlocks.CITY_DISPLAY_MEAT);
+    public static final RegistryObject<Item> CITY_DISPLAY_FISH = registerBlockItem("third_station_display_fish", ModBlocks.CITY_DISPLAY_FISH);
+    public static final RegistryObject<Item> CITY_DISPLAY_WATCHES = registerBlockItem("third_station_display_watches", ModBlocks.CITY_DISPLAY_WATCHES);
+    public static final RegistryObject<Item> CITY_DISPLAY_POST = registerBlockItem("third_station_display_post", ModBlocks.CITY_DISPLAY_POST);
+    public static final RegistryObject<Item> CITY_DISPLAY_CAFE = registerBlockItem("third_station_display_cafe", ModBlocks.CITY_DISPLAY_CAFE);
+    public static final RegistryObject<Item> CITY_DISPLAY_MEDICAL = registerBlockItem("third_station_display_medical", ModBlocks.CITY_DISPLAY_MEDICAL);
+    public static final RegistryObject<Item> CITY_DISPLAY_PARCELS = registerBlockItem("third_station_display_parcels", ModBlocks.CITY_DISPLAY_PARCELS);
+    public static final RegistryObject<Item> CITY_DISPLAY_KITCHEN = registerBlockItem("third_station_display_kitchen", ModBlocks.CITY_DISPLAY_KITCHEN);
+    public static final RegistryObject<Item> CITY_SHOP_COUNTER = registerBlockItem("third_station_shop_counter", ModBlocks.CITY_SHOP_COUNTER);
+    public static final RegistryObject<Item> CITY_PHARMACY_COUNTER = registerBlockItem("third_station_pharmacy_counter", ModBlocks.CITY_PHARMACY_COUNTER);
+    public static final RegistryObject<Item> CITY_PICKUP_COUNTER = registerBlockItem("third_station_pickup_counter", ModBlocks.CITY_PICKUP_COUNTER);
+    public static final RegistryObject<Item> CITY_PICKUP_TERMINAL = registerBlockItem("third_station_pickup_terminal", ModBlocks.CITY_PICKUP_TERMINAL);
+    public static final RegistryObject<Item> CITY_PICKUP_PARCEL = registerBlockItem("third_station_pickup_parcel", ModBlocks.CITY_PICKUP_PARCEL);
+    public static final RegistryObject<Item> CITY_FIRST_AID_KIT = registerBlockItem("third_station_first_aid_kit", ModBlocks.CITY_FIRST_AID_KIT);
+    public static final RegistryObject<Item> CITY_FLUORESCENT_FIXTURE = registerBlockItem("third_station_fluorescent_fixture", ModBlocks.CITY_FLUORESCENT_FIXTURE);
+    public static final RegistryObject<Item> CITY_FITTING_CURTAIN = registerBlockItem("third_station_fitting_curtain", ModBlocks.CITY_FITTING_CURTAIN);
+    public static final RegistryObject<Item> CITY_SCHOOL_BLACKBOARD = registerBlockItem("third_station_school_blackboard", ModBlocks.CITY_SCHOOL_BLACKBOARD);
+    public static final RegistryObject<Item> CITY_SCHOOL_DESK = registerBlockItem("third_station_school_desk", ModBlocks.CITY_SCHOOL_DESK);
+    public static final RegistryObject<Item> CITY_SCHOOL_CHAIR = registerBlockItem("third_station_school_chair", ModBlocks.CITY_SCHOOL_CHAIR);
+    public static final RegistryObject<Item> CITY_RUG_RED = registerBlockItem("third_station_rug_red", ModBlocks.CITY_RUG_RED);
+    public static final RegistryObject<Item> CITY_RUG_GREEN = registerBlockItem("third_station_rug_green", ModBlocks.CITY_RUG_GREEN);
+    public static final RegistryObject<Item> CITY_RUG_BLUE = registerBlockItem("third_station_rug_blue", ModBlocks.CITY_RUG_BLUE);
+    public static final RegistryObject<Item> CITY_WILD_BERRIES_SIGN = registerBlockItem("third_station_wild_berries_sign", ModBlocks.CITY_WILD_BERRIES_SIGN);
+
+    public static final RegistryObject<Item> CITY_PICKUP_WALL = registerBlockItem("third_station_pickup_wall", ModBlocks.CITY_PICKUP_WALL);
+    public static final RegistryObject<Item> CITY_PICKUP_TILE = registerBlockItem("third_station_pickup_tile", ModBlocks.CITY_PICKUP_TILE);
+    public static final RegistryObject<Item> CITY_PHARMACY_TILE = registerBlockItem("third_station_pharmacy_tile", ModBlocks.CITY_PHARMACY_TILE);
+
     // Stage 5: Station 1 Resources (Wooden cabins -> Tier 2 armor)
     public static final RegistryObject<Item> WOLF_PELT = registerResource("wolf_pelt", 1, "tooltip.snowyrails.res.wolf_pelt");
     public static final RegistryObject<Item> THICK_FABRIC = registerResource("thick_fabric", 1, "tooltip.snowyrails.res.thick_fabric");

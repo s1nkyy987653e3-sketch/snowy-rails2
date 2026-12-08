@@ -39,6 +39,12 @@ public class TrainDecoBlock extends HorizontalDirectionalBlock {
         // Wall-mounted plaques sit on the SOUTH (+Z) edge when FACING=NORTH (facing out toward -Z)
         WALL_PLAQUE(1, 3, 14.5, 15, 13, 16, false),
         WALL_POSTER(1, 1, 15.0, 15, 15, 16, false),
+        CEILING_FIXTURE(1, 13, 4, 15, 16, 12, false),
+        FITTING_CURTAIN(0, 0, 12, 16, 16, 15, false),
+        SCHOOL_DESK(0, 0, 1, 16, 13, 15, true),
+        PICKUP_TERMINAL(2, 0, 4, 14, 15, 12, true),
+        PARCEL(1, 0, 1, 15, 12, 15, true),
+        FIRST_AID_KIT(2, 0, 4, 14, 10, 12, true),
         STOP_KRAN(4, 2, 12.0, 12, 14, 16, false),
         EXIT_SIGN(2, 9, 13.5, 14, 15, 16, false),
         CLOCK(3, 3, 13.5, 13, 13, 16, false),

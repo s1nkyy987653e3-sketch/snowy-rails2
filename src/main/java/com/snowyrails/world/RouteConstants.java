@@ -806,6 +806,16 @@ public final class RouteConstants {
             }
         }
 
+        // Reserve only the new school apron, rather than widening the historical
+        // station rectangle and changing terrain along the rest of the city edge.
+        if (Math.abs((long) wz - CityLayout.STATION_Z) <= 110) {
+            int d = distanceToRectangle(wx, wz - CityLayout.STATION_Z,
+                    CityLayout.SCHOOL_APRON_MIN_X - 4, CityLayout.SCHOOL_APRON_MAX_X + 4,
+                    CityLayout.SCHOOL_APRON_MIN_Z - 4, CityLayout.SCHOOL_APRON_MAX_Z + 4);
+            minDist = Math.min(minDist, d);
+            if (minDist == 0) return 0;
+        }
+
         // All deterministic POIs (both distant major POIs and roadside Plains micro-ruins)
         for (PoiSpec poi : getFlatWorldPoisCached(seed)) {
             if (Math.abs(wz - poi.zOffset()) > poi.clearHalfZ() + 44) continue;
@@ -849,8 +859,13 @@ public final class RouteConstants {
             // The frozen well occupies the otherwise vacant eastern parcel.
             minDist = Math.min(minDist, distanceToRectangle(wx, z, 40, 44, -2, 2));
         }
-        if (Math.abs((long) wz - 15000) <= 110) {
-            minDist = Math.min(minDist, distanceToRectangle(wx, wz - 15000, -60, 60, -76, 76));
+        if (Math.abs((long) wz - CityLayout.STATION_Z) <= 110) {
+            int z = wz - CityLayout.STATION_Z;
+            minDist = Math.min(minDist, distanceToRectangle(wx, z, -60, CityLayout.CITY_MAX_X, -76, 76));
+            // Flatten only the new school parcel, preserving relief elsewhere.
+            minDist = Math.min(minDist, distanceToRectangle(wx, z,
+                    CityLayout.SCHOOL_APRON_MIN_X, CityLayout.SCHOOL_APRON_MAX_X,
+                    CityLayout.SCHOOL_APRON_MIN_Z, CityLayout.SCHOOL_APRON_MAX_Z));
         }
         if (Math.abs((long) wz - 20000) <= 90) {
             minDist = Math.min(minDist, distanceToRectangle(wx, wz - 20000, -24, 24, -50, 56));

@@ -245,8 +245,8 @@ public final class RouteMathTest {
     private static void testCityLayout() {
         List<Building> buildings = CityLayout.buildings();
         var station = RouteConstants.getStation(3);
-        check(buildings.size() == 20 && station != null && station.zOffset() == CityLayout.STATION_Z,
-                "station 3 must have exactly 20 main buildings at the original route position");
+        check(buildings.size() == 21 && station != null && station.zOffset() == CityLayout.STATION_Z,
+                "station 3 must have 20 original parcels plus the new school");
         var facades = java.util.EnumSet.noneOf(CityLayout.Facade.class);
         var shops = java.util.EnumSet.noneOf(CityLayout.Shop.class);
         var floors = new java.util.HashSet<Integer>();
@@ -260,7 +260,11 @@ public final class RouteMathTest {
                     "city building escaped the east-side station reservation: " + b);
             check(b.floors() >= 1 && b.floors() <= 4, "invalid floor count: " + b);
             floors.add(b.floors()); facades.add(b.facade());
-            if (b.kind() == CityLayout.Kind.SCHOOL) { schools++; check(b.floors() == 2, "school should be small"); }
+            if (b.kind() == CityLayout.Kind.SCHOOL) {
+                schools++;
+                check(b.floors() == 2 && b.width() >= 17 && b.minX() > CityLayout.CITY_MAX_X,
+                        "new school must have its own larger two-storey parcel");
+            }
             if (b.kind() == CityLayout.Kind.HOSPITAL) { hospitals++; check(b.floors() == 3, "hospital should be small"); }
             if (b.kind() == CityLayout.Kind.STORE) {
                 standalone++;
@@ -319,11 +323,14 @@ public final class RouteMathTest {
                 }
             }
         }
-        check(schools == 1 && hospitals == 1 && standalone == 1 && residences == 17
+        check(schools == 1 && hospitals == 1 && standalone == 1 && residences == 18
                         && floors.equals(java.util.Set.of(1, 2, 3, 4)),
-                "city needs 17 residences, one separate shop, a small school and a hospital");
-        check(facades.size() == CityLayout.Facade.values().length && shops.size() == CityLayout.Shop.values().length - 1,
-                "city facade or unique shop variety disappeared");
+                "city needs 18 residences, one separate shop, one hospital and the new school");
+        check(shops.contains(CityLayout.Shop.WILD_BERRIES)
+                        && facades.size() == CityLayout.Facade.values().length && shops.size() == CityLayout.Shop.values().length - 1,
+                "city facade, Wild Berries pickup or unique shop variety disappeared");
+        check(CityLayout.isCitySurface(72, -44) && CityLayout.isCitySurface(62, -44)
+                        && !CityLayout.isCitySurface(72, 0), "school apron must be local, not an empty extra avenue");
         for (CityLayout.Vehicle vehicle : CityLayout.VEHICLES) {
             int reach = vehicle.kind() == CityLayout.VehicleKind.TRUCK ? 4 : 3;
             check(vehicle.x() - 2 >= CityLayout.MIN_X && vehicle.x() + 2 <= CityLayout.MAX_X
@@ -335,8 +342,13 @@ public final class RouteMathTest {
                         "vehicle overlaps a building: " + vehicle + " / " + b);
             }
         }
-        check(CityLayout.MAX_X <= station.clearMaxX() && CityLayout.MIN_Z >= -station.halfLengthZ()
-                        && CityLayout.MAX_Z <= station.halfLengthZ(), "city extends beyond the old station reservation");
+        check(CityLayout.CITY_MAX_X <= station.clearMaxX() && station.clearMaxX() == 64
+                        && CityLayout.MIN_Z >= -station.halfLengthZ() && CityLayout.MAX_Z <= station.halfLengthZ(),
+                "old station reservation changed");
+        check(RouteConstants.isFlatWorldClearing(42L, 80, CityLayout.STATION_Z - 44)
+                        && RouteConstants.distanceToTerrainFoundation(42L, 80, CityLayout.STATION_Z - 44) == 0
+                        && RouteConstants.distanceToTerrainFoundation(42L, 80, CityLayout.STATION_Z) > 0,
+                "school must be protected without flattening the rest of the new eastern strip");
     }
 
     private static void testWaterTransitions() {

@@ -218,6 +218,7 @@ SIGN_DESIGNS = {
     'butcher_sign': ('МЯСО', 'МЯСНАЯ ЛАВКА', (115, 53, 48), (203, 166, 139), (244, 228, 210)),
     'fish_sign': ('РЫБА', 'РЫБНАЯ ЛАВКА', (43, 90, 104), (163, 195, 185), (233, 237, 216)),
     'watches_sign': ('ЧАСЫ', 'РЕМОНТ ЧАСОВ', (93, 72, 47), (204, 171, 102), (242, 231, 197)),
+    'wild_berries_sign': ('ДИКИЕ ЯГОДЫ', 'ПУНКТ ВЫДАЧИ', (101, 37, 111), (230, 142, 204), (249, 231, 241)),
     'school_sign': ('ШКОЛА № 3', 'УЧЕНИЕ И ЗНАНИЯ', (49, 83, 117), (191, 196, 176), (245, 239, 214)),
     'hospital_sign': ('БОЛЬНИЦА', 'ПРИЁМНЫЙ ПОКОЙ', (229, 230, 214), (144, 48, 43), (106, 39, 35)),
     'entry_sign': ('ПОДЪЕЗД', 'ВОКЗАЛЬНАЯ', (58, 77, 95), (157, 174, 177), (239, 235, 211)),
@@ -243,6 +244,10 @@ for name, (title, subtitle, base, accent, ink) in SIGN_DESIGNS.items():
     text_center(d, (64, 45), subtitle, fit_font(d, subtitle, 112, 10), ink + (255,))
     for x, y in ((6, 10), (121, 10), (6, 53), (121, 53)):
         d.ellipse((x - 1, y - 1, x + 1, y + 1), fill=accent + (255,))
+    if name == 'wild_berries_sign':
+        # Fictional berry mark rather than a real-world trademark.
+        for x, y in ((10, 43), (15, 43), (12, 47), (117, 43), (112, 43), (115, 47)):
+            d.ellipse((x - 2, y - 2, x + 2, y + 2), fill=(221, 108, 172, 255))
     save(im, name)
 
 # A few new real furniture props: each stocked shelf has different drawn goods,
@@ -290,6 +295,12 @@ POSTER_DESIGNS = {
     'poster_rail': ('СЕВЕРНЫЙ', 'ЭКСПРЕСС', (63, 83, 80), (232, 219, 184), 'rail'),
     'poster_school': ('УЧИСЬ', 'ЧИТАЙ', (81, 103, 122), (237, 225, 189), 'book'),
     'poster_tools': ('РЕМОНТ', 'МАСТЕРСКАЯ', (103, 77, 56), (233, 216, 173), 'tool'),
+    'poster_flowers': ('ЦВЕТЫ', 'БУКЕТЫ', (91, 114, 79), (241, 219, 189), 'flower'),
+    'poster_clothes': ('ОДЕЖДА', 'АТЕЛЬЕ', (103, 76, 111), (239, 221, 201), 'shirt'),
+    'poster_toys': ('ИГРУШКИ', 'ДЕТСКИЙ МИР', (74, 109, 127), (241, 224, 182), 'toy'),
+    'poster_bottles': ('НАПИТКИ', 'МАГАЗИН', (106, 81, 54), (234, 212, 169), 'bottle'),
+    'poster_parcels': ('ДИКИЕ ЯГОДЫ', 'ПУНКТ ВЫДАЧИ', (109, 53, 124), (244, 221, 238), 'parcel'),
+    'poster_watches': ('ЧАСЫ', 'РЕМОНТ', (99, 82, 60), (233, 216, 174), 'watch'),
 }
 for name, (title, subtitle, base, ink, icon) in POSTER_DESIGNS.items():
     im = Image.new('RGBA', (64, 64), base + (255,)); d = ImageDraw.Draw(im)
@@ -318,6 +329,28 @@ for name, (title, subtitle, base, ink, icon) in POSTER_DESIGNS.items():
     elif icon == 'book':
         d.polygon([(17, 23), (30, 26), (32, 42), (19, 39)], outline=color, width=2)
         d.polygon([(47, 23), (34, 26), (32, 42), (45, 39)], outline=color, width=2)
+    elif icon == 'flower':
+        d.line((32, 30, 32, 45), fill=color, width=2)
+        for x, y in ((26, 25), (32, 22), (38, 25), (28, 31), (36, 31)):
+            d.ellipse((x-3, y-3, x+3, y+3), fill=color)
+        d.line((32, 39, 25, 35), fill=color, width=2)
+    elif icon == 'shirt':
+        d.polygon([(19, 26), (25, 20), (29, 23), (35, 23), (39, 20), (45, 26),
+                   (41, 30), (39, 28), (39, 44), (25, 44), (25, 28), (23, 30)], outline=color, width=2)
+    elif icon == 'toy':
+        d.rectangle((18, 30, 46, 39), outline=color, width=2)
+        d.polygon([(24, 30), (28, 25), (38, 25), (41, 30)], outline=color, width=2)
+        d.ellipse((21, 37, 27, 43), fill=color); d.ellipse((37, 37, 43, 43), fill=color)
+    elif icon == 'bottle':
+        d.rectangle((28, 20, 36, 27), outline=color, width=2)
+        d.polygon([(28, 26), (24, 30), (24, 44), (40, 44), (40, 30), (36, 26)], outline=color, width=2)
+        d.line((26, 35, 38, 35), fill=color, width=2)
+    elif icon == 'parcel':
+        d.rectangle((20, 23, 44, 43), outline=color, width=2)
+        d.line((32, 23, 32, 43), fill=color, width=2); d.rectangle((22, 27, 28, 33), outline=color)
+    elif icon == 'watch':
+        d.ellipse((21, 22, 43, 44), outline=color, width=2)
+        d.line((32, 26, 32, 33, 39, 37), fill=color, width=2)
     else:
         d.line((21, 42, 42, 21), fill=color, width=4); d.ellipse((18, 39, 25, 46), outline=color, width=2)
         d.line((36, 22, 42, 28), fill=color, width=3)
@@ -395,17 +428,21 @@ for name in names:
         fs = faces('#case'); fs['north'] = {'texture': '#face', 'uv': [0, 0, 16, 16]}
         model = {'parent': 'minecraft:block/block',
                  'textures': {'particle': 'snowyrails:block/' + id, 'face': 'snowyrails:block/' + id,
-                              'case': 'minecraft:block/spruce_planks'},
-                 'elements': [{'from': [0, 0, 0], 'to': [16, 16, 16], 'faces': fs}]}
+                              'case': 'snowyrails:block/district_bench_wood'},
+                 'elements': [{'from': [1, 1, 9], 'to': [15, 15, 10], 'faces': fs},
+                              cube([0, 0, 1], [2, 16, 16], '#case'),
+                              cube([14, 0, 1], [16, 16, 16], '#case'),
+                              *[cube([2, y, 1], [14, y + 1, 16], '#case') for y in (0, 5, 10, 15)]]}
         save_json(MODEL / (id + '.json'), model)
     elif name == 'cash_register':
         fs = faces('#case'); fs['north'] = {'texture': '#face', 'uv': [0, 0, 16, 16]}
         fs['up'] = {'texture': '#face', 'uv': [0, 0, 16, 16]}
+        display = faces('#case'); display['north'] = {'texture': '#face', 'uv': [1, 1, 10, 6]}
         model = {'parent': 'minecraft:block/block',
                  'textures': {'particle': 'snowyrails:block/' + id, 'face': 'snowyrails:block/' + id,
-                              'case': 'minecraft:block/gray_concrete'},
+                              'case': 'snowyrails:block/prop_silver'},
                  'elements': [{'from': [1, 0, 2], 'to': [15, 7, 14], 'faces': fs},
-                              cube([3, 7, 7], [13, 11, 13], '#case')]}
+                              {'from': [3, 7, 7], 'to': [13, 11, 13], 'faces': display}]}
         save_json(MODEL / (id + '.json'), model)
     else:
         save_json(MODEL / (id + '.json'), plate_model(name, name in ('car_door_detail', 'ambulance_cross', 'stop_sign', 'main_road_sign')))

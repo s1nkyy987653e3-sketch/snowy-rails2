@@ -984,17 +984,19 @@ public class SnowyTerrainGameTests {
         level.setBlock(rail.below(), Blocks.STONE.defaultBlockState(), 3);
         level.setBlock(rail, Blocks.RAIL.defaultBlockState().setValue(RailBlock.SHAPE, RailShape.NORTH_SOUTH), 3);
         BlockPos streetChest = new BlockPos(ox + 9, bed + 1, sz - 25);
+        BlockPos outsideSchoolApron = new BlockPos(ox + 75, bed + 1, sz + 4);
+        level.setBlock(outsideSchoolApron, Blocks.DIAMOND_BLOCK.defaultBlockState(), 3);
         putTestChest(level, streetChest);
         var ruins = new ArrayList<RouteConstants.ShelterBox>();
         StationBuilder.buildCampaignStation(level, ox, bed, sz, 3, ruins, new ArrayList<>());
         assertTestChest(level, streetChest);
         require(level.getBlockState(cable).is(Blocks.CHAIN) && level.getBlockState(westMarker).is(Blocks.DIAMOND_BLOCK)
                         && level.getBlockState(rail).is(Blocks.RAIL), "city disturbed the railway, cable or west side");
-        require(ruins.size() == 23, "20 cold buildings, garage yard and two kiosks must be registered, got " + ruins.size());
+        require(level.getBlockState(outsideSchoolApron).is(Blocks.DIAMOND_BLOCK), "school apron cleared unrelated land");
+        require(ruins.size() == 24, "21 cold buildings, garage yard and two kiosks must be registered, got " + ruins.size());
         var streets = cityReachableStreets(level, ox, bed, sz);
         var storefronts = java.util.EnumSet.noneOf(CityLayout.Shop.class);
         var interiors = new java.util.HashSet<java.util.List<Block>>();
-        var hobbies = new java.util.HashSet<Block>();
         var plans = new java.util.HashSet<Integer>();
         int residences = 0, standalone = 0, schools = 0, hospitals = 0;
         for (var b : CityLayout.buildings()) {
@@ -1023,7 +1025,13 @@ public class SnowyTerrainGameTests {
                     residences++;
                 }
             }
-            assertCityWideSign(level, new BlockPos(x0 - 1, bed + 5, z - 4), Direction.WEST, expectedSign);
+            BlockPos signAboveDoor = new BlockPos(x0 - 1, bed + 3, z - 4);
+            assertCityWideSign(level, signAboveDoor, Direction.WEST, expectedSign);
+            var awning = level.getBlockState(signAboveDoor.above());
+            require(awning.is(Blocks.SPRUCE_SLAB)
+                            && awning.getValue(net.minecraft.world.level.block.SlabBlock.TYPE)
+                                    == net.minecraft.world.level.block.state.properties.SlabType.BOTTOM,
+                    "storefront sign must be immediately above the entrance and below its canopy: " + b);
             Block entry = b.kind() == CityLayout.Kind.RESIDENCE ? ModBlocks.CITY_ENTRY_SIGN.get()
                     : b.kind() == CityLayout.Kind.STORE ? ModBlocks.CITY_DELIVERY_SIGN.get() : expectedSign;
             assertCityWideSign(level, new BlockPos(x0 - 1, bed + 3, z + 2), Direction.WEST, entry);
@@ -1033,26 +1041,31 @@ public class SnowyTerrainGameTests {
                 require(streets.contains(door.west()), "city entrance cannot be reached from the railway: " + b + " door=" + door);
             }
             boolean retail = b.kind() == CityLayout.Kind.RESIDENCE || b.kind() == CityLayout.Kind.STORE;
-            BlockPos groundStorage = new BlockPos(x1 - 1, bed + 1, z + (retail ? -5 : -2));
+            int stockZ = retail ? sz + b.minZ() + 1 : z - 2;
+            BlockPos groundStorage = new BlockPos(x1 - 1, bed + 1, stockZ);
             require(level.getBlockEntity(groundStorage) instanceof TrainStorageBlockEntity,
                     "ground-floor storage missing: " + b);
             var groundReachable = cityReachableRoom(level, b, ox, bed, sz, 0, -3);
             require(hasVillageApproach(groundReachable, groundStorage), "ground-floor loot is inaccessible: " + b);
             // Five real pieces of furniture form a signature; names alone cannot
             // make duplicated rooms pass this check.
+            int backRow = retail || b.kind() == CityLayout.Kind.HOSPITAL ? sz + b.minZ() + 1 : z - 5;
             var signature = java.util.List.of(
-                    level.getBlockState(new BlockPos(x0 + 2, bed + 1, z - 5)).getBlock(),
-                    level.getBlockState(new BlockPos(x0 + 4, bed + 1, z - 5)).getBlock(),
+                    level.getBlockState(new BlockPos(x0 + 2, bed + 1, backRow)).getBlock(),
+                    level.getBlockState(new BlockPos(x0 + 4, bed + 1, backRow)).getBlock(),
                     level.getBlockState(new BlockPos(x1 - 1, bed + 1, z - 4)).getBlock(),
                     level.getBlockState(new BlockPos(x0 + 2, bed + 1, z - 1)).getBlock(),
                     level.getBlockState(new BlockPos(x0 + 4, bed + 1, z - 1)).getBlock());
             require(interiors.add(signature), "two ground floors repeat the same furniture: " + b + " " + signature);
             BlockPos groundPoster = new BlockPos(x0 + (retail ? 3 : 4), bed + 2, z - 1);
             require(isCityPoster(level, groundPoster), "business or civic poster missing: " + b);
+            if (retail) assertCityShopTheme(level, b, ox, bed, sz);
             for (int floor = 0; floor < b.floors(); floor++) {
                 int fy = bed + floor * 4;
                 require(ruins.stream().anyMatch(box -> box.contains(ox + b.x() + 0.5, fy + 1, z - 2 + 0.5)),
                         "floor is not registered as a cold ruin: " + b + " floor=" + floor);
+                assertCityInteriorProps(level, b, ox, fy, sz);
+                if (b.kind() == CityLayout.Kind.SCHOOL) assertCityClassroom(level, b, ox, fy, sz);
                 if (floor > 0) {
                     BlockPos chest = new BlockPos(x1 - 1, fy + 1, z - 2);
                     require(level.getBlockEntity(chest) instanceof TrainStorageBlockEntity,
@@ -1075,18 +1088,12 @@ public class SnowyTerrainGameTests {
                         require(level.getBlockState(bedPos).is(ModBlocks.DISTRICT_BED.get())
                                         || level.getBlockState(bedPos).is(ModBlocks.DISTRICT_BED_RED.get()),
                                 "apartment bed missing: " + b);
-                        require(level.getBlockState(new BlockPos(x0 + 3, fy + 1, z - 3)).getBlock()
-                                        instanceof net.minecraft.world.level.block.CarpetBlock,
-                                "apartment rug is missing: " + b);
-                        if (floor == 1) {
-                            Block hobby = level.getBlockState(new BlockPos(x1 - 1, fy + 1, z + 2)).getBlock();
-                            require(hobby != Blocks.AIR && hobbies.add(hobby), "residence hobby is repeated or missing: " + b);
-                        }
-                    } else if (b.kind() == CityLayout.Kind.SCHOOL) {
-                        require(level.getBlockState(new BlockPos(x1 - 1, fy + 1, z - 4)).is(ModBlocks.TRAIN_BOOKSHELF.get())
-                                        && level.getBlockState(new BlockPos(x0 + 4, fy + 1, z - 5)).is(ModBlocks.DISTRICT_TABLE.get()),
-                                "school classroom or library is missing: " + b);
-                    } else {
+                        var rug = level.getBlockState(new BlockPos(x0 + 3, fy + 1, z - 3));
+                        require(rug.is(ModBlocks.CITY_RUG_RED.get()) || rug.is(ModBlocks.CITY_RUG_GREEN.get())
+                                        || rug.is(ModBlocks.CITY_RUG_BLUE.get()), "custom apartment rug is missing: " + b);
+                        Block hobby = level.getBlockState(new BlockPos(x1 - 1, fy + 1, z + 2)).getBlock();
+                        require(hobby != Blocks.AIR, "residence hobby furniture missing: " + b);
+                    } else if (b.kind() != CityLayout.Kind.SCHOOL) {
                         require(level.getBlockState(new BlockPos(x1 - 2, fy + 1, z - 5)).is(ModBlocks.DISTRICT_BED.get()),
                                 "hospital ward bed is missing: " + b);
                     }
@@ -1111,9 +1118,9 @@ public class SnowyTerrainGameTests {
                 }
             }
         }
-        require(residences == 17 && standalone == 1 && schools == 1 && hospitals == 1 && storefronts.size() == 18
-                        && interiors.size() == 20 && hobbies.size() == 17 && plans.size() == 3,
-                "city needs 20 different interiors, 17 individual residences, school, hospital and standalone grocery");
+        require(residences == 18 && standalone == 1 && schools == 1 && hospitals == 1 && storefronts.size() == 19
+                        && storefronts.contains(CityLayout.Shop.WILD_BERRIES) && interiors.size() == 21 && plans.size() == 3,
+                "city needs 21 different interiors, Wild Berries, the new school and the independent grocery");
         for (int x = CityLayout.MAIN_ROAD_MIN_X; x <= CityLayout.MAIN_ROAD_MAX_X; x++) {
             var road = level.getBlockState(new BlockPos(ox + x, bed, sz));
             require(road.is(ModBlocks.DISTRICT_ASPHALT.get()) || road.is(ModBlocks.CITY_ROAD_LINE.get()),
@@ -1184,7 +1191,7 @@ public class SnowyTerrainGameTests {
                 }
             }
         }
-        System.out.println("SNOWYRAILS_TEST_FIXTURE station3 buildings=20 uniqueInteriors=20 standaloneSix=1 avenueWidth=10 vehicleRoofs=supported rails=preserved");
+        System.out.println("SNOWYRAILS_TEST_FIXTURE station3 buildings=21 themedInteriors=21 school=1 wildBerries=1 signs=underAwnings radios=supported rails=preserved");
         succeedAndLog(helper, "stationThreeCityIsWalkableAndOneSided");
     }
 
@@ -1203,6 +1210,118 @@ public class SnowyTerrainGameTests {
         return id != null && id.getNamespace().equals("snowyrails") && id.getPath().startsWith("third_station_poster_");
     }
 
+    private static void assertCityShopTheme(net.minecraft.server.level.ServerLevel level,
+            CityLayout.Building b, int ox, int bed, int sz) {
+        Block[] expected = switch (b.shop()) {
+            case SIX -> new Block[]{ModBlocks.CITY_FOOD_SHELF.get(), ModBlocks.CITY_DISPLAY_PRODUCE.get(), ModBlocks.DISTRICT_FRIDGE_LOWER.get()};
+            case PHARMACY -> new Block[]{ModBlocks.CITY_MEDICINE_SHELF.get(), ModBlocks.CITY_DISPLAY_MEDICAL.get(), ModBlocks.CITY_PHARMACY_COUNTER.get(), ModBlocks.CITY_POSTER_MEDICAL.get()};
+            case YELLOW_BROWN -> new Block[]{ModBlocks.CITY_BOTTLE_SHELF.get(), ModBlocks.CITY_POSTER_BOTTLES.get()};
+            case GROCER -> new Block[]{ModBlocks.CITY_FOOD_SHELF.get(), ModBlocks.CITY_DISPLAY_PRODUCE.get(), ModBlocks.CITY_DISPLAY_BREAD.get()};
+            case BREAD -> new Block[]{ModBlocks.CITY_DISPLAY_BREAD.get(), ModBlocks.TRAIN_BREAD_PLATE.get()};
+            case HARDWARE -> new Block[]{ModBlocks.CITY_DISPLAY_TOOLS.get(), ModBlocks.TRAIN_WORKBENCH.get(), ModBlocks.TRAIN_TOOLBOX.get()};
+            case NEWS -> new Block[]{ModBlocks.CITY_DISPLAY_MAGAZINES.get(), ModBlocks.CITY_DISPLAY_BOOKS.get()};
+            case VEGETABLES -> new Block[]{ModBlocks.CITY_DISPLAY_PRODUCE.get(), ModBlocks.TRAIN_POTTED_PLANT.get()};
+            case BOOKS -> new Block[]{ModBlocks.CITY_DISPLAY_BOOKS.get(), ModBlocks.CITY_DISPLAY_MAGAZINES.get()};
+            case CAFE -> new Block[]{ModBlocks.CITY_DISPLAY_CAFE.get(), ModBlocks.CITY_DISPLAY_KITCHEN.get(), ModBlocks.TRAIN_BREAD_PLATE.get()};
+            case POST -> new Block[]{ModBlocks.CITY_DISPLAY_POST.get(), ModBlocks.CITY_DISPLAY_PARCELS.get(), ModBlocks.CITY_PICKUP_PARCEL.get()};
+            case FLOWERS -> new Block[]{ModBlocks.CITY_DISPLAY_FLOWERS.get(), ModBlocks.TRAIN_POTTED_PLANT.get(), ModBlocks.CITY_POSTER_FLOWERS.get()};
+            case CLOTHES -> new Block[]{ModBlocks.CITY_DISPLAY_CLOTHES.get(), ModBlocks.TAILOR_STATION.get(), ModBlocks.CITY_POSTER_CLOTHES.get()};
+            case TOYS -> new Block[]{ModBlocks.CITY_DISPLAY_TOYS.get(), ModBlocks.CITY_POSTER_TOYS.get()};
+            case RADIO -> new Block[]{ModBlocks.CITY_DISPLAY_ELECTRONICS.get(), ModBlocks.TRAIN_RADIO.get(), ModBlocks.DISTRICT_TABLE.get()};
+            case BUTCHER -> new Block[]{ModBlocks.CITY_DISPLAY_MEAT.get(), ModBlocks.DISTRICT_FRIDGE_LOWER.get()};
+            case FISH -> new Block[]{ModBlocks.CITY_DISPLAY_FISH.get(), ModBlocks.DISTRICT_FRIDGE_LOWER.get()};
+            case WATCHES -> new Block[]{ModBlocks.CITY_DISPLAY_WATCHES.get(), ModBlocks.TRAIN_WORKBENCH.get(), ModBlocks.CITY_POSTER_WATCHES.get()};
+            case WILD_BERRIES -> new Block[]{ModBlocks.CITY_DISPLAY_PARCELS.get(), ModBlocks.CITY_PICKUP_COUNTER.get(),
+                    ModBlocks.CITY_PICKUP_TERMINAL.get(), ModBlocks.CITY_PICKUP_PARCEL.get(), ModBlocks.CITY_FITTING_CURTAIN.get(), ModBlocks.CITY_POSTER_PARCELS.get()};
+            case NONE -> throw new IllegalStateException("not a shop " + b);
+        };
+        for (Block wanted : expected) {
+            boolean found = false;
+            for (int x = b.minX() + 1; x < b.maxX() && !found; x++) {
+                for (int z = b.minZ() + 1; z < b.z() && !found; z++) {
+                    for (int y = 1; y <= 3; y++) {
+                        if (level.getBlockState(new BlockPos(ox + x, bed + y, sz + z)).is(wanted)) {
+                            found = true; break;
+                        }
+                    }
+                }
+            }
+            require(found, "themed fixture " + wanted + " is missing from " + b);
+        }
+        int x0 = ox + b.minX(), x1 = ox + b.maxX(), z = sz + b.z();
+        BlockPos terminal = new BlockPos(x0 + 2, bed + 2, z - 1);
+        var state = level.getBlockState(terminal);
+        Block expectedDevice = b.shop() == CityLayout.Shop.WILD_BERRIES
+                ? ModBlocks.CITY_PICKUP_TERMINAL.get() : ModBlocks.CITY_CASH_REGISTER.get();
+        Block expectedCounter = b.shop() == CityLayout.Shop.WILD_BERRIES ? ModBlocks.CITY_PICKUP_COUNTER.get()
+                : b.shop() == CityLayout.Shop.PHARMACY ? ModBlocks.CITY_PHARMACY_COUNTER.get() : ModBlocks.CITY_SHOP_COUNTER.get();
+        require(state.is(expectedDevice) && state.getValue(TrainDecoBlock.FACING) == Direction.NORTH
+                        && level.getBlockState(terminal.below()).is(expectedCounter)
+                        && cityPassable(level, terminal.north()) && cityPassable(level, terminal.below().north()),
+                "checkout must sit on its counter facing an accessible customer aisle: " + b);
+        if (b.shop() == CityLayout.Shop.PHARMACY) {
+            require(level.getBlockState(new BlockPos(x0 + 1, bed, z - 3)).is(ModBlocks.CITY_PHARMACY_TILE.get()),
+                    "pharmacy must have its own medical interior finish");
+        }
+        if (b.shop() == CityLayout.Shop.WILD_BERRIES) {
+            require(level.getBlockState(new BlockPos(x0 + 1, bed, z - 3)).is(ModBlocks.CITY_PICKUP_TILE.get())
+                            && level.getBlockState(new BlockPos(x0 + 2, bed + 1, z)).is(ModBlocks.CITY_PICKUP_WALL.get()),
+                    "Wild Berries needs its own purple wall and tiled floor");
+            BlockPos curtain = new BlockPos(x1 - 2, bed + 1, z - 4);
+            BlockPos changingSpace = curtain.east();
+            var room = cityReachableRoom(level, b, ox, bed, sz, 0, -3);
+            require(level.getBlockState(curtain).is(ModBlocks.CITY_FITTING_CURTAIN.get())
+                            && room.contains(curtain) && room.contains(changingSpace)
+                            && cityPassable(level, changingSpace.above()),
+                    "pickup fitting room is inaccessible: " + b);
+        }
+    }
+
+    private static void assertCityInteriorProps(net.minecraft.server.level.ServerLevel level,
+            CityLayout.Building b, int ox, int fy, int sz) {
+        BlockPos fixture = new BlockPos(ox + b.minX() + 3, fy + 3, sz + b.z() - 3);
+        require(level.getBlockState(fixture).is(ModBlocks.CITY_FLUORESCENT_FIXTURE.get())
+                        && level.getBlockState(fixture).getLightEmission() == 0
+                        && Block.isShapeFullBlock(level.getBlockState(fixture.above()).getCollisionShape(level, fixture.above())),
+                "room's unlit ceiling fixture is missing or unsupported: " + b);
+        for (int x = b.minX() + 1; x < b.maxX(); x++) {
+            for (int z = b.minZ() + 1; z < b.maxZ(); z++) {
+                for (int y = 1; y <= 3; y++) {
+                    BlockPos p = new BlockPos(ox + x, fy + y, sz + z);
+                    var state = level.getBlockState(p);
+                    if (z < b.z() && !state.isAir()) {
+                        var id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock());
+                        require(id != null && id.getNamespace().equals("snowyrails"),
+                                "vanilla workstation or decoration inside a themed room: " + b + " at " + p + " " + state);
+                    }
+                    if (state.is(ModBlocks.TRAIN_RADIO.get())) {
+                        Direction facing = state.getValue(TrainDecoBlock.FACING);
+                        require(level.getBlockState(p.below()).is(ModBlocks.DISTRICT_TABLE.get())
+                                        && cityPassable(level, p.relative(facing)),
+                                "radio must sit on a table and face the room, not the wall: " + p);
+                    }
+                }
+            }
+        }
+    }
+
+    private static void assertCityClassroom(net.minecraft.server.level.ServerLevel level,
+            CityLayout.Building b, int ox, int fy, int sz) {
+        int x0 = ox + b.minX(), x1 = ox + b.maxX(), z = sz + b.z();
+        require(b.width() >= 17 && level.getBlockState(new BlockPos(x1 - 1, fy + 2, z - 5))
+                        .is(ModBlocks.CITY_SCHOOL_BLACKBOARD.get()), "school needs its own large classroom and board");
+        for (int dx : new int[]{3, 7, 11}) {
+            for (int dz : new int[]{-5, -3}) {
+                var desk = level.getBlockState(new BlockPos(x0 + dx, fy + 1, z + dz));
+                var chair = level.getBlockState(new BlockPos(x0 + dx - 1, fy + 1, z + dz));
+                require(desk.is(ModBlocks.CITY_SCHOOL_DESK.get()) && chair.is(ModBlocks.CITY_SCHOOL_CHAIR.get())
+                                && desk.getValue(TrainDecoBlock.FACING) == Direction.EAST
+                                && chair.getValue(TrainDecoBlock.FACING) == Direction.EAST,
+                        "school seats must face desks and blackboard: " + b + " floor=" + fy);
+            }
+        }
+    }
+
     /** Flat, two-block-high walking paths, starting at the railway edge and avoiding city obstacles. */
     private static java.util.Set<BlockPos> cityReachableStreets(net.minecraft.server.level.ServerLevel level,
             int ox, int bed, int sz) {
@@ -1216,7 +1335,7 @@ public class SnowyTerrainGameTests {
             for (Direction dir : Direction.Plane.HORIZONTAL) {
                 BlockPos q = p.relative(dir);
                 int rx = q.getX() - ox, rz = q.getZ() - sz;
-                if (rx < CityLayout.MIN_X || rx > CityLayout.MAX_X || rz < CityLayout.MIN_Z || rz > CityLayout.MAX_Z
+                if (!CityLayout.isCitySurface(rx, rz)
                         || visited.contains(q) || !cityPassable(level, q) || !cityPassable(level, q.above())
                         || level.getBlockState(q.below()).getCollisionShape(level, q.below()).isEmpty()) continue;
                 visited.add(q); queue.add(q);

@@ -426,6 +426,51 @@ public final class ModBlocks {
     public static final RegistryObject<Block> CITY_CASH_REGISTER = deco("third_station_cash_register", ShapePreset.LOW_SLAB,
             metalProps(MapColor.METAL, 1.5F).noOcclusion());
 
+    public static final RegistryObject<Block> CITY_POSTER_FLOWERS = cityPoster("third_station_poster_flowers");
+    public static final RegistryObject<Block> CITY_POSTER_CLOTHES = cityPoster("third_station_poster_clothes");
+    public static final RegistryObject<Block> CITY_POSTER_TOYS = cityPoster("third_station_poster_toys");
+    public static final RegistryObject<Block> CITY_POSTER_BOTTLES = cityPoster("third_station_poster_bottles");
+    public static final RegistryObject<Block> CITY_POSTER_PARCELS = cityPoster("third_station_poster_parcels");
+    public static final RegistryObject<Block> CITY_POSTER_WATCHES = cityPoster("third_station_poster_watches");
+
+    // Purpose-built furniture: each fixture has an original 3D model and artwork.
+    public static final RegistryObject<Block> CITY_DISPLAY_BREAD = cityShelf("third_station_display_bread");
+    public static final RegistryObject<Block> CITY_DISPLAY_PRODUCE = cityShelf("third_station_display_produce");
+    public static final RegistryObject<Block> CITY_DISPLAY_TOOLS = cityShelf("third_station_display_tools");
+    public static final RegistryObject<Block> CITY_DISPLAY_MAGAZINES = cityShelf("third_station_display_magazines");
+    public static final RegistryObject<Block> CITY_DISPLAY_BOOKS = cityShelf("third_station_display_books");
+    public static final RegistryObject<Block> CITY_DISPLAY_FLOWERS = cityShelf("third_station_display_flowers");
+    public static final RegistryObject<Block> CITY_DISPLAY_CLOTHES = cityShelf("third_station_display_clothes");
+    public static final RegistryObject<Block> CITY_DISPLAY_TOYS = cityShelf("third_station_display_toys");
+    public static final RegistryObject<Block> CITY_DISPLAY_ELECTRONICS = cityShelf("third_station_display_electronics");
+    public static final RegistryObject<Block> CITY_DISPLAY_MEAT = cityShelf("third_station_display_meat");
+    public static final RegistryObject<Block> CITY_DISPLAY_FISH = cityShelf("third_station_display_fish");
+    public static final RegistryObject<Block> CITY_DISPLAY_WATCHES = cityShelf("third_station_display_watches");
+    public static final RegistryObject<Block> CITY_DISPLAY_POST = cityShelf("third_station_display_post");
+    public static final RegistryObject<Block> CITY_DISPLAY_CAFE = cityShelf("third_station_display_cafe");
+    public static final RegistryObject<Block> CITY_DISPLAY_MEDICAL = cityShelf("third_station_display_medical");
+    public static final RegistryObject<Block> CITY_DISPLAY_PARCELS = cityShelf("third_station_display_parcels");
+    public static final RegistryObject<Block> CITY_DISPLAY_KITCHEN = cityShelf("third_station_display_kitchen");
+    public static final RegistryObject<Block> CITY_SHOP_COUNTER = cityShelf("third_station_shop_counter");
+    public static final RegistryObject<Block> CITY_PHARMACY_COUNTER = cityShelf("third_station_pharmacy_counter");
+    public static final RegistryObject<Block> CITY_PICKUP_COUNTER = cityShelf("third_station_pickup_counter");
+    public static final RegistryObject<Block> CITY_PICKUP_TERMINAL = deco("third_station_pickup_terminal", ShapePreset.PICKUP_TERMINAL, woodProps(MapColor.WOOD, 1.0F).noOcclusion());
+    public static final RegistryObject<Block> CITY_PICKUP_PARCEL = deco("third_station_pickup_parcel", ShapePreset.PARCEL, woodProps(MapColor.WOOD, 1.0F).noOcclusion());
+    public static final RegistryObject<Block> CITY_FIRST_AID_KIT = deco("third_station_first_aid_kit", ShapePreset.FIRST_AID_KIT, woodProps(MapColor.COLOR_RED, 1.0F).noOcclusion());
+    public static final RegistryObject<Block> CITY_FLUORESCENT_FIXTURE = deco("third_station_fluorescent_fixture", ShapePreset.CEILING_FIXTURE, metalProps(MapColor.METAL, 1.0F).noOcclusion().noCollission());
+    public static final RegistryObject<Block> CITY_FITTING_CURTAIN = deco("third_station_fitting_curtain", ShapePreset.FITTING_CURTAIN, woodProps(MapColor.COLOR_PURPLE, 0.7F).noOcclusion().noCollission());
+    public static final RegistryObject<Block> CITY_SCHOOL_BLACKBOARD = cityPoster("third_station_school_blackboard");
+    public static final RegistryObject<Block> CITY_SCHOOL_DESK = deco("third_station_school_desk", ShapePreset.SCHOOL_DESK, woodProps(MapColor.WOOD, 1.8F).noOcclusion());
+    public static final RegistryObject<Block> CITY_SCHOOL_CHAIR = BLOCKS.register("third_station_school_chair", () -> new TrainChairBlock(woodProps(MapColor.WOOD, 1.8F).noOcclusion()));
+    public static final RegistryObject<Block> CITY_RUG_RED = deco("third_station_rug_red", ShapePreset.CARPET_THIN, woodProps(MapColor.WOOD, 0.7F).noOcclusion().noCollission());
+    public static final RegistryObject<Block> CITY_RUG_GREEN = deco("third_station_rug_green", ShapePreset.CARPET_THIN, woodProps(MapColor.WOOD, 0.7F).noOcclusion().noCollission());
+    public static final RegistryObject<Block> CITY_RUG_BLUE = deco("third_station_rug_blue", ShapePreset.CARPET_THIN, woodProps(MapColor.WOOD, 0.7F).noOcclusion().noCollission());
+    public static final RegistryObject<Block> CITY_WILD_BERRIES_SIGN = cityWideSign("third_station_wild_berries_sign");
+
+    public static final RegistryObject<Block> CITY_PICKUP_WALL = cityShelf("third_station_pickup_wall");
+    public static final RegistryObject<Block> CITY_PICKUP_TILE = cityShelf("third_station_pickup_tile");
+    public static final RegistryObject<Block> CITY_PHARMACY_TILE = cityShelf("third_station_pharmacy_tile");
+
     private static RegistryObject<Block> cityWideSign(String id) {
         return BLOCKS.register(id, () -> new CityShopSignBlock(metalProps(MapColor.METAL, 1.0F).noOcclusion().noCollission()));
     }

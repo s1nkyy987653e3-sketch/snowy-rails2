@@ -3,7 +3,7 @@
   "textures": {
     "particle": "snowyrails:block/third_station_cash_register",
     "face": "snowyrails:block/third_station_cash_register",
-    "case": "minecraft:block/gray_concrete"
+    "case": "snowyrails:block/prop_silver"
   },
   "elements": [
     {
@@ -63,7 +63,13 @@
       ],
       "faces": {
         "north": {
-          "texture": "#case"
+          "texture": "#face",
+          "uv": [
+            1,
+            1,
+            10,
+            6
+          ]
         },
         "south": {
           "texture": "#case"

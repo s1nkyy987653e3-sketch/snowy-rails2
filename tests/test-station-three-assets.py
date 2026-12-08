@@ -13,13 +13,22 @@ ASSETS = ROOT / 'assets/snowyrails'
 WIDE_NAMES = ('six_sign', 'yellow_brown_sign', 'pharmacy_sign', 'grocer_sign', 'bread_sign', 'hardware_sign',
               'news_sign', 'vegetables_sign', 'books_sign', 'cafe_sign', 'post_sign', 'flowers_sign',
               'clothes_sign', 'toys_sign', 'radio_sign', 'butcher_sign', 'fish_sign', 'watches_sign',
-              'school_sign', 'hospital_sign', 'entry_sign', 'delivery_sign', 'garage_sign', 'station_sign')
+              'wild_berries_sign', 'school_sign', 'hospital_sign', 'entry_sign', 'delivery_sign', 'garage_sign', 'station_sign')
 POSTER_NAMES = ('poster_cinema', 'poster_concert', 'poster_medical', 'poster_food', 'poster_post',
-                'poster_rail', 'poster_school', 'poster_tools')
+                'poster_rail', 'poster_school', 'poster_tools', 'poster_flowers', 'poster_clothes',
+                'poster_toys', 'poster_bottles', 'poster_parcels', 'poster_watches')
 SHELF_NAMES = ('food_shelf', 'medicine_shelf', 'bottle_shelf')
+DISPLAY_NAMES = ('display_bread', 'display_produce', 'display_tools', 'display_magazines', 'display_books',
+                 'display_flowers', 'display_clothes', 'display_toys', 'display_electronics', 'display_meat',
+                 'display_fish', 'display_watches', 'display_post', 'display_cafe', 'display_medical',
+                 'display_parcels', 'display_kitchen')
+INTERIOR_NAMES = (*DISPLAY_NAMES, 'shop_counter', 'pharmacy_counter', 'pickup_counter', 'pickup_terminal',
+                  'pickup_parcel', 'first_aid_kit', 'fitting_curtain', 'school_blackboard', 'school_desk',
+                  'school_chair', 'fluorescent_fixture', 'rug_red', 'rug_green', 'rug_blue',
+                  'pickup_wall', 'pickup_tile', 'pharmacy_tile')
 NAMES = ('road_line', 'road_zebra', 'car_wheel', 'car_grille', 'car_headlight', 'car_taillight', 'car_rear',
          'car_door_detail', 'ambulance_cross', 'pedestrian_sign', 'stop_sign', 'main_road_sign', 'traffic_light',
-         *WIDE_NAMES, *POSTER_NAMES, *SHELF_NAMES, 'cash_register')
+         *WIDE_NAMES, *POSTER_NAMES, *SHELF_NAMES, 'cash_register', *INTERIOR_NAMES)
 
 
 def load(path):
@@ -121,7 +130,16 @@ assert len(register['elements']) >= 2, 'cash register needs a dimensional displa
 for shelf in SHELF_NAMES:
     model = load(ASSETS / 'models/block' / ('third_station_' + shelf + '.json'))
     assert model['textures']['face'].endswith('third_station_' + shelf)
+    assert len(model['elements']) >= 6, 'shelf needs dimensional frame and shelves'
+for display in DISPLAY_NAMES:
+    model = load(ASSETS / 'models/block' / ('third_station_' + display + '.json'))
+    assert len(model['elements']) >= 6, f'{display} must have dimensional shelves and uprights'
+for fixture in INTERIOR_NAMES:
+    model = load(ASSETS / 'models/block' / ('third_station_' + fixture + '.json'))
+    assert all(not texture.startswith('minecraft:') for texture in model['textures'].values()), fixture
 city = (REPO / 'src/main/java/com/snowyrails/world/StationCityDistrict.java').read_text(encoding='utf-8')
 assert not re.search(r'(?<!\w)Blocks\.[A-Z_]*SIGN\b', city), 'city must not place vanilla text signs'
 assert 'SignBlockEntity' not in city, 'city lettering must come from illustrated signs'
-print('Station 3 illustrated signage, furniture, posters, models, loot and localisation passed.')
+interiors = city[city.index('    private static void furnish('):city.index('    private static void wallCarpet(')]
+assert not re.search(r'(?<!\w)Blocks\.[A-Z_]+', interiors), 'interior furnishing must use custom mod props, not vanilla workstations'
+print('Station 3 signage, purpose-built shop and school furnishings, models, loot and localisation passed.')

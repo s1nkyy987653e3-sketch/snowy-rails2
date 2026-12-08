@@ -5,13 +5,23 @@ import java.util.List;
 
 /**
  * Station-three parcels in route-relative coordinates. The city remains east
- * of the railway and inside the existing station reservation; the saved
- * built-station flag continues to protect existing worlds.
+ * of the railway; the new school has its own small protected eastern apron.
+ * The saved built-station flag continues to protect existing worlds.
  */
 public final class CityLayout {
     public static final int STATION_Z = 15000;
-    public static final int MIN_X = 9, MAX_X = 60, MIN_Z = -76, MAX_Z = 76;
+    public static final int MIN_X = 9, CITY_MAX_X = 60, MAX_X = 82, MIN_Z = -76, MAX_Z = 76;
     public static final int YARD_MIN_X = 50, YARD_MAX_X = 60, YARD_MIN_Z = -7, YARD_MAX_Z = 7;
+    // A separate school parcel and its short pedestrian apron, not a second
+    // empty boulevard extending along the entire edge of the city.
+    public static final int SCHOOL_APRON_MIN_X = 61, SCHOOL_APRON_MAX_X = 82;
+    public static final int SCHOOL_APRON_MIN_Z = -54, SCHOOL_APRON_MAX_Z = -34;
+
+    public static boolean isCitySurface(int x, int z) {
+        return x >= MIN_X && x <= CITY_MAX_X && z >= MIN_Z && z <= MAX_Z
+                || x >= SCHOOL_APRON_MIN_X && x <= SCHOOL_APRON_MAX_X
+                && z >= SCHOOL_APRON_MIN_Z && z <= SCHOOL_APRON_MAX_Z;
+    }
 
     // The westernmost avenue is exactly ten blocks wide, outside the railway
     // envelope. Its painted centre is one block wide, between the traffic lanes.
@@ -30,7 +40,8 @@ public final class CityLayout {
         SIX("six"), PHARMACY("pharmacy"), YELLOW_BROWN("yellow_brown"), GROCER("grocer"),
         BREAD("bread"), HARDWARE("hardware"), NEWS("news"), VEGETABLES("vegetables"),
         BOOKS("books"), CAFE("cafe"), POST("post"), FLOWERS("flowers"), CLOTHES("clothes"),
-        TOYS("toys"), RADIO("radio"), BUTCHER("butcher"), FISH("fish"), WATCHES("watches"), NONE("");
+        TOYS("toys"), RADIO("radio"), BUTCHER("butcher"), FISH("fish"), WATCHES("watches"),
+        WILD_BERRIES("wild_berries"), NONE("");
 
         private final String signName;
         Shop(String signName) { this.signName = signName; }
@@ -64,7 +75,7 @@ public final class CityLayout {
     private CityLayout() { }
 
     private static List<Building> create() {
-        List<Building> out = new ArrayList<>(20);
+        List<Building> out = new ArrayList<>(21);
         int[] columns = {24, 39, 55};
         int shopIndex = 0;
         for (int row = 0; row < 7; row++) {
@@ -75,8 +86,10 @@ public final class CityLayout {
                 Kind kind;
                 Shop shop;
                 if (row == 1 && column == 2) {
-                    kind = Kind.SCHOOL;
-                    shop = Shop.NONE;
+                    // The former generic school plot becomes a residential pickup
+                    // point; the new purpose-built school is a separate parcel.
+                    kind = Kind.RESIDENCE;
+                    shop = Shop.WILD_BERRIES;
                 } else if (row == 5 && column == 2) {
                     kind = Kind.HOSPITAL;
                     shop = Shop.NONE;
@@ -96,6 +109,10 @@ public final class CityLayout {
                         width, depth, floors, kind, facade, shop));
             }
         }
+        // Wider than an ordinary residence: two actual classrooms and a hall.
+        // The original shops, hospital, garage and street positions stay intact.
+        out.add(new Building(out.size() + 1, 3, 1, 72, -44, 17, 17, 2,
+                Kind.SCHOOL, Facade.SAND_PLASTER, Shop.NONE));
         return List.copyOf(out);
     }
 
