@@ -69,6 +69,13 @@ jobs:
             detail="$(grep -Ei 'SNOWYRAILS_|required tests failed|failed!|GAME TESTS COMPLETE|game test server crashed' "$LOG" \
               | tail -n 15 | cut -c1-240 | sed 's/%/%25/g; s/\r/%0D/g' | awk '{printf "%s%%0A", $0}' || true)"
             echo "::error title=GameTest failures::${detail:-No test markers or failure report found.}"
+            # A test-source compiler error occurs before the server emits any test
+            # markers. Include nearby javac diagnostics instead of only the Gradle tail.
+            compile_detail="$(grep -E -A 4 ':[0-9]+: error:|^\* What went wrong:|Compilation failed|> Task :compileTestJava FAILED' "$LOG" \
+              | tail -n 45 | cut -c1-240 | sed 's/%/%25/g; s/\r/%0D/g' | awk '{printf "%s%%0A", $0}' || true)"
+            if [[ -n "$compile_detail" ]]; then
+              echo "::error title=GameTest compilation::${compile_detail}"
+            fi
             tail_text="$(tail -n 12 "$LOG" | cut -c1-240 | sed 's/%/%25/g; s/\r/%0D/g' | awk '{printf "%s%%0A", $0}')"
             echo "::error title=GameTestServer output tail::${tail_text}"
             exit 1
