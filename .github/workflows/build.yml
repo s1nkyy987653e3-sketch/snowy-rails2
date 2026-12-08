@@ -140,6 +140,8 @@ jobs:
       - name: Verify built JAR
         id: verify
         shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           MOD_VERSION="$(grep -E '^mod_version=' gradle.properties | cut -d'=' -f2- | tr -d '\r')"
@@ -182,6 +184,17 @@ jobs:
           if [[ -n "${MAIN_VERSION}" && "${MOD_VERSION}" == "${MAIN_VERSION}" ]]; then
             RELEASE_READY=false
             echo "::warning title=Not a release build::mod_version=${MOD_VERSION} не поднят относительно main (${MAIN_VERSION}). Релиз не публикуется — это обычная сборка."
+          fi
+          # --- Ratchet: одна версия = один релиз ---
+          # Если для этой mod_version релиз уже существует, повторный не создаём.
+          # Так случайный пуш в main во время работы не плодит релизы-двойники.
+          if [[ "${RELEASE_READY}" == "true" ]]; then
+            EXISTING="$(gh release list --limit 200 --json tagName \
+              --jq --arg v "v${MOD_VERSION}-build." '[.[] | select(.tagName | startswith($v)) | .tagName] | first // ""' 2>/dev/null || true)"
+            if [[ -n "${EXISTING}" ]]; then
+              RELEASE_READY=false
+              echo "::warning title=Version already released::Версия ${MOD_VERSION} уже выпущена (${EXISTING}). Подними mod_version в gradle.properties, чтобы выпустить новый релиз."
+            fi
           fi
           echo "release_ready=${RELEASE_READY}" >> "${GITHUB_OUTPUT}"
 
