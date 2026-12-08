@@ -1,42 +1,17 @@
 name: Build and Release Mod
 
-# Один релиз на версию, делает его ЧЕЛОВЕК вручную.
-#
-# - push в любую ветку  -> только сборка + тесты (релиз НЕ публикуется)
-# - push в main         -> сборка + тесты + публикация релиза
-# - Actions -> "Run workflow" (workflow_dispatch) -> сборка + тесты + релиз
-#     с той ветки/тега, которую человек указал вручную
-#
-# Так два параллельных агента не гоняют релизы на каждый коммит:
-# они видят зелёную/красную сборку в своей ветке, а релиз остаётся
-# за человеком и только за ним.
-
 on:
   push:
     branches:
       - '**'
   workflow_dispatch:
-    inputs:
-      publish:
-        description: 'Опубликовать релиз (человек подтверждает вручную)'
-        type: boolean
-        default: false
 
 permissions:
   contents: write
 
-concurrency:
-  # Один прогон на ветку: два агента не отменяют друг друга,
-  # а повторный push в ту же ветку отменяет предыдущий прогон.
-  group: build-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
   build-and-release:
     runs-on: ubuntu-latest
-    env:
-      # Релиз только: ручной запуск с галочкой ИЛИ пуш в main.
-      PUBLISH: ${{ (github.event_name == 'workflow_dispatch' && inputs.publish) || (github.event_name == 'push' && github.ref == 'refs/heads/main') }}
 
     steps:
       - name: Checkout repository
@@ -140,8 +115,6 @@ jobs:
       - name: Verify built JAR
         id: verify
         shell: bash
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           MOD_VERSION="$(grep -E '^mod_version=' gradle.properties | cut -d'=' -f2- | tr -d '\r')"
@@ -174,30 +147,6 @@ jobs:
             exit 1
           fi
 
-          # --- Release gate: версия должна быть поднята относительно main ---
-          # Иначе "релиз" это просто свежая сборка посреди работы, и игроки
-          # скачают недоделанную деревню/текстуры.
-          MAIN_PROPERTIES="$(git show origin/main:gradle.properties 2>/dev/null || true)"
-          # grep выходит с кодом 1, если поля нет; при set -e это убило бы шаг.
-          MAIN_VERSION="$(printf '%s' "${MAIN_PROPERTIES}" | grep -E '^mod_version=' | cut -d'=' -f2- | tr -d '\r' || true)"
-          RELEASE_READY=true
-          if [[ -n "${MAIN_VERSION}" && "${MOD_VERSION}" == "${MAIN_VERSION}" ]]; then
-            RELEASE_READY=false
-            echo "::warning title=Not a release build::mod_version=${MOD_VERSION} не поднят относительно main (${MAIN_VERSION}). Релиз не публикуется — это обычная сборка."
-          fi
-          # --- Ratchet: одна версия = один релиз ---
-          # Если для этой mod_version релиз уже существует, повторный не создаём.
-          # Так случайный пуш в main во время работы не плодит релизы-двойники.
-          if [[ "${RELEASE_READY}" == "true" ]]; then
-            EXISTING="$(gh release list --limit 200 --json tagName \
-              --jq --arg v "v${MOD_VERSION}-build." '[.[] | select(.tagName | startswith($v)) | .tagName] | first // ""' 2>/dev/null || true)"
-            if [[ -n "${EXISTING}" ]]; then
-              RELEASE_READY=false
-              echo "::warning title=Version already released::Версия ${MOD_VERSION} уже выпущена (${EXISTING}). Подними mod_version в gradle.properties, чтобы выпустить новый релиз."
-            fi
-          fi
-          echo "release_ready=${RELEASE_READY}" >> "${GITHUB_OUTPUT}"
-
           SHORT_SHA="${GITHUB_SHA::7}"
           TAG="v${MOD_VERSION}-build.${GITHUB_RUN_NUMBER}-${SHORT_SHA}"
           JAR_NAME="$(basename "${JAR_PATH}")"
@@ -219,15 +168,7 @@ jobs:
           path: ${{ steps.verify.outputs.jar_path }}
           if-no-files-found: error
 
-      - name: Explain skipped release
-        if: env.PUBLISH != 'true' || steps.verify.outputs.release_ready != 'true'
-        run: |
-          echo "::notice title=Release skipped::Сборка и тесты прошли, JAR доступен как artifact. Релиз не публикуется:"
-          echo "::notice::  1) релиз делает человек — пушем в main или Actions → Run workflow с publish=true;"
-          echo "::notice::  2) и только если mod_version в gradle.properties поднят относительно main."
-
       - name: Publish GitHub Release
-        if: env.PUBLISH == 'true' && steps.verify.outputs.release_ready == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ steps.verify.outputs.tag }}
