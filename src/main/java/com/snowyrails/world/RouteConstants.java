@@ -18,7 +18,7 @@ import java.util.Random;
  *   <li>Continuous railway along {@code X = 0} connecting all 4 major stations on open Plains.</li>
  *   <li>ZERO buildings or POIs inside Forest zones — every station &amp; POI sits strictly on Plains.</li>
  *   <li>4 unique campaign stations:
- *     (1) Four-Story Block at Z=5000,
+ *     (1) 14-storey residential district and railway platform at Z=5000,
  *     (2) Abandoned Village (~10 chaotic non-grid houses) at Z=10000,
  *     (3) Dead City (avenues, crossings, crosswalks, lights, signs, cars, garages, Khrushchyovkas) at Z=15000,
  *     (4) Covered Safe Depot (warm hub, camp, fires, barricades, generators, traders) at Z=20000.</li>
@@ -280,7 +280,7 @@ public final class RouteConstants {
 
     public static final List<StationSpec> STATIONS = List.of(
             new StationSpec(
-                    1, 5000, 36, -12, 34, 0,
+                    1, 5000, 36, -12, 62, 0,
                     "station.snowyrails.1.name",
                     "station.snowyrails.1.short",
                     LOOT_STATION_1
@@ -844,10 +844,10 @@ public final class RouteConstants {
         if (Math.abs((long) wz) <= 54) {
             minDist = Math.min(minDist, distanceToRectangle(wx, wz, 5, 10, -22, 22));
         }
-        if (Math.abs((long) wz - 5000) <= 50) {
-            // The platform itself is already within the rail corridor. Only the
-            // four-story building and its balconies need this separate foundation.
-            minDist = Math.min(minDist, distanceToRectangle(wx, wz - 5000, 9, 26, -17, 17));
+        if (Math.abs((long) wz - 5000) <= 55) {
+            // The platform, lowered parking and new residential block use this footprint.
+            // Terrain outside it is still free to rise into snowdrifts and hills.
+            minDist = Math.min(minDist, distanceToRectangle(wx, wz - 5000, 9, 58, -25, 25));
         }
         if (Math.abs((long) wz - 10000) <= 90) {
             int z = wz - 10000;

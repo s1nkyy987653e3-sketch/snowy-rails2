@@ -5,6 +5,8 @@ import com.snowyrails.block.BrakeLeverBlock;
 import com.snowyrails.block.CoffeeMugBlock;
 import com.snowyrails.block.FlickeringLampBlock;
 import com.snowyrails.block.RoofBeaconBlock;
+import com.snowyrails.block.StationElevatorDoorBlock;
+import com.snowyrails.block.StationFloorPlaqueBlock;
 import com.snowyrails.block.SovietCarpetBlock;
 import com.snowyrails.block.TailorStationBlock;
 import com.snowyrails.block.ThrottleLeverBlock;
@@ -275,6 +277,43 @@ public final class ModBlocks {
                     .noOcclusion()
                     .pushReaction(net.minecraft.world.level.material.PushReaction.NORMAL))
     );
+
+    // Weathered Station 1 materials. These are deliberately unlit; the lift is a
+    // solid facade with no shaft, motor, redstone input or accidentally working door.
+    public static final RegistryObject<Block> DISTRICT_PANEL = solid("district_panel",
+            BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(2.3F, 6.0F).sound(SoundType.STONE));
+    public static final RegistryObject<Block> DISTRICT_PANEL_CRACKED = solid("district_panel_cracked",
+            BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(2.0F, 5.0F).sound(SoundType.STONE));
+    public static final RegistryObject<Block> DISTRICT_PLASTER = solid("district_plaster",
+            BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_CYAN).strength(1.7F, 4.0F).sound(SoundType.STONE));
+    public static final RegistryObject<Block> DISTRICT_ASPHALT = solid("district_asphalt",
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY).strength(2.0F, 5.0F).sound(SoundType.STONE));
+    public static final RegistryObject<Block> DISTRICT_PARKING_LINE = solid("district_parking_line",
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY).strength(2.0F, 5.0F).sound(SoundType.STONE));
+    public static final RegistryObject<Block> DISTRICT_BENCH = BLOCKS.register("district_bench",
+            () -> new TrainChairBlock(woodProps(MapColor.PODZOL, 1.8F).noOcclusion()));
+    public static final RegistryObject<Block> DISTRICT_SOFA = BLOCKS.register("district_sofa",
+            () -> new TrainSofaBlock(BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_BROWN)
+                    .strength(1.5F, 3.0F).sound(SoundType.WOOL).noOcclusion()));
+    public static final RegistryObject<Block> DISTRICT_BED = BLOCKS.register("district_bed",
+            () -> new TrainBedBlock(BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_LIGHT_BLUE)
+                    .strength(1.2F, 3.0F).sound(SoundType.WOOL).noOcclusion()));
+    public static final RegistryObject<Block> DISTRICT_FRIDGE_LOWER = deco("district_fridge_lower", ShapePreset.FULL,
+            metalProps(MapColor.TERRACOTTA_WHITE, 2.2F));
+    public static final RegistryObject<Block> DISTRICT_FRIDGE_UPPER = deco("district_fridge_upper", ShapePreset.FULL,
+            metalProps(MapColor.TERRACOTTA_WHITE, 2.2F));
+    public static final RegistryObject<Block> DISTRICT_ELEVATOR = BLOCKS.register("district_elevator",
+            () -> new StationElevatorDoorBlock(metalProps(MapColor.METAL, 4.0F)));
+    public static final RegistryObject<Block> DISTRICT_FLOOR_SIGN = BLOCKS.register("district_floor_sign",
+            () -> new StationFloorPlaqueBlock(metalProps(MapColor.TERRACOTTA_BLUE, 1.0F).noOcclusion().noCollission()));
+    public static final RegistryObject<Block> DISTRICT_STATION_SIGN = deco("district_station_sign", ShapePreset.WALL_PLAQUE,
+            metalProps(MapColor.TERRACOTTA_BLUE, 1.0F).noOcclusion().noCollission());
+    public static final RegistryObject<Block> DISTRICT_ENTRY_SIGN = deco("district_entry_sign", ShapePreset.WALL_PLAQUE,
+            metalProps(MapColor.TERRACOTTA_BLUE, 1.0F).noOcclusion().noCollission());
+    public static final RegistryObject<Block> DISTRICT_ELEVATOR_PANEL = deco("district_elevator_panel", ShapePreset.WALL_PLAQUE,
+            metalProps(MapColor.METAL, 1.0F).noOcclusion().noCollission());
+    public static final RegistryObject<Block> DISTRICT_EXIT_SIGN = deco("district_exit_sign", ShapePreset.WALL_PLAQUE,
+            metalProps(MapColor.TERRACOTTA_BLUE, 1.0F).noOcclusion().noCollission());
 
     // A small visible red lens, not a heat source. Minecraft's propagated block light
     // is monochrome; the lens itself supplies the red visual cue.

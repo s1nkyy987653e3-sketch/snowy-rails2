@@ -1,0 +1,68 @@
+{
+  "variants": {
+    "facing=north,right=false,upper=false": {
+      "model": "snowyrails:block/district_elevator_lower_left",
+      "y": 0
+    },
+    "facing=east,right=false,upper=false": {
+      "model": "snowyrails:block/district_elevator_lower_left",
+      "y": 90
+    },
+    "facing=south,right=false,upper=false": {
+      "model": "snowyrails:block/district_elevator_lower_left",
+      "y": 180
+    },
+    "facing=west,right=false,upper=false": {
+      "model": "snowyrails:block/district_elevator_lower_left",
+      "y": 270
+    },
+    "facing=north,right=true,upper=false": {
+      "model": "snowyrails:block/district_elevator_lower_right",
+      "y": 0
+    },
+    "facing=east,right=true,upper=false": {
+      "model": "snowyrails:block/district_elevator_lower_right",
+      "y": 90
+    },
+    "facing=south,right=true,upper=false": {
+      "model": "snowyrails:block/district_elevator_lower_right",
+      "y": 180
+    },
+    "facing=west,right=true,upper=false": {
+      "model": "snowyrails:block/district_elevator_lower_right",
+      "y": 270
+    },
+    "facing=north,right=false,upper=true": {
+      "model": "snowyrails:block/district_elevator_upper_left",
+      "y": 0
+    },
+    "facing=east,right=false,upper=true": {
+      "model": "snowyrails:block/district_elevator_upper_left",
+      "y": 90
+    },
+    "facing=south,right=false,upper=true": {
+      "model": "snowyrails:block/district_elevator_upper_left",
+      "y": 180
+    },
+    "facing=west,right=false,upper=true": {
+      "model": "snowyrails:block/district_elevator_upper_left",
+      "y": 270
+    },
+    "facing=north,right=true,upper=true": {
+      "model": "snowyrails:block/district_elevator_upper_right",
+      "y": 0
+    },
+    "facing=east,right=true,upper=true": {
+      "model": "snowyrails:block/district_elevator_upper_right",
+      "y": 90
+    },
+    "facing=south,right=true,upper=true": {
+      "model": "snowyrails:block/district_elevator_upper_right",
+      "y": 180
+    },
+    "facing=west,right=true,upper=true": {
+      "model": "snowyrails:block/district_elevator_upper_right",
+      "y": 270
+    }
+  }
+}

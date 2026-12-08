@@ -79,6 +79,8 @@ public final class ModItems {
     public static final RegistryObject<Item> TAILOR_STATION = registerBlockItem("tailor_station", ModBlocks.TAILOR_STATION);
     public static final RegistryObject<Item> TRAIN_CHAIR = registerBlockItem("train_chair", ModBlocks.TRAIN_CHAIR);
     public static final RegistryObject<Item> TRAIN_SOFA = registerBlockItem("train_sofa", ModBlocks.TRAIN_SOFA);
+    public static final RegistryObject<Item> DISTRICT_BENCH = registerBlockItem("district_bench", ModBlocks.DISTRICT_BENCH);
+    public static final RegistryObject<Item> DISTRICT_SOFA = registerBlockItem("district_sofa", ModBlocks.DISTRICT_SOFA);
     public static final RegistryObject<Item> TRAIN_TABLE = registerBlockItem("train_table", ModBlocks.TRAIN_TABLE);
 
     // Stage 5: Station 1 Resources (Wooden cabins -> Tier 2 armor)

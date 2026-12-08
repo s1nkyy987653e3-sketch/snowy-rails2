@@ -29,6 +29,8 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.COFFEE_MUG.get());
                         output.accept(ModItems.TRAIN_CHAIR.get());
                         output.accept(ModItems.TRAIN_SOFA.get());
+                        output.accept(ModItems.DISTRICT_BENCH.get());
+                        output.accept(ModItems.DISTRICT_SOFA.get());
                         output.accept(ModItems.TRAIN_TABLE.get());
                         output.accept(ModItems.TRAIN_WORKBENCH.get());
                         output.accept(ModItems.TAILOR_STATION.get());

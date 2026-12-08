@@ -502,7 +502,9 @@ public final class ModCommands {
                                                     RouteConstants.StationSpec st = RouteConstants.getStation(num);
                                                     if (pos == null || st == null) return 0;
                                                     TrainManager.broadcastTrainState(overworld, TrainSavedData.get(overworld));
-                                                    p.teleportTo(overworld, pos.getX() + 0.5, pos.getY() + 0.1, pos.getZ() + 0.5, 90.0F, 0.0F);
+                                                    // Face the Station 1 descent and apartment block rather than the rails.
+                                                    float yaw = num == 1 ? -90.0F : 90.0F;
+                                                    p.teleportTo(overworld, pos.getX() + 0.5, pos.getY() + 0.1, pos.getZ() + 0.5, yaw, 0.0F);
                                                     ctx.getSource().sendSuccess(
                                                             () -> Component.translatable(
                                                                     "command.snowyrails.station.teleported",

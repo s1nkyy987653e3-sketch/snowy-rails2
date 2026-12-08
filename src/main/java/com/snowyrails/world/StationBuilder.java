@@ -1873,7 +1873,7 @@ public final class StationBuilder {
     /**
      * Builds one of the 4 signature 0.9.0 campaign stations strictly aligned with the track bed ({@code Y = by}):
      * <ol>
-     *   <li>Four-Story Block («Четырёхэтажка», Z=5000) — dangerous multi-room building beside the tracks.</li>
+     *   <li>Station 1 residential district (Z=5000) — platform, parking and a fourteen-storey apartment block.</li>
      *   <li>Abandoned Village («Заброшенная деревня», Z=10000) — 10 ruined houses (5 left, 5 right, chaotic &amp; 45° angled).</li>
      *   <li>Dead City («Мёртвый город», Z=15000) — railway slicing through avenues, crossings, traffic lights, cars, garages &amp; Khrushchyovkas.</li>
      *   <li>Covered Safe Depot («Депо», Z=20000) — warm safe hub with campfires, barricades, generators, tents, survivors &amp; traders.</li>
@@ -1882,7 +1882,7 @@ public final class StationBuilder {
     public static void buildCampaignStation(ServerLevel level, int ox, int by, int sz, int stationNum,
                                             List<ShelterBox> coldRuins, List<ShelterBox> warmShelters) {
         switch (stationNum) {
-            case 1 -> StationSetpieces.buildStation1FourStory(level, ox, by, sz, coldRuins);
+            case 1 -> StationOneDistrict.build(level, ox, by, sz, coldRuins);
             case 2 -> StationSetpieces.buildStation2AbandonedVillage(level, ox, by, sz, coldRuins);
             case 3 -> StationSetpieces.buildStation3DeadCity(level, ox, by, sz, coldRuins);
             default -> StationSetpieces.buildStation4Depot(level, ox, by, sz, warmShelters);
