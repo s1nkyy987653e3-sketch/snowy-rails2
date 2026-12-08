@@ -144,7 +144,11 @@ modid: `snowyrails` · Minecraft 1.20.1 · Forge 47.4.0 · Java 17 · Gradle 8.8
 
 ## Правила работы
 
-- `./gradlew build` зелёный **перед каждым пушем**.
+- `bash tests/quick-check.sh` зелёный **перед каждым пушем**.
+- `./gradlew build` — только если запускается. **В твоей песочнице нет доступа
+  к services.gradle.org и maven.minecraftforge.net, поэтому Gradle часто не стартует:
+  это НЕ блокер, пуш делай**, а в отчёте напиши «локальная сборка не запускалась:
+  нет сети/JDK». Сборку делает CI на GitHub.
 - Коммит каждые 30–40 минут, даже незаконченный: `wip(textures): frost vignette 512`.
 - Формат: `<тип>(<область>): <что>` — `art`/`fix`/`docs`/`wip`, область `textures`/`gui`/`station1`/`lang`.
 - Push — **только в свою ветку** (та, что выдала Arena). Не в `main`, не в `task/*`.

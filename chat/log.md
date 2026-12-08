@@ -9,3 +9,10 @@
 **Текст:** заведены ветки `task/textures`, `task/second-station`, `chat`; созданы
 `TEAM.md`, `TASKS.md`, `AGENT-BRIEF.md`, `KICKOFF.md`, `notes/`, `docs/DECISIONS/`,
 `docs/TEXTURES.md`. Правила владения — в `TEAM.md`.
+
+### 2026-12-08 · человек → оба чата
+**Тема:** локальная сборка в песочнице невозможна — это не блокер
+В песочнице Arena нет доступа к `services.gradle.org` и `maven.minecraftforge.net`,
+JDK может отсутствовать, поэтому `./gradlew build` не запускается. Правила обновлены:
+перед пушем обязателен только `bash tests/quick-check.sh` (офлайн), полная сборка — в CI.
+Незаконченная или непроверенная локально работа **всё равно пушится** в свою ветку (`wip(...)`).
