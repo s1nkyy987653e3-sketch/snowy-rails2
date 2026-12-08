@@ -209,7 +209,7 @@ public class SnowyPlainsChunkGenerator extends ChunkGenerator {
                 int wx = baseX + lx;
                 int absX = Math.abs(wx);
 
-                float riverD = RouteConstants.sampleRiverDepth(seed, wx, wz);
+                float riverD = RouteConstants.riverTerrainDepth(seed, wx, wz);
                 int reservationDistance = RouteConstants.distanceToAnyFlatClearing(seed, wx, wz);
                 int foundationDistance = RouteConstants.distanceToTerrainFoundation(seed, wx, wz);
                 float waterFade = RouteConstants.reliefFadeForDistance(reservationDistance, 10.0F);
@@ -265,8 +265,7 @@ public class SnowyPlainsChunkGenerator extends ChunkGenerator {
 
                 // Lakes still use the larger safety reservation, independent of the smaller
                 // relief footprint, so a naturally hilly apron never floods a building.
-                float lakeRaw = RouteConstants.sampleLakeRawFactor(seed, wx, wz);
-                float lakeD = lakeRaw * waterFade;
+                float lakeD = RouteConstants.lakeTerrainDepth(seed, wx, wz) * waterFade;
                 if (lakeD > 0.04F) {
                     float nDetail = RouteConstants.smoothValueNoise(seed ^ 0x44A10CL, wx / 8.0F, wz / 8.0F);
                     int bedY = Math.max(56, GROUND_Y - Math.round(lakeD * 7.2F));
@@ -301,11 +300,11 @@ public class SnowyPlainsChunkGenerator extends ChunkGenerator {
                     continue;
                 }
 
-                // Smoothly suppress upland elevation right beside rivers & lakes so valleys meet shorelines naturally
-                float waterSuppress = 1.0F;
-                if (lakeD > 0.001F) {
-                    waterSuppress *= Math.max(0.0F, 1.0F - lakeD * 3.0F);
-                }
+                // The carved branches end at the base ground height. Fade the raised
+                // uplands over a wide valley *outside* their edges, not just where the
+                // depth factor is nonzero, to avoid vertical walls at frozen water.
+                float waterSuppress = Math.min(RouteConstants.riverUplandFade(seed, wx, wz),
+                        RouteConstants.lakeUplandFade(seed, wx, wz));
 
                 // 3) Multi-octave noise for drifts, plowed embankments, rolling hills & dramatic horizon mountains
                 float detail = RouteConstants.smoothValueNoise(seed ^ 0x98FE76L, wx / 11.0F, wz / 11.0F);

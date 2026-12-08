@@ -9,4 +9,8 @@ public final class TrackStreamingTestAccess {
     public static void layCustomWorldTrack(ServerLevel level, int bedY, int startZ, int endZ) {
         TrainBuilder.layTrackSegment(level, 0, bedY, startZ, endZ, true, true);
     }
+
+    public static void buildWorkshop(ServerLevel level, int ox, int by, int oz) {
+        TrainBuilder.buildWagon4Workshop(new TrainBuilder.Builder(level, ox, by, oz, new java.util.LinkedHashSet<>()));
+    }
 }

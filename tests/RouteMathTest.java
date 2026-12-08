@@ -26,6 +26,17 @@ public final class RouteMathTest {
             "b1c4be3ce16ae3691eabc489dba5d074d3643489f3dd70af458399d58ae7f951"
     };
 
+    // The 0.10/0.11 layout is also persisted in newer worlds; terrain fixes must not reshuffle its POIs.
+    private static final String[] CURRENT = {
+            "084438a0921583247d7c298a4e4ee3d8c84ef9d9ea6e47c5db29fd62cd1d9ea2",
+            "7f23cf82292795c8a4a0287a0369b868da1567f19a29ddf36eb2d72cd5adaf30",
+            "5690988c95a3ae254ee4c47bda93b9401998bd4f288c3e69c840bc1a3f825b25",
+            "8ae46a040ae4c5589b6f93db09dd3250247774c68708813c6b4e821e294181c9",
+            "759d0ac853f9765c1bceeacbe28a4ecde42cee3b6e7ac397db62e6915de774f7",
+            "a6ee5060b3f110bd4ddf95e4c551003af6f9cf603ec95a8ae8fc0054ff8bb5e4",
+            "1fa038294a04a8375adf422472256ae9ddfae7441cfdb8720f082da295099f5f"
+    };
+
     private static void check(boolean condition, String message) {
         if (!condition) throw new AssertionError(message);
     }
@@ -43,6 +54,7 @@ public final class RouteMathTest {
             check(digest(legacy).equals(LEGACY[i]), "0.9.0 POI layout changed for seed " + seed);
             check(legacy.equals(RouteConstants.getLegacyFlatWorldPoisCached(seed)), "legacy cache differs");
             List<PoiSpec> current = RouteConstants.getFlatWorldPoisCached(seed);
+            check(digest(current).equals(CURRENT[i]), "0.10/0.11 POI layout changed for seed " + seed);
             check(current.equals(RouteConstants.generatePois(seed, true)), "nondeterministic current layout: " + seed);
             for (int n = 0; n < current.size(); n++) {
                 PoiSpec p = current.get(n);
@@ -140,6 +152,51 @@ public final class RouteMathTest {
                 "city or depot working area is not reserved");
     }
 
+    private static void testWaterTransitions() {
+        for (long seed : new long[]{0L, 42L, 123456789L}) {
+            for (RiverSpec river : RouteConstants.getFlatRiverCrossings(seed)) {
+                for (int x : new int[]{-320, -144, 144, 320, 640}) {
+                    int centre = Math.round(river.centerZAtX(x));
+                    for (int z = centre - 75; z <= centre + 75; z++) {
+                        float depth = RouteConstants.sampleRiverDepth(seed, x, z);
+                        float terrainDepth = RouteConstants.riverTerrainDepth(seed, x, z);
+                        float fade = RouteConstants.riverUplandFade(seed, x, z);
+                        check(terrainDepth >= 0.0F && terrainDepth <= depth + 1.0E-5F,
+                                "terrain river exceeded the original reservation");
+                        if (depth > 0.01F) check(fade == 0.0F, "upland meets a carved river bank without fading");
+                        check(Math.abs(fade - RouteConstants.riverUplandFade(seed, x, z + 1)) < 0.085F,
+                                "river valley fade is discontinuous along Z");
+                        check(Math.abs(fade - RouteConstants.riverUplandFade(seed, x + 1, z)) < 0.085F,
+                                "river valley fade is discontinuous along X");
+                    }
+                }
+            }
+            int lakeX = 0, lakeZ = 0;
+            boolean found = false;
+            for (int z = 200; z < 2500 && !found; z += 4) {
+                for (int x = -150; x <= 150; x += 4) {
+                    if (RouteConstants.sampleLakeRawFactor(seed, x, z) > 0.9F) {
+                        lakeX = x; lakeZ = z; found = true; break;
+                    }
+                }
+            }
+            check(found, "no lake fixture for seed " + seed);
+            for (int x = lakeX - 55; x <= lakeX + 55; x += 2) {
+                for (int z = lakeZ - 55; z <= lakeZ + 55; z += 2) {
+                    float depth = RouteConstants.sampleLakeRawFactor(seed, x, z);
+                    float fade = RouteConstants.lakeUplandFade(seed, x, z);
+                    check(RouteConstants.lakeTerrainDepth(seed, x, z) <= depth + 1.0E-5F,
+                            "terrain lake exceeded the original reservation");
+                    if (depth > 0.04F) check(fade == 0.0F, "upland meets a carved lake bank without fading");
+                    check(Math.abs(fade - RouteConstants.lakeUplandFade(seed, x + 1, z)) < 0.085F,
+                            "lake shore fade is discontinuous along X");
+                    check(Math.abs(fade - RouteConstants.lakeUplandFade(seed, x, z + 1)) < 0.085F,
+                            "lake shore fade is discontinuous along Z");
+                }
+            }
+        }
+    }
+
     private static void testConcurrentCaches() throws Exception {
         Map<Long, List<PoiSpec>> expected = new HashMap<>();
         for (long seed : SEEDS) expected.put(seed, RouteConstants.generatePois(seed, true));
@@ -168,7 +225,8 @@ public final class RouteMathTest {
         testSavedLayouts();
         testRiversAndPowerLine();
         testSmallerTerrainFoundations();
+        testWaterTransitions();
         testConcurrentCaches();
-        System.out.println("Route math, smaller foundations, legacy compatibility, bridge/line and concurrent cache invariants passed.");
+        System.out.println("Route math, water transitions, foundations, legacy compatibility, bridge/line and concurrent cache invariants passed.");
     }
 }

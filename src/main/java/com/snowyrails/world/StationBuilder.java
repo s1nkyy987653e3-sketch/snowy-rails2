@@ -28,6 +28,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.IronBarsBlock;
 import net.minecraft.world.level.block.LanternBlock;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.RailBlock;
@@ -94,12 +95,21 @@ public final class StationBuilder {
             set(dx, dy, dz, block.defaultBlockState());
         }
 
-        /** Uses neighbor updates so iron bars & shattered glass panes visibly connect to walls/adjacent bars. */
+        /** Place bars/panes with their own connections, then notify already-placed neighbors. */
         void setConn(int dx, int dy, int dz, Block block) {
             int wy = by + dy;
             if (wy <= level.getMinBuildHeight() + 1 || wy >= level.getMaxBuildHeight() - 1) return;
-            cursor.set(ox + dx, wy, oz + dz);
-            level.setBlock(cursor, block.defaultBlockState(), FLAGS_CONNECT);
+            BlockPos pos = new BlockPos(ox + dx, wy, oz + dz);
+            BlockState state = block.defaultBlockState();
+            if (block instanceof IronBarsBlock) {
+                // setBlock's neighbor notifications update existing panes, but do NOT compute
+                // the just-placed pane's connections (unlike normal player placement).
+                for (Direction dir : Direction.Plane.HORIZONTAL) {
+                    BlockPos neighbor = pos.relative(dir);
+                    state = state.updateShape(dir, level.getBlockState(neighbor), level, pos, neighbor);
+                }
+            }
+            level.setBlock(pos, state, FLAGS_CONNECT);
         }
 
         void fill(int x0, int y0, int z0, int x1, int y1, int z1, BlockState state) {
@@ -340,7 +350,8 @@ public final class StationBuilder {
             float r = rng.nextFloat();
             if (r < 0.35F) return Blocks.COBBLESTONE_SLAB.defaultBlockState();
             if (r < 0.60F) return Blocks.ANDESITE_SLAB.defaultBlockState();
-            if (r < 0.80F) return Blocks.GRAVEL.defaultBlockState();
+            // Decorative rubble must not turn into falling blocks/items over a broken floor.
+            if (r < 0.80F) return Blocks.ANDESITE.defaultBlockState();
             return Blocks.STONE_BRICK_SLAB.defaultBlockState();
         }
     }
@@ -406,10 +417,12 @@ public final class StationBuilder {
             c.stair(x, 1, 20, Blocks.STONE_BRICK_STAIRS, Direction.NORTH, false);
         }
 
-        // Old rusted canopy along middle of platform
+        // Old rusted canopy along middle of platform. The icicle row needs a
+        // full-height support; the remaining top slabs put the snow flush above it.
         for (int z = -10; z <= 10; z++) {
             for (int x = 7; x <= 11; x++) {
-                c.slab(x, 7, z, Blocks.DEEPSLATE_BRICK_SLAB, false);
+                if (x == 7) c.set(x, 7, z, Blocks.DEEPSLATE_BRICKS);
+                else c.slab(x, 7, z, Blocks.DEEPSLATE_BRICK_SLAB, true);
                 if (c.rng.nextFloat() < 0.70F) {
                     c.snow(x, 8, z, 1 + c.rng.nextInt(2));
                 }
@@ -571,6 +584,10 @@ public final class StationBuilder {
 
         int floorH = 5; // 4 blocks tall interior + 1 block concrete floor slab
         int roofY = baseDy + floorH * 3; // total +15 blocks above baseDy!
+        int stairX = xFront + sideSign * Math.min(4, depthX - 5);
+        int stairX2 = stairX + sideSign;
+        int stZStart = centerZ - 2;
+        int roofDoorX = Math.min(stairX, stairX2);
 
         // Anchor foundation solidly into terrain
         c.supportDown(x0, z0, x1, z1, baseDy - 1, 18, Blocks.DEEPSLATE_BRICKS.defaultBlockState());
@@ -643,10 +660,11 @@ public final class StationBuilder {
         for (int z = z0; z <= z1; z++) {
             for (int x = x0; x <= x1; x++) {
                 boolean rim = (x == x0 || x == x1 || z == z0 || z == z1);
-                c.set(x, roofY, z, c.rng.nextFloat() < 0.35F ? Blocks.GRAVEL : Blocks.GRAY_CONCRETE);
+                // A real gravel block above an empty top floor falls as soon as it ticks.
+                c.set(x, roofY, z, c.rng.nextFloat() < 0.35F ? Blocks.ANDESITE : Blocks.GRAY_CONCRETE);
                 if (rim) {
                     c.set(x, roofY + 1, z, c.rng.nextFloat() < 0.25F ? Blocks.CRACKED_STONE_BRICKS : Blocks.STONE_BRICKS);
-                    c.slab(x, roofY + 2, z, Blocks.STONE_BRICK_SLAB, false);
+                    c.slab(x, roofY + 2, z, Blocks.STONE_BRICK_SLAB, true);
                     if (c.rng.nextFloat() < 0.38F) {
                         c.snow(x, roofY + 3, z, 1);
                     }
@@ -663,21 +681,22 @@ public final class StationBuilder {
             }
         }
 
-        // Concrete ventilation shafts & rusted TV aerial antennas
-        int midX = (x0 + x1) / 2;
+        // Keep ventilation shafts well away from the stair hut and the path outside its door.
+        int ventX = sideSign > 0 ? xBack - 2 : xBack + 1;
         for (int vz : new int[]{z0 + 3, z1 - 4}) {
             if (vz > z0 + 1 && vz < z1 - 1) {
-                c.fill(midX, roofY + 1, vz, midX + 1, roofY + 3, vz + 1, Blocks.DEEPSLATE_BRICKS);
-                c.slab(midX, roofY + 4, vz, Blocks.STONE_BRICK_SLAB, false);
-                c.slab(midX + 1, roofY + 4, vz, Blocks.STONE_BRICK_SLAB, false);
-                c.slab(midX, roofY + 4, vz + 1, Blocks.STONE_BRICK_SLAB, false);
-                c.slab(midX + 1, roofY + 4, vz + 1, Blocks.STONE_BRICK_SLAB, false);
+                c.fill(ventX, roofY + 1, vz, ventX + 1, roofY + 3, vz + 1, Blocks.DEEPSLATE_BRICKS);
+                c.slab(ventX, roofY + 4, vz, Blocks.STONE_BRICK_SLAB, false);
+                c.slab(ventX + 1, roofY + 4, vz, Blocks.STONE_BRICK_SLAB, false);
+                c.slab(ventX, roofY + 4, vz + 1, Blocks.STONE_BRICK_SLAB, false);
+                c.slab(ventX + 1, roofY + 4, vz + 1, Blocks.STONE_BRICK_SLAB, false);
             }
         }
-        // Iconic crooked Soviet rooftop TV antennas
+        // Iconic crooked Soviet rooftop TV antennas, not in the exit corridor.
         for (int az : new int[]{z0 + 2, centerZ + 2, z1 - 2}) {
             int ax = c.rng.nextBoolean() ? x0 + 2 : x1 - 2;
             int ah = 3 + c.rng.nextInt(3);
+            if (Math.abs(ax - roofDoorX) <= 1 && az >= stZStart && az <= stZStart + 7) continue;
             for (int dy = 1; dy <= ah; dy++) {
                 c.setConn(ax, roofY + dy, az, dy <= 2 ? Blocks.IRON_BARS : Blocks.LIGHTNING_ROD);
             }
@@ -694,12 +713,13 @@ public final class StationBuilder {
         c.clearAir(xFront, baseDy + 1, centerZ - 1, xFront, baseDy + 2, centerZ);
         // Symmetric LEFT + RIGHT double door (fixes the old gap & same-direction swing bug!)
         c.doubleDoor(xFront, baseDy + 1, doorLeftZ, enterDir, ModBlocks.TRAIN_DOOR.get());
-        // Overhanging concrete porch visor (козырёк)
+        // Full-height canopy blocks support both the snow on top and the icicles below.
+        // Snow above a bottom slab otherwise floats half a block above its surface.
         int visorX1 = xFront - sideSign;
         int visorX2 = xFront - sideSign * 2;
         for (int z = centerZ - 2; z <= centerZ + 1; z++) {
-            c.slab(visorX1, baseDy + 4, z, Blocks.STONE_BRICK_SLAB, false);
-            c.slab(visorX2, baseDy + 4, z, Blocks.STONE_BRICK_SLAB, false);
+            c.set(visorX1, baseDy + 4, z, Blocks.STONE_BRICKS);
+            c.set(visorX2, baseDy + 4, z, Blocks.STONE_BRICKS);
             if (c.rng.nextFloat() < 0.75F) {
                 c.snow(visorX1, baseDy + 5, z, 1 + c.rng.nextInt(2));
                 c.snow(visorX2, baseDy + 5, z, 1);
@@ -720,9 +740,6 @@ public final class StationBuilder {
         }
 
         // === 4. INTERIOR CONCRETE STAIRWELL (Floor 1 -> Floor 2 -> Floor 3 -> Roof Hatch!) ===
-        int stairX = xFront + sideSign * Math.min(4, depthX - 5);
-        int stairX2 = stairX + sideSign;
-        int stZStart = centerZ - 2;
         // Partition stairwell cheeks slightly leaving wide access
         for (int fl = 0; fl < 3; fl++) {
             int fy = baseDy + fl * floorH;
@@ -756,13 +773,19 @@ public final class StationBuilder {
         int sx1 = Math.max(stairX, stairX2) + 1;
         c.fill(sx0, roofY + 1, stZStart - 1, sx1, roofY + 4, stZStart + 5, Blocks.GRAY_CONCRETE);
         c.clearAir(Math.min(stairX, stairX2), roofY + 1, stZStart, Math.max(stairX, stairX2), roofY + 3, stZStart + 4);
-        c.clearAir(Math.min(stairX, stairX2), roofY + 1, stZStart + 5, Math.min(stairX, stairX2), roofY + 2, stZStart + 5);
-        c.door(Math.min(stairX, stairX2), roofY + 1, stZStart + 5, Direction.SOUTH, DoorHingeSide.LEFT, Blocks.SPRUCE_DOOR, true);
+        c.clearAir(roofDoorX, roofY + 1, stZStart + 5, roofDoorX, roofY + 2, stZStart + 5);
+        c.door(roofDoorX, roofY + 1, stZStart + 5, Direction.SOUTH, DoorHingeSide.LEFT, Blocks.SPRUCE_DOOR, true);
         for (int x = sx0; x <= sx1; x++) {
             for (int z = stZStart - 1; z <= stZStart + 5; z++) {
-                c.slab(x, roofY + 4, z, Blocks.DEEPSLATE_BRICK_SLAB, false);
+                c.slab(x, roofY + 4, z, Blocks.DEEPSLATE_BRICK_SLAB, true);
                 if (c.rng.nextFloat() < 0.7F) c.snow(x, roofY + 5, z, 1 + c.rng.nextInt(2));
             }
+        }
+        // A door is not a usable exit if a roof vent, antenna or deep drift stands right
+        // outside it. Leave two supported, two-block-high steps onto the open roof.
+        for (int z = stZStart + 6; z <= stZStart + 7; z++) {
+            c.set(roofDoorX, roofY, z, Blocks.ANDESITE);
+            c.clearAir(roofDoorX, roofY + 1, z, roofDoorX, roofY + 3, z);
         }
 
         // === 5. PARTITIONED APARTMENT ROOMS, SNOWDRIFTS, DEBRIS & DEAD FIXTURES ===
@@ -770,6 +793,9 @@ public final class StationBuilder {
         int innerMaxX = x1 - 1;
         int corridorX = xFront + sideSign * 2;
         int placedLoot = 0;
+        boolean hasBonus = bonusItems != null && bonusItems.length > 0;
+        int bonusX = xBack - sideSign;
+        int bonusZ = Math.max(z0 + 2, centerZ - 3);
 
         for (int fl = 0; fl < 3; fl++) {
             int fy = baseDy + fl * floorH;
@@ -848,13 +874,6 @@ public final class StationBuilder {
                 }
             }
 
-            // Peeling Soviet posters on interior walls
-            if (z0 + 1 < centerZ - 4) {
-                c.deco(xBack - sideSign, fy + 2, z0 + 2,
-                        fl % 2 == 0 ? ModBlocks.SIGN_POSTER_WARMTH.get() : ModBlocks.SIGN_ROUTE_MAP.get(),
-                        enterDir.getOpposite());
-            }
-
             // Extinguished 30-second scavenger campfire (Floor 1 lobby + Floor 2 north room + Floor 3 south room)
             int campX = xBack - sideSign * 2;
             int campZ = switch (fl) {
@@ -881,6 +900,12 @@ public final class StationBuilder {
                 if (Math.abs(lx - stairX) <= 2 && lz >= stZStart - 1 && lz <= stZStart + 5) continue;
                 if (Math.abs(lz - campZ) <= 1 && Math.abs(lx - campX) <= 1) continue;
                 if (fl == 0 && Math.abs(lz - centerZ) <= 2) continue;
+                if (hasBonus && fl == 2 && lx == bonusX && lz == bonusZ) continue;
+                BlockPos lootPos = new BlockPos(c.ox + lx, c.by + fy + 1, c.oz + lz);
+                // Random draws can repeat a previous position. Clearing that container
+                // would resolve its loot table and spill its contents onto the floor.
+                if (c.level.getBlockState(lootPos).hasBlockEntity()
+                        || c.level.getBlockState(lootPos.above()).hasBlockEntity()) continue;
 
                 Block storageType = switch (c.rng.nextInt(3)) {
                     case 0 -> ModBlocks.TRAIN_CRATE.get();
@@ -895,13 +920,24 @@ public final class StationBuilder {
             }
         }
 
-        // Guaranteed top-floor scavenger bonus cache!
-        if (bonusItems != null && bonusItems.length > 0) {
+        // The bonus spot was reserved before drawing random loot positions. Never clear
+        // another block entity that may already occupy it.
+        if (hasBonus) {
             int topFy = baseDy + 2 * floorH + 1;
-            int bx = xBack - sideSign;
-            int bz = Math.max(z0 + 2, centerZ - 3);
-            c.clearAir(bx, topFy, bz, bx, topFy + 1, bz);
-            c.bonusCrate(bx, topFy, bz, ModBlocks.TRAIN_CRATE.get(), enterDir.getOpposite(), bonusItems);
+            BlockPos bonusPos = new BlockPos(c.ox + bonusX, c.by + topFy, c.oz + bonusZ);
+            if (!c.level.getBlockState(bonusPos).hasBlockEntity()
+                    && !c.level.getBlockState(bonusPos.above()).hasBlockEntity()) {
+                c.clearAir(bonusX, topFy, bonusZ, bonusX, topFy + 1, bonusZ);
+                c.bonusCrate(bonusX, topFy, bonusZ, ModBlocks.TRAIN_CRATE.get(), enterDir.getOpposite(), bonusItems);
+            }
+        }
+
+        // The old z0+2 position was in a broken window. z0+4 is the solid
+        // vertical wall joint between windows, on either mirrored facade.
+        for (int fl = 0; fl < 3; fl++) {
+            c.deco(xBack - sideSign, baseDy + fl * floorH + 2, z0 + 4,
+                    fl % 2 == 0 ? ModBlocks.SIGN_POSTER_WARMTH.get() : ModBlocks.SIGN_ROUTE_MAP.get(),
+                    enterDir.getOpposite());
         }
 
         // Register cold ruin box so WarmthDetector NEVER gives free indoor warmth inside
@@ -1006,7 +1042,7 @@ public final class StationBuilder {
             case 5 -> c.set(dx, dy, dz, Blocks.FLOWER_POT);
             case 6 -> c.set(dx, dy, dz, Blocks.IRON_TRAPDOOR.defaultBlockState());
             case 7 -> c.set(dx, dy, dz, Blocks.DAMAGED_ANVIL);
-            default -> c.set(dx, dy, dz, Blocks.GRAVEL);
+            default -> c.set(dx, dy, dz, Blocks.ANDESITE);
         }
     }
 
@@ -1270,7 +1306,7 @@ public final class StationBuilder {
                     c.snow(lx, ry + 1, z, 1);
                     c.snow(rx, ry + 1, z, 1);
                 } else if (lx == rx) {
-                    c.slab(lx, ry, z, Blocks.SPRUCE_SLAB, false);
+                    c.slab(lx, ry, z, Blocks.SPRUCE_SLAB, true);
                     c.snow(lx, ry + 1, z, 1);
                 }
             }
@@ -1311,8 +1347,9 @@ public final class StationBuilder {
         for (int pz = centerZ - 1; pz <= centerZ + 1; pz++) {
             c.set(px1, baseDy, pz, Blocks.SPRUCE_PLANKS);
             c.set(px2, baseDy, pz, Blocks.SPRUCE_PLANKS);
-            c.slab(px1, baseDy + 4, pz, Blocks.SPRUCE_SLAB, false);
-            c.slab(px2, baseDy + 4, pz, Blocks.SPRUCE_SLAB, false);
+            // Full blocks hold the porch snow flush and support any eave icicles below.
+            c.set(px1, baseDy + 4, pz, Blocks.SPRUCE_PLANKS);
+            c.set(px2, baseDy + 4, pz, Blocks.SPRUCE_PLANKS);
             c.snow(px1, baseDy + 5, pz, 1);
             c.snow(px2, baseDy + 5, pz, 1);
         }
@@ -1543,7 +1580,7 @@ public final class StationBuilder {
             }
             for (int x = x0; x <= x1; x++) {
                 if (c.rng.nextFloat() < 0.08F) continue;
-                c.slab(x, 7, z, Blocks.DEEPSLATE_BRICK_SLAB, false);
+                c.slab(x, 7, z, Blocks.DEEPSLATE_BRICK_SLAB, true);
                 if (c.rng.nextFloat() < 0.72F) c.snow(x, 8, z, 1 + c.rng.nextInt(2));
             }
             if (Math.abs(z - centerZ) == halfZ) {
@@ -1583,7 +1620,7 @@ public final class StationBuilder {
         for (int dx = -3; dx <= 3; dx++) {
             for (int dz = -3; dz <= 3; dz++) {
                 if (Math.abs(dx) + Math.abs(dz) <= 4) {
-                    c.slab(cx + dx, 15, cz + dz, Blocks.DEEPSLATE_TILE_SLAB, false);
+                    c.slab(cx + dx, 15, cz + dz, Blocks.DEEPSLATE_TILE_SLAB, true);
                     c.snow(cx + dx, 16, cz + dz, 1 + c.rng.nextInt(2));
                 }
             }
@@ -1613,7 +1650,7 @@ public final class StationBuilder {
                     c.clearAir(x, 3, z, x, 5, z);
                     if (c.rng.nextFloat() < 0.35F) c.snow(x, 3, z, 1 + c.rng.nextInt(3));
                 }
-                c.slab(x, 6, z, Blocks.DEEPSLATE_BRICK_SLAB, false);
+                c.slab(x, 6, z, Blocks.DEEPSLATE_BRICK_SLAB, true);
                 c.snow(x, 7, z, 1 + c.rng.nextInt(3));
             }
         }

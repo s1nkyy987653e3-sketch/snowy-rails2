@@ -972,7 +972,7 @@ public final class TrainBuilder {
 
     // ==================== WAGON 4: WORKSHOP / "МАСТЕРСКАЯ" & SNOWY REAR BALCONY ====================
 
-    private static void buildWagon4Workshop(Builder b) {
+    static void buildWagon4Workshop(Builder b) {
         buildCarriageShell(
                 b, -25, -15,
                 ModBlocks.HULL_GREEN.get(),
@@ -1055,7 +1055,9 @@ public final class TrainBuilder {
         BlockState deck = ModBlocks.HULL_FLOOR_WOOD.get().defaultBlockState();
         BlockState brass = ModBlocks.HULL_BRASS_TRIM.get().defaultBlockState();
         BlockState chassis = ModBlocks.HULL_CHASSIS.get().defaultBlockState();
-        BlockState roofAwning = ModBlocks.HULL_CEILING_SLAB.get().defaultBlockState();
+        // Icicles end at the top of their block. A top-half ceiling slab one block
+        // above leaves a visible half-block air gap, so use the matching full roof here.
+        BlockState roofAwning = ModBlocks.HULL_ROOF.get().defaultBlockState();
         BlockState roofSnow = ModBlocks.HULL_ROOF_SNOW.get().defaultBlockState();
 
         for (int z = -27; z <= -26; z++) {
@@ -1138,7 +1140,7 @@ public final class TrainBuilder {
         }
     }
 
-    private static final class Builder {
+    static final class Builder {
         private final ServerLevel level;
         private final int ox, by, oz;
         private final Set<BlockPos> recorded;

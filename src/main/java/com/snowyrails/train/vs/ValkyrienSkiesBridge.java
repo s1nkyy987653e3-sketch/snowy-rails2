@@ -7,6 +7,7 @@ import net.minecraft.world.level.Level;
 import net.minecraftforge.fml.ModList;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix3dc;
+import org.joml.Matrix4d;
 import org.joml.Matrix4dc;
 import org.joml.Quaterniond;
 import org.joml.Quaterniondc;
@@ -592,40 +593,48 @@ public final class ValkyrienSkiesBridge {
         }
     }
 
-    /**
-     * Converts a block's center (client or server) into live world-space coordinates.
-     * On a Valkyrien Skies 2 ship this uses the smooth renderTransform when present (falling back
-     * to getTransform), so moving train radios stream smoothly along with the wagon.
-     */
-    public static Vector3d blockCenterToWorld(Level level, BlockPos pos) {
-        double cx = pos.getX() + 0.5;
-        double cy = pos.getY() + 0.35;
-        double cz = pos.getZ() + 0.5;
-        if (available && level != null && getShipManagingPosMethod != null) {
-            try {
-                Object ship = getShipManagingPosMethod.invoke(null, level, pos);
-                if (ship != null) {
-                    Object transform = null;
-                    if (level.isClientSide) {
-                        try {
-                            transform = ship.getClass().getMethod("getRenderTransform").invoke(ship);
-                        } catch (NoSuchMethodException ignored) {
-                        }
-                    }
-                    if (transform == null) {
-                        transform = ship.getClass().getMethod("getTransform").invoke(ship);
-                    }
-                    if (transform != null) {
-                        Matrix4dc mat = (Matrix4dc) transform.getClass().getMethod("getShipToWorld").invoke(transform);
-                        if (mat != null) {
-                            return mat.transformPosition(new Vector3d(cx, cy, cz));
-                        }
-                    }
+    /** The same interpolated transform must be used in both directions for client audio. */
+    @Nullable
+    private static Matrix4dc shipToWorldMatrix(Level level, BlockPos shipyardPos) {
+        if (!available || level == null || getShipManagingPosMethod == null) return null;
+        try {
+            Object ship = getShipManagingPosMethod.invoke(null, level, shipyardPos);
+            if (ship == null) return null;
+            Object transform = null;
+            if (level.isClientSide) {
+                try {
+                    transform = ship.getClass().getMethod("getRenderTransform").invoke(ship);
+                } catch (NoSuchMethodException ignored) {
                 }
-            } catch (Throwable ignored) {
             }
+            if (transform == null) transform = ship.getClass().getMethod("getTransform").invoke(ship);
+            return transform == null ? null
+                    : (Matrix4dc) transform.getClass().getMethod("getShipToWorld").invoke(transform);
+        } catch (Throwable ignored) {
+            return null;
         }
-        return new Vector3d(cx, cy, cz);
+    }
+
+    /** Convert a point in a shipyard (including a mounted camera) to live world space. */
+    public static Vector3d positionToWorld(Level level, double x, double y, double z) {
+        Vector3d point = new Vector3d(x, y, z);
+        Matrix4dc matrix = shipToWorldMatrix(level, BlockPos.containing(x, y, z));
+        return matrix == null ? point : matrix.transformPosition(point);
+    }
+
+    /** Converts the radio's acoustic centre into live, interpolated world space. */
+    public static Vector3d blockCenterToWorld(Level level, BlockPos pos) {
+        return positionToWorld(level, pos.getX() + 0.5, pos.getY() + 0.35, pos.getZ() + 0.5);
+    }
+
+    /**
+     * Express a world-space listener in the source block's shipyard coordinates.
+     * Null means the source is not on a loaded VS2 ship (or VS2 is absent).
+     */
+    @Nullable
+    public static Vector3d worldToShipForBlock(Level level, BlockPos sourcePos, double x, double y, double z) {
+        Matrix4dc matrix = shipToWorldMatrix(level, sourcePos);
+        return matrix == null ? null : new Matrix4d(matrix).invert().transformPosition(new Vector3d(x, y, z));
     }
 
     /**

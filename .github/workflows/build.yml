@@ -33,6 +33,9 @@ jobs:
         shell: bash
         run: bash tests/test-route-math.sh
 
+      - name: Check radio distance, filtering and audio-stream lifecycle
+        run: bash tests/test-radio-acoustics.sh
+
       - name: Check frost texture visibility
         run: python3 tests/test-frost-textures.py
 
@@ -69,7 +72,7 @@ jobs:
           fi
           # GameTestServer can exit zero on startup failures or when no tests are found.
           # Require a non-vacuous success report before publishing a release.
-          if ! grep -Eq 'All (1[3-9]|[2-9][0-9]|[1-9][0-9][0-9]+) required tests passed' "$LOG"; then
+          if ! grep -Eq 'All (19|[2-9][0-9]|[1-9][0-9][0-9]+) required tests passed' "$LOG"; then
             detail="$(grep -Ei 'SNOWYRAILS_|required tests|failed!|GAME TESTS COMPLETE|error|exception' "$LOG" \
               | tail -n 15 | cut -c1-240 | sed 's/%/%25/g; s/\r/%0D/g' | awk '{printf "%s%%0A", $0}' || true)"
             echo "::error title=No valid GameTest result::${detail:-No test result found.}"
@@ -81,7 +84,10 @@ jobs:
                       permanentBlizzardRestoresAfterClear \
                       trainTelemetryPacketRoundTrips powerLineDoesNotOverwriteStoredItems \
                       depotApproachPreservesWiresAndTrainClearance bridgeSurvivesTrackStreaming \
-                      retrofitOnlyTouchesLoadedChunks legacyRouteStateRoundTrips; do
+                      retrofitOnlyTouchesLoadedChunks legacyRouteStateRoundTrips \
+                      survivorWindowsAndCanopyAreConnected riverAndLakeReliefTransitions \
+                      stationOneRoofStairsAreTraversable radioWallsAndDoorsUseCollisionShapes \
+                      workshopRearIciclesHaveRoofSupport panelExitsPostersAndLootStayIntact; do
             if ! grep -Fq "SNOWYRAILS_GAME_TEST_PASS $test" "$LOG"; then
               echo "::error::Missing successful GameTest: $test"
               exit 1
@@ -90,7 +96,7 @@ jobs:
           grep -F 'SNOWYRAILS_TEST_FIXTURE ' "$LOG" | while IFS= read -r line; do
             echo "::notice title=GameTest fixture::${line}"
           done || true
-          echo '::notice title=Snowy Rails GameTests::All 13 required terrain, foundations, weather, telemetry, power-line, depot, bridge-streaming, retrofit and legacy-route tests ran and passed.'
+          echo '::notice title=Snowy Rails GameTests::All 19 required terrain, structures, loot, radio occlusion, weather, telemetry, track, retrofit and saved-route tests ran and passed.'
 
       - name: Verify built JAR
         id: verify

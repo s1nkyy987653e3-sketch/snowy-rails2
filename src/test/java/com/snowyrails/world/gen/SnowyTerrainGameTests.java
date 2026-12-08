@@ -1,12 +1,17 @@
 package com.snowyrails.world.gen;
 
+import com.snowyrails.audio.RadioOcclusion;
+import com.snowyrails.block.TrainDecoBlock;
+import com.snowyrails.blockentity.TrainStorageBlockEntity;
 import com.snowyrails.network.SyncTrainDataS2CPacket;
+import com.snowyrails.registry.ModBlocks;
 import com.snowyrails.train.TrackStreamingTestAccess;
 import com.snowyrails.world.RouteConstants;
 import com.snowyrails.world.RouteManager;
 import com.snowyrails.world.RouteRetrofitTestAccess;
 import com.snowyrails.world.RouteSavedData;
 import com.snowyrails.world.StationBuilder;
+import com.snowyrails.world.StationConstructionTestAccess;
 import io.netty.buffer.Unpooled;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -16,6 +21,8 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.Container;
+import net.minecraft.world.entity.item.FallingBlockEntity;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
@@ -23,13 +30,19 @@ import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CrossCollisionBlock;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.FallingBlock;
 import net.minecraft.world.level.block.RailBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.properties.RailShape;
 import net.minecraft.world.level.chunk.ChunkStatus;
 import net.minecraft.world.level.chunk.ProtoChunk;
 import net.minecraft.world.level.chunk.UpgradeData;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
@@ -761,6 +774,360 @@ public class SnowyTerrainGameTests {
             throw new IllegalStateException("route reset did not clear old progress");
         }
         succeedAndLog(helper, "legacyRouteStateRoundTrips");
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void survivorWindowsAndCanopyAreConnected(GameTestHelper helper) {
+        var level = helper.getLevel();
+        int ox = 4096, bed = 200, centreZ = 4096;
+        for (int sign : new int[]{-1, 1}) {
+            int front = ox + sign * 20;
+            int back = front + sign * 9;
+            int minX = Math.min(front, back), maxX = Math.max(front, back);
+            makeFixtureGround(level, minX - 3, centreZ - 8, maxX + 3, centreZ + 8, bed);
+            var poi = new RouteConstants.PoiSpec(sign + 10, 0, sign * 20,
+                    RouteConstants.POI_KIND_SURVIVOR_HOUSE, false, 1, 2);
+            StationBuilder.buildRandomPoi(level, ox, bed, centreZ, poi, true, new ArrayList<>(), new ArrayList<>());
+
+            for (int y : new int[]{bed + 2, bed + 3}) {
+                for (int z : new int[]{centreZ - 3, centreZ - 2, centreZ + 2, centreZ + 3}) {
+                    assertPaneConnectsNorthSouth(level, new BlockPos(front, y, z));
+                }
+                for (int z : new int[]{centreZ - 2, centreZ - 1, centreZ + 1, centreZ + 2}) {
+                    assertPaneConnectsNorthSouth(level, new BlockPos(back, y, z));
+                }
+            }
+            for (int z : new int[]{centreZ - 5, centreZ + 5}) {
+                for (int x : new int[]{minX + 3, minX + 4, minX + 6, minX + 7}) {
+                    var pane = level.getBlockState(new BlockPos(x, bed + 2, z));
+                    if (!pane.is(Blocks.GLASS_PANE) || !pane.getValue(CrossCollisionBlock.WEST)
+                            || !pane.getValue(CrossCollisionBlock.EAST)) {
+                        throw new IllegalStateException("side window does not connect to its panes and timber at " + x + "," + z + ": " + pane);
+                    }
+                }
+            }
+            for (int x : new int[]{front - sign, front - sign * 2}) {
+                for (int z = centreZ - 1; z <= centreZ + 1; z++) {
+                    BlockPos canopy = new BlockPos(x, bed + 4, z);
+                    if (!Block.isShapeFullBlock(level.getBlockState(canopy).getCollisionShape(level, canopy))
+                            || !level.getBlockState(canopy.above()).is(Blocks.SNOW)
+                            || !level.getBlockState(canopy.above()).canSurvive(level, canopy.above())) {
+                        throw new IllegalStateException("survivor porch snow is not flush with supported canopy at " + canopy);
+                    }
+                }
+            }
+        }
+        succeedAndLog(helper, "survivorWindowsAndCanopyAreConnected");
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void riverAndLakeReliefTransitions(GameTestHelper helper) {
+        long seed = 42L;
+        var level = helper.getLevel();
+        var generator = new SnowyPlainsChunkGenerator(level.getChunkSource().getGenerator().getBiomeSource());
+        Map<Long, ProtoChunk> chunks = new HashMap<>();
+        int riverX = 1136, riverZ = 17403;
+        if (RouteConstants.sampleRiverDepth(seed, riverX, riverZ) <= 0.01F
+                || RouteConstants.sampleRiverDepth(seed, riverX, riverZ + 1) > 0.01F) {
+            throw new IllegalStateException("steep river-bank fixture is no longer on the shoreline");
+        }
+        int worst = 0;
+        for (int x = riverX - 10; x <= riverX + 10; x++) {
+            for (int z = riverZ - 5; z <= riverZ + 5; z++) {
+                int height = naturalSurface(generator, level, chunks, seed, x, z);
+                worst = Math.max(worst, Math.abs(height - naturalSurface(generator, level, chunks, seed, x + 1, z)));
+                worst = Math.max(worst, Math.abs(height - naturalSurface(generator, level, chunks, seed, x, z + 1)));
+            }
+        }
+        if (worst > 3) throw new IllegalStateException("river-bank relief still forms abrupt step: " + worst);
+        int lakeX = 107, lakeZ = 1154;
+        if (RouteConstants.sampleLakeRawFactor(seed, lakeX, lakeZ) <= 0.04F
+                || RouteConstants.sampleLakeRawFactor(seed, lakeX, lakeZ + 1) > 0.04F) {
+            throw new IllegalStateException("steep lake-bank fixture is no longer on the shoreline");
+        }
+        int water = naturalSurface(generator, level, chunks, seed, lakeX, lakeZ);
+        int land = naturalSurface(generator, level, chunks, seed, lakeX, lakeZ + 1);
+        if (Math.abs(land - water) > 3) throw new IllegalStateException("lake-bank relief is abrupt: " + water + "/" + land);
+        if (RouteConstants.riverUplandFade(seed, riverX, riverZ + 70) < 0.9F) {
+            throw new IllegalStateException("river suppresses distant relief indefinitely");
+        }
+        succeedAndLog(helper, "riverAndLakeReliefTransitions");
+    }
+
+    private static int naturalSurface(SnowyPlainsChunkGenerator generator, net.minecraft.server.level.ServerLevel level,
+                                      Map<Long, ProtoChunk> chunks, long seed, int x, int z) {
+        int cx = Math.floorDiv(x, 16), cz = Math.floorDiv(z, 16);
+        long key = ((long) cx << 32) ^ (cz & 0xFFFFFFFFL);
+        ProtoChunk chunk = chunks.get(key);
+        if (chunk == null) {
+            chunk = new ProtoChunk(new ChunkPos(cx, cz), UpgradeData.EMPTY, level,
+                    level.registryAccess().registryOrThrow(Registries.BIOME), null);
+            chunk.setStatus(ChunkStatus.BIOMES);
+            generator.fillFromNoise(Runnable::run, null, null, null, chunk).join();
+            chunk.setStatus(ChunkStatus.NOISE);
+            SnowyPlainsChunkGenerator.sculptSurface(seed, chunk);
+            chunks.put(key, chunk);
+        }
+        BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+        for (int y = level.getMaxBuildHeight() - 1; y >= level.getMinBuildHeight(); y--) {
+            var state = chunk.getBlockState(cursor.set(Math.floorMod(x, 16), y, Math.floorMod(z, 16)));
+            if (!state.isAir() && !state.is(Blocks.SNOW)) return y;
+        }
+        throw new IllegalStateException("empty generated terrain column");
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void stationOneRoofStairsAreTraversable(GameTestHelper helper) {
+        var level = helper.getLevel();
+        int ox = 6144, bed = 200, z = 6144;
+        makeFixtureGround(level, ox + 5, z - 22, ox + 26, z + 22, bed);
+        StationBuilder.buildCampaignStation(level, ox, bed, z, 1, new ArrayList<>(), new ArrayList<>());
+        // Both four-step stairwells should lead to their landings and the open roof,
+        // with enough headroom. The final step was formerly overwritten by the roof.
+        for (int stairZ : new int[]{-10, 10}) {
+            for (int floor = 0; floor < 4; floor++) {
+                for (int step = 0; step < 4; step++) {
+                    for (int width = 0; width < 2; width++) {
+                        BlockPos stair = new BlockPos(ox + 11 + step, bed + floor * 4 + 1 + step, z + stairZ + width);
+                        if (!level.getBlockState(stair).is(Blocks.STONE_BRICK_STAIRS)) {
+                            throw new IllegalStateException("station stair flight is interrupted at " + stair);
+                        }
+                        if (!level.getBlockState(stair.above()).getCollisionShape(level, stair.above()).isEmpty()
+                                || !level.getBlockState(stair.above(2)).getCollisionShape(level, stair.above(2)).isEmpty()) {
+                            throw new IllegalStateException("station stair has blocked headroom at " + stair);
+                        }
+                    }
+                }
+                BlockPos landing = new BlockPos(ox + 15, bed + floor * 4 + 4, z + stairZ);
+                if (!Block.isShapeFullBlock(level.getBlockState(landing).getCollisionShape(level, landing))) {
+                    throw new IllegalStateException("station stair is missing its landing at " + landing);
+                }
+            }
+            BlockPos exit = new BlockPos(ox + 16, bed + 16, z + stairZ);
+            if (!Block.isShapeFullBlock(level.getBlockState(exit).getCollisionShape(level, exit))
+                    || !level.getBlockState(exit.above()).getCollisionShape(level, exit.above()).isEmpty()
+                    || !level.getBlockState(exit.above(2)).getCollisionShape(level, exit.above(2)).isEmpty()) {
+                throw new IllegalStateException("station roof exit is blocked at " + exit);
+            }
+        }
+        for (int x = 10; x < 25; x++) {
+            for (int dz = -15; dz <= 15; dz++) {
+                if (level.getBlockState(new BlockPos(ox + x, bed + 16, z + dz)).getBlock() instanceof FallingBlock) {
+                    throw new IllegalStateException("station has a falling-block roof");
+                }
+            }
+        }
+        succeedAndLog(helper, "stationOneRoofStairsAreTraversable");
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void radioWallsAndDoorsUseCollisionShapes(GameTestHelper helper) {
+        var level = helper.getLevel();
+        BlockPos wall = helper.absolutePos(new BlockPos(4, 3, 4));
+        for (int dx = -2; dx <= 2; dx++) {
+            level.setBlock(wall.offset(dx, -1, 0), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
+        }
+        Vec3 from = Vec3.atCenterOf(wall).add(-2, 0, 0);
+        Vec3 to = Vec3.atCenterOf(wall).add(2, 0, 0);
+        if (RadioOcclusion.trace(level, from, to, null) != 0) throw new IllegalStateException("air muffles radio");
+        level.setBlock(wall, Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
+        float stone = RadioOcclusion.trace(level, from, to, null);
+        level.setBlock(wall, Blocks.GLASS.defaultBlockState(), Block.UPDATE_ALL);
+        float glass = RadioOcclusion.trace(level, from, to, null);
+        level.setBlock(wall, Blocks.IRON_BARS.defaultBlockState(), Block.UPDATE_ALL);
+        float bars = RadioOcclusion.trace(level, from, to, null);
+        if (stone <= 0 || glass <= 0 || bars <= 0 || bars >= stone) throw new IllegalStateException("full walls/glass and bars not distinguished");
+        level.setBlock(wall, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        var closed = Blocks.SPRUCE_DOOR.defaultBlockState().setValue(DoorBlock.FACING, Direction.EAST);
+        level.setBlock(wall, closed, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        level.setBlock(wall.above(), closed.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER), Block.UPDATE_ALL);
+        float shut = RadioOcclusion.trace(level, from, to, null);
+        var open = closed.setValue(DoorBlock.OPEN, true);
+        level.setBlock(wall, open, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        level.setBlock(wall.above(), open.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER), Block.UPDATE_ALL);
+        float opened = RadioOcclusion.trace(level, from, to, null);
+        if (shut <= 0 || opened != 0) {
+            throw new IllegalStateException("open/closed door obstruction incorrect: " + shut + "/" + opened);
+        }
+        if (RadioOcclusion.trace(level, Vec3.atCenterOf(wall), to, wall) != 0) {
+            throw new IllegalStateException("source endpoint counted as an obstacle");
+        }
+        succeedAndLog(helper, "radioWallsAndDoorsUseCollisionShapes");
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void workshopRearIciclesHaveRoofSupport(GameTestHelper helper) {
+        var level = helper.getLevel();
+        int ox = 7168, by = 200, oz = 7168;
+        TrackStreamingTestAccess.buildWorkshop(level, ox, by, oz);
+        for (int x : new int[]{ox - 2, ox + 2}) {
+            BlockPos icicle = new BlockPos(x, by + 4, oz - 26);
+            BlockPos roof = icicle.above();
+            if (!level.getBlockState(icicle).is(ModBlocks.TRAIN_ICICLES.get())
+                    || !level.getBlockState(roof).is(ModBlocks.HULL_ROOF.get())
+                    || !Block.isShapeFullBlock(level.getBlockState(roof).getCollisionShape(level, roof))) {
+                throw new IllegalStateException("workshop rear icicles are not attached to the roof at " + icicle);
+            }
+        }
+        succeedAndLog(helper, "workshopRearIciclesHaveRoofSupport");
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 500)
+    public static void panelExitsPostersAndLootStayIntact(GameTestHelper helper) {
+        var level = helper.getLevel();
+        int ox = 4608, bed = 200, z = 4608, brickZ = z + 64, variantZ = z + 128;
+        int[][] areas = {{ox - 35, z - 12, ox - 18, z + 12},
+                {ox + 18, z - 12, ox + 35, z + 12},
+                {ox - 35, brickZ - 14, ox - 18, brickZ + 14},
+                {ox + 18, brickZ - 14, ox + 35, brickZ + 14},
+                {ox - 35, variantZ - 20, ox - 18, variantZ + 20},
+                {ox + 18, variantZ - 20, ox + 35, variantZ + 20}};
+        for (int[] a : areas) forceChunks(level, a, true);
+        try {
+            for (int[] a : areas) makeFixtureGround(level, a[0], a[1], a[2], a[3], bed);
+            for (int sign : new int[]{-1, 1}) {
+                StationConstructionTestAccess.panel(level, ox, bed, z, sign, sign * 0x4455L, 12, 17, 16);
+                assertPanelDetails(level, ox, bed, z, sign, 12, 17, 14);
+                // Also exercise the shallower city and deeper long-station layouts.
+                int depth = sign < 0 ? 10 : 13, length = sign < 0 ? 15 : 31;
+                StationConstructionTestAccess.panel(level, ox, bed, variantZ, sign, sign * 0x7788L,
+                        depth, length, 8);
+                assertPanelDetails(level, ox, bed, variantZ, sign, depth, length, 8);
+                StationConstructionTestAccess.brick(level, ox, bed, brickZ, sign);
+                int back = ox + sign * 31;
+                BlockPos locker = new BlockPos(back - sign, bed + 13, brickZ + 8);
+                BlockPos bonus = new BlockPos(back - sign, bed + 13, brickZ + 7);
+                if (!(level.getBlockEntity(locker) instanceof TrainStorageBlockEntity)
+                        || !(level.getBlockEntity(bonus) instanceof TrainStorageBlockEntity box)
+                        || !box.getItem(0).is(Items.DIAMOND) || box.getItem(0).getCount() != 3) {
+                    throw new IllegalStateException("brick building replaced its top-floor loot locker or bonus");
+                }
+            }
+            helper.runAfterDelay(40, () -> {
+                try {
+                    for (int[] a : areas) {
+                        AABB box = new AABB(a[0], bed, a[1], a[2] + 1, bed + 25, a[3] + 1);
+                        var dropped = level.getEntitiesOfClass(ItemEntity.class, box);
+                        var falling = level.getEntitiesOfClass(FallingBlockEntity.class, box);
+                        if (!dropped.isEmpty() || !falling.isEmpty()) {
+                            throw new IllegalStateException("fresh building produced loose items or falling roof blocks: "
+                                    + dropped.stream().map(e -> e.getItem().toString()).toList() + ", falling=" + falling.size());
+                        }
+                    }
+                    // Normal removal must still drop genuinely stored items; only generation collisions were fixed.
+                    BlockPos removed = new BlockPos(ox + 20, bed + 1, z + 24);
+                    level.setBlock(removed, ModBlocks.TRAIN_CRATE.get().defaultBlockState(), Block.UPDATE_ALL);
+                    if (!(level.getBlockEntity(removed) instanceof TrainStorageBlockEntity container)) {
+                        throw new IllegalStateException("test storage was not created");
+                    }
+                    container.setItem(0, new ItemStack(Items.DIAMOND, 3));
+                    level.setBlock(removed, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+                    int diamonds = level.getEntitiesOfClass(ItemEntity.class, new AABB(removed).inflate(2)).stream()
+                            .filter(e -> e.getItem().is(Items.DIAMOND)).mapToInt(e -> e.getItem().getCount()).sum();
+                    if (diamonds != 3) throw new IllegalStateException("normal container removal lost its contents");
+                    succeedAndLog(helper, "panelExitsPostersAndLootStayIntact");
+                } finally {
+                    for (int[] a : areas) forceChunks(level, a, false);
+                }
+            });
+        } catch (RuntimeException e) {
+            for (int[] a : areas) forceChunks(level, a, false);
+            throw e;
+        }
+    }
+
+    private static void forceChunks(net.minecraft.server.level.ServerLevel level, int[] a, boolean force) {
+        for (int cx = Math.floorDiv(a[0], 16); cx <= Math.floorDiv(a[2], 16); cx++) {
+            for (int cz = Math.floorDiv(a[1], 16); cz <= Math.floorDiv(a[3], 16); cz++) {
+                level.setChunkForced(cx, cz, force);
+            }
+        }
+    }
+
+    private static void assertPanelDetails(net.minecraft.server.level.ServerLevel level, int ox, int bed, int z,
+                                           int sign, int depth, int length, int minimumContainers) {
+        int front = ox + sign * 20, back = front + sign * (depth - 1);
+        int minX = Math.min(front, back), maxX = Math.max(front, back);
+        int doorX = Math.min(front + sign * 4, front + sign * 5);
+        BlockPos door = new BlockPos(doorX, bed + 16, z + 3);
+        var state = level.getBlockState(door);
+        if (!state.is(Blocks.SPRUCE_DOOR) || !state.getValue(DoorBlock.OPEN)
+                || !level.getBlockState(new BlockPos(doorX, bed + 15, z + 2)).is(Blocks.STONE_BRICK_STAIRS)) {
+            throw new IllegalStateException("top-floor stairs or open roof door missing at " + door);
+        }
+        for (int dz : new int[]{4, 5}) {
+            BlockPos floor = new BlockPos(doorX, bed + 15, z + dz);
+            if (!Block.isShapeFullBlock(level.getBlockState(floor).getCollisionShape(level, floor))) {
+                throw new IllegalStateException("roof exit has no supported landing at " + floor);
+            }
+            for (int dy = 1; dy <= 3; dy++) {
+                if (!level.getBlockState(floor.above(dy)).isAir()) {
+                    throw new IllegalStateException("roof exit is blocked at " + floor.above(dy));
+                }
+            }
+        }
+        int posterZ = z - length / 2 + 4;
+        Direction face = sign > 0 ? Direction.WEST : Direction.EAST;
+        for (int fl = 0; fl < 3; fl++) {
+            BlockPos poster = new BlockPos(back - sign, bed + fl * 5 + 2, posterZ);
+            var ps = level.getBlockState(poster);
+            BlockPos wall = poster.relative(face.getOpposite());
+            if (!(ps.is(ModBlocks.SIGN_POSTER_WARMTH.get()) || ps.is(ModBlocks.SIGN_ROUTE_MAP.get()))
+                    || ps.getValue(TrainDecoBlock.FACING) != face
+                    || !level.getBlockState(wall).isFaceSturdy(level, wall, face)) {
+                throw new IllegalStateException("poster is not attached to a solid wall at " + poster);
+            }
+        }
+        int containers = 0;
+        for (int x : new int[]{front - sign, front - sign * 2}) {
+            for (int dz = -2; dz <= 1; dz++) {
+                BlockPos canopy = new BlockPos(x, bed + 4, z + dz);
+                if (!Block.isShapeFullBlock(level.getBlockState(canopy).getCollisionShape(level, canopy))) {
+                    throw new IllegalStateException("porch canopy cannot support snow and icicles at " + canopy);
+                }
+                var snow = level.getBlockState(canopy.above());
+                if (snow.is(Blocks.SNOW) && !snow.canSurvive(level, canopy.above())) {
+                    throw new IllegalStateException("floating canopy snow");
+                }
+            }
+        }
+        for (int x = minX + 1; x < maxX; x++) {
+            for (int dz = -length / 2 + 1; dz <= length / 2 - 1; dz++) {
+                BlockPos roof = new BlockPos(x, bed + 15, z + dz);
+                if (level.getBlockState(roof).getBlock() instanceof FallingBlock) {
+                    throw new IllegalStateException("unsupported falling roof at " + roof);
+                }
+                for (int dy = 1; dy <= 14; dy++) {
+                    if (level.getBlockEntity(new BlockPos(x, bed + dy, z + dz)) instanceof TrainStorageBlockEntity) containers++;
+                }
+            }
+        }
+        BlockPos bonus = new BlockPos(back - sign, bed + 11, z - 3);
+        if (containers < minimumContainers || !(level.getBlockEntity(bonus) instanceof TrainStorageBlockEntity box)
+                || !box.getItem(0).is(Items.DIAMOND) || box.getItem(0).getCount() != 3) {
+            throw new IllegalStateException("panel loot was overwritten or bonus missing: " + containers);
+        }
+    }
+
+    private static void assertPaneConnectsNorthSouth(net.minecraft.server.level.ServerLevel level, BlockPos pos) {
+        var pane = level.getBlockState(pos);
+        if (!pane.is(Blocks.GLASS_PANE) || !pane.getValue(CrossCollisionBlock.NORTH)
+                || !pane.getValue(CrossCollisionBlock.SOUTH)) {
+            throw new IllegalStateException("window does not connect to its panes and timber at " + pos + ": " + pane);
+        }
+    }
+
+    private static void makeFixtureGround(net.minecraft.server.level.ServerLevel level,
+                                          int x0, int z0, int x1, int z1, int bed) {
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (int x = x0; x <= x1; x++) {
+            for (int z = z0; z <= z1; z++) {
+                level.setBlock(pos.set(x, bed - 1, z), Blocks.STONE.defaultBlockState(),
+                        Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+                level.setBlock(pos.set(x, bed, z), Blocks.SNOW_BLOCK.defaultBlockState(),
+                        Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+            }
+        }
     }
 
     /** Named markers let CI distinguish our tests from a vacuous or unrelated test run. */

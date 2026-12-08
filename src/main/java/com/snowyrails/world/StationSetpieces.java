@@ -22,12 +22,14 @@ import net.minecraft.world.level.block.FurnaceBlock;
 import net.minecraft.world.level.block.LanternBlock;
 import net.minecraft.world.level.block.RailBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
+import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.level.block.state.properties.DoorHingeSide;
 import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.level.block.state.properties.RailShape;
+import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.level.levelgen.Heightmap;
 import org.jetbrains.annotations.Nullable;
 
@@ -302,7 +304,8 @@ final class StationSetpieces {
         for (int z = z0; z <= z1; z++) {
             for (int x = x0; x <= x1; x++) {
                 boolean edge = (x == x0 || x == x1 || z == z0 || z == z1);
-                c.set(x, roofY, z, edge ? Blocks.GRAY_CONCRETE : Blocks.GRAVEL);
+                // Loose gravel here has no support underneath and falls into the top floor.
+                c.set(x, roofY, z, edge ? Blocks.GRAY_CONCRETE : Blocks.ANDESITE);
                 if (edge) {
                     if (c.rng.nextFloat() < 0.88F) {
                         c.set(x, roofY + 1, z, Blocks.GRAY_CONCRETE);
@@ -315,11 +318,15 @@ final class StationSetpieces {
         }
         // Re-open staircase shafts through roof + place rooftop access kiosks
         for (int szBase : stairZs) {
-            c.clearAir(11, roofY, szBase, 14, roofY, szBase + 1);
+            c.clearAir(11, roofY, szBase, 13, roofY, szBase + 1);
+            // The roof pass overwrote the last stair; restore it instead of leaving a
+            // two-block gap between the flight and the landing at x=15.
+            c.stair(14, roofY, szBase, Blocks.STONE_BRICK_STAIRS, Direction.EAST, false);
+            c.stair(14, roofY, szBase + 1, Blocks.STONE_BRICK_STAIRS, Direction.EAST, false);
             c.fill(10, roofY + 1, szBase - 1, 15, roofY + 3, szBase + 2, Blocks.GRAY_CONCRETE);
-            c.clearAir(11, roofY + 1, szBase, 14, roofY + 2, szBase + 1);
-            c.clearAir(15, roofY + 1, szBase, 15, roofY + 2, szBase + 1);
-            c.fill(10, roofY + 4, szBase - 1, 15, roofY + 4, szBase + 2, Blocks.STONE_BRICK_SLAB);
+            c.clearAir(11, roofY + 1, szBase, 16, roofY + 2, szBase + 1);
+            c.fill(10, roofY + 4, szBase - 1, 15, roofY + 4, szBase + 2,
+                    Blocks.STONE_BRICK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP));
             c.snow(12, roofY + 5, szBase, 1);
         }
         // Rooftop vents & crooked Soviet TV antennas
@@ -684,7 +691,7 @@ final class StationSetpieces {
                 // Stepped diagonal pitched roof sloping away from central ridge v=0
                 int ry = 5 + Math.max(0, (r - Math.abs(u)) / 2);
                 if (c.rng.nextFloat() < 0.78F) {
-                    c.slab(x, ry, z, (Math.abs(u) % 2 == 0) ? Blocks.SPRUCE_SLAB : Blocks.DARK_OAK_SLAB, false);
+                    c.slab(x, ry, z, (Math.abs(u) % 2 == 0) ? Blocks.SPRUCE_SLAB : Blocks.DARK_OAK_SLAB, true);
                     if (c.rng.nextFloat() < 0.65F) c.snow(x, ry + 1, z, 1);
                 }
             }
@@ -719,7 +726,7 @@ final class StationSetpieces {
         c.set(cx, 3, cz, Blocks.CHAIN);
         for (int dx = -1; dx <= 1; dx++) {
             for (int dz = -1; dz <= 1; dz++) {
-                c.slab(cx + dx, 4, cz + dz, Blocks.SPRUCE_SLAB, false);
+                c.slab(cx + dx, 4, cz + dz, Blocks.SPRUCE_SLAB, true);
                 c.snow(cx + dx, 5, cz + dz, 1);
             }
         }
@@ -1007,7 +1014,7 @@ final class StationSetpieces {
                     c.set(cx + dx, 1, cz + dz, Blocks.LIGHT_GRAY_CONCRETE);
                     c.set(cx + dx, 2, cz + dz, (dx == 0 || dz == 0) ? Blocks.GLASS_PANE : Blocks.GRAY_CONCRETE);
                 }
-                c.slab(cx + dx, 3, cz + dz, Blocks.STONE_BRICK_SLAB, false);
+                c.slab(cx + dx, 3, cz + dz, Blocks.STONE_BRICK_SLAB, true);
                 c.snow(cx + dx, 4, cz + dz, 1);
             }
         }
@@ -1063,7 +1070,7 @@ final class StationSetpieces {
                     } else {
                         c.set(x, baseDy + 2, z, Blocks.GRAY_CARPET);
                     }
-                    c.slab(x, baseDy + 3, z, Blocks.STONE_SLAB, false);
+                    c.slab(x, baseDy + 3, z, Blocks.STONE_SLAB, true);
                     if (c.rng.nextFloat() < 0.75F) c.snow(x, baseDy + 4, z, 1);
                 } else if (c.rng.nextFloat() < 0.65F) {
                     c.snow(x, baseDy + 2, z, 1);
@@ -1118,7 +1125,7 @@ final class StationSetpieces {
     }
 
     /** 4-story red-brick &amp; grey-panel Soviet Khrushchyovka giving distinct architectural variety in the Dead City. */
-    private static void buildBrickKhrushchyovka4Story(Canvas c, int baseX, int sideSign, int centerZ,
+    static void buildBrickKhrushchyovka4Story(Canvas c, int baseX, int sideSign, int centerZ,
                                                       int depthX, int lengthZ, ResourceLocation lootTable,
                                                       @Nullable ItemStack[] bonus, List<ShelterBox> coldRuins) {
         int xFront = baseX;
@@ -1181,7 +1188,8 @@ final class StationSetpieces {
         c.door(xFront, 1, centerZ + 1, enterDir, DoorHingeSide.RIGHT, Blocks.SPRUCE_DOOR, false);
         // Snowy roof + parapet
         int roofY = floors * 4;
-        c.fill(x0, roofY, z0, x1, roofY, z1, Blocks.GRAVEL);
+        // A suspended gravel roof falls into the rooms when its scheduled tick runs.
+        c.fill(x0, roofY, z0, x1, roofY, z1, Blocks.ANDESITE);
         for (int z = z0; z <= z1; z++) {
             c.set(x0, roofY + 1, z, Blocks.GRAY_CONCRETE);
             c.set(x1, roofY + 1, z, Blocks.GRAY_CONCRETE);
@@ -1193,7 +1201,9 @@ final class StationSetpieces {
         }
         c.coldCampfire((x0 + x1) / 2, 1, centerZ - 2, enterDir.getOpposite());
         if (bonus != null) {
-            c.bonusCrate(xBack - sideSign, 13, z1 - 2, ModBlocks.TRAIN_CRATE.get(), enterDir.getOpposite(), bonus);
+            // z1-2 already holds the top-floor locker. Replacing it unpacks and spills
+            // its loot table; keep both containers at distinct positions instead.
+            c.bonusCrate(xBack - sideSign, 13, z1 - 3, ModBlocks.TRAIN_CRATE.get(), enterDir.getOpposite(), bonus);
         }
         c.spawnBandit((x0 + x1) / 2, 1, centerZ + 6, (x0 + x1) / 2, 1, centerZ, 16, 3);
         coldRuins.add(c.box(x0, 1, z0, x1, roofY + 2, z1));
@@ -1712,7 +1722,7 @@ final class StationSetpieces {
                             }
                         }
                         if (c.rng.nextFloat() < 0.55F) {
-                            c.slab(cx + dx, baseDy + 4, dz, Blocks.SPRUCE_SLAB, false);
+                            c.slab(cx + dx, baseDy + 4, dz, Blocks.SPRUCE_SLAB, true);
                             c.snow(cx + dx, baseDy + 5, dz, 1);
                         }
                     }

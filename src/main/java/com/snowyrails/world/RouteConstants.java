@@ -556,6 +556,39 @@ public final class RouteConstants {
         return best;
     }
 
+    /**
+     * The layout predicate above deliberately remains unchanged for saved POI IDs.
+     * Taper only the generated terrain near the existing hard station/start exclusions,
+     * so a distant meander cannot end in a vertical cross-section at their boundary.
+     */
+    public static float riverTerrainDepth(long seed, int wx, int wz) {
+        float depth = sampleRiverDepth(seed, wx, wz);
+        if (depth <= 0.0F) return 0.0F;
+        float fade = smoothstep((Math.abs((long) wz) - 160.0F) / 40.0F);
+        for (StationSpec st : STATIONS) {
+            float distance = Math.abs((long) wz - st.zOffset()) - (st.halfLengthZ() + 90.0F);
+            fade = Math.min(fade, smoothstep(distance / 40.0F));
+        }
+        return depth * fade;
+    }
+
+    /**
+     * Fade hills and mountains down over a broad valley outside the river's carved banks.
+     * This follows the geometric river even across a protected-zone cutoff; otherwise a
+     * tall upland can abruptly reappear alongside the tapered end of a channel.
+     */
+    public static float riverUplandFade(long seed, int wx, int wz) {
+        float fade = 1.0F;
+        for (RiverSpec r : getFlatRiverCrossings(seed)) {
+            if (Math.abs((long) wz - r.centerZ()) > 180.0 + Math.abs((double) wx * r.angleSlope())) continue;
+            float dist = Math.abs(wz - r.centerZAtX(wx));
+            float bankOuter = r.halfWidth() + 8.5F;
+            fade = Math.min(fade, smoothstep((dist - bankOuter) / 48.0F));
+            if (fade <= 0.0F) return 0.0F;
+        }
+        return fade;
+    }
+
     @Nullable
     public static RiverSpec findBridgeRiverAtZ(long seed, int wz) {
         for (RiverSpec r : getFlatRiverCrossings(seed)) {
@@ -622,6 +655,51 @@ public final class RouteConstants {
             }
         }
         return best;
+    }
+
+    /** Smooth the original lake exclusions without changing the saved POI predicate. */
+    public static float lakeTerrainDepth(long seed, int wx, int wz) {
+        float depth = sampleLakeRawFactor(seed, wx, wz);
+        if (depth <= 0.0F) return 0.0F;
+        float fade = Math.min(smoothstep((Math.abs((long) wx) - 20.0F) / 24.0F),
+                smoothstep((Math.abs((long) wz) - 120.0F) / 32.0F));
+        for (StationSpec st : STATIONS) {
+            float distance = Math.abs((long) wz - st.zOffset()) - (st.halfLengthZ() + 45.0F);
+            fade = Math.min(fade, smoothstep(distance / 32.0F));
+        }
+        return depth * fade;
+    }
+
+    /** Broad, continuous upland-to-shore transition for the same eligible lake shapes. */
+    public static float lakeUplandFade(long seed, int wx, int wz) {
+        // All lake centres lie at |X| <= 132; even the widest fade ends before 256.
+        if (Math.abs((long) wx) > 256) return 1.0F;
+        final int cell = 160;
+        int gx = Math.floorDiv(wx, cell);
+        int gz = Math.floorDiv(wz, cell);
+        float fade = 1.0F;
+        for (int dz = -1; dz <= 1; dz++) {
+            for (int dx = -1; dx <= 1; dx++) {
+                int cx = gx + dx, cz = gz + dz;
+                if (hashFloat(seed ^ 0x51A7E001L, cx, cz) > 0.40F) continue;
+                int lcx = cx * cell + 34 + (int) (hashFloat(seed ^ 0x51A7E002L, cx, cz) * (cell - 68));
+                int lcz = cz * cell + 34 + (int) (hashFloat(seed ^ 0x51A7E003L, cx, cz) * (cell - 68));
+                if (Math.abs(lcx) < 38 || Math.abs(lcx) > 132) continue;
+                float rx = 13.0F + hashFloat(seed ^ 0x51A7E004L, cx, cz) * 12.0F;
+                float rz = 15.0F + hashFloat(seed ^ 0x51A7E005L, cx, cz) * 14.0F;
+                float minRadius = Math.min(rx, rz);
+                float ox = (wx - lcx) / rx, oz = (wz - lcz) / rz;
+                float dist2 = ox * ox + oz * oz;
+                // Include the maximum negative shoreline wobble before rejecting a cell.
+                float limit = 1.25F + 48.0F / minRadius + 0.23F;
+                if (dist2 >= limit * limit || sampleRiverDepth(seed, lcx, lcz) > 0.05F) continue;
+                float wobble = (smoothValueNoise(seed ^ 0x51A7E009L, wx / 14.0F, wz / 14.0F) - 0.5F) * 0.46F;
+                float distance = ((float) Math.sqrt(dist2) + wobble - 1.25F) * minRadius;
+                fade = Math.min(fade, smoothstep(distance / 48.0F));
+                if (fade <= 0.0F) return 0.0F;
+            }
+        }
+        return fade;
     }
 
     /**
