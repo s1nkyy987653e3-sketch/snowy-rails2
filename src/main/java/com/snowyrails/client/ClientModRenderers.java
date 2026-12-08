@@ -125,12 +125,16 @@ public final class ClientModRenderers {
             text = Component.translatable("hud.snowyrails.hint.lamp");
             accentColor = 0xFFF6E2A2;
         } else if (block instanceof TimedCampfireBlock) {
-            int stage = mc.level.getBlockState(blockHit.getBlockPos()).getValue(TimedCampfireBlock.BURN_STAGE);
+            var campfireState = mc.level.getBlockState(blockHit.getBlockPos());
+            int stage = campfireState.getValue(TimedCampfireBlock.BURN_STAGE);
             int secs = 0;
             if (mc.level.getBlockEntity(blockHit.getBlockPos()) instanceof TimedCampfireBlockEntity cbe) {
                 secs = cbe.getRemainingSeconds();
             }
-            if (stage == 0) {
+            if (campfireState.getValue(TimedCampfireBlock.EXHAUSTED)) {
+                text = Component.translatable("hud.snowyrails.hint.campfire_exhausted");
+                accentColor = 0xFFAAA59E;
+            } else if (stage == 0) {
                 text = Component.translatable("hud.snowyrails.hint.campfire_light");
                 accentColor = 0xFFFFBA66;
             } else if (stage == 3) {

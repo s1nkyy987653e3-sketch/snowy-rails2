@@ -147,6 +147,17 @@ public final class RouteManager {
             }
         }
 
+        // Fix holes already saved by older POI builders, and protect the loaded line
+        // around the train and players without generating distant chunks.
+        repairRailsNear(level, route, train, frontZ);
+        int beaconBudget = route.isFlatWorld() ? retrofitRoofBeaconsNear(level, route, frontZ, 2) : 0;
+        for (ServerPlayer sp : level.players()) {
+            if (Math.abs(sp.getX() - route.getOriginX()) < 140.0) {
+                repairRailsNear(level, route, train, sp.getZ());
+                if (beaconBudget > 0) beaconBudget = retrofitRoofBeaconsNear(level, route, sp.getZ(), beaconBudget);
+            }
+        }
+
         // Station arrival bronze bell & subtle notice
         for (StationSpec st : RouteConstants.STATIONS) {
             if (route.isStationAnnounced(st.number())) {
@@ -157,6 +168,55 @@ public final class RouteManager {
                 route.markStationAnnounced(st.number());
                 announceStationArrival(level, st, route.getOriginX(), route.getBedY() + 6, sz);
             }
+        }
+    }
+
+    /** Upgrade already-built preset roofs only once and only after their chunks load. */
+    static int retrofitRoofBeaconsNear(ServerLevel level, RouteSavedData route, double anchorZ, int budget) {
+        if (!route.isFlatWorld() || budget <= 0) return budget;
+        for (StationSpec st : RouteConstants.STATIONS) {
+            if (budget <= 0) return budget;
+            if (!route.isStationBuilt(st.number()) || route.isBeaconStationChecked(st.number())
+                    || Math.abs(st.worldZ(route.getOriginZ()) - anchorZ) > 160.0) continue;
+            if (RoofBeaconRetrofit.restoreStationIfLoaded(level, route, st.number())) {
+                route.markBeaconStationChecked(st.number());
+                budget--;
+            }
+        }
+        for (PoiSpec poi : route.getPois()) {
+            if (budget <= 0) break;
+            if (!route.isPoiBuilt(poi.id()) || route.isBeaconPoiChecked(poi.id())
+                    || Math.abs(poi.worldZ(route.getOriginZ()) - anchorZ) > 160.0) continue;
+            if (RoofBeaconRetrofit.restorePoiIfLoaded(level, route, poi)) {
+                route.markBeaconPoiChecked(poi.id());
+                budget--;
+            }
+        }
+        return budget;
+    }
+
+    // Package-visible so integration tests can check route bounds and the static train.
+    static void repairRailsNear(ServerLevel level, RouteSavedData route, TrainSavedData train, double anchorZ) {
+        int first = Math.max(train.getTrackMinZ(), route.getOriginZ() - 41); // behind this is the starting buffer stop
+        int last = Math.min(train.getTrackMaxZ(), route.getOriginZ() + RouteConstants.BUFFER_STOP_OFFSET - 1);
+        // The independent preset generates its main railway in chunks even before the
+        // ahead-of-train streamer has reached them (also when players explore on foot).
+        if (route.isFlatWorld() && route.getOriginX() == 0 && route.getOriginZ() == 0
+                && route.getBedY() == SnowyPlainsChunkGenerator.GROUND_Y) {
+            last = RouteConstants.BUFFER_STOP_OFFSET - 1;
+        }
+        int center = (int) Math.floor(anchorZ);
+        int start = Math.max(first, center - 96);
+        int end = Math.min(last, center + 128);
+        if (start > end) return;
+        int ox = train.getTrackOriginX(), by = train.getTrackBedY();
+        if (!train.isVsAssembled()) {
+            // Static fallback trains are real world blocks, not shipyard blocks. Never
+            // add rails inside their assembly footprint, even in apparently empty cells.
+            TrainBuilder.repairLoadedRails(level, ox, by, start, Math.min(end, train.getShipMinZ() - 1));
+            TrainBuilder.repairLoadedRails(level, ox, by, Math.max(start, train.getShipMaxZ() + 1), end);
+        } else {
+            TrainBuilder.repairLoadedRails(level, ox, by, start, end);
         }
     }
 
@@ -302,6 +362,7 @@ public final class RouteManager {
                 : sz + st.halfLengthZ() + 2;
         TrainBuilder.layRailsOnly(level, ox, by, railStart, railEnd);
         route.markStationBuilt(st.number());
+        route.markBeaconStationChecked(st.number()); // this builder already placed its roof markers
         SnowyRailsMod.LOGGER.info("Built Snowy Rails 0.10.0 Station {} at Z={} (flat={}, warmZones={})",
                 st.number(), sz, route.isFlatWorld(), warm.size());
     }
@@ -323,10 +384,12 @@ public final class RouteManager {
                             poi.clearHalfZ(), poi.depthOutwardX());
             if (!valid) {
                 route.markPoiBuilt(poi.id());
+                route.markBeaconPoiChecked(poi.id());
                 return;
             }
         } else if (isClassicForestAt(level, ox + poi.sideX(), by, pz)) {
             route.markPoiBuilt(poi.id());
+            route.markBeaconPoiChecked(poi.id());
             return;
         }
 
@@ -344,6 +407,7 @@ public final class RouteManager {
             route.addWarmShelter(b);
         }
         route.markPoiBuilt(poi.id());
+        route.markBeaconPoiChecked(poi.id()); // new buildings receive markers during construction
     }
 
     private static boolean isClassicForestAt(ServerLevel level, int wx, int wy, int wz) {

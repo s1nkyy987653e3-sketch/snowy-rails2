@@ -281,6 +281,7 @@ public class SnowyTerrainGameTests {
                 || !level.getBlockState(foundation.above()).is(Blocks.STONE_BRICKS)) {
             throw new IllegalStateException("four-story station lost its supported foundation");
         }
+        assertRoofBeacon(level, new BlockPos(ox + 10, bed + 17, sz - 15));
         for (int x = -4; x <= 4; x++) {
             for (int y = 1; y <= 9; y++) {
                 if (!level.getBlockState(pos.set(ox + x, bed + y, sz)).isAir()) {
@@ -321,11 +322,24 @@ public class SnowyTerrainGameTests {
                 || !level.getBlockState(foundation.above()).is(Blocks.SPRUCE_PLANKS)) {
             throw new IllegalStateException("village hut lost its floor or supported foundation");
         }
+        int[][] huts = {{-17, -46, 8, 9}, {-16, -4, 8, 11}, {-36, 22, 9, 8},
+                {35, -21, 9, 9}, {17, 6, 8, 10}, {17, 51, 8, 8}};
+        for (int[] hut : huts) {
+            int x0 = hut[0] - hut[2] / 2, z0 = hut[1] - hut[3] / 2;
+            int x = (x0 + x0 + hut[2] - 1) / 2, z = (z0 + z0 + hut[3] - 1) / 2;
+            int y = 5 + (Math.min(hut[2], hut[3]) + 1) / 2;
+            assertRoofBeacon(level, new BlockPos(ox + x, bed + y, sz + z));
+        }
+        for (int[] hut : new int[][]{{-33, -24}, {-20, 47}, {20, -49}, {36, 29}}) {
+            assertRoofBeacon(level, new BlockPos(ox + hut[0], bed + 8, sz + hut[1]));
+        }
         for (int z : new int[]{-60, 0, 60}) {
             for (int x = -4; x <= 4; x++) {
                 for (int y = 1; y <= 9; y++) {
-                    if (!level.getBlockState(pos.set(ox + x, bed + y, sz + z)).isAir()) {
-                        throw new IllegalStateException("village blocks the train corridor at " + pos);
+                    var state = level.getBlockState(pos.set(ox + x, bed + y, sz + z));
+                    boolean rail = Math.abs(x) == 2 && y == 1;
+                    if (rail ? !state.is(Blocks.RAIL) : !state.isAir()) {
+                        throw new IllegalStateException("village blocks the train corridor or lost a rail at " + pos + ": " + state);
                     }
                 }
             }
@@ -994,6 +1008,7 @@ public class SnowyTerrainGameTests {
                         depth, length, 8);
                 assertPanelDetails(level, ox, bed, variantZ, sign, depth, length, 8);
                 StationConstructionTestAccess.brick(level, ox, bed, brickZ, sign);
+                assertRoofBeacon(level, new BlockPos(ox + sign * 21, bed + 17, brickZ - 9));
                 int back = ox + sign * 31;
                 BlockPos locker = new BlockPos(back - sign, bed + 13, brickZ + 8);
                 BlockPos bonus = new BlockPos(back - sign, bed + 13, brickZ + 7);
@@ -1047,6 +1062,7 @@ public class SnowyTerrainGameTests {
     private static void assertPanelDetails(net.minecraft.server.level.ServerLevel level, int ox, int bed, int z,
                                            int sign, int depth, int length, int minimumContainers) {
         int front = ox + sign * 20, back = front + sign * (depth - 1);
+        assertRoofBeacon(level, new BlockPos(front + sign, bed + 16, z - length / 2 + 1));
         int minX = Math.min(front, back), maxX = Math.max(front, back);
         int doorX = Math.min(front + sign * 4, front + sign * 5);
         BlockPos door = new BlockPos(doorX, bed + 16, z + 3);
@@ -1106,6 +1122,14 @@ public class SnowyTerrainGameTests {
         if (containers < minimumContainers || !(level.getBlockEntity(bonus) instanceof TrainStorageBlockEntity box)
                 || !box.getItem(0).is(Items.DIAMOND) || box.getItem(0).getCount() != 3) {
             throw new IllegalStateException("panel loot was overwritten or bonus missing: " + containers);
+        }
+    }
+
+    private static void assertRoofBeacon(net.minecraft.server.level.ServerLevel level, BlockPos pos) {
+        var state = level.getBlockState(pos);
+        if (!state.is(ModBlocks.ROOF_RED_BEACON.get()) || !state.canSurvive(level, pos)
+                || state.getLightEmission() != 8) {
+            throw new IllegalStateException("roof beacon is missing or unsupported at " + pos + ": " + state);
         }
     }
 

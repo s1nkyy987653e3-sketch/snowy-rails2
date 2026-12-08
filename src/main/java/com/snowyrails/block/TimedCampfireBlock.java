@@ -46,11 +46,14 @@ import org.jetbrains.annotations.Nullable;
  * - Stage 3 (30..10s left): roaring flame, light 14
  * - Stage 2 (10..4s left):  dimming flame, light 9
  * - Stage 1 (4..0s left):   glowing dying embers, light 5
- * - Stage 0 (0s):           extinguished cold ash, light 0 (can be re-lit anytime)
+ * - Stage 0 (0s):           cold ash, light 0; once exhausted it cannot be re-lit
+ * A newly generated, unlit campfire can be lit once, and embers can still be stoked
+ * before the countdown reaches zero. Exhaustion is saved in the block state.
  */
 public class TimedCampfireBlock extends BaseEntityBlock {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
+    public static final BooleanProperty EXHAUSTED = BooleanProperty.create("exhausted");
     public static final IntegerProperty BURN_STAGE = IntegerProperty.create("burn_stage", 0, 3);
 
     public static final int TOTAL_BURN_TICKS = 30 * 20; // 30 seconds = 600 ticks
@@ -64,6 +67,7 @@ public class TimedCampfireBlock extends BaseEntityBlock {
         registerDefaultState(stateDefinition.any()
                 .setValue(FACING, Direction.NORTH)
                 .setValue(LIT, false)
+                .setValue(EXHAUSTED, false)
                 .setValue(BURN_STAGE, 0));
     }
 
@@ -91,7 +95,7 @@ public class TimedCampfireBlock extends BaseEntityBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, LIT, BURN_STAGE);
+        builder.add(FACING, LIT, EXHAUSTED, BURN_STAGE);
     }
 
     @Override
@@ -116,16 +120,18 @@ public class TimedCampfireBlock extends BaseEntityBlock {
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player,
                                  InteractionHand hand, BlockHitResult hit) {
         int curStage = state.getValue(BURN_STAGE);
-        // Allow igniting extinguished campfire OR stoking fading embers/low flame back to 30s
+        // Consume the interaction so flint and steel or a fire charge cannot bypass the
+        // spent state. Only a fresh fire or still-glowing embers may be stoked.
+        if (state.getValue(EXHAUSTED)) {
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
         if (curStage >= 3) {
             return InteractionResult.PASS;
         }
         if (!level.isClientSide) {
             BlockEntity be = level.getBlockEntity(pos);
-            if (be instanceof TimedCampfireBlockEntity campfire) {
-                campfire.ignite(TOTAL_BURN_TICKS);
-            } else {
-                level.setBlock(pos, state.setValue(LIT, true).setValue(BURN_STAGE, 3), 3);
+            if (!(be instanceof TimedCampfireBlockEntity campfire) || !campfire.ignite(TOTAL_BURN_TICKS)) {
+                return InteractionResult.CONSUME;
             }
             ItemStack held = player.getItemInHand(hand);
             if (held.getItem() instanceof FlintAndSteelItem && !player.getAbilities().instabuild) {

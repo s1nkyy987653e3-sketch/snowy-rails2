@@ -43,6 +43,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.properties.RailShape;
+import net.minecraft.world.level.chunk.LevelChunk;
 import org.joml.Vector3d;
 
 import java.util.LinkedHashSet;
@@ -387,6 +388,35 @@ public final class TrainBuilder {
             level.setBlock(new BlockPos(originX - 2, bedY + 1, z), railNS, PLACE_FLAGS);
             level.setBlock(new BlockPos(originX + 2, bedY + 1, z), railNS, PLACE_FLAGS);
         }
+    }
+
+    /**
+     * Heal gaps from older POI generation without loading chunks or rebuilding the trackbed.
+     * Only the original gravel/sleeper beds and empty/snow-covered rail cells qualify;
+     * player blocks, block entities, other track beds and unsupported gaps are untouched.
+     */
+    public static int repairLoadedRails(ServerLevel level, int originX, int bedY, int zStart, int zEnd) {
+        if (zStart > zEnd || bedY <= level.getMinBuildHeight() || bedY + 1 >= level.getMaxBuildHeight()) return 0;
+        BlockState railNS = Blocks.RAIL.defaultBlockState().setValue(RailBlock.SHAPE, RailShape.NORTH_SOUTH);
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        int repaired = 0;
+        for (int chunkZ = Math.floorDiv(zStart, 16); chunkZ <= Math.floorDiv(zEnd, 16); chunkZ++) {
+            int from = Math.max(zStart, chunkZ * 16);
+            int to = Math.min(zEnd, chunkZ * 16 + 15);
+            for (int x : new int[]{originX - 2, originX + 2}) {
+                LevelChunk chunk = level.getChunkSource().getChunkNow(Math.floorDiv(x, 16), chunkZ);
+                if (chunk == null) continue;
+                for (int z = from; z <= to; z++) {
+                    BlockState bed = chunk.getBlockState(p.set(x, bedY, z));
+                    if (!(bed.is(Blocks.GRAVEL) || bed.is(Blocks.DARK_OAK_PLANKS))) continue;
+                    BlockState current = chunk.getBlockState(p.set(x, bedY + 1, z));
+                    if (!(current.isAir() || current.is(Blocks.SNOW))) continue;
+                    level.setBlock(p, railNS, PLACE_FLAGS);
+                    repaired++;
+                }
+            }
+        }
+        return repaired;
     }
 
     // ==================== CUSTOM BLOCK STATE HELPERS ====================

@@ -36,15 +36,29 @@ public class TimedCampfireBlockEntity extends BlockEntity {
         return burnTicks <= 0 ? 0 : (burnTicks + 19) / 20;
     }
 
-    public void ignite(int ticks) {
-        this.burnTicks = Math.max(0, ticks);
+    /** Returns false without changing the timer once the fire has burned to ash. */
+    public boolean ignite(int ticks) {
+        if (ticks <= 0 || getBlockState().getValue(TimedCampfireBlock.EXHAUSTED)) return false;
+        this.burnTicks = ticks;
         syncStateAndClient();
+        return true;
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, TimedCampfireBlockEntity be) {
-        if (be.burnTicks <= 0) {
+        if (be.burnTicks <= 0 || state.getValue(TimedCampfireBlock.EXHAUSTED)) {
+            if (be.burnTicks > 0) {
+                be.burnTicks = 0;
+                be.setChanged();
+            }
             if (state.getValue(TimedCampfireBlock.BURN_STAGE) != 0 || state.getValue(TimedCampfireBlock.LIT)) {
-                level.setBlock(pos, state.setValue(TimedCampfireBlock.LIT, false).setValue(TimedCampfireBlock.BURN_STAGE, 0), 3);
+                // Recover a saved burning state with no remaining ticks as spent, rather
+                // than accidentally turning it back into a fresh fire on chunk reload.
+                BlockState spent = state.setValue(TimedCampfireBlock.LIT, false)
+                        .setValue(TimedCampfireBlock.BURN_STAGE, 0)
+                        .setValue(TimedCampfireBlock.EXHAUSTED, true);
+                level.setBlock(pos, spent, 3);
+                be.setChanged();
+                level.sendBlockUpdated(pos, state, spent, 3);
             }
             return;
         }
@@ -55,7 +69,9 @@ public class TimedCampfireBlockEntity extends BlockEntity {
 
         if (targetStage != curStage) {
             boolean lit = targetStage > 0;
-            BlockState updated = state.setValue(TimedCampfireBlock.LIT, lit).setValue(TimedCampfireBlock.BURN_STAGE, targetStage);
+            BlockState updated = state.setValue(TimedCampfireBlock.LIT, lit)
+                    .setValue(TimedCampfireBlock.BURN_STAGE, targetStage)
+                    .setValue(TimedCampfireBlock.EXHAUSTED, targetStage == 0);
             level.setBlock(pos, updated, 3);
             be.setChanged();
             level.sendBlockUpdated(pos, state, updated, 3);

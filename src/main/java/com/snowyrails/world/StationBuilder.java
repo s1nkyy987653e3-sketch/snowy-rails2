@@ -11,6 +11,7 @@ import com.snowyrails.entity.SurvivorEntity;
 import com.snowyrails.registry.ModBlocks;
 import com.snowyrails.registry.ModEntities;
 import com.snowyrails.registry.ModItems;
+import com.snowyrails.train.TrainSavedData;
 import com.snowyrails.world.RouteConstants.CorridorDensity;
 import com.snowyrails.world.RouteConstants.PoiSpec;
 import com.snowyrails.world.RouteConstants.ShelterBox;
@@ -154,6 +155,16 @@ public final class StationBuilder {
             }
         }
 
+        /** Place a dim red warning lens on a solid roof, without covering other decorations. */
+        void roofBeacon(int dx, int dy, int dz) {
+            BlockPos pos = new BlockPos(ox + dx, by + dy, oz + dz);
+            BlockState existing = level.getBlockState(pos);
+            BlockState beacon = ModBlocks.ROOF_RED_BEACON.get().defaultBlockState();
+            if ((existing.isAir() || existing.is(Blocks.SNOW)) && beacon.canSurvive(level, pos)) {
+                level.setBlock(pos, beacon, FLAGS_FAST);
+            }
+        }
+
         void snow(int dx, int dy, int dz, int layers) {
             int clamped = Math.max(1, Math.min(8, layers));
             if (clamped >= 8) {
@@ -265,8 +276,40 @@ public final class StationBuilder {
             set(dx, dy, dz, Blocks.BARREL.defaultBlockState().setValue(BarrelBlock.FACING, facing));
         }
 
+        /** Clear the train envelope without deleting its two rails (including at POIs). */
         void ensureTrackCorridorClear(int zMin, int zMax) {
-            clearAir(-4, 1, zMin, 4, 9, zMax);
+            BlockState air = Blocks.AIR.defaultBlockState();
+            BlockState rail = Blocks.RAIL.defaultBlockState().setValue(RailBlock.SHAPE, RailShape.NORTH_SOUTH);
+            TrainSavedData train = TrainSavedData.get(level);
+            for (int z = zMin; z <= zMax; z++) {
+                for (int x = -4; x <= 4; x++) {
+                    for (int y = 1; y <= 9; y++) {
+                        cursor.set(ox + x, by + y, oz + z);
+                        // In the no-VS fallback the train occupies real world blocks.
+                        if (insideStaticTrain(train, cursor)) continue;
+                        BlockState current = level.getBlockState(cursor);
+                        if (current.isAir() || current.hasBlockEntity()) continue;
+                        if (y == 1 && Math.abs(x) == 2 && current.is(Blocks.RAIL)) continue;
+                        level.setBlock(cursor, air, FLAGS_FAST);
+                    }
+                }
+                // A structure's earlier ground preparation may also have removed a rail.
+                // Replace only an empty slot over a solid, supported bed.
+                for (int x : new int[]{-2, 2}) {
+                    BlockPos pos = new BlockPos(ox + x, by + 1, oz + z);
+                    if (!insideStaticTrain(train, pos) && level.getBlockState(pos).isAir()
+                            && level.getBlockState(pos.below()).isFaceSturdy(level, pos.below(), Direction.UP)) {
+                        level.setBlock(pos, rail, FLAGS_FAST);
+                    }
+                }
+            }
+        }
+
+        private static boolean insideStaticTrain(TrainSavedData train, BlockPos pos) {
+            return train.hasTrain() && !train.isVsAssembled()
+                    && pos.getX() >= train.getShipMinX() && pos.getX() <= train.getShipMaxX()
+                    && pos.getY() >= train.getShipMinY() && pos.getY() <= train.getShipMaxY()
+                    && pos.getZ() >= train.getShipMinZ() && pos.getZ() <= train.getShipMaxZ();
         }
 
         ShelterBox box(int x0, int y0, int z0, int x1, int y1, int z1) {
@@ -706,6 +749,9 @@ public final class StationBuilder {
             }
         }
 
+        // Track-facing roof edge, away from antennas and the rooftop stair exit.
+        c.roofBeacon(xFront + sideSign, roofY + 1, z0 + 1);
+
         // === 3. POD'EZD ENTRANCE WITH CONCRETE VISOR CANOPY & SYMMETRIC DOUBLE DOOR ===
         Direction enterDir = sideSign > 0 ? Direction.EAST : Direction.WEST;
         int doorLeftZ = enterDir == Direction.EAST ? centerZ - 1 : centerZ;
@@ -1143,6 +1189,7 @@ public final class StationBuilder {
         for (int y = baseDy + 1; y <= baseDy + 9; y++) {
             c.set(chimX, y, z0 + 2, c.rng.nextFloat() < 0.35F ? Blocks.COBBLESTONE : Blocks.BRICKS);
         }
+        c.roofBeacon(chimX, baseDy + 10, z0 + 2);
 
         // Front doorway + tiny crooked porch
         Direction enterDir = sideSign > 0 ? Direction.EAST : Direction.WEST;

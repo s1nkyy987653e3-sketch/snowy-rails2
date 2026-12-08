@@ -4,6 +4,7 @@ import com.snowyrails.SnowyRailsMod;
 import com.snowyrails.block.BrakeLeverBlock;
 import com.snowyrails.block.CoffeeMugBlock;
 import com.snowyrails.block.FlickeringLampBlock;
+import com.snowyrails.block.RoofBeaconBlock;
 import com.snowyrails.block.SovietCarpetBlock;
 import com.snowyrails.block.TailorStationBlock;
 import com.snowyrails.block.ThrottleLeverBlock;
@@ -273,6 +274,14 @@ public final class ModBlocks {
                     .sound(SoundType.LADDER)
                     .noOcclusion()
                     .pushReaction(net.minecraft.world.level.material.PushReaction.NORMAL))
+    );
+
+    // A small visible red lens, not a heat source. Minecraft's propagated block light
+    // is monochrome; the lens itself supplies the red visual cue.
+    public static final RegistryObject<Block> ROOF_RED_BEACON = BLOCKS.register(
+            "roof_red_beacon",
+            () -> new RoofBeaconBlock(metalProps(MapColor.COLOR_RED, 1.5F)
+                    .lightLevel(state -> 8).noOcclusion())
     );
 
     public static final RegistryObject<Block> STATION_CAMPFIRE = BLOCKS.register(

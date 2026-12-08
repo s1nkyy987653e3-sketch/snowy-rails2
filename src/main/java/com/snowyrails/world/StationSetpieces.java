@@ -341,6 +341,9 @@ final class StationSetpieces {
             c.set(23, roofY + 6, az, Blocks.LIGHTNING_ROD);
         }
 
+        // One red warning lens on the track-facing roof edge, away from both exits.
+        c.roofBeacon(x0 + 1, roofY + 1, z0 + 1);
+
         // Extinguished 30s campfires inside for tactical warming during the raid
         c.coldCampfire(17, 1, 0, Direction.NORTH);
         c.coldCampfire(17, 5, -5, Direction.SOUTH);
@@ -627,6 +630,13 @@ final class StationSetpieces {
             }
         }
 
+        // Fix a tiny solid patch at the roof ridge even when its randomized tiles
+        // collapsed, then put the marker above the highest point of this hut.
+        int ridgeY = 4 + (Math.min(sizeX, sizeZ) + 1) / 2;
+        int ridgeX = (x0 + x1) / 2, ridgeZ = (z0 + z1) / 2;
+        c.set(ridgeX, ridgeY, ridgeZ, Blocks.SPRUCE_PLANKS);
+        c.roofBeacon(ridgeX, ridgeY + 1, ridgeZ);
+
         // Ruined brick chimney + indoor snow + clutter + cobwebs
         for (int y = 1; y <= 6; y++) c.set(x1 - 1, y, z0 + 1, Blocks.BRICKS);
         c.snow(cx, 1, cz, 1);
@@ -696,6 +706,11 @@ final class StationSetpieces {
                 }
             }
         }
+
+        // A solid ridge mount survives even if the surrounding roof has collapsed.
+        int ridgeY = 5 + r / 2;
+        c.set(cx, ridgeY, cz, Blocks.SPRUCE_PLANKS);
+        c.roofBeacon(cx, ridgeY + 1, cz);
 
         // Chimney corner + indoor loot crates
         for (int y = 1; y <= 7; y++) c.set(cx - doorSignX, y, cz - doorSignZ, Blocks.BRICKS);
@@ -1199,6 +1214,7 @@ final class StationSetpieces {
             c.set(x, roofY + 1, z0, Blocks.GRAY_CONCRETE);
             c.set(x, roofY + 1, z1, Blocks.GRAY_CONCRETE);
         }
+        c.roofBeacon(xFront + sideSign, roofY + 1, z0 + 1);
         c.coldCampfire((x0 + x1) / 2, 1, centerZ - 2, enterDir.getOpposite());
         if (bonus != null) {
             // z1-2 already holds the top-floor locker. Replacing it unpacks and spills
@@ -1729,6 +1745,8 @@ final class StationSetpieces {
                 }
                 c.set(cx + sideSign, baseDy + 1, -1, Blocks.BRICKS);
                 c.set(cx + sideSign, baseDy + 2, -1, Blocks.BRICKS);
+                c.set(cx + sideSign, baseDy + 4, -1, Blocks.SPRUCE_PLANKS);
+                c.roofBeacon(cx + sideSign, baseDy + 5, -1);
                 c.coldCampfire(cx, baseDy + 1, 0, faceRail);
                 c.lootBox(cx + sideSign, baseDy + 1, 1, ModBlocks.TRAIN_CRATE.get(), faceRail, basicLoot);
                 if (coldRuins != null) coldRuins.add(c.box(cx - 2, baseDy + 1, -2, cx + 2, baseDy + 4, 2));
