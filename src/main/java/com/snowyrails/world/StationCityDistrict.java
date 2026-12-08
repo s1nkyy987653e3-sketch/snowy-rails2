@@ -1,9 +1,11 @@
 package com.snowyrails.world;
 
 import com.snowyrails.block.CityShopSignBlock;
+import com.snowyrails.block.SovietCarpetBlock;
 import com.snowyrails.block.TrainBedBlock;
 import com.snowyrails.block.TrainChairBlock;
 import com.snowyrails.block.TrainDecoBlock;
+import com.snowyrails.block.TrainSofaBlock;
 import com.snowyrails.registry.ModBlocks;
 import com.snowyrails.world.CityLayout.Building;
 import com.snowyrails.world.CityLayout.Kind;
@@ -237,6 +239,30 @@ final class StationCityDistrict {
                 c.deco(x1 - 1, fy + 1, z - 4, ModBlocks.TRAIN_BOOKSHELF.get(), Direction.WEST);
             } else if (b.kind() == Kind.HOSPITAL) {
                 c.deco(x1 - 1, fy + 1, z - 4, ModBlocks.DISTRICT_SINK.get(), Direction.WEST);
+            } else {
+                // A small lived-in kitchen, not a stack of industrial loot crates.
+                c.lootBox(x1 - 1, fy + 1, z - 4, ModBlocks.DISTRICT_FRIDGE_LOWER.get(), Direction.WEST, null);
+                c.lootBox(x1 - 1, fy + 2, z - 4, ModBlocks.DISTRICT_FRIDGE_UPPER.get(), Direction.WEST, null);
+                c.deco(x1 - 1, fy + 1, z - 3, ModBlocks.DISTRICT_SINK.get(), Direction.WEST);
+                if (Math.floorMod(b.number() + floor, 2) == 0) {
+                    Block sofa = b.number() % 3 == 0 ? ModBlocks.DISTRICT_SOFA_GREEN.get() : ModBlocks.DISTRICT_SOFA.get();
+                    BlockState sofaState = sofa.defaultBlockState().setValue(TrainSofaBlock.FACING, Direction.WEST);
+                    c.set(x1 - 1, fy + 1, z + 2, sofaState.setValue(TrainSofaBlock.PART, TrainSofaBlock.SofaPart.LEFT));
+                    c.set(x1 - 1, fy + 1, z + 1, sofaState.setValue(TrainSofaBlock.PART, TrainSofaBlock.SofaPart.RIGHT));
+                }
+                if (Math.floorMod(b.number() + floor, 3) == 0) wallCarpet(c, b, fy);
+                if (Math.floorMod(b.number() * 3 + floor, 5) == 0) c.set(x0 + 1, fy + 3, z - 4, Blocks.COBWEB);
+            }
+        }
+    }
+
+    private static void wallCarpet(Canvas c, Building b, int fy) {
+        for (int row = 0; row < 2; row++) {
+            for (int col = 0; col < 3; col++) {
+                c.set(b.minX() + 1 + col, fy + 2 + row, b.minZ() + 1,
+                        ModBlocks.VILLAGE_WALL_CARPET.get().defaultBlockState()
+                                .setValue(SovietCarpetBlock.FACING, Direction.SOUTH)
+                                .setValue(SovietCarpetBlock.COL, col).setValue(SovietCarpetBlock.ROW, row));
             }
         }
     }
@@ -371,7 +397,7 @@ final class StationCityDistrict {
     }
 
     private static void buildGarageYard(Canvas c, List<ShelterBox> coldRuins) {
-        int x0 = 50, x1 = 60, z0 = -7, z1 = 0;
+        int x0 = CityLayout.YARD_MIN_X, x1 = CityLayout.YARD_MAX_X, z0 = CityLayout.YARD_MIN_Z, z1 = 0;
         for (int x = x0; x <= x1; x++) {
             for (int z = z0; z <= z1; z++) {
                 c.set(x, 0, z, Blocks.STONE_BRICKS);
@@ -452,7 +478,11 @@ final class StationCityDistrict {
             if (row % 2 == 0) {
                 c.set(17, 1, z + 6, Blocks.CAULDRON);
                 c.snow(17, 2, z + 6, 1);
+            } else {
+                c.barrel(17, 1, z - 6, Direction.UP);
             }
+            // Windswept snow remains at the kerbs, never in the building entrances.
+            c.snow(17, 1, z + 8, 1 + row % 2);
         }
         c.set(10, 1, 0, Blocks.COBBLESTONE_WALL);
         c.set(10, 2, 0, Blocks.COBBLESTONE_WALL);

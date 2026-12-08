@@ -258,8 +258,8 @@ public final class RouteMathTest {
                     "city building escaped the east-side station reservation: " + b);
             check(b.floors() >= 2 && b.floors() <= 4, "invalid floor count: " + b);
             floors.add(b.floors()); facades.add(b.facade()); shops.add(b.shop());
-            if (b.kind() == CityLayout.Kind.SCHOOL) schools++;
-            if (b.kind() == CityLayout.Kind.HOSPITAL) hospitals++;
+            if (b.kind() == CityLayout.Kind.SCHOOL) { schools++; check(b.floors() == 2, "school should be small"); }
+            if (b.kind() == CityLayout.Kind.HOSPITAL) { hospitals++; check(b.floors() == 3, "hospital should be small"); }
             if (b.kind() == CityLayout.Kind.RESIDENCE) check(b.shop() != CityLayout.Shop.NONE, "shop missing");
             else check(b.shop() == CityLayout.Shop.NONE, "civic building mislabelled as a shop");
             for (int road : CityLayout.LONGITUDINAL_ROADS) {
@@ -268,6 +268,9 @@ public final class RouteMathTest {
             for (int road : CityLayout.CROSS_STREETS) {
                 check(b.maxZ() < road - 1 || b.minZ() > road + 1, "building blocks a cross street: " + b);
             }
+            check(b.maxX() < CityLayout.YARD_MIN_X || b.minX() > CityLayout.YARD_MAX_X
+                            || b.maxZ() < CityLayout.YARD_MIN_Z || b.minZ() > CityLayout.YARD_MAX_Z,
+                    "garage/kiosk yard overlaps a main building: " + b);
             for (int j = 0; j < i; j++) {
                 Building a = buildings.get(j);
                 check(a.maxX() < b.minX() || b.maxX() < a.minX()

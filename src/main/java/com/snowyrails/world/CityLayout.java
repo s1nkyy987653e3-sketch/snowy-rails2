@@ -12,6 +12,7 @@ import java.util.List;
 public final class CityLayout {
     public static final int STATION_Z = 15000;
     public static final int MIN_X = 9, MAX_X = 60, MIN_Z = -76, MAX_Z = 76;
+    public static final int YARD_MIN_X = 50, YARD_MAX_X = 60, YARD_MIN_Z = -7, YARD_MAX_Z = 7;
     public static final List<Integer> LONGITUDINAL_ROADS = List.of(13, 31, 47);
     public static final List<Integer> CROSS_STREETS = List.of(-55, -33, -11, 11, 33, 55);
 

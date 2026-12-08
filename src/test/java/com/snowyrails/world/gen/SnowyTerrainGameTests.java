@@ -1035,8 +1035,32 @@ public class SnowyTerrainGameTests {
                     BlockPos chest = new BlockPos(x1 - 1, fy + 1, z - 2);
                     require(level.getBlockEntity(chest) instanceof TrainStorageBlockEntity,
                             "upper-floor storage missing: " + b + " floor=" + floor);
+                    if (b.kind() == CityLayout.Kind.RESIDENCE) {
+                        BlockPos fridge = new BlockPos(x1 - 1, fy + 1, z - 4);
+                        require(level.getBlockState(fridge).is(ModBlocks.DISTRICT_FRIDGE_LOWER.get())
+                                        && level.getBlockState(fridge.above()).is(ModBlocks.DISTRICT_FRIDGE_UPPER.get())
+                                        && level.getBlockEntity(fridge) instanceof TrainStorageBlockEntity
+                                        && level.getBlockEntity(fridge.above()) instanceof TrainStorageBlockEntity,
+                                "apartment kitchen or fridge is missing: " + b + " floor=" + floor);
+                        if (Math.floorMod(b.number() + floor, 3) == 0) {
+                            BlockPos carpet = new BlockPos(x0 + 1, fy + 2, sz + b.minZ() + 1);
+                            require(level.getBlockState(carpet).is(ModBlocks.VILLAGE_WALL_CARPET.get()),
+                                    "apartment wall carpet is missing: " + b + " floor=" + floor);
+                        }
+                    }
                     var reachable = cityReachableRoom(level, b, ox, bed, sz, floor, 3);
                     require(hasVillageApproach(reachable, chest), "upper-floor loot is inaccessible: " + b + " floor=" + floor);
+                    if (b.kind() == CityLayout.Kind.RESIDENCE) {
+                        require(hasVillageApproach(reachable, new BlockPos(x1 - 1, fy + 1, z - 4)),
+                                "apartment refrigerator is inaccessible: " + b + " floor=" + floor);
+                    } else if (b.kind() == CityLayout.Kind.SCHOOL) {
+                        require(level.getBlockState(new BlockPos(x1 - 1, fy + 1, z - 4)).is(ModBlocks.TRAIN_BOOKSHELF.get())
+                                        && level.getBlockState(new BlockPos(x0 + 4, fy + 1, z - 5)).is(ModBlocks.DISTRICT_TABLE.get()),
+                                "school classroom or library is missing: " + b);
+                    } else {
+                        require(level.getBlockState(new BlockPos(x1 - 2, fy + 1, z - 5)).is(ModBlocks.DISTRICT_BED.get()),
+                                "hospital ward bed is missing: " + b);
+                    }
                 }
                 if (floor == b.floors() - 1) continue;
                 for (int step = 0; step < 4; step++) {
@@ -1086,7 +1110,8 @@ public class SnowyTerrainGameTests {
         }
         for (BlockPos kioskAisle : new BlockPos[]{new BlockPos(ox + 51, bed + 1, sz + 5),
                 new BlockPos(ox + 57, bed + 1, sz + 5)}) {
-            require(cityPassable(level, kioskAisle) && cityPassable(level, kioskAisle.above()),
+            require(cityPassable(level, kioskAisle) && cityPassable(level, kioskAisle.above())
+                            && level.getBlockEntity(kioskAisle.east()) instanceof TrainStorageBlockEntity,
                     "kiosk entrance or storage approach is blocked: " + kioskAisle);
         }
         System.out.println("SNOWYRAILS_TEST_FIXTURE station3 buildings=20 shops=18 school=1 hospital=1 kiosks=2 rails=preserved");
