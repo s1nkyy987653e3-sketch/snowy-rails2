@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Check Station 1 resources without needing Minecraft or Pillow."""
 from pathlib import Path
+import ast
 import hashlib
 import itertools
 import json
@@ -153,6 +154,16 @@ for block in ('district_fridge_lower', 'district_fridge_upper', 'district_kitche
 facades = ('district_panel', 'district_panel_cracked', 'district_panel_plain', 'district_panel_stained',
            'district_panel_spalled', 'district_panel_ribbed')
 plasters = ('district_plaster', 'district_plaster_plain', 'district_plaster_peeling')
+# Keep the Cyrillic inscriptions explicit in the generator, not as unreadable
+# placeholder noise or a random name in the model JSON.
+source = Path(__file__).resolve().parents[1] / 'tools/generate_station_one_assets.py'
+generator = ast.parse(source.read_text(encoding='utf-8'))
+spec = next(ast.literal_eval(node.value) for node in generator.body if isinstance(node, ast.Assign)
+            and any(isinstance(target, ast.Name) and target.id == 'graffiti_designs' for target in node.targets))
+wording = {name: lines for name, lines, color in spec}
+assert wording['vasya'] == ('ВАСЯ', 'ЛОХ') and wording['here'] == ('ЗДЕСЬ', 'БЫЛИ')
+assert wording['forgotten'] == ('НАС', 'ЗАБЫЛИ') and wording['alive'] == ('КТО', 'ЖИВ?')
+assert wording['heart'] == ()
 assert len({hashlib.sha256((ASSETS / 'textures/block' / f'{name}.png').read_bytes()).digest()
             for name in facades}) == len(facades), 'facade textures must be visually distinct'
 
@@ -168,9 +179,42 @@ for block in facades + plasters:
                     for _, _, rows in images}
     assert len(pixel_hashes) == 6, f'{block} face images are identical despite distinct filenames'
     states = load(ASSETS / 'blockstates' / f'{block}.json')['variants']['']
-    assert isinstance(states, list) and {s.get('y', 0) for s in states} == {0, 90, 180, 270}
-    assert all(s['model'] == f'snowyrails:block/{block}' for s in states)
-    for width, height, rows in images:
+    assert isinstance(states, list)
+    normal = [s for s in states if s['model'] == f'snowyrails:block/{block}']
+    assert len(normal) == 4 and {s.get('y', 0) for s in normal} == {0, 90, 180, 270}
+    if block in facades:
+        assert len(normal) == len(states), f'unexpected facade variant: {block}'
+    else:
+        # A sparse model variation puts a distinct drawing on one face only. The
+        # existing block ID and per-face textures stay the same in saved worlds.
+        designs = ('vasya', 'here', 'forgotten', 'alive', 'heart')
+        graffiti = [s for s in states if s not in normal]
+        assert len(graffiti) == 4 * len(designs), block
+        chance = sum(s.get('weight', 1) for s in graffiti) / sum(s.get('weight', 1) for s in states)
+        assert 0.07 <= chance <= 0.20, f'graffiti should be occasional, not on every block: {chance}'
+        hashes = set()
+        base_rows = images[0][2]
+        for design in designs:
+            name = f'{block}_graffiti_{design}'
+            selected = [s for s in graffiti if s['model'] == f'snowyrails:block/{name}']
+            assert len(selected) == 4 and {s.get('y', 0) for s in selected} == {0, 90, 180, 270}, name
+            child = load(ASSETS / 'models/block' / f'{name}.json')
+            assert child['parent'] == f'snowyrails:block/{block}'
+            assert set(child['textures']) == {'north'}, f'{name} paints more than one face'
+            combined = {**model['textures'], **child['textures']}
+            assert len({combined[face] for face in faces}) == 6, f'{name} reuses a face image'
+            ref = child['textures']['north']
+            width, height, rows = png_pixels(ASSETS / 'textures' / (ref.split(':', 1)[1] + '.png'))
+            assert (width, height) == (64, 64)
+            assert all(pixel[3] == 255 for row in rows for pixel in row), f'{name} must remain an opaque wall'
+            changed = sum(rows[y][x] != base_rows[y // 2][x // 2] for y in range(64) for x in range(64))
+            contrast = sum(max(abs(rows[y][x][c] - base_rows[y // 2][x // 2][c]) for c in range(3)) >= 35
+                           for y in range(64) for x in range(64))
+            assert 180 <= changed <= 900, f'{name} is missing its drawing or covers the wall like a sign: {changed}'
+            assert contrast >= 180, f'{name} is too faint to read on the wall'
+            hashes.add(hashlib.sha256(bytes(c for row in rows for p in row for c in p)).digest())
+        assert len(hashes) == len(designs), f'{block} graffiti variants repeat the same picture'
+    for face_index, (width, height, rows) in enumerate(images):
         assert (width, height) == (32, 32)
         assert all(pixel[3] == 255 for row in rows for pixel in row)
         if block in plasters:
@@ -179,19 +223,67 @@ for block in facades + plasters:
             bottom = sum(sum(p[:3]) for row in rows[8:] for p in row) / (24 * width * 3)
             assert abs(top - bottom) < 12, f'{block} has a conspicuous horizontal stripe'
             plaster_averages.append(tuple(sum(p[c] for row in rows for p in row) / (width * height) for c in range(3)))
-    if block == 'district_plaster_peeling':
+            if face_index < 4:
+                chips = sum(1 for row in rows for r, g, b, a in row if r >= 155)
+                cracks = sum(1 for row in rows for r, g, b, a in row if r <= 105)
+                assert chips >= 5 and cracks >= 8, f'{block}/{faces[face_index]} looks like clean new paint'
+                if block == 'district_plaster_peeling':
+                    assert chips >= 35 and cracks >= 25, f'{block}/{faces[face_index]} lacks visible peeling'
+    if block in plasters:
         # Different noise alone is not enough: the damaged shapes themselves must
-        # be different on the four visible sides of a single block.
+        # be different on the four visible sides of every plaster block.
         shapes = []
         for _, _, rows in images[:4]:
             shape = frozenset((x, y) for y, row in enumerate(rows) for x, (r, g, b, a) in enumerate(row)
                               if r >= 140 or r <= 110)
-            assert 8 <= len(shape) <= 150, 'peeling should be noticeable without covering the entire face'
+            minimum = 90 if block == 'district_plaster_peeling' else 18
+            assert minimum <= len(shape) <= 300, f'{block} wear is either invisible or covers the whole face'
             shapes.append(shape)
-        assert len(set(shapes)) == 4, 'peeling repeats on multiple sides'
+        assert len(set(shapes)) == 4, f'{block} wear repeats on multiple sides'
 for channel in range(3):
     vals = [average[channel] for average in plaster_averages]
     assert max(vals) - min(vals) < 12, 'plaster colours are visibly mismatched'
+
+# Approximate Minecraft 1.20.1's position-seeded WeightedBakedModel selection
+# on the real 14-storey corridor. This catches the subtle case where the models
+# exist but no graffiti faces the corridor (or where every wall becomes text).
+def signed(value, bits):
+    value &= (1 << bits) - 1
+    return value if value < (1 << (bits - 1)) else value - (1 << bits)
+
+
+def select_variant(variants, x, y, z):
+    seed = signed(x * 3129871, 32) ^ signed(z * 116129781, 64) ^ y
+    seed = signed(seed * seed * 42317861 + seed * 11, 64) >> 16  # Mth.getSeed
+    random = (seed ^ 0x5DEECE66D) & ((1 << 48) - 1)
+    random = (random * 0x5DEECE66D + 11) & ((1 << 48) - 1)
+    random = (random * 0x5DEECE66D + 11) & ((1 << 48) - 1)
+    low = signed(random >> 16, 32)  # low 32 bits of LegacyRandomSource.nextLong()
+    slot = abs(low) % sum(variant.get('weight', 1) for variant in variants)
+    for variant in variants:
+        slot -= variant.get('weight', 1)
+        if slot < 0:
+            return variant
+    raise AssertionError('weighted model selection failed')
+
+
+wall_states = {block: load(ASSETS / 'blockstates' / f'{block}.json')['variants'][''] for block in plasters}
+visible_designs, visible_count, corridor_faces = set(), 0, 0
+for floor in range(14):
+    for z in range(-19, 20):
+        for dy in (1, 2, 3):
+            # The apartment doors and elevator replace these plaster blocks.
+            if dy < 3 and z in (-15, -5, 5, 15, -2, -1):
+                continue
+            patch = (floor * 37 + 45 * 19 + z * 13 + dy * 31) % 17
+            block = 'district_plaster_peeling' if patch < 3 else 'district_plaster' if patch == 3 else 'district_plaster_plain'
+            chosen = select_variant(wall_states[block], 45, 63 + floor * 4 + dy, 5000 + z)
+            corridor_faces += 1
+            if '_graffiti_' in chosen['model'] and chosen.get('y', 0) == 270:
+                visible_count += 1
+                visible_designs.add(chosen['model'].rsplit('_', 1)[-1])
+assert visible_designs == {'vasya', 'here', 'forgotten', 'alive', 'heart'}
+assert 0.01 < visible_count / corridor_faces < 0.10, f'bad visible graffiti density: {visible_count}/{corridor_faces}'
 
 # The refrigerator is composed as a single 32x64 body. The door seam coincides
 # with the boundary between independently usable upper and lower block entities.
@@ -220,4 +312,4 @@ for face in ('south', 'east', 'west'):
 
 assert (ASSETS / 'textures/block/district_sofa_fabric_green.png').read_bytes() != \
        (ASSETS / 'textures/block/district_sofa_fabric.png').read_bytes()
-print(f'Station 1 assets OK: {len(BLOCKS)} blockstates, {len(items)} items, 14 floor numbers, {len(visited)} models; distinct wall faces and continuous fridge')
+print(f'Station 1 assets OK: {len(BLOCKS)} blockstates, {len(items)} items, 14 floor numbers, {len(visited)} models; aged unique faces, {visible_count} corridor graffiti samples, continuous fridge')

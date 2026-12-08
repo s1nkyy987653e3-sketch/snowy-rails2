@@ -610,4 +610,146 @@ for part, y in (('upper', 0), ('lower', 32)):
         'textures': {face: f'snowyrails:block/{tex}' for face, tex in mapping.items()}})
     directional(name)
 
+# 0.12.3 interior wear pass. Use an independent seed and only overwrite the
+# wall assets: refrigerators, exteriors and signs retain their previous pixels.
+# Every face is still drawn independently, including the graffiti variants.
+wear = random.Random(0xC01D0123)
+plaster_blocks = ('district_plaster', 'district_plaster_plain', 'district_plaster_peeling')
+wall_faces = ('north', 'south', 'east', 'west')
+
+def old_paint_patch(image, x, y, width, height):
+    """One irregular missing-paint patch, with a broken edge and bare plaster."""
+    mask = Image.new('1', image.size, 0)
+    d = ImageDraw.Draw(mask)
+    d.polygon([
+        (x, y + height // 3), (x + 1, y + 1), (x + width // 3, y + 2),
+        (x + width // 2, y), (x + width - 2, y + 1),
+        (x + width - 1, y + height // 3), (x + width, y + height // 2),
+        (x + width - 2, y + height - 1), (x + width // 2, y + height - 2),
+        (x + width // 3, y + height), (x + 1, y + height - 1),
+    ], fill=1)
+    m, pixels = mask.load(), image.load()
+    for py in range(max(1, y), min(31, y + height + 1)):
+        for px in range(max(1, x), min(31, x + width + 1)):
+            if not m[px, py]:
+                continue
+            edge = not (m[px - 1, py] and m[px + 1, py] and m[px, py - 1] and m[px, py + 1])
+            base = (109, 127, 116) if edge else (176, 172, 155)
+            noise = wear.randint(-5, 5)
+            pixels[px, py] = tuple(c + noise for c in base) + (255,)
+    # Small chips around the main edge make it less like a flat sticker.
+    d = ImageDraw.Draw(image)
+    for _ in range(5):
+        px = max(1, min(30, x + wear.randint(-2, width + 2)))
+        py = max(1, min(30, y + wear.randint(-2, height + 2)))
+        d.point((px, py), fill=wear.choice(((158, 158, 144, 255), (112, 128, 116, 255))))
+
+
+def old_plaster(name, face):
+    tex = name if face == 'north' else f'{name}_{face}'
+    im = Image.open(TEX / f'{tex}.png').convert('RGBA')
+    d = ImageDraw.Draw(im)
+    # Irregular damp/grime streaks and fractured paint, not a repeated border.
+    for _ in range(3 if name != 'district_plaster_plain' else 2):
+        x = wear.randrange(2, 30)
+        y = wear.randrange(1, 19)
+        length = wear.randrange(3, 10)
+        tone = wear.choice(((104, 125, 115, 255), (111, 130, 119, 255), (117, 132, 121, 255)))
+        d.line((x, y, x + wear.choice((-1, 0, 0, 1)), min(30, y + length)), fill=tone)
+        if wear.random() < 0.5:
+            d.point((x + 1, min(30, y + length + 1)), fill=tone)
+    count = 2 if name in ('district_plaster_plain', 'district_plaster') else 3
+    for _ in range(count):
+        width = wear.randrange(6, 10) if name == 'district_plaster_plain' else wear.randrange(7, 12)
+        height = wear.randrange(4, 7) if name == 'district_plaster_plain' else wear.randrange(5, 9)
+        x, y = wear.randrange(2, 30 - width), wear.randrange(2, 30 - height)
+        old_paint_patch(im, x, y, width, height)
+    d = ImageDraw.Draw(im)
+    cracks = 1 if name == 'district_plaster_plain' else 2
+    for _ in range(cracks):
+        x, y = wear.randrange(2, 27), wear.randrange(2, 19)
+        points = [(x, y)]
+        for _ in range(wear.randrange(3, 6)):
+            x = max(1, min(30, x + wear.choice((-2, -1, 0, 1, 2))))
+            y = min(30, y + wear.randrange(1, 4))
+            points.append((x, y))
+        d.line(points, fill=(80, 101, 92, 255))
+        px, py = points[len(points) // 2]
+        d.line((px, py, max(1, px - 2), min(30, py + 3)), fill=(91, 111, 101, 255))
+    save(im, tex)
+
+
+for block in plaster_blocks:
+    for face in wall_faces:
+        old_plaster(block, face)
+
+# One glyph or inscription occupies just ONE face of a model. Position-seeded
+# weighted variants make graffiti sparse and stable, while the other five faces
+# remain ordinary independently weathered plaster. No new block IDs or world edits.
+graffiti_designs = (
+    ('vasya', ('ВАСЯ', 'ЛОХ'), (161, 66, 53)),
+    ('here', ('ЗДЕСЬ', 'БЫЛИ'), (68, 79, 73)),
+    ('forgotten', ('НАС', 'ЗАБЫЛИ'), (205, 198, 169)),
+    ('alive', ('КТО', 'ЖИВ?'), (189, 133, 65)),
+    ('heart', (), (153, 67, 58)),
+)
+
+
+def sprayed_wall(block, design, lines, ink, seed):
+    spray = random.Random(seed)
+    background = Image.open(TEX / f'{block}.png').convert('RGBA').resize((64, 64), Image.Resampling.NEAREST)
+    mask = Image.new('L', (64, 64), 0)
+    d = ImageDraw.Draw(mask)
+    if lines:
+        size = 15
+        while size > 8 and any(d.textbbox((0, 0), text, font=font(size))[2] > 53 for text in lines):
+            size -= 1
+        face_font = font(size)
+        for line_no, text in enumerate(lines):
+            d.text((32 + spray.randrange(-2, 3), 23 + 17 * line_no), text,
+                   font=face_font, fill=255, anchor='mm', stroke_width=0)
+        mask = mask.rotate(spray.choice((-4, -2, 2, 4)), resample=Image.Resampling.NEAREST)
+    else:
+        # A rough broken heart and a small cross-out, not a rectangular wall sign.
+        d.line([(32, 48), (12, 30), (12, 20), (17, 15), (23, 16), (31, 23),
+                (38, 16), (45, 15), (51, 20), (51, 30), (35, 46)], fill=255, width=3)
+        d.line([(29, 23), (34, 31), (29, 36), (33, 43)], fill=255, width=2)
+        d.line([(11, 52), (53, 10)], fill=255, width=2)
+    pixels, marks = background.load(), mask.load()
+    ink_points = []
+    for y in range(4, 60):
+        for x in range(4, 60):
+            if marks[x, y] < 110 or spray.random() < 0.06:
+                continue
+            shift = spray.randint(-12, 12)
+            pixels[x, y] = tuple(max(0, min(255, c + shift)) for c in ink) + (255,)
+            ink_points.append((x, y))
+    # Sparse overspray and drips imply paint applied to the wall, not a clean sign.
+    for _ in range(25):
+        if not ink_points:
+            break
+        x, y = spray.choice(ink_points)
+        x, y = max(1, min(62, x + spray.randrange(-3, 4))), max(1, min(62, y + spray.randrange(-3, 4)))
+        pixels[x, y] = tuple(max(0, min(255, c + spray.randint(-18, 18))) for c in ink) + (255,)
+    d = ImageDraw.Draw(background)
+    for _ in range(3):
+        if not ink_points:
+            break
+        x, y = spray.choice(ink_points)
+        d.line((x, y, x, min(62, y + spray.randrange(2, 5))), fill=ink + (255,))
+    save(background, f'{block}_graffiti_{design}')
+
+
+for block_index, block in enumerate(plaster_blocks):
+    variants = [{'model': f'snowyrails:block/{block}', 'y': angle, 'weight': 30}
+                for angle in (0, 90, 180, 270)]
+    for index, (design, lines, ink) in enumerate(graffiti_designs):
+        model = f'{block}_graffiti_{design}'
+        sprayed_wall(block, design, lines, ink, 0x123F00D + block_index * 100 + index)
+        save_json(MODEL / f'{model}.json', {'parent': f'snowyrails:block/{block}',
+            'textures': {'north': f'snowyrails:block/{model}'}})
+        variants.extend({'model': f'snowyrails:block/{model}', 'y': angle, 'weight': 1}
+                        for angle in (0, 90, 180, 270))
+    save_json(STATE / f'{block}.json', {'variants': {'': variants}})
+
 print('Generated Station 1 textures, models, state variants and loot.')
