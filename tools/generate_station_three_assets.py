@@ -133,6 +133,15 @@ d.line((10, 46, 20, 45, 24, 47), fill=(140, 99, 70, 180), width=1)
 d.line((42, 54, 49, 53), fill=(181, 160, 137, 200), width=1)
 save(im, 'car_door_detail')
 
+# Faded medical-van insignia on a transparent panel, not a luminous lamp.
+im = Image.new('RGBA', (64, 64), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+d.rectangle((25, 9, 38, 54), fill=(150, 40, 35, 255))
+d.rectangle((9, 25, 54, 38), fill=(150, 40, 35, 255))
+d.line((26, 10, 37, 10), fill=(200, 82, 69, 255))
+for x, y in [(27, 18), (35, 47), (14, 29), (49, 36), (31, 33)]:
+    d.point((x, y), fill=(107, 47, 41, 255))
+save(im, 'ambulance_cross')
+
 # Russian pedestrian-crossing sign (blue square, white triangle, black walker/zebra).
 im = Image.new('RGBA', (64, 64), (238, 239, 231, 255)); d = ImageDraw.Draw(im)
 d.rectangle((2, 2, 61, 61), fill=(26, 77, 145, 255), outline=(181, 191, 190, 255), width=1)
@@ -215,7 +224,7 @@ def plate_model(name, transparent=False):
 
 
 names = ('road_line', 'road_zebra', 'car_wheel', 'car_grille', 'car_headlight', 'car_taillight', 'car_rear',
-         'car_door_detail', 'pedestrian_sign', 'stop_sign', 'main_road_sign', 'traffic_light', 'six_sign', 'yellow_brown_sign')
+         'car_door_detail', 'ambulance_cross', 'pedestrian_sign', 'stop_sign', 'main_road_sign', 'traffic_light', 'six_sign', 'yellow_brown_sign')
 for name in names:
     id = PREFIX + name
     if name in ('road_line', 'road_zebra'):
@@ -252,7 +261,7 @@ for name in names:
                      'elements': [{'from': [0, 1, 15], 'to': [16, 15, 16], 'faces': fs}]}
             save_json(MODEL / (id + '_' + side + '.json'), model)
     else:
-        save_json(MODEL / (id + '.json'), plate_model(name, name in ('car_door_detail', 'stop_sign', 'main_road_sign')))
+        save_json(MODEL / (id + '.json'), plate_model(name, name in ('car_door_detail', 'ambulance_cross', 'stop_sign', 'main_road_sign')))
 
     variants = {}
     for direction, rotation in [('north', 0), ('east', 90), ('south', 180), ('west', 270)]:

@@ -112,6 +112,7 @@ public final class ModItems {
     public static final RegistryObject<Item> CITY_CAR_TAILLIGHT = registerBlockItem("third_station_car_taillight", ModBlocks.CITY_CAR_TAILLIGHT);
     public static final RegistryObject<Item> CITY_CAR_REAR = registerBlockItem("third_station_car_rear", ModBlocks.CITY_CAR_REAR);
     public static final RegistryObject<Item> CITY_CAR_DOOR_DETAIL = registerBlockItem("third_station_car_door_detail", ModBlocks.CITY_CAR_DOOR_DETAIL);
+    public static final RegistryObject<Item> CITY_AMBULANCE_CROSS = registerBlockItem("third_station_ambulance_cross", ModBlocks.CITY_AMBULANCE_CROSS);
     public static final RegistryObject<Item> CITY_PEDESTRIAN_SIGN = registerBlockItem("third_station_pedestrian_sign", ModBlocks.CITY_PEDESTRIAN_SIGN);
     public static final RegistryObject<Item> CITY_STOP_SIGN = registerBlockItem("third_station_stop_sign", ModBlocks.CITY_STOP_SIGN);
     public static final RegistryObject<Item> CITY_MAIN_ROAD_SIGN = registerBlockItem("third_station_main_road_sign", ModBlocks.CITY_MAIN_ROAD_SIGN);

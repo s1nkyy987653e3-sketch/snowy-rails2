@@ -379,6 +379,7 @@ public final class ModBlocks {
     public static final RegistryObject<Block> CITY_CAR_TAILLIGHT = cityPlaque("third_station_car_taillight");
     public static final RegistryObject<Block> CITY_CAR_REAR = cityPlaque("third_station_car_rear");
     public static final RegistryObject<Block> CITY_CAR_DOOR_DETAIL = cityPlaque("third_station_car_door_detail");
+    public static final RegistryObject<Block> CITY_AMBULANCE_CROSS = cityPlaque("third_station_ambulance_cross");
     public static final RegistryObject<Block> CITY_PEDESTRIAN_SIGN = cityPlaque("third_station_pedestrian_sign");
     public static final RegistryObject<Block> CITY_STOP_SIGN = cityPlaque("third_station_stop_sign");
     public static final RegistryObject<Block> CITY_MAIN_ROAD_SIGN = cityPlaque("third_station_main_road_sign");

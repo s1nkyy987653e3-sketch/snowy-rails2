@@ -437,5 +437,6 @@
   "block.snowyrails.third_station_six_sign": "Вывеска «Шестёрочка» (красться — правая часть)",
   "block.snowyrails.third_station_yellow_brown_sign": "Вывеска «Жёлтое коричневое» (красться — правая часть)",
   "block.snowyrails.third_station_road_line": "Асфальт с осевой разметкой",
-  "block.snowyrails.third_station_road_zebra": "Асфальт с пешеходной зеброй"
+  "block.snowyrails.third_station_road_zebra": "Асфальт с пешеходной зеброй",
+  "block.snowyrails.third_station_ambulance_cross": "Знак санитарной машины"
 }

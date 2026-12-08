@@ -9,7 +9,7 @@ import zlib
 REPO = Path(__file__).resolve().parents[1]
 ROOT = REPO / 'src/main/resources'
 ASSETS = ROOT / 'assets/snowyrails'
-NAMES = ('road_line', 'road_zebra', 'car_wheel', 'car_grille', 'car_headlight', 'car_taillight', 'car_rear', 'car_door_detail',
+NAMES = ('road_line', 'road_zebra', 'car_wheel', 'car_grille', 'car_headlight', 'car_taillight', 'car_rear', 'car_door_detail', 'ambulance_cross',
          'pedestrian_sign', 'stop_sign', 'main_road_sign', 'traffic_light', 'six_sign', 'yellow_brown_sign')
 
 
@@ -73,12 +73,12 @@ for suffix in NAMES:
     texture = ASSETS / 'textures/block' / (name + '.png')
     w, h, pixels = png(texture)
     assert (w, h) == ((128, 64) if suffix in ('six_sign', 'yellow_brown_sign') else (64, 64)), name
-    minimum_colours = 4 if suffix in ('main_road_sign', 'stop_sign') else 6
+    minimum_colours = 4 if suffix in ('main_road_sign', 'stop_sign', 'ambulance_cross') else 6
     assert len(set(pixels)) >= minimum_colours, f'flat placeholder instead of illustrated texture: {name}'
     digest = hashlib.sha256(texture.read_bytes()).digest()
     assert digest not in hashes, f'duplicate texture: {name}'
     hashes.add(digest)
-    if suffix in ('car_door_detail', 'car_wheel', 'stop_sign', 'main_road_sign'):
+    if suffix in ('car_door_detail', 'ambulance_cross', 'car_wheel', 'stop_sign', 'main_road_sign'):
         assert any(p[3] == 0 for p in pixels) and any(p[3] == 255 for p in pixels), f'bad alpha: {name}'
     state = load(ASSETS / 'blockstates' / (name + '.json'))['variants']
     is_shop = suffix in ('six_sign', 'yellow_brown_sign')

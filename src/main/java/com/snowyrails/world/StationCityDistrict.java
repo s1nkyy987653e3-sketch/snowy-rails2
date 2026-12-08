@@ -45,11 +45,15 @@ final class StationCityDistrict {
         for (Building building : CityLayout.buildings()) buildBuilding(c, building, coldRuins);
         buildGarageYard(c, coldRuins);
         buildStreetFurniture(c);
+        // type 0: sedan, 1: van, 2: cargo truck. The white van by the
+        // hospital is an abandoned ambulance, with no working lights or siren.
         for (int[] car : new int[][]{
-                {13, -64, 0}, {13, -42, 1}, {13, -20, 2}, {13, 4, 3},
-                {13, 26, 4}, {13, 48, 1}, {31, -62, 3}, {31, -18, 0},
-                {31, 26, 2}, {47, 48, 4}}) {
-            buildCar(c, car[0], car[1], car[2]);
+                {13, -64, 0, 0}, {13, -42, 1, 0}, {13, -20, 2, 0}, {13, 4, 3, 1},
+                {13, 26, 4, 0}, {13, 48, 1, 0}, {31, -62, 3, 0}, {31, -18, 0, 0},
+                {31, 26, 2, 2}, {47, 48, 1, 1}}) {
+            if (car[3] == 1) buildVan(c, car[0], car[1], car[2]);
+            else if (car[3] == 2) buildTruck(c, car[0], car[1]);
+            else buildCar(c, car[0], car[1], car[2]);
         }
         for (int[] p : new int[][]{{16, -55}, {33, -33}, {49, -11}, {16, 11}, {33, 33}, {49, 55}}) {
             c.spawnBandit(p[0], 1, p[1], p[0], 1, p[1], 14, 3);
@@ -513,15 +517,19 @@ final class StationCityDistrict {
         c.deco(x, 4, z + 1, ModBlocks.CITY_TRAFFIC_LIGHT.get(), Direction.SOUTH);
     }
 
-    /** A three-by-five abandoned sedan with dedicated tyre, lights, grille and door artwork. */
-    private static void buildCar(Canvas c, int cx, int cz, int palette) {
-        Block body = switch (palette) {
+    private static Block carPaint(int palette) {
+        return switch (palette) {
             case 0 -> Blocks.LIGHT_BLUE_TERRACOTTA;
             case 1 -> Blocks.WHITE_TERRACOTTA;
             case 2 -> Blocks.RED_TERRACOTTA;
             case 3 -> Blocks.GREEN_TERRACOTTA;
             default -> Blocks.YELLOW_TERRACOTTA;
         };
+    }
+
+    /** A three-by-five abandoned sedan with dedicated tyre, lights, grille and door artwork. */
+    private static void buildCar(Canvas c, int cx, int cz, int palette) {
+        Block body = carPaint(palette);
         for (int dx = -1; dx <= 1; dx++) {
             for (int dz = -2; dz <= 2; dz++) {
                 boolean wheel = Math.abs(dx) == 1 && Math.abs(dz) == 1;
@@ -545,6 +553,61 @@ final class StationCityDistrict {
             c.deco(cx + side, 1, cz - 3, ModBlocks.CITY_CAR_HEADLIGHT.get(), Direction.NORTH);
             c.deco(cx + side, 1, cz + 3, ModBlocks.CITY_CAR_TAILLIGHT.get(), Direction.SOUTH);
             c.deco(cx + side * 2, 1, cz, ModBlocks.CITY_CAR_DOOR_DETAIL.get(),
+                    side < 0 ? Direction.WEST : Direction.EAST);
+        }
+    }
+
+    /** Taller box van and ambulance use the same hand-drawn wheels and fittings. */
+    private static void buildVan(Canvas c, int cx, int cz, int palette) {
+        buildCar(c, cx, cz, palette);
+        Block body = carPaint(palette);
+        c.clearAir(cx - 1, 3, cz - 1, cx + 1, 5, cz + 2);
+        c.fill(cx - 1, 2, cz - 1, cx + 1, 3, cz + 2, body);
+        c.clearAir(cx, 2, cz, cx, 3, cz + 1);
+        for (int side : new int[]{-1, 1}) {
+            c.setConn(cx + side, 2, cz - 1, Blocks.LIGHT_GRAY_STAINED_GLASS_PANE);
+            c.setConn(cx + side, 2, cz, Blocks.LIGHT_GRAY_STAINED_GLASS_PANE);
+            if (palette == 1) {
+                // A painted insignia, not an emissive emergency beacon.
+                c.deco(cx + side * 2, 2, cz + 1, ModBlocks.CITY_AMBULANCE_CROSS.get(),
+                        side < 0 ? Direction.WEST : Direction.EAST);
+            }
+        }
+        c.setConn(cx, 2, cz - 1, Blocks.LIGHT_GRAY_STAINED_GLASS_PANE);
+        c.setConn(cx, 2, cz + 2, Blocks.LIGHT_GRAY_STAINED_GLASS_PANE);
+        for (int x = cx - 1; x <= cx + 1; x++) {
+            for (int z = cz - 1; z <= cz + 2; z++) {
+                c.slab(x, 4, z, Blocks.SMOOTH_STONE_SLAB, true);
+                if (Math.floorMod(x + z, 3) == 0) c.snow(x, 5, z, 1);
+            }
+        }
+    }
+
+    /** An unpowered flatbed truck with a reachable supply crate in its wooden bed. */
+    private static void buildTruck(Canvas c, int cx, int cz) {
+        for (int dz = -3; dz <= 3; dz++) {
+            for (int dx = -1; dx <= 1; dx++) {
+                boolean wheel = Math.abs(dx) == 1 && Math.abs(dz) == 2;
+                if (wheel) c.deco(cx + dx, 1, cz + dz, ModBlocks.CITY_CAR_WHEEL.get(),
+                        dx < 0 ? Direction.WEST : Direction.EAST);
+                else c.set(cx + dx, 1, cz + dz, dz <= 0 ? Blocks.GREEN_TERRACOTTA : Blocks.SPRUCE_PLANKS);
+                if (dz >= 1 && Math.abs(dx) == 1) c.set(cx + dx, 2, cz + dz, Blocks.SPRUCE_PLANKS);
+                if (dz >= -2 && dz <= 0) {
+                    if (Math.abs(dx) == 1 && dz != 0) c.set(cx + dx, 2, cz + dz, Blocks.GREEN_TERRACOTTA);
+                    else if (dx != 0 || dz == -2) c.setConn(cx + dx, 2, cz + dz, Blocks.LIGHT_GRAY_STAINED_GLASS_PANE);
+                    c.slab(cx + dx, 3, cz + dz, Blocks.SMOOTH_STONE_SLAB, true);
+                    if (Math.floorMod(dx + dz, 3) == 0) c.snow(cx + dx, 4, cz + dz, 1);
+                }
+            }
+        }
+        c.lootBox(cx, 2, cz + 2, ModBlocks.TRAIN_CRATE.get(), Direction.SOUTH, RouteConstants.LOOT_STATION_3);
+        c.barrel(cx, 2, cz + 1, Direction.UP);
+        c.deco(cx, 1, cz - 4, ModBlocks.CITY_CAR_GRILLE.get(), Direction.NORTH);
+        c.deco(cx, 1, cz + 4, ModBlocks.CITY_CAR_REAR.get(), Direction.SOUTH);
+        for (int side : new int[]{-1, 1}) {
+            c.deco(cx + side, 1, cz - 4, ModBlocks.CITY_CAR_HEADLIGHT.get(), Direction.NORTH);
+            c.deco(cx + side, 1, cz + 4, ModBlocks.CITY_CAR_TAILLIGHT.get(), Direction.SOUTH);
+            c.deco(cx + side * 2, 1, cz - 1, ModBlocks.CITY_CAR_DOOR_DETAIL.get(),
                     side < 0 ? Direction.WEST : Direction.EAST);
         }
     }

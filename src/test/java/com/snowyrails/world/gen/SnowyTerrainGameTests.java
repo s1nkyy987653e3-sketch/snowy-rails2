@@ -1099,6 +1099,14 @@ public class SnowyTerrainGameTests {
                         && level.getBlockState(new BlockPos(ox + 13, bed + 1, sz - 67)).is(ModBlocks.CITY_CAR_GRILLE.get())
                         && level.getBlockState(new BlockPos(ox + 12, bed + 1, sz - 67)).is(ModBlocks.CITY_CAR_HEADLIGHT.get()),
                 "textured vehicle wheel, grille or headlight is missing");
+        require(level.getBlockState(new BlockPos(ox + 45, bed + 2, sz + 49)).is(ModBlocks.CITY_AMBULANCE_CROSS.get())
+                        && level.getBlockState(new BlockPos(ox + 47, bed + 4, sz + 48)).is(Blocks.SMOOTH_STONE_SLAB),
+                "the medical van or its unlit insignia is missing");
+        BlockPos truckCrate = new BlockPos(ox + 31, bed + 2, sz + 28);
+        BlockPos truckAccess = truckCrate.south();
+        require(level.getBlockEntity(truckCrate) instanceof TrainStorageBlockEntity
+                        && cityPassable(level, truckAccess) && cityPassable(level, truckAccess.above()),
+                "cargo truck or its accessible supply crate is missing");
         require(level.getBlockEntity(new BlockPos(ox + 52, bed + 3, sz + 1)) instanceof SignBlockEntity
                         && level.getBlockEntity(new BlockPos(ox + 59, bed + 1, sz - 6)) instanceof TrainStorageBlockEntity,
                 "garage sign or equipment is missing");
