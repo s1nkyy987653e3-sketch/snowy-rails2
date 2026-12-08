@@ -1,17 +1,42 @@
 name: Build and Release Mod
 
+# Один релиз на версию, делает его ЧЕЛОВЕК вручную.
+#
+# - push в любую ветку  -> только сборка + тесты (релиз НЕ публикуется)
+# - push в main         -> сборка + тесты + публикация релиза
+# - Actions -> "Run workflow" (workflow_dispatch) -> сборка + тесты + релиз
+#     с той ветки/тега, которую человек указал вручную
+#
+# Так два параллельных агента не гоняют релизы на каждый коммит:
+# они видят зелёную/красную сборку в своей ветке, а релиз остаётся
+# за человеком и только за ним.
+
 on:
   push:
     branches:
       - '**'
   workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Опубликовать релиз (человек подтверждает вручную)'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
 
+concurrency:
+  # Один прогон на ветку: два агента не отменяют друг друга,
+  # а повторный push в ту же ветку отменяет предыдущий прогон.
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-and-release:
     runs-on: ubuntu-latest
+    env:
+      # Релиз только: ручной запуск с галочкой ИЛИ пуш в main.
+      PUBLISH: ${{ (github.event_name == 'workflow_dispatch' && inputs.publish) || (github.event_name == 'push' && github.ref == 'refs/heads/main') }}
 
     steps:
       - name: Checkout repository
@@ -168,7 +193,13 @@ jobs:
           path: ${{ steps.verify.outputs.jar_path }}
           if-no-files-found: error
 
+      - name: Explain skipped release
+        if: env.PUBLISH != 'true'
+        run: |
+          echo "::notice title=Release skipped::Сборка и тесты прошли. Релиз не публикуется: он делается вручную (workflow_dispatch с publish=true) или пушем в main."
+
       - name: Publish GitHub Release
+        if: env.PUBLISH == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ steps.verify.outputs.tag }}
