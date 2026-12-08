@@ -16,6 +16,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
@@ -62,6 +63,16 @@ final class StationTwoVillage {
             int outside = house.frontX() - house.side();
             int a = Math.min(outside, house.laneX()), b = Math.max(outside, house.laneX());
             for (int x = a; x <= b; x++) pathColumn(c, prepared, x, house.z());
+        }
+        // Join the two halves on foot at the track bed. Leave the actual railway
+        // untouched and only clear natural snow at the low power-line shoulder;
+        // this crossway is midway between the 32-block-spaced pylons.
+        for (int z = -1; z <= 1; z++) {
+            for (int x = -15; x <= 15; x++) {
+                if (x >= -4 && x <= 4) continue;
+                if (x >= -12 && x <= 8) crossingShoulder(c, x, z);
+                else pathColumn(c, prepared, x, z);
+            }
         }
         // The east square occupies a deliberately empty parcel.
         for (int x = 34; x <= 40; x++) {
@@ -110,6 +121,22 @@ final class StationTwoVillage {
         int mottled = Math.floorMod(x * 23 + z * 37, 9);
         c.set(x, 0, z, mottled < 2 ? Blocks.COARSE_DIRT : mottled == 2 ? Blocks.COBBLESTONE : Blocks.GRAVEL);
         if (mottled == 0) c.snow(x, 1, z, 1);
+    }
+
+    private static void crossingShoulder(Canvas c, int x, int z) {
+        BlockPos ground = new BlockPos(c.ox + x, c.by, c.oz + z);
+        BlockState old = c.level.getBlockState(ground);
+        // Do not damage the line's foundations or a player's structures.
+        if (old.hasBlockEntity() || !(old.is(BlockTags.DIRT) || old.is(Blocks.STONE)
+                || old.is(Blocks.GRAVEL) || old.is(Blocks.SNOW_BLOCK) || old.is(Blocks.SNOW))) return;
+        c.set(x, 0, z, Blocks.GRAVEL);
+        for (int dy = 1; dy <= 2; dy++) {
+            BlockPos p = ground.above(dy);
+            BlockState above = c.level.getBlockState(p);
+            if (above.is(Blocks.SNOW) || above.is(Blocks.SNOW_BLOCK)) {
+                c.level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+            }
+        }
     }
 
     private static void buildHouse(Canvas c, House h, List<ShelterBox> coldRuins) {

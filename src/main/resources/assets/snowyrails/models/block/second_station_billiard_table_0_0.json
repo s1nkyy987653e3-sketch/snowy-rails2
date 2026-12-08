@@ -1,9 +1,9 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "particle": "snowyrails:block/village_billiard_wood",
-    "wood": "snowyrails:block/village_billiard_wood",
-    "felt": "snowyrails:block/village_billiard_felt",
+    "particle": "snowyrails:block/second_station_billiard_table_wood_placeholder",
+    "wood": "snowyrails:block/second_station_billiard_table_wood_placeholder",
+    "felt": "snowyrails:block/second_station_billiard_table_placeholder",
     "white": "minecraft:block/white_concrete",
     "red": "minecraft:block/red_wool",
     "yellow": "minecraft:block/yellow_concrete",
@@ -110,12 +110,12 @@
       "from": [
         0,
         13,
-        14.5
+        0
       ],
       "to": [
         16,
         15,
-        16
+        1.5
       ],
       "faces": {
         "down": {
@@ -142,12 +142,12 @@
       "from": [
         2,
         0,
-        12
+        2
       ],
       "to": [
         4,
         10,
-        14
+        4
       ],
       "faces": {
         "down": {
@@ -174,12 +174,12 @@
       "from": [
         1,
         13,
-        13
+        1
       ],
       "to": [
         3,
         13.5,
-        15
+        3
       ],
       "faces": {
         "down": {

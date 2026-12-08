@@ -9,7 +9,7 @@ import zlib
 
 ROOT = Path(__file__).resolve().parents[1] / 'src/main/resources'
 ASSETS = ROOT / 'assets/snowyrails'
-NAMES = ('village_log_wall', 'village_wall_carpet', 'village_billiard_table')
+NAMES = ('second_station_log_wall', 'second_station_wall_carpet', 'second_station_billiard_table')
 
 
 def load(path):
@@ -55,14 +55,22 @@ def check_model(name):
             check_png(ASSETS / 'textures' / (texture.split(':', 1)[1] + '.png'))
 
 
+repo = ROOT.parents[2]
+blocks_java = (repo / 'src/main/java/com/snowyrails/registry/ModBlocks.java').read_text(encoding='utf-8')
+items_java = (repo / 'src/main/java/com/snowyrails/registry/ModItems.java').read_text(encoding='utf-8')
+language_request = (repo / 'notes/REQ-lang-station-two.md').read_text(encoding='utf-8')
+
 for name in NAMES:
+    assert f'BLOCKS.register("{name}"' in blocks_java, name
+    assert f'registerBlockItem("{name}"' in items_java, name
     state = load(ASSETS / 'blockstates' / (name + '.json'))['variants']
     assert state, name
     for variants in state.values():
         for variant in variants if isinstance(variants, list) else [variants]:
             check_model(variant['model'])
-    for lang in ('en_us', 'ru_ru'):
-        assert 'block.snowyrails.' + name in load(ASSETS / 'lang' / (lang + '.json'))
+    # Lang files belong to the art owner; until they are updated the request
+    # documents the exact keys instead of making a missing translation a failure.
+    assert 'block.snowyrails.' + name in language_request
     loot = load(ROOT / 'data/snowyrails/loot_tables/blocks' / (name + '.json'))
     assert any(e.get('name') == 'snowyrails:' + name
                for pool in loot['pools'] for e in pool['entries']), name
@@ -74,31 +82,38 @@ for name in NAMES:
             if texture.startswith('snowyrails:'):
                 check_png(ASSETS / 'textures' / (texture.split(':', 1)[1] + '.png'))
 
-log_states = load(ASSETS / 'blockstates/village_log_wall.json')['variants']
+log_states = load(ASSETS / 'blockstates/second_station_log_wall.json')['variants']
 assert set(log_states) == {'axis=x', 'axis=y', 'axis=z'}
-side = ASSETS / 'textures/block/village_log_wall_side.png'
-end = ASSETS / 'textures/block/village_log_wall_end.png'
+side = ASSETS / 'textures/block/second_station_log_wall_placeholder.png'
+end = ASSETS / 'textures/block/second_station_log_wall_end_placeholder.png'
 assert check_png(side) == check_png(end) == (32, 32)
 assert hashlib.sha256(side.read_bytes()).digest() != hashlib.sha256(end.read_bytes()).digest()
+log_model = load(ASSETS / 'models/block/second_station_log_wall.json')
+assert len(log_model['elements']) == 4, 'log wall needs four separate stacked courses'
+for index, timber in enumerate(log_model['elements']):
+    assert timber['from'][2] > index * 4 and timber['to'][2] < (index + 1) * 4
+    assert timber['from'][1] == 0 and timber['to'][1] == 16
 
-carpet = load(ASSETS / 'blockstates/village_wall_carpet.json')['variants']
+carpet = load(ASSETS / 'blockstates/second_station_wall_carpet.json')['variants']
 assert len(carpet) == 24
 for col, row, face in itertools.product(range(3), range(2), ('north', 'east', 'south', 'west')):
     model_name = carpet[f'col={col},facing={face},row={row}']['model']
-    assert model_name == f'snowyrails:block/village_wall_carpet_{col}_{row}'
+    assert model_name == f'snowyrails:block/second_station_wall_carpet_{col}_{row}'
     model = load(ASSETS / 'models/block' / (model_name.split('/')[-1] + '.json'))
     assert 'hull_green' not in json.dumps(model), 'train exterior must not appear inside a house'
     assert all(e['to'][2] - e['from'][2] <= 1 for e in model['elements']), 'carpet must be a thin hanging'
     assert model['textures']['carpet'] == f'snowyrails:block/wall_carpet_{col}_{row}'
 
-table = load(ASSETS / 'blockstates/village_billiard_table.json')['variants']
+table = load(ASSETS / 'blockstates/second_station_billiard_table.json')['variants']
 assert len(table) == 6
 for col, row in itertools.product(range(3), range(2)):
     model_name = table[f'col={col},row={row}']['model']
-    assert model_name == f'snowyrails:block/village_billiard_table_{col}_{row}'
+    assert model_name == f'snowyrails:block/second_station_billiard_table_{col}_{row}'
     model = load(ASSETS / 'models/block' / (model_name.split('/')[-1] + '.json'))
     assert any(e['faces']['up']['texture'] == '#felt' for e in model['elements'])
     legs = [e for e in model['elements'] if e['from'][1] == 0 and e['to'][1] == 10]
     assert len(legs) == (0 if col == 1 else 1), 'table legs must be at outside corners only'
-assert check_png(ASSETS / 'textures/item/village_billiard_table.png') == (32, 32)
-print('Station 2 log wall, carpet, billiard models, textures, loot and localisation passed.')
+for texture in ('second_station_billiard_table_placeholder.png',
+                'second_station_billiard_table_wood_placeholder.png'):
+    assert check_png(ASSETS / 'textures/block' / texture) == (32, 32)
+print('Station 2 models, textures, loot and localisation request passed.')

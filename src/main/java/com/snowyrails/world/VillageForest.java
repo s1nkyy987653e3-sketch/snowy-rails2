@@ -38,7 +38,9 @@ final class VillageForest {
                 // Avoid cliffs or an unrelated underground/sky base far from the station.
                 if (Math.abs(y - c.by) > 16 || y + 14 >= c.level.getMaxBuildHeight()) continue;
                 BlockPos origin = new BlockPos(wx, y, wz);
-                if (!c.level.getWorldBorder().isWithinBounds(origin)
+                // The crown, not just the trunk, must remain inside the world border.
+                if (!c.level.getWorldBorder().isWithinBounds(origin.offset(-3, 0, -3))
+                        || !c.level.getWorldBorder().isWithinBounds(origin.offset(3, 0, 3))
                         || !c.level.getBlockState(origin.below()).is(BlockTags.DIRT)
                         || !emptyTreeVolume(c, origin)) continue;
                 spruce.get().value().place(c.level, c.level.getChunkSource().getGenerator(),

@@ -286,13 +286,14 @@ public final class ModBlocks {
     // Weathered Station 1 materials. These are deliberately unlit; the lift is a
     // solid facade with no shaft, motor, redstone input or accidentally working door.
     // Village-specific variants keep the existing train carpet and its exterior untouched.
-    public static final RegistryObject<Block> VILLAGE_LOG_WALL = BLOCKS.register("village_log_wall",
+    public static final RegistryObject<Block> VILLAGE_LOG_WALL = BLOCKS.register("second_station_log_wall",
             () -> new RotatedPillarBlock(woodProps(MapColor.PODZOL, 2.2F)));
-    public static final RegistryObject<Block> VILLAGE_WALL_CARPET = BLOCKS.register("village_wall_carpet",
+    public static final RegistryObject<Block> VILLAGE_WALL_CARPET = BLOCKS.register("second_station_wall_carpet",
             () -> new VillageWallCarpetBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_RED)
                     .strength(0.8F).sound(SoundType.WOOL).noOcclusion().noCollission()));
-    public static final RegistryObject<Block> VILLAGE_BILLIARD_TABLE = BLOCKS.register("village_billiard_table",
-            () -> new VillageBilliardTableBlock(woodProps(MapColor.COLOR_GREEN, 2.0F).noOcclusion()));
+    public static final RegistryObject<Block> VILLAGE_BILLIARD_TABLE = BLOCKS.register("second_station_billiard_table",
+            () -> new VillageBilliardTableBlock(woodProps(MapColor.COLOR_GREEN, 2.0F).noOcclusion()
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));
 
     public static final RegistryObject<Block> DISTRICT_PANEL = solid("district_panel",
             BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(2.3F, 6.0F).sound(SoundType.STONE));

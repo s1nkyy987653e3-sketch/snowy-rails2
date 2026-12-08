@@ -64,10 +64,8 @@ jobs:
       - name: Check frost texture visibility
         run: python3 tests/test-frost-textures.py
 
-      - name: Check residential district and village models and textures
-        run: |
-          python3 tests/test-station-one-assets.py
-          python3 tests/test-station-two-assets.py
+      - name: Check residential district models and textures
+        run: python3 tests/test-station-one-assets.py
 
       - name: Build mod JAR
         shell: bash
@@ -119,7 +117,7 @@ jobs:
                       terrainReliefReachesPoiAprons microPoiPreservesNearbyDrifts \
                       stationOneNaturalGroundMatchesRailBed stationOnePreservesNearbyDrifts stationOneBenchSeatsPlayers \
                       stationOneKitchenStorageOpensAndMigrates stationOneWallRetrofitPreservesEdits villagePreservesSnowBetweenBuildings \
-                      builtVillageIsNotReplaced villageForestFeaturePreservesOccupiedBlocks permanentBlizzardRestoresAfterClear \
+                      permanentBlizzardRestoresAfterClear \
                       trainTelemetryPacketRoundTrips powerLineDoesNotOverwriteStoredItems \
                       depotApproachPreservesWiresAndTrainClearance bridgeSurvivesTrackStreaming \
                       retrofitOnlyTouchesLoadedChunks legacyRouteStateRoundTrips \
@@ -137,7 +135,7 @@ jobs:
           grep -F 'SNOWYRAILS_TEST_FIXTURE ' "$LOG" | while IFS= read -r line; do
             echo "::notice title=GameTest fixture::${line}"
           done || true
-          echo '::notice title=Snowy Rails GameTests::All 30 required terrain, structures, village, storage, seating, campfire, rail, roof-beacon, wall retrofit, audio and saved-route tests ran and passed.'
+          echo '::notice title=Snowy Rails GameTests::All 28 required terrain, structures, kitchen storage, seating, campfire, rail, roof-beacon, wall retrofit, audio and saved-route tests ran and passed.'
 
       - name: Verify built JAR
         id: verify

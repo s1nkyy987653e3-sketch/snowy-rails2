@@ -700,7 +700,9 @@ public class SnowyTerrainGameTests {
         level.setBlock(drift, Blocks.SNOW_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
         level.setBlock(drift.above(), Blocks.SNOW_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
         BlockPos powerWire = new BlockPos(ox - 12, bed + 6, sz + 8);
+        BlockPos crossingWire = new BlockPos(ox - 12, bed + 6, sz);
         level.setBlock(powerWire, Blocks.CHAIN.defaultBlockState(), Block.UPDATE_CLIENTS);
+        level.setBlock(crossingWire, Blocks.CHAIN.defaultBlockState(), Block.UPDATE_CLIENTS);
         var coldRuins = new ArrayList<RouteConstants.ShelterBox>();
 
         StationBuilder.buildCampaignStation(level, ox, bed, sz, 2, coldRuins, new ArrayList<>());
@@ -710,7 +712,14 @@ public class SnowyTerrainGameTests {
                         && level.getBlockState(foundation.below()).is(Blocks.COBBLESTONE)
                         && level.getBlockState(foundation.above()).is(Blocks.SPRUCE_PLANKS),
                 "village hut lost its floor or supported foundation");
-        require(level.getBlockState(powerWire).is(Blocks.CHAIN), "village cut the power-line conductor");
+        require(level.getBlockState(powerWire).is(Blocks.CHAIN) && level.getBlockState(crossingWire).is(Blocks.CHAIN),
+                "village cut a power-line conductor");
+        for (int x = -15; x <= 15; x++) {
+            if (x >= -4 && x <= 4) continue; // rails and their bed are deliberately untouched
+            var shoulder = level.getBlockState(new BlockPos(ox + x, bed, sz));
+            require(shoulder.is(Blocks.GRAVEL) || shoulder.is(Blocks.COARSE_DIRT) || shoulder.is(Blocks.COBBLESTONE),
+                    "walking route does not connect both sides of the track at x=" + x);
+        }
         var logWall = level.getBlockState(new BlockPos(ox + first.minX(), bed + 1, sz + first.z()));
         require(logWall.is(ModBlocks.VILLAGE_LOG_WALL.get())
                         && logWall.getValue(RotatedPillarBlock.AXIS) == Direction.Axis.Z,
@@ -727,8 +736,9 @@ public class SnowyTerrainGameTests {
             BlockPos signPos = new BlockPos(ox + house.frontX() - house.side(), bed + 4, z);
             require(level.getBlockEntity(signPos) instanceof SignBlockEntity, "house number sign missing: " + house);
             SignBlockEntity sign = (SignBlockEntity) level.getBlockEntity(signPos);
-            require(sign.getFrontText().getMessage(1, false).getString().equals("дом № " + house.number()),
-                    "house sign has lost its individual text: " + house);
+            require(sign.getFrontText().getMessage(1, false).getString().equals("дом № " + house.number())
+                            && level.getBlockState(signPos).canSurvive(level, signPos),
+                    "house sign has lost its text or wall support: " + house);
             for (int row = 0; row < 2; row++) {
                 for (int col = 0; col < 3; col++) {
                     var carpet = level.getBlockState(new BlockPos(x + col - 1, bed + 2 + row, sz + house.minZ() + 1));
@@ -741,6 +751,15 @@ public class SnowyTerrainGameTests {
             BlockPos loot = new BlockPos(ox + house.maxX() - 1, bed + 1, sz + house.maxZ() - 1);
             require(level.getBlockEntity(loot) instanceof TrainStorageBlockEntity,
                     "house has no working loot container: " + house);
+            var storage = (TrainStorageBlockEntity) level.getBlockEntity(loot);
+            var lootTable = house.number() % 4 == 0 ? RouteConstants.LOOT_RUINED_HOUSE : RouteConstants.LOOT_STATION_2;
+            require(storage.saveWithoutMetadata().getString("LootTable").equals(lootTable.toString()),
+                    "house storage lost its loot table: " + house);
+            BlockPos groundBed = new BlockPos(ox + house.minX() + 1, bed + 1, sz + house.maxZ() - 1);
+            assertVillageBed(level, groundBed, house);
+            var reachable = villageReachableInterior(level, house, ox, bed, sz);
+            require(hasVillageApproach(reachable, loot) && hasVillageApproach(reachable, groundBed.relative(Direction.EAST)),
+                    "house furniture blocks access to the loot or bed: " + house);
             int peak = house.wallTop() + 1 + (house.gableAlongZ()
                     ? house.type().width() / 2 + 1 : house.type().depth() / 2 + 1);
             assertRoofBeacon(level, new BlockPos(x, bed + peak + 1, z));
@@ -771,8 +790,14 @@ public class SnowyTerrainGameTests {
                     BlockPos ladder = new BlockPos(ox + house.minX() + 1, bed + y, sz + house.minZ() + 1);
                     require(level.getBlockState(ladder).is(Blocks.LADDER), "upstairs ladder blocked: " + house);
                 }
-                require(!level.getBlockState(new BlockPos(ox + house.minX() + 2, bed + 4, sz + house.minZ() + 1)).isAir(),
-                        "upper floor absent: " + house);
+                BlockPos ladderFoot = new BlockPos(ox + house.minX() + 1, bed + 1, sz + house.minZ() + 1);
+                BlockPos landing = new BlockPos(ox + house.minX() + 2, bed + 4, sz + house.minZ() + 1);
+                require(hasVillageApproach(reachable, ladderFoot)
+                                && level.getBlockState(landing).isFaceSturdy(level, landing, Direction.UP)
+                                && villagePassable(level, landing.above())
+                                && villagePassable(level, landing.above(2)),
+                        "ladder approach or upstairs landing is blocked: " + house);
+                assertVillageBed(level, new BlockPos(ox + house.minX() + 2, bed + 5, sz + house.maxZ() - 1), house);
             }
             if (house.type() == VillageLayout.HouseType.CLUB_HOUSE) {
                 tables++;
@@ -840,6 +865,8 @@ public class SnowyTerrainGameTests {
         }
         Block tableBlock = ModBlocks.VILLAGE_BILLIARD_TABLE.get();
         var anchor = tableBlock.defaultBlockState();
+        require(anchor.getPistonPushReaction() == net.minecraft.world.level.material.PushReaction.BLOCK,
+                "pistons can split the six-piece table");
         level.setBlock(tableOrigin, anchor, Block.UPDATE_ALL);
         tableBlock.setPlacedBy(level, tableOrigin, anchor, null, new ItemStack(ModItems.VILLAGE_BILLIARD_TABLE.get()));
         for (int col = 0; col < 3; col++) {
@@ -863,10 +890,62 @@ public class SnowyTerrainGameTests {
         succeedAndLog(helper, "villagePreservesSnowBetweenBuildings");
     }
 
+    private static void assertVillageBed(net.minecraft.server.level.ServerLevel level, BlockPos foot,
+                                         VillageLayout.House house) {
+        var state = level.getBlockState(foot);
+        var head = level.getBlockState(foot.relative(Direction.EAST));
+        require(state.getBlock() instanceof TrainBedBlock
+                        && state.getValue(TrainBedBlock.PART) == net.minecraft.world.level.block.state.properties.BedPart.FOOT
+                        && state.getValue(TrainBedBlock.FACING) == Direction.EAST
+                        && head.is(state.getBlock())
+                        && head.getValue(TrainBedBlock.PART) == net.minecraft.world.level.block.state.properties.BedPart.HEAD
+                        && head.getValue(TrainBedBlock.FACING) == Direction.EAST,
+                "bed head and foot are incomplete or misaligned: " + house);
+    }
+
+    /** Conservative two-block-high walkability from just inside a house door. */
+    private static java.util.Set<BlockPos> villageReachableInterior(net.minecraft.server.level.ServerLevel level,
+            VillageLayout.House house, int ox, int bed, int sz) {
+        var visited = new java.util.HashSet<BlockPos>();
+        var queue = new java.util.ArrayDeque<BlockPos>();
+        BlockPos start = new BlockPos(ox + house.frontX() + house.side(), bed + 1, sz + house.z());
+        require(villagePassable(level, start) && villagePassable(level, start.above()),
+                "inside of the house entrance is blocked: " + house);
+        visited.add(start);
+        queue.add(start);
+        while (!queue.isEmpty()) {
+            BlockPos p = queue.removeFirst();
+            for (Direction direction : Direction.Plane.HORIZONTAL) {
+                BlockPos next = p.relative(direction);
+                int x = next.getX() - ox, z = next.getZ() - sz;
+                if (x <= house.minX() || x >= house.maxX() || z <= house.minZ() || z >= house.maxZ()
+                        || visited.contains(next) || !villagePassable(level, next)
+                        || !villagePassable(level, next.above())) continue;
+                visited.add(next);
+                queue.addLast(next);
+            }
+        }
+        return visited;
+    }
+
+    private static boolean villagePassable(net.minecraft.server.level.ServerLevel level, BlockPos pos) {
+        var state = level.getBlockState(pos);
+        // Thin snow, floor rugs and ladders do not prevent walking/climbing.
+        return state.is(Blocks.SNOW) || state.is(Blocks.RED_CARPET) || state.is(Blocks.BROWN_CARPET)
+                || state.is(Blocks.LADDER) || state.getCollisionShape(level, pos).isEmpty();
+    }
+
+    private static boolean hasVillageApproach(java.util.Set<BlockPos> reachable, BlockPos target) {
+        for (Direction direction : Direction.Plane.HORIZONTAL) {
+            if (reachable.contains(target.relative(direction))) return true;
+        }
+        return false;
+    }
+
     @GameTest(template = "empty")
     public static void builtVillageIsNotReplaced(GameTestHelper helper) {
         var level = helper.getLevel();
-        int ox = 28672, bed = 200, sz = 28672;
+        int ox = 36864, bed = 200, sz = 36864;
         RouteSavedData saved = new RouteSavedData();
         saved.reset(ox, bed, sz - VillageLayout.STATION_Z, level.getSeed(), false);
         saved.markStationBuilt(2);

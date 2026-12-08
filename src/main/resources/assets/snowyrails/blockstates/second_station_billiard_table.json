@@ -1,0 +1,22 @@
+{
+  "variants": {
+    "col=0,row=0": {
+      "model": "snowyrails:block/second_station_billiard_table_0_0"
+    },
+    "col=1,row=0": {
+      "model": "snowyrails:block/second_station_billiard_table_1_0"
+    },
+    "col=2,row=0": {
+      "model": "snowyrails:block/second_station_billiard_table_2_0"
+    },
+    "col=0,row=1": {
+      "model": "snowyrails:block/second_station_billiard_table_0_1"
+    },
+    "col=1,row=1": {
+      "model": "snowyrails:block/second_station_billiard_table_1_1"
+    },
+    "col=2,row=1": {
+      "model": "snowyrails:block/second_station_billiard_table_2_1"
+    }
+  }
+}

@@ -1,6 +1,0 @@
-{
-  "parent": "minecraft:item/generated",
-  "textures": {
-    "layer0": "snowyrails:item/village_billiard_table"
-  }
-}

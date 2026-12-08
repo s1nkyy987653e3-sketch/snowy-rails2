@@ -1,7 +1,0 @@
-{
-  "parent": "minecraft:block/cube_column_horizontal",
-  "textures": {
-    "end": "snowyrails:block/village_log_wall_end",
-    "side": "snowyrails:block/village_log_wall_side"
-  }
-}

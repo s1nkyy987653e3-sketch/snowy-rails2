@@ -6,7 +6,7 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "snowyrails:village_wall_carpet"
+          "name": "snowyrails:second_station_wall_carpet"
         }
       ],
       "conditions": [

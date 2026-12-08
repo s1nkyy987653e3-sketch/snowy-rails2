@@ -6,7 +6,7 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "snowyrails:village_billiard_table"
+          "name": "snowyrails:second_station_log_wall"
         }
       ],
       "conditions": [

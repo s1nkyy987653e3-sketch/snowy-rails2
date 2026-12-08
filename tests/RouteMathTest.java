@@ -204,6 +204,10 @@ public final class RouteMathTest {
         check(small >= 3 && twoStorey >= 8 && collapsed >= 5 && buried >= 5,
                 "missing small, two-storey or snow-damaged variants");
         check(alongZ > 0 && alongZ < houses.size(), "all roofs have the same direction");
+        for (int dz = -1; dz <= 1; dz++) {
+            check(Math.floorMod(VillageLayout.STATION_Z + dz, RouteConstants.POWER_LINE_STEP) != 0,
+                    "the foot crossing intersects a power-line mast row");
+        }
         check(VillageLayout.surroundingForestDensity(78, 0) > 0.5F
                         && VillageLayout.surroundingForestDensity(-78, 0) > 0.5F
                         && VillageLayout.surroundingForestDensity(30, -100) > 0.5F
