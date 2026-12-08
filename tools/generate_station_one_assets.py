@@ -692,6 +692,13 @@ graffiti_designs = (
     ('forgotten', ('НАС', 'ЗАБЫЛИ'), (205, 198, 169)),
     ('alive', ('КТО', 'ЖИВ?'), (189, 133, 65)),
     ('heart', (), (153, 67, 58)),
+    ('signal', ('СЛУШАЙ', 'РАДИО'), (77, 80, 65)),
+    ('spring', ('БУДЕТ', 'ВЕСНА'), (184, 124, 66)),
+    ('home', ('МЫ', 'ДОМА'), (178, 69, 57)),
+    ('north', ('НА', 'СЕВЕР'), (71, 79, 73)),
+    ('arrow', (), (191, 137, 74)),
+    ('star', (), (164, 70, 55)),
+    ('sun', (), (195, 180, 143)),
 )
 
 
@@ -709,12 +716,24 @@ def sprayed_wall(block, design, lines, ink, seed):
             d.text((32 + spray.randrange(-2, 3), 23 + 17 * line_no), text,
                    font=face_font, fill=255, anchor='mm', stroke_width=0)
         mask = mask.rotate(spray.choice((-4, -2, 2, 4)), resample=Image.Resampling.NEAREST)
-    else:
-        # A rough broken heart and a small cross-out, not a rectangular wall sign.
+    elif design == 'heart':
+        # Small rough pictograms break up the written inscriptions.
         d.line([(32, 48), (12, 30), (12, 20), (17, 15), (23, 16), (31, 23),
                 (38, 16), (45, 15), (51, 20), (51, 30), (35, 46)], fill=255, width=3)
         d.line([(29, 23), (34, 31), (29, 36), (33, 43)], fill=255, width=2)
         d.line([(11, 52), (53, 10)], fill=255, width=2)
+    elif design == 'arrow':
+        d.line([(10, 34), (48, 34), (37, 22), (49, 34), (37, 46)], fill=255, width=4)
+        d.line((14, 39, 32, 39), fill=255, width=2)
+    elif design == 'star':
+        d.line([(32, 12), (37, 26), (53, 27), (41, 37), (45, 52),
+                (32, 43), (19, 52), (23, 37), (11, 27), (27, 26), (32, 12)], fill=255, width=3)
+    else:  # sun, partially obscured by the weathering
+        d.ellipse((22, 22, 42, 42), outline=255, width=4)
+        for x0, y0, x1, y1 in ((32, 9, 32, 18), (32, 46, 32, 55), (9, 32, 18, 32),
+                               (46, 32, 55, 32), (16, 16, 21, 21), (43, 43, 49, 49),
+                               (43, 21, 49, 15), (15, 49, 21, 43)):
+            d.line((x0, y0, x1, y1), fill=255, width=3)
     pixels, marks = background.load(), mask.load()
     ink_points = []
     for y in range(4, 60):
@@ -741,7 +760,7 @@ def sprayed_wall(block, design, lines, ink, seed):
 
 
 for block_index, block in enumerate(plaster_blocks):
-    variants = [{'model': f'snowyrails:block/{block}', 'y': angle, 'weight': 30}
+    variants = [{'model': f'snowyrails:block/{block}', 'y': angle, 'weight': 180}
                 for angle in (0, 90, 180, 270)]
     for index, (design, lines, ink) in enumerate(graffiti_designs):
         model = f'{block}_graffiti_{design}'

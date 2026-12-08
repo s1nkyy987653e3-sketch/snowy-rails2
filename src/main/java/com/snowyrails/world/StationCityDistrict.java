@@ -1,6 +1,7 @@
 package com.snowyrails.world;
 
 import com.snowyrails.block.CityShopSignBlock;
+import com.snowyrails.block.CityFittingCurtainBlock;
 import com.snowyrails.block.SovietCarpetBlock;
 import com.snowyrails.block.TrainBedBlock;
 import com.snowyrails.block.TrainChairBlock;
@@ -16,8 +17,10 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 import java.util.List;
@@ -236,7 +239,6 @@ final class StationCityDistrict {
         c.deco(x1 - 1, y + 1, z - 4, ModBlocks.CITY_POSTER_SCHOOL.get(), Direction.WEST);
         c.deco(x1 - 1, y, z - 4, ModBlocks.CITY_DISPLAY_BOOKS.get(), Direction.WEST);
         c.deco(x0 + 2, y, z - 1, ModBlocks.CITY_DISPLAY_BOOKS.get(), Direction.NORTH);
-        c.deco(x0 + 4, y + 1, z - 1, ModBlocks.CITY_POSTER_SCHOOL.get(), Direction.NORTH);
         // Students face their desks and the board, with a two-block aisle at
         // z-2 leading to the classroom cabinet and the far end of the room.
         for (int dx : new int[]{3, 7, 11}) {
@@ -262,224 +264,188 @@ final class StationCityDistrict {
         c.deco(x0 + 4, y, z - 1, ModBlocks.CITY_SCHOOL_CHAIR.get(), Direction.NORTH);
     }
 
-    /** Specific businesses: counters face customers, stock is shelved, and aisles stay open. */
+    /** Purpose-built retail layouts. All stock is on a wall; only café tables
+     *  occupy the middle of a room. The counter position depends on the trade. */
     private static void furnishShop(Canvas c, Building b, int fy) {
-        int x0 = b.minX(), x1 = b.maxX(), z = b.z(), y = fy + 1;
-        int a = x0 + 2, mid = x0 + 4, side = x1 - 1, back = b.minZ() + 1;
+        int x0 = b.minX(), side = b.maxX() - 1, z = b.z(), y = fy + 1;
+        int back = b.minZ() + 1;
+        boolean changingRoom = b.shop() == CityLayout.Shop.CLOTHES || b.shop() == CityLayout.Shop.WILD_BERRIES;
         Block stock = switch (b.shop()) {
             case PHARMACY, BOOKS, POST, WATCHES -> ModBlocks.DISTRICT_CABINET.get();
             case YELLOW_BROWN, HARDWARE, RADIO -> ModBlocks.TRAIN_LOCKER.get();
             default -> ModBlocks.TRAIN_CRATE.get();
         };
-        c.lootBox(side, y, back, stock, Direction.WEST, RouteConstants.LOOT_STATION_3);
-        c.deco(x0 + 3, y + 1, z - 1, posterFor(b.shop()), Direction.NORTH);
+        // Keep stock outside the changing cubicle and approachable from the aisle.
+        c.lootBox(side, y, changingRoom ? z - 1 : back, stock, Direction.WEST, RouteConstants.LOOT_STATION_3);
+        c.deco(x0 + (b.shop() == CityLayout.Shop.WILD_BERRIES ? 5 : 3), y + 1, z - 1,
+                posterFor(b.shop()), Direction.NORTH);
         switch (b.shop()) {
             case SIX -> {
-                shelf(c, a, y, back, ModBlocks.CITY_FOOD_SHELF.get());
-                shelf(c, mid, y, back, ModBlocks.CITY_FOOD_SHELF.get());
+                shelf(c, x0 + 2, y, back, ModBlocks.CITY_FOOD_SHELF.get());
+                shelf(c, x0 + 4, y, back, ModBlocks.CITY_FOOD_SHELF.get());
                 fridge(c, side, y, z - 4, Direction.WEST, null);
-                checkout(c, a, y, z - 1, ModBlocks.CITY_SHOP_COUNTER.get());
-                c.deco(mid, y, z - 1, ModBlocks.CITY_DISPLAY_PRODUCE.get(), Direction.NORTH);
+                checkout(c, x0 + 2, y, z - 1, ModBlocks.CITY_SHOP_COUNTER.get(), Direction.NORTH);
+                c.deco(x0 + 4, y, z - 1, ModBlocks.CITY_DISPLAY_PRODUCE.get(), Direction.NORTH);
                 // A separate stockroom, not an apartment above this building.
                 c.deco(side, y, b.maxZ() - 1, ModBlocks.CITY_FOOD_SHELF.get(), Direction.NORTH);
                 c.lootBox(side, y, z + 3, ModBlocks.TRAIN_CRATE.get(), Direction.WEST, RouteConstants.LOOT_STATION_3);
-                c.deco(a, y, b.maxZ() - 1, ModBlocks.CITY_DISPLAY_PARCELS.get(), Direction.NORTH);
-                c.set(mid, y, b.maxZ() - 1, ModBlocks.DISTRICT_TABLE.get());
-                c.deco(mid, y + 1, b.maxZ() - 1, ModBlocks.CITY_PICKUP_PARCEL.get(), Direction.NORTH);
-                c.deco(x0 + 1, y + 1, z + 1, ModBlocks.CITY_POSTER_FOOD.get(), Direction.SOUTH);
+                c.deco(x0 + 2, y, b.maxZ() - 1, ModBlocks.CITY_DISPLAY_PARCELS.get(), Direction.NORTH);
+                c.set(x0 + 4, y, b.maxZ() - 1, ModBlocks.DISTRICT_TABLE.get());
+                c.deco(x0 + 4, y + 1, b.maxZ() - 1, ModBlocks.CITY_PICKUP_PARCEL.get(), Direction.NORTH);
             }
             case PHARMACY -> {
-                shelf(c, a, y, back, ModBlocks.CITY_MEDICINE_SHELF.get());
-                shelf(c, mid, y, back, ModBlocks.CITY_DISPLAY_MEDICAL.get());
+                shelf(c, x0 + 2, y, back, ModBlocks.CITY_MEDICINE_SHELF.get());
+                shelf(c, x0 + 4, y, back, ModBlocks.CITY_DISPLAY_MEDICAL.get());
                 c.deco(side, y, z - 4, ModBlocks.DISTRICT_SINK.get(), Direction.WEST);
-                checkout(c, a, y, z - 1, ModBlocks.CITY_PHARMACY_COUNTER.get());
-                c.deco(mid, y, z - 1, ModBlocks.CITY_MEDICINE_SHELF.get(), Direction.NORTH);
+                checkout(c, side, y, z - 2, ModBlocks.CITY_PHARMACY_COUNTER.get(), Direction.WEST);
             }
             case YELLOW_BROWN -> {
-                shelf(c, a, y, back, ModBlocks.CITY_BOTTLE_SHELF.get());
-                shelf(c, mid, y, back, ModBlocks.CITY_BOTTLE_SHELF.get());
+                shelf(c, x0 + 2, y, back, ModBlocks.CITY_BOTTLE_SHELF.get());
+                shelf(c, x0 + 4, y, back, ModBlocks.CITY_BOTTLE_SHELF.get());
+                c.deco(x0 + 5, y, z - 1, ModBlocks.CITY_BOTTLE_SHELF.get(), Direction.NORTH);
                 c.deco(side, y, z - 4, ModBlocks.CITY_BOTTLE_SHELF.get(), Direction.WEST);
-                checkout(c, a, y, z - 1, ModBlocks.CITY_SHOP_COUNTER.get());
-                c.deco(mid, y, z - 1, ModBlocks.CITY_BOTTLE_SHELF.get(), Direction.NORTH);
+                checkout(c, side, y, z - 2, ModBlocks.CITY_SHOP_COUNTER.get(), Direction.WEST);
             }
             case GROCER -> {
-                shelf(c, a, y, back, ModBlocks.CITY_FOOD_SHELF.get());
-                shelf(c, mid, y, back, ModBlocks.CITY_DISPLAY_PRODUCE.get());
-                fridge(c, side, y, z - 4, Direction.WEST, null);
-                checkout(c, a, y, z - 1, ModBlocks.CITY_SHOP_COUNTER.get());
-                c.deco(mid, y, z - 1, ModBlocks.CITY_DISPLAY_BREAD.get(), Direction.NORTH);
+                shelf(c, x0 + 2, y, back, ModBlocks.CITY_FOOD_SHELF.get());
+                shelf(c, x0 + 4, y, back, ModBlocks.CITY_DISPLAY_BREAD.get());
+                c.deco(side, y, z - 4, ModBlocks.CITY_DISPLAY_PRODUCE.get(), Direction.WEST);
+                fridge(c, side, y, z - 3, Direction.WEST, null);
+                checkout(c, x0 + 2, y, z - 1, ModBlocks.CITY_SHOP_COUNTER.get(), Direction.NORTH);
             }
             case BREAD -> {
-                shelf(c, a, y, back, ModBlocks.CITY_DISPLAY_BREAD.get());
-                shelf(c, mid, y, back, ModBlocks.CITY_DISPLAY_KITCHEN.get());
-                c.deco(side, y, z - 4, ModBlocks.CITY_DISPLAY_BREAD.get(), Direction.WEST);
-                checkout(c, a, y, z - 1, ModBlocks.CITY_SHOP_COUNTER.get());
-                c.set(mid, y, z - 1, ModBlocks.DISTRICT_TABLE.get());
-                c.deco(mid, y + 1, z - 1, ModBlocks.TRAIN_BREAD_PLATE.get(), Direction.NORTH);
+                checkout(c, x0 + 2, y, back, ModBlocks.CITY_SHOP_COUNTER.get(), Direction.SOUTH);
+                shelf(c, x0 + 4, y, back, ModBlocks.CITY_DISPLAY_BREAD.get());
+                c.deco(side, y, z - 4, ModBlocks.CITY_DISPLAY_KITCHEN.get(), Direction.WEST);
+                c.set(x0 + 4, y, z - 1, ModBlocks.DISTRICT_TABLE.get());
+                c.deco(x0 + 4, y + 1, z - 1, ModBlocks.TRAIN_BREAD_PLATE.get(), Direction.NORTH);
             }
             case HARDWARE -> {
-                shelf(c, a, y, back, ModBlocks.CITY_DISPLAY_TOOLS.get());
-                c.deco(mid, y, back, ModBlocks.TRAIN_WORKBENCH.get(), Direction.SOUTH);
-                c.deco(side, y, z - 4, ModBlocks.CITY_DISPLAY_TOOLS.get(), Direction.WEST);
-                checkout(c, a, y, z - 1, ModBlocks.CITY_SHOP_COUNTER.get());
-                c.set(mid, y, z - 1, ModBlocks.DISTRICT_TABLE.get());
-                c.deco(mid, y + 1, z - 1, ModBlocks.TRAIN_TOOLBOX.get(), Direction.NORTH);
+                checkout(c, x0 + 2, y, back, ModBlocks.CITY_SHOP_COUNTER.get(), Direction.SOUTH);
+                shelf(c, x0 + 4, y, back, ModBlocks.CITY_DISPLAY_TOOLS.get());
+                c.deco(side, y, z - 4, ModBlocks.TRAIN_WORKBENCH.get(), Direction.WEST);
+                c.set(x0 + 4, y, z - 1, ModBlocks.DISTRICT_TABLE.get());
+                c.deco(x0 + 4, y + 1, z - 1, ModBlocks.TRAIN_TOOLBOX.get(), Direction.NORTH);
             }
             case NEWS -> {
-                shelf(c, a, y, back, ModBlocks.CITY_DISPLAY_MAGAZINES.get());
-                shelf(c, mid, y, back, ModBlocks.CITY_DISPLAY_BOOKS.get());
-                c.deco(side, y, z - 4, ModBlocks.CITY_DISPLAY_MAGAZINES.get(), Direction.WEST);
-                checkout(c, a, y, z - 1, ModBlocks.CITY_SHOP_COUNTER.get());
-                c.deco(mid, y, z - 1, ModBlocks.CITY_DISPLAY_MAGAZINES.get(), Direction.NORTH);
+                shelf(c, x0 + 2, y, back, ModBlocks.CITY_DISPLAY_MAGAZINES.get());
+                shelf(c, x0 + 4, y, back, ModBlocks.CITY_DISPLAY_BOOKS.get());
+                c.deco(x0 + 1, y, z - 5, ModBlocks.CITY_DISPLAY_MAGAZINES.get(), Direction.EAST);
+                checkout(c, side, y, z - 2, ModBlocks.CITY_SHOP_COUNTER.get(), Direction.WEST);
             }
             case VEGETABLES -> {
-                shelf(c, a, y, back, ModBlocks.CITY_DISPLAY_PRODUCE.get());
-                shelf(c, mid, y, back, ModBlocks.CITY_DISPLAY_PRODUCE.get());
+                shelf(c, x0 + 2, y, back, ModBlocks.CITY_DISPLAY_PRODUCE.get());
                 c.deco(side, y, z - 4, ModBlocks.CITY_DISPLAY_PRODUCE.get(), Direction.WEST);
-                checkout(c, a, y, z - 1, ModBlocks.CITY_SHOP_COUNTER.get());
-                c.set(mid, y, z - 1, ModBlocks.DISTRICT_TABLE.get());
-                c.deco(mid, y + 1, z - 1, ModBlocks.TRAIN_POTTED_PLANT.get(), Direction.NORTH);
+                c.set(x0 + 1, y, z - 5, ModBlocks.DISTRICT_TABLE.get());
+                c.deco(x0 + 1, y + 1, z - 5, ModBlocks.TRAIN_POTTED_PLANT.get(), Direction.EAST);
+                checkout(c, x0 + 2, y, z - 1, ModBlocks.CITY_SHOP_COUNTER.get(), Direction.NORTH);
             }
             case BOOKS -> {
-                shelf(c, a, y, back, ModBlocks.CITY_DISPLAY_BOOKS.get());
-                shelf(c, mid, y, back, ModBlocks.CITY_DISPLAY_BOOKS.get());
-                c.deco(side, y, z - 4, ModBlocks.CITY_DISPLAY_BOOKS.get(), Direction.WEST);
-                checkout(c, a, y, z - 1, ModBlocks.CITY_SHOP_COUNTER.get());
-                c.deco(mid, y, z - 1, ModBlocks.CITY_DISPLAY_MAGAZINES.get(), Direction.NORTH);
+                shelf(c, x0 + 2, y, back, ModBlocks.CITY_DISPLAY_BOOKS.get());
+                shelf(c, x0 + 4, y, back, ModBlocks.CITY_DISPLAY_BOOKS.get());
+                c.deco(x0 + 4, y, z - 1, ModBlocks.CITY_DISPLAY_MAGAZINES.get(), Direction.NORTH);
+                checkout(c, side, y, z - 2, ModBlocks.CITY_SHOP_COUNTER.get(), Direction.WEST);
             }
             case CAFE -> {
-                shelf(c, a, y, back, ModBlocks.CITY_DISPLAY_CAFE.get());
-                shelf(c, mid, y, back, ModBlocks.CITY_DISPLAY_KITCHEN.get());
+                checkout(c, x0 + 2, y, back, ModBlocks.CITY_SHOP_COUNTER.get(), Direction.SOUTH);
+                shelf(c, x0 + 4, y, back, ModBlocks.CITY_DISPLAY_CAFE.get());
                 c.deco(side, y, z - 4, ModBlocks.DISTRICT_SINK.get(), Direction.WEST);
-                checkout(c, a, y, z - 1, ModBlocks.CITY_SHOP_COUNTER.get());
-                c.set(mid, y, z - 1, ModBlocks.DISTRICT_TABLE.get());
-                c.deco(mid, y + 1, z - 1, ModBlocks.TRAIN_BREAD_PLATE.get(), Direction.NORTH);
-                c.deco(mid, y, z - 2, ModBlocks.DISTRICT_ARMCHAIR.get(), Direction.SOUTH);
+                c.deco(x0 + 4, y, z - 1, ModBlocks.CITY_DISPLAY_KITCHEN.get(), Direction.NORTH);
+                c.set(x0 + 4, y, z - 3, ModBlocks.DISTRICT_TABLE.get());
+                c.deco(x0 + 4, y + 1, z - 3, ModBlocks.TRAIN_BREAD_PLATE.get(), Direction.SOUTH);
+                c.deco(x0 + 4, y, z - 4, ModBlocks.CITY_SCHOOL_CHAIR.get(), Direction.SOUTH);
             }
             case POST -> {
-                shelf(c, a, y, back, ModBlocks.CITY_DISPLAY_POST.get());
-                shelf(c, mid, y, back, ModBlocks.CITY_DISPLAY_PARCELS.get());
-                c.deco(side, y, z - 4, ModBlocks.CITY_DISPLAY_POST.get(), Direction.WEST);
-                checkout(c, a, y, z - 1, ModBlocks.CITY_SHOP_COUNTER.get());
-                c.set(mid, y, z - 1, ModBlocks.DISTRICT_TABLE.get());
-                c.deco(mid, y + 1, z - 1, ModBlocks.CITY_PICKUP_PARCEL.get(), Direction.NORTH);
+                checkout(c, x0 + 2, y, back, ModBlocks.CITY_SHOP_COUNTER.get(), Direction.SOUTH);
+                shelf(c, x0 + 4, y, back, ModBlocks.CITY_DISPLAY_PARCELS.get());
+                c.deco(x0 + 1, y, z - 5, ModBlocks.CITY_DISPLAY_POST.get(), Direction.EAST);
+                c.set(x0 + 4, y, z - 1, ModBlocks.DISTRICT_TABLE.get());
+                c.deco(x0 + 4, y + 1, z - 1, ModBlocks.CITY_PICKUP_PARCEL.get(), Direction.NORTH);
             }
             case FLOWERS -> {
-                shelf(c, a, y, back, ModBlocks.CITY_DISPLAY_FLOWERS.get());
-                shelf(c, mid, y, back, ModBlocks.CITY_DISPLAY_FLOWERS.get());
+                shelf(c, x0 + 2, y, back, ModBlocks.CITY_DISPLAY_FLOWERS.get());
                 c.deco(side, y, z - 4, ModBlocks.CITY_DISPLAY_FLOWERS.get(), Direction.WEST);
-                checkout(c, a, y, z - 1, ModBlocks.CITY_SHOP_COUNTER.get());
-                c.set(mid, y, z - 1, ModBlocks.DISTRICT_TABLE.get());
-                c.deco(mid, y + 1, z - 1, ModBlocks.TRAIN_POTTED_PLANT.get(), Direction.NORTH);
+                c.set(x0 + 1, y, z - 4, ModBlocks.DISTRICT_TABLE.get());
+                c.deco(x0 + 1, y + 1, z - 4, ModBlocks.TRAIN_POTTED_PLANT.get(), Direction.EAST);
+                checkout(c, x0 + 2, y, z - 1, ModBlocks.CITY_SHOP_COUNTER.get(), Direction.NORTH);
             }
             case CLOTHES -> {
-                shelf(c, a, y, back, ModBlocks.CITY_DISPLAY_CLOTHES.get());
-                shelf(c, mid, y, back, ModBlocks.CITY_DISPLAY_CLOTHES.get());
-                c.deco(side, y, z - 4, ModBlocks.CITY_DISPLAY_CLOTHES.get(), Direction.WEST);
-                checkout(c, a, y, z - 1, ModBlocks.CITY_SHOP_COUNTER.get());
-                c.deco(mid, y, z - 1, ModBlocks.TAILOR_STATION.get(), Direction.NORTH);
+                checkout(c, x0 + 2, y, back, ModBlocks.CITY_SHOP_COUNTER.get(), Direction.SOUTH);
+                shelf(c, x0 + 4, y, back, ModBlocks.CITY_DISPLAY_CLOTHES.get());
+                c.deco(x0 + 4, y, z - 1, ModBlocks.TAILOR_STATION.get(), Direction.NORTH);
+                fittingRoom(c, b, y, false);
             }
             case TOYS -> {
-                shelf(c, a, y, back, ModBlocks.CITY_DISPLAY_TOYS.get());
-                shelf(c, mid, y, back, ModBlocks.CITY_DISPLAY_TOYS.get());
-                c.deco(side, y, z - 4, ModBlocks.CITY_DISPLAY_TOYS.get(), Direction.WEST);
-                checkout(c, a, y, z - 1, ModBlocks.CITY_SHOP_COUNTER.get());
-                c.deco(mid, y, z - 1, ModBlocks.CITY_DISPLAY_TOYS.get(), Direction.NORTH);
+                shelf(c, x0 + 2, y, back, ModBlocks.CITY_DISPLAY_TOYS.get());
+                c.deco(x0 + 1, y, z - 5, ModBlocks.CITY_DISPLAY_TOYS.get(), Direction.EAST);
+                c.deco(x0 + 4, y, z - 1, ModBlocks.CITY_DISPLAY_TOYS.get(), Direction.NORTH);
+                checkout(c, side, y, z - 2, ModBlocks.CITY_SHOP_COUNTER.get(), Direction.WEST);
             }
             case RADIO -> {
-                shelf(c, a, y, back, ModBlocks.CITY_DISPLAY_ELECTRONICS.get());
-                c.set(mid, y, back, ModBlocks.DISTRICT_TABLE.get());
-                c.deco(mid, y + 1, back, ModBlocks.TRAIN_RADIO.get(), Direction.SOUTH);
+                shelf(c, x0 + 2, y, back, ModBlocks.CITY_DISPLAY_ELECTRONICS.get());
+                c.set(x0 + 4, y, back, ModBlocks.DISTRICT_TABLE.get());
+                c.deco(x0 + 4, y + 1, back, ModBlocks.TRAIN_RADIO.get(), Direction.SOUTH);
                 c.deco(side, y, z - 4, ModBlocks.CITY_DISPLAY_ELECTRONICS.get(), Direction.WEST);
-                checkout(c, a, y, z - 1, ModBlocks.CITY_SHOP_COUNTER.get());
-                c.deco(mid, y, z - 1, ModBlocks.CITY_DISPLAY_ELECTRONICS.get(), Direction.NORTH);
+                checkout(c, side, y, z - 2, ModBlocks.CITY_SHOP_COUNTER.get(), Direction.WEST);
             }
             case BUTCHER -> {
-                shelf(c, a, y, back, ModBlocks.CITY_DISPLAY_MEAT.get());
-                shelf(c, mid, y, back, ModBlocks.CITY_DISPLAY_MEAT.get());
+                checkout(c, x0 + 2, y, back, ModBlocks.CITY_SHOP_COUNTER.get(), Direction.SOUTH);
+                shelf(c, x0 + 4, y, back, ModBlocks.CITY_DISPLAY_MEAT.get());
                 fridge(c, side, y, z - 4, Direction.WEST, null);
-                checkout(c, a, y, z - 1, ModBlocks.CITY_SHOP_COUNTER.get());
-                c.deco(mid, y, z - 1, ModBlocks.CITY_DISPLAY_MEAT.get(), Direction.NORTH);
+                c.deco(x0 + 4, y, z - 1, ModBlocks.CITY_DISPLAY_MEAT.get(), Direction.NORTH);
             }
             case FISH -> {
-                shelf(c, a, y, back, ModBlocks.CITY_DISPLAY_FISH.get());
-                shelf(c, mid, y, back, ModBlocks.CITY_DISPLAY_FISH.get());
+                checkout(c, x0 + 2, y, back, ModBlocks.CITY_SHOP_COUNTER.get(), Direction.SOUTH);
+                shelf(c, x0 + 4, y, back, ModBlocks.CITY_DISPLAY_FISH.get());
                 fridge(c, side, y, z - 4, Direction.WEST, null);
-                checkout(c, a, y, z - 1, ModBlocks.CITY_SHOP_COUNTER.get());
-                c.deco(mid, y, z - 1, ModBlocks.CITY_DISPLAY_FISH.get(), Direction.NORTH);
+                c.deco(x0 + 1, y, z - 5, ModBlocks.CITY_DISPLAY_FISH.get(), Direction.EAST);
             }
             case WATCHES -> {
-                shelf(c, a, y, back, ModBlocks.CITY_DISPLAY_WATCHES.get());
-                c.deco(mid, y, back, ModBlocks.TRAIN_WORKBENCH.get(), Direction.SOUTH);
-                c.deco(side, y, z - 4, ModBlocks.CITY_DISPLAY_WATCHES.get(), Direction.WEST);
-                checkout(c, a, y, z - 1, ModBlocks.CITY_SHOP_COUNTER.get());
-                c.set(mid, y, z - 1, ModBlocks.DISTRICT_TABLE.get());
-                c.deco(mid, y + 1, z - 1, ModBlocks.TRAIN_TOOLBOX.get(), Direction.NORTH);
+                checkout(c, x0 + 2, y, back, ModBlocks.CITY_SHOP_COUNTER.get(), Direction.SOUTH);
+                shelf(c, x0 + 4, y, back, ModBlocks.CITY_DISPLAY_WATCHES.get());
+                c.deco(side, y, z - 4, ModBlocks.TRAIN_WORKBENCH.get(), Direction.WEST);
+                c.set(x0 + 4, y, z - 1, ModBlocks.DISTRICT_TABLE.get());
+                c.deco(x0 + 4, y + 1, z - 1, ModBlocks.TRAIN_TOOLBOX.get(), Direction.NORTH);
             }
             case WILD_BERRIES -> {
-                shelf(c, a, y, back, ModBlocks.CITY_DISPLAY_PARCELS.get());
-                shelf(c, mid, y, back, ModBlocks.CITY_DISPLAY_PARCELS.get());
-                c.deco(a, y, z - 1, ModBlocks.CITY_PICKUP_COUNTER.get(), Direction.NORTH);
-                c.deco(a, y + 1, z - 1, ModBlocks.CITY_PICKUP_TERMINAL.get(), Direction.NORTH);
-                c.deco(mid, y, z - 1, ModBlocks.CITY_PICKUP_COUNTER.get(), Direction.NORTH);
-                c.deco(mid, y + 1, z - 1, ModBlocks.CITY_PICKUP_PARCEL.get(), Direction.NORTH);
-                // A pass-through curtain with a clear one-block changing space behind it.
-                c.deco(side - 1, y, z - 4, ModBlocks.CITY_FITTING_CURTAIN.get(), Direction.WEST);
-                c.deco(side, y, z - 4, ModBlocks.CITY_RUG_BLUE.get(), Direction.NORTH);
+                shelf(c, x0 + 2, y, back, ModBlocks.CITY_DISPLAY_PARCELS.get());
+                shelf(c, x0 + 4, y, back, ModBlocks.CITY_DISPLAY_PARCELS.get());
+                c.deco(x0 + 2, y, z - 1, ModBlocks.CITY_PICKUP_COUNTER.get(), Direction.NORTH);
+                c.deco(x0 + 2, y + 1, z - 1, ModBlocks.CITY_PICKUP_TERMINAL.get(), Direction.NORTH);
+                c.deco(x0 + 3, y, z - 1, ModBlocks.CITY_PICKUP_COUNTER.get(), Direction.NORTH);
+                c.deco(x0 + 3, y + 1, z - 1, ModBlocks.CITY_PICKUP_PARCEL.get(), Direction.NORTH);
+                fittingRoom(c, b, y, true);
             }
             case NONE -> throw new IllegalStateException("cannot furnish a shop without a type: " + b);
         }
-        furnishShopDetails(c, b, y);
     }
 
-    /** Additional shop-specific islands or usable waiting/changing areas. */
-    private static void furnishShopDetails(Canvas c, Building b, int y) {
-        int x = b.minX() + 4, side = b.maxX() - 1, z = b.z();
-        Block island = switch (b.shop()) {
-            case SIX, GROCER, VEGETABLES -> ModBlocks.CITY_DISPLAY_PRODUCE.get();
-            case PHARMACY -> ModBlocks.CITY_DISPLAY_MEDICAL.get();
-            case YELLOW_BROWN -> ModBlocks.CITY_BOTTLE_SHELF.get();
-            case BREAD -> ModBlocks.CITY_DISPLAY_BREAD.get();
-            case HARDWARE -> ModBlocks.CITY_DISPLAY_TOOLS.get();
-            case NEWS -> ModBlocks.CITY_DISPLAY_MAGAZINES.get();
-            case BOOKS -> ModBlocks.CITY_DISPLAY_BOOKS.get();
-            case POST -> ModBlocks.CITY_DISPLAY_PARCELS.get();
-            case TOYS -> ModBlocks.CITY_DISPLAY_TOYS.get();
-            case RADIO -> ModBlocks.CITY_DISPLAY_ELECTRONICS.get();
-            case BUTCHER -> ModBlocks.CITY_DISPLAY_MEAT.get();
-            case FISH -> ModBlocks.CITY_DISPLAY_FISH.get();
-            case WATCHES -> ModBlocks.CITY_DISPLAY_WATCHES.get();
-            case CAFE, FLOWERS, CLOTHES, WILD_BERRIES, NONE -> null;
-        };
-        if (island != null) c.deco(x, y, z - 3, island, Direction.WEST);
-        switch (b.shop()) {
-            case CAFE -> {
-                c.set(x + 1, y, z - 3, ModBlocks.DISTRICT_TABLE.get());
-                c.deco(x + 1, y + 1, z - 3, ModBlocks.TRAIN_BREAD_PLATE.get(), Direction.SOUTH);
-                c.deco(x + 1, y, z - 4, ModBlocks.CITY_SCHOOL_CHAIR.get(), Direction.SOUTH);
-            }
-            case FLOWERS -> {
-                c.set(x, y, z - 3, ModBlocks.DISTRICT_TABLE.get());
-                c.deco(x, y + 1, z - 3, ModBlocks.TRAIN_POTTED_PLANT.get(), Direction.WEST);
-            }
-            case CLOTHES -> {
-                c.deco(side - 1, y, z - 3, ModBlocks.CITY_FITTING_CURTAIN.get(), Direction.WEST);
-                c.deco(side, y, z - 3, ModBlocks.CITY_RUG_GREEN.get(), Direction.NORTH);
-            }
-            case WILD_BERRIES -> c.deco(x + 2, y, z - 3, ModBlocks.DISTRICT_BENCH.get(), Direction.NORTH);
-            default -> { }
-        }
-        c.deco(side, y + 1, z - 1, posterFor(b.shop()), Direction.NORTH);
+    /** A screened corner with an actual two-block interactive curtain and mirror. */
+    private static void fittingRoom(Canvas c, Building b, int y, boolean pickup) {
+        int side = b.maxX() - 1, z = b.z();
+        Block wall = pickup ? ModBlocks.CITY_PICKUP_WALL.get() : ModBlocks.DISTRICT_PANEL_PLAIN.get();
+        // Three opaque sides and the existing exterior wall surround a private
+        // one-block changing space; the only entrance is through the curtain.
+        c.fill(side - 1, y, z - 5, side, y + 2, z - 5, wall);
+        c.fill(side - 1, y, z - 3, side, y + 2, z - 3, wall);
+        c.fill(side + 1, y, z - 4, side + 1, y + 2, z - 4, wall); // cover the exterior window
+        BlockState curtain = ModBlocks.CITY_FITTING_CURTAIN.get().defaultBlockState()
+                .setValue(DoorBlock.FACING, Direction.WEST).setValue(DoorBlock.OPEN, false)
+                .setValue(CityFittingCurtainBlock.LEGACY, false).setValue(DoorBlock.HALF, DoubleBlockHalf.LOWER);
+        c.set(side - 1, y, z - 4, curtain);
+        c.set(side - 1, y + 1, z - 4, curtain.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER));
+        c.deco(side, y, z - 4, pickup ? ModBlocks.CITY_RUG_BLUE.get() : ModBlocks.CITY_RUG_GREEN.get(), Direction.NORTH);
+        c.deco(side, y + 1, z - 4, ModBlocks.CITY_FITTING_MIRROR.get(), Direction.WEST);
     }
 
     private static void shelf(Canvas c, int x, int y, int z, Block block) {
         c.deco(x, y, z, block, Direction.SOUTH);
     }
 
-    /** A counter backs onto the partition; its till faces the customer aisle. */
-    private static void checkout(Canvas c, int x, int y, int z, Block counter) {
-        c.deco(x, y, z, counter, Direction.NORTH);
-        c.deco(x, y + 1, z, ModBlocks.CITY_CASH_REGISTER.get(), Direction.NORTH);
+    /** Counter fronts and tills face a free customer aisle, not the wall. */
+    private static void checkout(Canvas c, int x, int y, int z, Block counter, Direction facing) {
+        c.deco(x, y, z, counter, facing);
+        c.deco(x, y + 1, z, ModBlocks.CITY_CASH_REGISTER.get(), facing);
     }
 
     private static void fridge(Canvas c, int x, int y, int z, Direction facing, net.minecraft.resources.ResourceLocation loot) {
@@ -489,10 +455,16 @@ final class StationCityDistrict {
 
     private static Block posterFor(CityLayout.Shop shop) {
         return switch (shop) {
-            case SIX, GROCER, BREAD, VEGETABLES, CAFE, BUTCHER, FISH -> ModBlocks.CITY_POSTER_FOOD.get();
+            case SIX, GROCER -> ModBlocks.CITY_POSTER_FOOD.get();
+            case BREAD -> ModBlocks.CITY_POSTER_BREAD.get();
+            case VEGETABLES -> ModBlocks.CITY_POSTER_VEGETABLES.get();
+            case CAFE -> ModBlocks.CITY_POSTER_CAFE.get();
+            case BUTCHER -> ModBlocks.CITY_POSTER_MEAT.get();
+            case FISH -> ModBlocks.CITY_POSTER_FISH.get();
             case PHARMACY -> ModBlocks.CITY_POSTER_MEDICAL.get();
             case POST -> ModBlocks.CITY_POSTER_POST.get();
-            case NEWS, BOOKS -> ModBlocks.CITY_POSTER_SCHOOL.get();
+            case NEWS -> ModBlocks.CITY_POSTER_CINEMA.get();
+            case BOOKS -> ModBlocks.CITY_POSTER_SCHOOL.get();
             case HARDWARE -> ModBlocks.CITY_POSTER_TOOLS.get();
             case WATCHES -> ModBlocks.CITY_POSTER_WATCHES.get();
             case RADIO -> ModBlocks.CITY_POSTER_CONCERT.get();
@@ -508,24 +480,30 @@ final class StationCityDistrict {
     /** Lived-in apartments: beds, kitchen, storage, seats, carpets and sensible hobbies. */
     private static void furnishApartment(Canvas c, Building b, int floor, int fy) {
         int x0 = b.minX(), x1 = b.maxX(), z = b.z(), y = fy + 1;
-        int plan = Math.floorMod(b.number() + floor, 3);
-        int fridgeX = plan == 1 ? x0 + 1 : x1 - 1;
-        int fridgeZ = plan == 1 ? z - 5 : z - 4;
-        int tableX = plan == 0 ? x0 + 2 : plan == 1 ? x0 + 3 : x0 + 5;
-        int tableZ = plan == 1 ? z - 1 : z - 5;
-        int bedX = plan == 2 ? x0 + 2 : x1 - 2;
+        int plan = Math.floorMod(b.number() + floor, 3), back = b.minZ() + 1;
         Block bedBlock = Math.floorMod(b.number() + floor, 2) == 0
                 ? ModBlocks.DISTRICT_BED.get() : ModBlocks.DISTRICT_BED_RED.get();
-        bed(c, bedBlock, bedX, y, z - 5, Direction.EAST);
-        fridge(c, fridgeX, y, fridgeZ, plan == 1 ? Direction.EAST : Direction.WEST, null);
-        c.deco(plan == 1 ? x0 + 1 : x1 - 1, y, plan == 1 ? z - 4 : plan == 2 ? z - 5 : z - 3,
-                ModBlocks.DISTRICT_SINK.get(), plan == 1 ? Direction.EAST : Direction.WEST);
-        c.deco(x1 - 1, y, z - 1, ModBlocks.CITY_DISPLAY_KITCHEN.get(), Direction.WEST);
+        // The bed actually meets a wall, including the headboard, on every
+        // plan. The third layout puts it lengthwise along the rear wall.
+        if (plan == 0) bed(c, bedBlock, x1 - 1, y, back + 1, Direction.NORTH);
+        else if (plan == 1) bed(c, bedBlock, x0 + 1, y, back + 1, Direction.NORTH);
+        else bed(c, bedBlock, x0 + 2, y, back, Direction.WEST);
+
+        int kitchenX = plan == 0 ? x0 + 1 : x1 - 1;
+        Direction kitchenFacing = plan == 0 ? Direction.EAST : Direction.WEST;
+        fridge(c, kitchenX, y, back, kitchenFacing, null);
+        c.deco(kitchenX, y, back + 1, ModBlocks.DISTRICT_SINK.get(), kitchenFacing);
+        c.deco(x1 - 1, y, z - 1, ModBlocks.CITY_DISPLAY_KITCHEN.get(), Direction.NORTH);
+
+        // Tables touch the partition or the back wall; the seat faces the table
+        // from the room, rather than forming an arbitrary island with the bed.
+        int tableX = plan == 2 ? x0 + 2 : x0 + 3;
+        int tableZ = plan == 1 ? back : z - 1;
+        int chairZ = plan == 1 ? back + 1 : z - 2;
+        Direction chairFacing = plan == 1 ? Direction.NORTH : Direction.SOUTH;
         c.set(tableX, y, tableZ, ModBlocks.DISTRICT_TABLE.get());
-        int chairX = plan == 1 ? x0 + 2 : tableX, chairZ = plan == 1 ? z - 1 : z - 4;
-        c.deco(chairX, y, chairZ, ModBlocks.DISTRICT_ARMCHAIR.get(), plan == 1 ? Direction.EAST : Direction.NORTH);
-        tableDetail(c, tableX, y + 1, tableZ, b.number() + floor,
-                plan == 1 ? Direction.NORTH : Direction.SOUTH);
+        c.deco(tableX, y, chairZ, ModBlocks.DISTRICT_ARMCHAIR.get(), chairFacing);
+        tableDetail(c, tableX, y + 1, tableZ, b.number() + floor, chairFacing);
         Block chest = switch (Math.floorMod(b.number(), 3)) {
             case 0 -> ModBlocks.DISTRICT_CABINET.get();
             case 1 -> ModBlocks.TRAIN_LOCKER.get();
@@ -548,15 +526,23 @@ final class StationCityDistrict {
             c.deco(x1 - 1, y, z + 4, ModBlocks.DISTRICT_BENCH.get(), Direction.WEST);
         }
         c.deco(x0 + 3, y, z - 3, rugFor(b.number() + floor), Direction.NORTH);
-        Block roomPoster = switch (Math.floorMod(b.number() + floor, 4)) {
-            case 0 -> ModBlocks.CITY_POSTER_CINEMA.get();
-            case 1 -> ModBlocks.CITY_POSTER_CONCERT.get();
-            case 2 -> ModBlocks.CITY_POSTER_RAIL.get();
-            default -> ModBlocks.CITY_POSTER_SCHOOL.get();
-        };
-        c.deco(x0 + 4, y + 1, z - 1, roomPoster, Direction.NORTH);
+        if (Math.floorMod(b.number() + floor, 2) == 0) {
+            Block roomPoster = switch (Math.floorMod(b.number() * 3 + floor * 5, 8)) {
+                case 0 -> ModBlocks.CITY_POSTER_CINEMA.get();
+                case 1 -> ModBlocks.CITY_POSTER_CONCERT.get();
+                case 2 -> ModBlocks.CITY_POSTER_RAIL.get();
+                case 3 -> ModBlocks.CITY_POSTER_SCHOOL.get();
+                case 4 -> ModBlocks.CITY_POSTER_FLOWERS.get();
+                case 5 -> ModBlocks.CITY_POSTER_TOYS.get();
+                case 6 -> ModBlocks.CITY_POSTER_POST.get();
+                default -> ModBlocks.CITY_POSTER_TOOLS.get();
+            };
+            c.deco(x0 + 4, y + 1, z - 1, roomPoster, Direction.NORTH);
+        }
         if ((b.number() + floor) % 3 == 0) wallCarpet(c, b, fy);
-        if ((b.number() + floor) % 4 == 0) c.deco(x1 - 1, y + 1, z - 1, ModBlocks.TRAIN_CLOCK.get(), Direction.WEST);
+        // The partition at z is solid at x1-1, unlike the exterior window at z-1.
+        if ((b.number() + floor) % 4 == 0)
+            c.deco(x1 - 1, y + 1, z - 1, ModBlocks.TRAIN_CLOCK.get(), Direction.NORTH);
     }
 
     private static void furnishApartmentHobby(Canvas c, int x, int y, int z, int variant) {

@@ -40,7 +40,7 @@ public class TrainDecoBlock extends HorizontalDirectionalBlock {
         WALL_PLAQUE(1, 3, 14.5, 15, 13, 16, false),
         WALL_POSTER(1, 1, 15.0, 15, 15, 16, false),
         CEILING_FIXTURE(1, 13, 4, 15, 16, 12, false),
-        FITTING_CURTAIN(0, 0, 12, 16, 16, 15, false),
+        CASH_REGISTER(2, 0, 3, 14, 10, 13, true),
         SCHOOL_DESK(0, 0, 1, 16, 13, 15, true),
         PICKUP_TERMINAL(2, 0, 4, 14, 15, 12, true),
         PARCEL(1, 0, 1, 15, 12, 15, true),

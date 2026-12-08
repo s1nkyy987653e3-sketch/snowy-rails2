@@ -94,6 +94,11 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.CITY_POSTER_CONCERT.get());
                         output.accept(ModItems.CITY_POSTER_MEDICAL.get());
                         output.accept(ModItems.CITY_POSTER_FOOD.get());
+                        output.accept(ModItems.CITY_POSTER_BREAD.get());
+                        output.accept(ModItems.CITY_POSTER_VEGETABLES.get());
+                        output.accept(ModItems.CITY_POSTER_CAFE.get());
+                        output.accept(ModItems.CITY_POSTER_MEAT.get());
+                        output.accept(ModItems.CITY_POSTER_FISH.get());
                         output.accept(ModItems.CITY_POSTER_POST.get());
                         output.accept(ModItems.CITY_POSTER_RAIL.get());
                         output.accept(ModItems.CITY_POSTER_SCHOOL.get());
@@ -133,6 +138,7 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.CITY_FIRST_AID_KIT.get());
                         output.accept(ModItems.CITY_FLUORESCENT_FIXTURE.get());
                         output.accept(ModItems.CITY_FITTING_CURTAIN.get());
+                        output.accept(ModItems.CITY_FITTING_MIRROR.get());
                         output.accept(ModItems.CITY_SCHOOL_BLACKBOARD.get());
                         output.accept(ModItems.CITY_SCHOOL_DESK.get());
                         output.accept(ModItems.CITY_SCHOOL_CHAIR.get());

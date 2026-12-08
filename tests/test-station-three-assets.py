@@ -16,14 +16,15 @@ WIDE_NAMES = ('six_sign', 'yellow_brown_sign', 'pharmacy_sign', 'grocer_sign', '
               'wild_berries_sign', 'school_sign', 'hospital_sign', 'entry_sign', 'delivery_sign', 'garage_sign', 'station_sign')
 POSTER_NAMES = ('poster_cinema', 'poster_concert', 'poster_medical', 'poster_food', 'poster_post',
                 'poster_rail', 'poster_school', 'poster_tools', 'poster_flowers', 'poster_clothes',
-                'poster_toys', 'poster_bottles', 'poster_parcels', 'poster_watches')
+                'poster_toys', 'poster_bottles', 'poster_parcels', 'poster_watches', 'poster_bread',
+                'poster_vegetables', 'poster_cafe', 'poster_meat', 'poster_fish')
 SHELF_NAMES = ('food_shelf', 'medicine_shelf', 'bottle_shelf')
 DISPLAY_NAMES = ('display_bread', 'display_produce', 'display_tools', 'display_magazines', 'display_books',
                  'display_flowers', 'display_clothes', 'display_toys', 'display_electronics', 'display_meat',
                  'display_fish', 'display_watches', 'display_post', 'display_cafe', 'display_medical',
                  'display_parcels', 'display_kitchen')
 INTERIOR_NAMES = (*DISPLAY_NAMES, 'shop_counter', 'pharmacy_counter', 'pickup_counter', 'pickup_terminal',
-                  'pickup_parcel', 'first_aid_kit', 'fitting_curtain', 'school_blackboard', 'school_desk',
+                  'pickup_parcel', 'first_aid_kit', 'fitting_curtain', 'fitting_mirror', 'school_blackboard', 'school_desk',
                   'school_chair', 'fluorescent_fixture', 'rug_red', 'rug_green', 'rug_blue',
                   'pickup_wall', 'pickup_tile', 'pharmacy_tile')
 NAMES = ('road_line', 'road_zebra', 'car_wheel', 'car_grille', 'car_headlight', 'car_taillight', 'car_rear',
@@ -83,8 +84,9 @@ hashes = set()
 for suffix in NAMES:
     name = 'third_station_' + suffix
     assert '"' + name + '"' in blocks, f'block registration missing: {name}'
-    assert f'registerBlockItem("{name}"' in items, f'item registration missing: {name}'
-    item_line = next(line for line in items.splitlines() if f'registerBlockItem("{name}"' in line)
+    register_fn = 'registerDoubleBlockItem' if suffix == 'fitting_curtain' else 'registerBlockItem'
+    assert f'{register_fn}("{name}"' in items, f'item registration missing: {name}'
+    item_line = next(line for line in items.splitlines() if f'{register_fn}("{name}"' in line)
     item_constant = item_line.split('> ')[1].split(' ')[0]
     assert f'output.accept(ModItems.{item_constant}.get())' in tab, f'creative item missing: {name}'
     assert all(lang.get('block.snowyrails.' + name) for lang in langs), f'translation missing: {name}'
@@ -100,21 +102,26 @@ for suffix in NAMES:
         assert any(p[3] == 0 for p in pixels) and any(p[3] == 255 for p in pixels), f'bad alpha: {name}'
     state = load(ASSETS / 'blockstates' / (name + '.json'))['variants']
     is_shop = suffix in WIDE_NAMES
-    assert len(state) == (8 if is_shop else 4), name
+    is_curtain = suffix == 'fitting_curtain'
+    assert len(state) == (16 if is_curtain else 8 if is_shop else 4), name
     for facing, rotation in [('north', 0), ('east', 90), ('south', 180), ('west', 270)]:
-        for right in (('false', 'true') if is_shop else (None,)):
-            key = f'facing={facing}' + (f',right={right}' if right is not None else '')
+        keys = ([f'facing={facing},half={half},open={opened}'
+                 for half in ('lower', 'upper') for opened in ('false', 'true')] if is_curtain
+                else [f'facing={facing},right={right}' for right in ('false', 'true')] if is_shop
+                else [f'facing={facing}'])
+        for key in keys:
             variant = state[key]
             assert variant.get('y', 0) == rotation
             model_name = variant['model'].split('/')[-1]
             model = load(ASSETS / 'models/block' / (model_name + '.json'))
-            assert model.get('elements') or model.get('parent') == 'minecraft:block/cube_bottom_top', model_name
+            invisible_upper = is_curtain and 'half=upper' in key
+            assert model.get('elements') or model.get('parent') == 'minecraft:block/cube_bottom_top' or invisible_upper, model_name
             for tex in model.get('textures', {}).values():
                 if tex.startswith('snowyrails:'):
                     assert (ASSETS / 'textures' / (tex.split(':', 1)[1] + '.png')).exists(), tex
             if is_shop:
                 uv = model['elements'][0]['faces']['north']['uv']
-                assert uv == ([8, 0, 16, 16] if right == 'true' else [0, 0, 8, 16]), model_name
+                assert uv == ([8, 0, 16, 16] if key.endswith('right=true') else [0, 0, 8, 16]), model_name
     item = load(ASSETS / 'models/item' / (name + '.json'))
     assert (ASSETS / 'models' / (item['parent'].split(':', 1)[1] + '.json')).exists(), name
     loot = load(ROOT / 'data/snowyrails/loot_tables/blocks' / (name + '.json'))
@@ -126,14 +133,43 @@ assert len(traffic['elements']) == 4, 'traffic signal needs three separate lens 
 wheel = load(ASSETS / 'models/block/third_station_car_wheel.json')
 assert len(wheel['elements']) >= 2, 'car tyre needs a dimensional hub'
 register = load(ASSETS / 'models/block/third_station_cash_register.json')
-assert len(register['elements']) >= 2, 'cash register needs a dimensional display'
-for shelf in SHELF_NAMES:
+assert len(register['elements']) >= 4, 'cash register needs a distinct body, keypad and price screen'
+assert len({register['textures'][t] for t in ('front', 'case', 'keys', 'screen')}) == 4
+assert max(element['to'][1] for element in register['elements']) <= 10, 'till is oversized'
+assert any(e['faces'].get('up', {}).get('texture') == '#keys' for e in register['elements'])
+assert any(e['faces'].get('north', {}).get('texture') == '#screen' for e in register['elements'])
+
+for shelf in (*SHELF_NAMES, *DISPLAY_NAMES):
     model = load(ASSETS / 'models/block' / ('third_station_' + shelf + '.json'))
     assert model['textures']['face'].endswith('third_station_' + shelf)
-    assert len(model['elements']) >= 6, 'shelf needs dimensional frame and shelves'
-for display in DISPLAY_NAMES:
-    model = load(ASSETS / 'models/block' / ('third_station_' + display + '.json'))
-    assert len(model['elements']) >= 6, f'{display} must have dimensional shelves and uprights'
+    assert model.get('render_type') == 'minecraft:cutout', shelf
+    goods = [e for e in model['elements'] if e['faces'].get('north', {}).get('texture') == '#goods']
+    assert len(goods) == 6, f'{shelf}: products must be distinct pieces, not a back-wall picture'
+    w, h, pixels = png(ASSETS / 'textures/block' / ('third_station_' + shelf + '_goods.png'))
+    assert (w, h) == (64, 64) and any(p[3] == 0 for p in pixels), shelf
+    for item in goods:
+        assert item['from'][2] <= 3 and item['to'][2] - item['from'][2] >= 3, (shelf, item)
+        assert item['from'][1] in (1, 9) and item['to'][1] - item['from'][1] == 6, (shelf, item)
+        u0, v0, u1, v1 = item['faces']['north']['uv']
+        crop = [pixels[y * w + x] for y in range(int(v0 * 4), int(v1 * 4))
+                for x in range(int(u0 * 4), int(u1 * 4))]
+        assert sum(p[3] == 255 for p in crop) >= 25, f'{shelf}: blank or badly cropped goods'
+    boards = [e for e in model['elements'] if e['faces'].get('north', {}).get('texture') == '#case'
+              and e['from'][1] in (0, 8) and e['to'][1] - e['from'][1] == 1]
+    assert {board['to'][1] for board in boards} == {1, 9}, f'{shelf}: goods float above the boards'
+
+closed = load(ASSETS / 'models/block/third_station_fitting_curtain.json')
+opened = load(ASSETS / 'models/block/third_station_fitting_curtain_open.json')
+assert closed['elements'][0]['to'] == [16, 30, 9]
+assert opened['elements'][0]['to'] == [3, 30, 9], 'open curtain must actually gather to one side'
+assert max(e['to'][1] for e in closed['elements']) == 32, 'curtain should reach its overhead rail'
+for variant in (closed, opened):
+    for element in variant['elements']:
+        for face in element['faces'].values():
+            assert all(0 <= n <= 16 for n in face.get('uv', [])) and 'uv' in face, \
+                    'tall curtain faces must not sample outside the texture atlas'
+curtain_loot = load(ROOT / 'data/snowyrails/loot_tables/blocks/third_station_fitting_curtain.json')
+assert any(c.get('properties', {}).get('half') == 'lower' for c in curtain_loot['pools'][0]['conditions'])
 for fixture in INTERIOR_NAMES:
     model = load(ASSETS / 'models/block' / ('third_station_' + fixture + '.json'))
     assert all(not texture.startswith('minecraft:') for texture in model['textures'].values()), fixture

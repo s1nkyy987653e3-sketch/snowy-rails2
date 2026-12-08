@@ -9,6 +9,7 @@ from pathlib import Path
 import json
 import random
 from PIL import Image, ImageDraw, ImageFont
+from city_model_parts import stocked_shelf
 
 ROOT = Path(__file__).resolve().parents[1] / 'src/main/resources'
 ASSETS = ROOT / 'assets/snowyrails'
@@ -29,7 +30,7 @@ DISPLAY_NAMES = (
     'display_kitchen',
 )
 COUNTERS = ('shop_counter', 'pharmacy_counter', 'pickup_counter')
-SMALL = ('pickup_terminal', 'pickup_parcel', 'first_aid_kit', 'fitting_curtain', 'school_blackboard',
+SMALL = ('pickup_terminal', 'pickup_parcel', 'first_aid_kit', 'fitting_curtain', 'fitting_mirror', 'school_blackboard',
          'school_desk', 'school_chair', 'fluorescent_fixture', 'rug_red', 'rug_green', 'rug_blue')
 SURFACES = ('pickup_wall', 'pickup_tile', 'pharmacy_tile')
 NAMES = DISPLAY_NAMES + COUNTERS + SMALL + SURFACES
@@ -161,7 +162,27 @@ def make_display(name, n):
     save_image(im, name)
 
 
-for i, name in enumerate(DISPLAY_NAMES): make_display(name, i)
+for i, name in enumerate(DISPLAY_NAMES):
+    make_display(name, i)
+    # Transparent, separately UV-mapped objects, not a picture pasted onto the
+    # back of a cupboard. They sit in front on two actual shelf boards.
+    goods = Image.new('RGBA', (64, 64), (0, 0, 0, 0)); gd = ImageDraw.Draw(goods)
+    for row in range(2):
+        for col in range(3):
+            draw_good(gd, name.removeprefix('display_'), 7 + 18 * col, 5 + 30 * row, row * 3 + col)
+    save_image(goods, name + '_goods')
+
+# A lighter, deliberately neutral case makes the colourful goods legible in a
+# dim room. Edge material provides a little physical depth to each object.
+im = Image.new('RGBA', (64, 64), (133, 108, 78, 255)); d = ImageDraw.Draw(im)
+for y in (0, 16, 32, 48):
+    d.line((0, y, 63, y), fill=(88, 70, 53, 255), width=2)
+    d.line((0, y + 2, 63, y + 2), fill=(166, 139, 102, 255))
+grain(d, 1985, (133, 108, 78), 120); save_image(im, 'shelf_wood')
+im = Image.new('RGBA', (64, 64), (143, 133, 110, 255)); d = ImageDraw.Draw(im)
+grain(d, 1986, (143, 133, 110), 90)
+d.rectangle((1, 1, 62, 62), outline=(111, 100, 80, 255), width=2)
+save_image(im, 'stock_side')
 
 for i, name in enumerate(COUNTERS):
     base = ((133, 111, 87), (205, 218, 201), (107, 43, 118))[i]
@@ -173,10 +194,12 @@ for i, name in enumerate(COUNTERS):
         d.rectangle((29, 20, 35, 43), fill=(145, 53, 51, 255)); d.rectangle((20, 28, 44, 35), fill=(145, 53, 51, 255))
         centered(d, (32, 50), 'АПТЕКА', 7, (53, 100, 73, 255))
     elif name == 'pickup_counter':
-        centered(d, (32, 26), 'ДИКИЕ', 11, (249, 226, 241, 255))
-        centered(d, (32, 39), 'ЯГОДЫ', 11, (249, 226, 241, 255))
-        for x, y in ((12, 47), (16, 47), (14, 51), (48, 47), (52, 47), (50, 51)):
-            d.ellipse((x - 2, y - 2, x + 2, y + 2), fill=(226, 125, 188, 255))
+        # Unlettered berry emblem: adjacent counter modules join without
+        # repeating the same shop name on every face.
+        d.rectangle((7, 16, 56, 48), outline=(183, 110, 171, 255), width=2)
+        for x, y in ((25, 26), (33, 26), (29, 33), (37, 33), (33, 40)):
+            d.ellipse((x - 4, y - 4, x + 4, y + 4), fill=(225, 145, 198, 255), outline=(66, 31, 77, 255))
+        d.line((30, 21, 35, 16, 39, 18), fill=(146, 178, 122, 255), width=2)
     else:
         d.rectangle((9, 18, 54, 46), fill=(169, 151, 126, 255), outline=shade(base, -40), width=2)
         d.line((12, 22, 51, 22), fill=(208, 190, 162, 255))
@@ -198,11 +221,25 @@ d.rounded_rectangle((3, 3, 60, 48), radius=3, fill=(27, 31, 37, 255), outline=(1
 d.rectangle((8, 8, 55, 42), fill=(77, 54, 101, 255)); d.rectangle((12, 12, 51, 18), fill=(194, 132, 184, 255))
 centered(d, (31, 28), 'ЯГОДЫ', 9, (238, 221, 230, 255)); d.rectangle((25, 50, 39, 60), fill=(94, 99, 99, 255))
 save_image(im, 'pickup_terminal')
-im = Image.new('RGBA', (64, 64), (117, 55, 128, 255)); d = ImageDraw.Draw(im); grain(d, 314, (117, 55, 128), 50)
-for x in range(2, 64, 9):
-    d.rectangle((x, 2, x + 3, 61), fill=(94, 43, 107, 255)); d.line((x + 4, 3, x + 4, 60), fill=(157, 83, 160, 255))
-d.rectangle((1, 1, 62, 5), fill=(192, 179, 173, 255), outline=(66, 64, 70, 255))
+# Full-height folded fabric. The rail is geometry, not baked into every face.
+im = Image.new('RGBA', (64, 64), (122, 67, 132, 255)); d = ImageDraw.Draw(im)
+for x in range(0, 64, 8):
+    d.rectangle((x, 0, x + 2, 63), fill=(87, 43, 103, 255))
+    d.line((x + 4, 0, x + 4, 63), fill=(164, 99, 168, 255), width=2)
+    d.line((x + 7, 0, x + 7, 63), fill=(109, 54, 122, 255))
+for y in range(4, 64, 12):
+    d.line((1, y, 62, y), fill=(128, 73, 138, 255), width=1)
+for x, y in ((11, 17), (44, 29), (27, 49), (57, 53)):
+    d.line((x, y, x + 1, y + 5), fill=(144, 83, 150, 255))
 save_image(im, 'fitting_curtain')
+# The changing room has an unlettered framed mirror mounted on an opaque wall.
+im = Image.new('RGBA', (64, 64), (91, 78, 70, 255)); d = ImageDraw.Draw(im)
+d.rectangle((4, 2, 59, 61), fill=(132, 120, 102, 255), outline=(62, 53, 49, 255), width=3)
+d.rectangle((9, 7, 54, 56), fill=(139, 173, 176, 255), outline=(70, 91, 94, 255), width=2)
+d.polygon([(11, 11), (35, 8), (14, 38), (11, 40)], fill=(183, 204, 200, 255))
+d.line((16, 50, 41, 15), fill=(169, 194, 193, 255), width=2)
+d.line((47, 11, 47, 49), fill=(110, 146, 151, 255))
+save_image(im, 'fitting_mirror')
 im = Image.new('RGBA', (64, 64), (42, 76, 62, 255)); d = ImageDraw.Draw(im); grain(d, 517, (42, 76, 62), 80)
 d.rectangle((1, 1, 62, 62), outline=(163, 132, 91, 255), width=3)
 centered(d, (32, 14), '2 + 2 = 4', 9, (222, 227, 209, 255)); centered(d, (32, 29), 'А Б В', 11, (220, 226, 206, 255))
@@ -268,15 +305,7 @@ def model(name):
            'light': 'snowyrails:block/prop_enamel_white'}
     out = {'parent': 'minecraft:block/block', 'textures': tex}
     if name in DISPLAY_NAMES:
-        # Goods sit behind dimensional uprights and individual shelves.
-        out['elements'] = [illustrated([1, 1, 9], [15, 15, 10]),
-                           cube([0, 0, 2], [2, 16, 16], '#case'), cube([14, 0, 2], [16, 16, 16], '#case'),
-                           *[cube([2, y, 2], [14, y + 1, 16], '#case') for y in (0, 5, 10, 15)]]
-        if name in ('display_meat', 'display_fish'):
-            # A pale rail suggests a refrigerated glass-front display cabinet.
-            out['elements'].append(cube([2, 12, 1], [14, 13, 2], '#metal'))
-        if name == 'display_clothes':
-            out['elements'].append(cube([2, 14, 1], [14, 15, 2], '#metal'))
+        return stocked_shelf(name)
     elif name in COUNTERS:
         out['elements'] = [illustrated([0, 0, 1], [16, 14, 15]),
                            cube([0, 14, 0], [16, 16, 16], '#case'),
@@ -291,8 +320,17 @@ def model(name):
         out['elements'] = [illustrated([2, 0, 4], [14, 8, 12], '#face', '#light'),
                            cube([5, 8, 6], [11, 10, 10], '#metal')]
     elif name == 'fitting_curtain':
-        out['elements'] = [illustrated([0, 0, 12], [16, 16, 15], '#face', '#face'),
-                           cube([0, 15, 10], [16, 16, 16], '#metal')]
+        # One block renders and collides two blocks high. An old placed curtain
+        # remains the same ID and becomes recognisable without rebuilding a save.
+        # Full explicit UVs are essential for geometry above y=16: Minecraft's
+        # automatic box UVs would otherwise sample outside the texture atlas.
+        curtain_faces = {face: {'texture': '#face', 'uv': [0, 0, 16, 16]}
+                         for face in ('north', 'south', 'east', 'west', 'up', 'down')}
+        rail = cube([0, 30, 6], [16, 32, 10], '#metal')
+        for face in rail['faces'].values(): face['uv'] = [0, 0, 16, 16]
+        out['elements'] = [{'from': [0, 0, 7], 'to': [16, 30, 9], 'faces': curtain_faces}, rail]
+    elif name == 'fitting_mirror':
+        out['elements'] = [illustrated([1, 1, 14.5], [15, 15, 16], '#face', '#case')]
     elif name == 'school_blackboard':
         out['elements'] = [illustrated([0, 0, 14.5], [16, 16, 16], '#face', '#case')]
     elif name == 'school_desk':
@@ -318,12 +356,31 @@ def model(name):
 for name in NAMES:
     id = P + name
     jwrite(MODEL / (id + '.json'), model(name))
-    variants = {f'facing={direction}': {'model': 'snowyrails:block/' + id, 'y': rotation}
-                for direction, rotation in (('north', 0), ('east', 90), ('south', 180), ('west', 270))}
+    if name == 'fitting_curtain':
+        opened = model(name)
+        opened['elements'][0]['to'][0] = 3  # gathered to one side, opening the entrance
+        jwrite(MODEL / (id + '_open.json'), opened)
+        # The lower half supplies the full-height visual, so a legacy one-block
+        # curtain still looks complete. The real upper half supplies interaction
+        # and collision without rendering the same geometry twice.
+        jwrite(MODEL / (id + '_upper.json'), {'parent': 'minecraft:block/block',
+               'textures': {'particle': 'snowyrails:block/' + id}})
+        variants = {f'facing={direction},half={half},open={str(open).lower()}':
+                    {'model': 'snowyrails:block/' + id + ('_upper' if half == 'upper' else '_open' if open else ''),
+                     'y': rotation}
+                    for direction, rotation in (('north', 0), ('east', 90), ('south', 180), ('west', 270))
+                    for half in ('lower', 'upper') for open in (False, True)}
+    else:
+        variants = {f'facing={direction}': {'model': 'snowyrails:block/' + id, 'y': rotation}
+                    for direction, rotation in (('north', 0), ('east', 90), ('south', 180), ('west', 270))}
     jwrite(STATE / (id + '.json'), {'variants': variants})
     jwrite(ITEM / (id + '.json'), {'parent': 'snowyrails:block/' + id})
+    conditions = [{'condition': 'minecraft:survives_explosion'}]
+    if name == 'fitting_curtain':
+        conditions.append({'condition': 'minecraft:block_state_property', 'block': 'snowyrails:' + id,
+                           'properties': {'half': 'lower'}})
     jwrite(LOOT / (id + '.json'), {'type': 'minecraft:block', 'pools': [
         {'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': 'snowyrails:' + id}],
-         'conditions': [{'condition': 'minecraft:survives_explosion'}]}]})
+         'conditions': conditions}]})
 
 print(f'Generated {len(NAMES)} original Station 3 furniture assets.')

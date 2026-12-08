@@ -1,0 +1,6 @@
+{
+  "parent": "snowyrails:block/district_plaster_plain",
+  "textures": {
+    "north": "snowyrails:block/district_plaster_plain_graffiti_star"
+  }
+}

@@ -2,24 +2,26 @@
   "parent": "minecraft:block/block",
   "textures": {
     "particle": "snowyrails:block/third_station_cash_register",
-    "face": "snowyrails:block/third_station_cash_register",
-    "case": "snowyrails:block/prop_silver"
+    "front": "snowyrails:block/third_station_cash_register",
+    "case": "snowyrails:block/third_station_cash_register_case",
+    "keys": "snowyrails:block/third_station_cash_register_keys",
+    "screen": "snowyrails:block/third_station_cash_register_screen"
   },
   "elements": [
     {
       "from": [
-        1,
+        2,
         0,
-        2
+        3
       ],
       "to": [
-        15,
-        7,
-        14
+        14,
+        3,
+        13
       ],
       "faces": {
         "north": {
-          "texture": "#face",
+          "texture": "#front",
           "uv": [
             0,
             0,
@@ -37,13 +39,7 @@
           "texture": "#case"
         },
         "up": {
-          "texture": "#face",
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ]
+          "texture": "#case"
         },
         "down": {
           "texture": "#case"
@@ -53,22 +49,77 @@
     {
       "from": [
         3,
-        7,
-        7
+        3,
+        4
       ],
       "to": [
         13,
-        11,
-        13
+        6,
+        12
       ],
       "faces": {
         "north": {
-          "texture": "#face",
+          "texture": "#case"
+        },
+        "south": {
+          "texture": "#case"
+        },
+        "east": {
+          "texture": "#case"
+        },
+        "west": {
+          "texture": "#case"
+        },
+        "up": {
+          "texture": "#case"
+        },
+        "down": {
+          "texture": "#case"
+        }
+      }
+    },
+    {
+      "from": [
+        4,
+        6,
+        4
+      ],
+      "to": [
+        12,
+        6.1,
+        8.5
+      ],
+      "faces": {
+        "up": {
+          "texture": "#keys",
           "uv": [
-            1,
-            1,
-            10,
-            6
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        5,
+        6,
+        9
+      ],
+      "to": [
+        11,
+        10,
+        11
+      ],
+      "faces": {
+        "north": {
+          "texture": "#screen",
+          "uv": [
+            0,
+            0,
+            16,
+            16
           ]
         },
         "south": {

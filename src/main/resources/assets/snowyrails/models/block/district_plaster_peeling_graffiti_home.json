@@ -1,0 +1,6 @@
+{
+  "parent": "snowyrails:block/district_plaster_peeling",
+  "textures": {
+    "north": "snowyrails:block/district_plaster_peeling_graffiti_home"
+  }
+}

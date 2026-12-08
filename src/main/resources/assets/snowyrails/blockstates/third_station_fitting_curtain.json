@@ -1,19 +1,67 @@
 {
   "variants": {
-    "facing=north": {
+    "facing=north,half=lower,open=false": {
       "model": "snowyrails:block/third_station_fitting_curtain",
       "y": 0
     },
-    "facing=east": {
+    "facing=north,half=lower,open=true": {
+      "model": "snowyrails:block/third_station_fitting_curtain_open",
+      "y": 0
+    },
+    "facing=north,half=upper,open=false": {
+      "model": "snowyrails:block/third_station_fitting_curtain_upper",
+      "y": 0
+    },
+    "facing=north,half=upper,open=true": {
+      "model": "snowyrails:block/third_station_fitting_curtain_upper",
+      "y": 0
+    },
+    "facing=east,half=lower,open=false": {
       "model": "snowyrails:block/third_station_fitting_curtain",
       "y": 90
     },
-    "facing=south": {
+    "facing=east,half=lower,open=true": {
+      "model": "snowyrails:block/third_station_fitting_curtain_open",
+      "y": 90
+    },
+    "facing=east,half=upper,open=false": {
+      "model": "snowyrails:block/third_station_fitting_curtain_upper",
+      "y": 90
+    },
+    "facing=east,half=upper,open=true": {
+      "model": "snowyrails:block/third_station_fitting_curtain_upper",
+      "y": 90
+    },
+    "facing=south,half=lower,open=false": {
       "model": "snowyrails:block/third_station_fitting_curtain",
       "y": 180
     },
-    "facing=west": {
+    "facing=south,half=lower,open=true": {
+      "model": "snowyrails:block/third_station_fitting_curtain_open",
+      "y": 180
+    },
+    "facing=south,half=upper,open=false": {
+      "model": "snowyrails:block/third_station_fitting_curtain_upper",
+      "y": 180
+    },
+    "facing=south,half=upper,open=true": {
+      "model": "snowyrails:block/third_station_fitting_curtain_upper",
+      "y": 180
+    },
+    "facing=west,half=lower,open=false": {
       "model": "snowyrails:block/third_station_fitting_curtain",
+      "y": 270
+    },
+    "facing=west,half=lower,open=true": {
+      "model": "snowyrails:block/third_station_fitting_curtain_open",
+      "y": 270
+    },
+    "facing=west,half=upper,open=false": {
+      "model": "snowyrails:block/third_station_fitting_curtain_upper",
+      "y": 270
+    },
+    "facing=west,half=upper,open=true": {
+      "model": "snowyrails:block/third_station_fitting_curtain_upper",
       "y": 270
     }
   }

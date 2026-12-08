@@ -4,6 +4,7 @@ import com.snowyrails.SnowyRailsMod;
 import com.snowyrails.block.BrakeLeverBlock;
 import com.snowyrails.block.CoffeeMugBlock;
 import com.snowyrails.block.CityShopSignBlock;
+import com.snowyrails.block.CityFittingCurtainBlock;
 import com.snowyrails.block.DistrictBeaconPostBlock;
 import com.snowyrails.block.DistrictTableBlock;
 import com.snowyrails.block.FlickeringLampBlock;
@@ -416,6 +417,11 @@ public final class ModBlocks {
     public static final RegistryObject<Block> CITY_POSTER_CONCERT = cityPoster("third_station_poster_concert");
     public static final RegistryObject<Block> CITY_POSTER_MEDICAL = cityPoster("third_station_poster_medical");
     public static final RegistryObject<Block> CITY_POSTER_FOOD = cityPoster("third_station_poster_food");
+    public static final RegistryObject<Block> CITY_POSTER_BREAD = cityPoster("third_station_poster_bread");
+    public static final RegistryObject<Block> CITY_POSTER_VEGETABLES = cityPoster("third_station_poster_vegetables");
+    public static final RegistryObject<Block> CITY_POSTER_CAFE = cityPoster("third_station_poster_cafe");
+    public static final RegistryObject<Block> CITY_POSTER_MEAT = cityPoster("third_station_poster_meat");
+    public static final RegistryObject<Block> CITY_POSTER_FISH = cityPoster("third_station_poster_fish");
     public static final RegistryObject<Block> CITY_POSTER_POST = cityPoster("third_station_poster_post");
     public static final RegistryObject<Block> CITY_POSTER_RAIL = cityPoster("third_station_poster_rail");
     public static final RegistryObject<Block> CITY_POSTER_SCHOOL = cityPoster("third_station_poster_school");
@@ -423,7 +429,7 @@ public final class ModBlocks {
     public static final RegistryObject<Block> CITY_FOOD_SHELF = cityShelf("third_station_food_shelf");
     public static final RegistryObject<Block> CITY_MEDICINE_SHELF = cityShelf("third_station_medicine_shelf");
     public static final RegistryObject<Block> CITY_BOTTLE_SHELF = cityShelf("third_station_bottle_shelf");
-    public static final RegistryObject<Block> CITY_CASH_REGISTER = deco("third_station_cash_register", ShapePreset.LOW_SLAB,
+    public static final RegistryObject<Block> CITY_CASH_REGISTER = deco("third_station_cash_register", ShapePreset.CASH_REGISTER,
             metalProps(MapColor.METAL, 1.5F).noOcclusion());
 
     public static final RegistryObject<Block> CITY_POSTER_FLOWERS = cityPoster("third_station_poster_flowers");
@@ -458,7 +464,9 @@ public final class ModBlocks {
     public static final RegistryObject<Block> CITY_PICKUP_PARCEL = deco("third_station_pickup_parcel", ShapePreset.PARCEL, woodProps(MapColor.WOOD, 1.0F).noOcclusion());
     public static final RegistryObject<Block> CITY_FIRST_AID_KIT = deco("third_station_first_aid_kit", ShapePreset.FIRST_AID_KIT, woodProps(MapColor.COLOR_RED, 1.0F).noOcclusion());
     public static final RegistryObject<Block> CITY_FLUORESCENT_FIXTURE = deco("third_station_fluorescent_fixture", ShapePreset.CEILING_FIXTURE, metalProps(MapColor.METAL, 1.0F).noOcclusion().noCollission());
-    public static final RegistryObject<Block> CITY_FITTING_CURTAIN = deco("third_station_fitting_curtain", ShapePreset.FITTING_CURTAIN, woodProps(MapColor.COLOR_PURPLE, 0.7F).noOcclusion().noCollission());
+    public static final RegistryObject<Block> CITY_FITTING_CURTAIN = BLOCKS.register("third_station_fitting_curtain",
+            () -> new CityFittingCurtainBlock(woodProps(MapColor.COLOR_PURPLE, 0.7F).noOcclusion()));
+    public static final RegistryObject<Block> CITY_FITTING_MIRROR = cityPoster("third_station_fitting_mirror");
     public static final RegistryObject<Block> CITY_SCHOOL_BLACKBOARD = cityPoster("third_station_school_blackboard");
     public static final RegistryObject<Block> CITY_SCHOOL_DESK = deco("third_station_school_desk", ShapePreset.SCHOOL_DESK, woodProps(MapColor.WOOD, 1.8F).noOcclusion());
     public static final RegistryObject<Block> CITY_SCHOOL_CHAIR = BLOCKS.register("third_station_school_chair", () -> new TrainChairBlock(woodProps(MapColor.WOOD, 1.8F).noOcclusion()));

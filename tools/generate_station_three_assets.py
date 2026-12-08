@@ -10,6 +10,7 @@ import json
 import math
 import random
 from PIL import Image, ImageDraw, ImageFont
+from city_model_parts import stocked_shelf
 
 ROOT = Path(__file__).resolve().parents[1] / 'src/main/resources'
 A = ROOT / 'assets/snowyrails'
@@ -274,16 +275,55 @@ for name, kind in (('food_shelf', 'food'), ('medicine_shelf', 'medicine'), ('bot
                 d.rectangle((x + 2, bottom - 6, x + 6, bottom - 3), fill=(201, 189, 150, 255))
     wear(d, 64, 64, 12, (71, 60, 46, 255)); save(im, name)
 
-im = Image.new('RGBA', (64, 64), (83, 91, 83, 255)); d = ImageDraw.Draw(im)
-d.rectangle((2, 2, 61, 61), fill=(93, 101, 92, 255), outline=(39, 45, 43, 255), width=2)
-d.rectangle((7, 7, 37, 20), fill=(34, 52, 44, 255), outline=(153, 162, 145, 255))
-text_center(d, (22, 14), '00.00', ImageFont.truetype(FONT, 7), (158, 186, 151, 255))
-for row in range(3):
-    for col in range(4):
-        x, y = 9 + col * 11, 26 + row * 8
-        d.rectangle((x, y, x + 7, y + 5), fill=(195, 194, 176, 255), outline=(49, 54, 49, 255))
-d.rectangle((5, 53, 58, 59), fill=(48, 53, 49, 255)); d.line((22, 56, 42, 56), fill=(166, 168, 151, 255))
+# Larger, individually textured packages on the two physical shelves.
+for name, kind in (('food_shelf', 'food'), ('medicine_shelf', 'medicine'), ('bottle_shelf', 'bottle')):
+    goods = Image.new('RGBA', (64, 64), (0, 0, 0, 0)); d = ImageDraw.Draw(goods)
+    for row in range(2):
+        for col in range(3):
+            x, y = 7 + 18 * col, 5 + 30 * row
+            if kind == 'food':
+                colour = ((188, 83, 61), (205, 169, 85), (105, 154, 93), (191, 139, 88), (104, 134, 174), (188, 104, 93))[(row * 3 + col)]
+                d.rectangle((x + 1, y + 3, x + 13, y + 14), fill=colour + (255,), outline=(58, 48, 38, 255))
+                d.rectangle((x + 3, y + 6, x + 11, y + 10), fill=(239, 224, 184, 255))
+                d.line((x + 4, y + 7, x + 10, y + 7), fill=(115, 91, 69, 255))
+            elif kind == 'medicine':
+                d.rectangle((x + 1, y + 3, x + 13, y + 14), fill=(230, 236, 224, 255), outline=(75, 112, 90, 255))
+                d.rectangle((x + 6, y + 4, x + 8, y + 12), fill=(178, 57, 51, 255))
+                d.rectangle((x + 3, y + 7, x + 11, y + 9), fill=(178, 57, 51, 255))
+            else:
+                colour = ((92, 143, 97), (158, 113, 67), (72, 129, 131), (144, 112, 67), (95, 124, 82), (128, 83, 63))[(row * 3 + col)]
+                d.rectangle((x + 4, y + 1, x + 10, y + 5), fill=colour + (255,), outline=(47, 55, 42, 255))
+                d.rounded_rectangle((x + 2, y + 4, x + 12, y + 14), radius=2, fill=colour + (255,), outline=(47, 55, 42, 255))
+                d.rectangle((x + 4, y + 8, x + 10, y + 11), fill=(221, 210, 169, 255))
+    save(goods, name + '_goods')
+
+# Compact till: separate front, keyed top and customer-facing price display.
+# Using the same screen/keyboard texture on all six faces made the old one look
+# like a white block from the side; the case is now a quiet dark metal.
+im = Image.new('RGBA', (64, 64), (76, 83, 78, 255)); d = ImageDraw.Draw(im)
+d.rectangle((1, 2, 62, 61), fill=(81, 88, 82, 255), outline=(38, 43, 41, 255), width=3)
+d.rectangle((5, 31, 58, 54), fill=(52, 58, 53, 255), outline=(136, 143, 128, 255), width=2)
+d.rectangle((24, 38, 39, 43), fill=(183, 184, 162, 255), outline=(40, 46, 42, 255))
+d.line((6, 13, 57, 13), fill=(127, 137, 126, 255), width=2)
 save(im, 'cash_register')
+im = Image.new('RGBA', (64, 64), (79, 87, 80, 255)); d = ImageDraw.Draw(im)
+d.rectangle((2, 2, 61, 61), outline=(37, 44, 41, 255), width=3)
+d.line((6, 7, 56, 7), fill=(134, 145, 134, 255), width=2)
+for y in (21, 39, 55): d.line((7, y, 55, y), fill=(71, 78, 71, 255))
+save(im, 'cash_register_case')
+im = Image.new('RGBA', (64, 64), (61, 69, 64, 255)); d = ImageDraw.Draw(im)
+d.rectangle((1, 1, 62, 62), outline=(37, 43, 40, 255), width=3)
+for row in range(4):
+    for col in range(4):
+        x, y = 6 + col * 14, 6 + row * 14
+        colour = (214, 209, 188, 255) if (row, col) != (3, 3) else (194, 158, 74, 255)
+        d.rectangle((x, y, x + 10, y + 10), fill=colour, outline=(31, 38, 34, 255), width=1)
+        d.line((x + 2, y + 2, x + 8, y + 2), fill=(235, 231, 213, 255))
+save(im, 'cash_register_keys')
+im = Image.new('RGBA', (64, 64), (36, 45, 40, 255)); d = ImageDraw.Draw(im)
+d.rectangle((2, 5, 61, 58), fill=(40, 61, 49, 255), outline=(149, 158, 142, 255), width=3)
+text_center(d, (32, 30), '00.00', ImageFont.truetype(FONT, 16), (188, 216, 173, 255))
+save(im, 'cash_register_screen')
 
 # Wall art: distinct worn paper posters for rooms and businesses.
 POSTER_DESIGNS = {
@@ -301,6 +341,11 @@ POSTER_DESIGNS = {
     'poster_bottles': ('НАПИТКИ', 'МАГАЗИН', (106, 81, 54), (234, 212, 169), 'bottle'),
     'poster_parcels': ('ДИКИЕ ЯГОДЫ', 'ПУНКТ ВЫДАЧИ', (109, 53, 124), (244, 221, 238), 'parcel'),
     'poster_watches': ('ЧАСЫ', 'РЕМОНТ', (99, 82, 60), (233, 216, 174), 'watch'),
+    'poster_bread': ('ХЛЕБ', 'ИЗ ПЕКАРНИ', (139, 95, 52), (244, 222, 170), 'food'),
+    'poster_vegetables': ('УРОЖАЙ', 'ОВОЩИ И ФРУКТЫ', (73, 110, 66), (237, 210, 143), 'produce'),
+    'poster_cafe': ('КАФЕ', 'ГОРЯЧИЙ ЧАЙ', (124, 68, 59), (244, 220, 180), 'cup'),
+    'poster_meat': ('МЯСНАЯ', 'ЛАВКА', (128, 65, 56), (238, 205, 176), 'meat'),
+    'poster_fish': ('РЫБА', 'СЕВЕРНЫЙ УЛОВ', (53, 100, 116), (215, 233, 215), 'fish'),
 }
 for name, (title, subtitle, base, ink, icon) in POSTER_DESIGNS.items():
     im = Image.new('RGBA', (64, 64), base + (255,)); d = ImageDraw.Draw(im)
@@ -321,6 +366,23 @@ for name, (title, subtitle, base, ink, icon) in POSTER_DESIGNS.items():
     elif icon == 'food':
         d.ellipse((19, 25, 45, 43), fill=color); d.line((23, 29, 41, 29), fill=base + (255,), width=2)
         d.line((25, 33, 39, 33), fill=base + (255,), width=2)
+    elif icon == 'produce':
+        d.ellipse((17, 25, 31, 42), fill=color); d.ellipse((32, 24, 46, 42), outline=color, width=3)
+        d.line((24, 25, 28, 20, 31, 19), fill=color, width=2)
+        d.line((39, 24, 42, 19), fill=color, width=2)
+    elif icon == 'cup':
+        d.rectangle((20, 26, 39, 41), outline=color, width=3)
+        d.arc((34, 26, 47, 39), 270, 90, fill=color, width=3)
+        d.line((18, 44, 43, 44), fill=color, width=2)
+        d.line((25, 23, 24, 19), fill=color, width=2); d.line((33, 23, 32, 19), fill=color, width=2)
+    elif icon == 'meat':
+        d.ellipse((18, 23, 45, 43), outline=color, width=3)
+        d.ellipse((23, 27, 37, 39), outline=color, width=2)
+        d.ellipse((38, 30, 41, 33), fill=color)
+    elif icon == 'fish':
+        d.polygon([(17, 33), (25, 24), (38, 26), (46, 21), (44, 33), (46, 44),
+                   (38, 40), (25, 42)], outline=color, width=2)
+        d.ellipse((23, 30, 26, 33), fill=color); d.line((29, 27, 33, 39), fill=color, width=2)
     elif icon == 'mail':
         d.rectangle((17, 24, 47, 43), outline=color, width=2); d.line((18, 25, 32, 35, 46, 25), fill=color, width=2)
     elif icon == 'rail':
@@ -425,24 +487,20 @@ for name in names:
                      'elements': [{'from': [0, 1, 15], 'to': [16, 15, 16], 'faces': fs}]}
             save_json(MODEL / (id + '_' + side + '.json'), model)
     elif name in SHELF_NAMES:
-        fs = faces('#case'); fs['north'] = {'texture': '#face', 'uv': [0, 0, 16, 16]}
-        model = {'parent': 'minecraft:block/block',
-                 'textures': {'particle': 'snowyrails:block/' + id, 'face': 'snowyrails:block/' + id,
-                              'case': 'snowyrails:block/district_bench_wood'},
-                 'elements': [{'from': [1, 1, 9], 'to': [15, 15, 10], 'faces': fs},
-                              cube([0, 0, 1], [2, 16, 16], '#case'),
-                              cube([14, 0, 1], [16, 16, 16], '#case'),
-                              *[cube([2, y, 1], [14, y + 1, 16], '#case') for y in (0, 5, 10, 15)]]}
-        save_json(MODEL / (id + '.json'), model)
+        save_json(MODEL / (id + '.json'), stocked_shelf(name))
     elif name == 'cash_register':
-        fs = faces('#case'); fs['north'] = {'texture': '#face', 'uv': [0, 0, 16, 16]}
-        fs['up'] = {'texture': '#face', 'uv': [0, 0, 16, 16]}
-        display = faces('#case'); display['north'] = {'texture': '#face', 'uv': [1, 1, 10, 6]}
+        case = faces('#case')
+        front = faces('#case'); front['north'] = {'texture': '#front', 'uv': [0, 0, 16, 16]}
+        keys = {'up': {'texture': '#keys', 'uv': [0, 0, 16, 16]}}
+        screen = faces('#case'); screen['north'] = {'texture': '#screen', 'uv': [0, 0, 16, 16]}
         model = {'parent': 'minecraft:block/block',
-                 'textures': {'particle': 'snowyrails:block/' + id, 'face': 'snowyrails:block/' + id,
-                              'case': 'snowyrails:block/prop_silver'},
-                 'elements': [{'from': [1, 0, 2], 'to': [15, 7, 14], 'faces': fs},
-                              {'from': [3, 7, 7], 'to': [13, 11, 13], 'faces': display}]}
+                 'textures': {'particle': 'snowyrails:block/' + id, 'front': 'snowyrails:block/' + id,
+                              'case': 'snowyrails:block/' + id + '_case', 'keys': 'snowyrails:block/' + id + '_keys',
+                              'screen': 'snowyrails:block/' + id + '_screen'},
+                 'elements': [{'from': [2, 0, 3], 'to': [14, 3, 13], 'faces': front},
+                              {'from': [3, 3, 4], 'to': [13, 6, 12], 'faces': case},
+                              {'from': [4, 6, 4], 'to': [12, 6.1, 8.5], 'faces': keys},
+                              {'from': [5, 6, 9], 'to': [11, 10, 11], 'faces': screen}]}
         save_json(MODEL / (id + '.json'), model)
     else:
         save_json(MODEL / (id + '.json'), plate_model(name, name in ('car_door_detail', 'ambulance_cross', 'stop_sign', 'main_road_sign')))
