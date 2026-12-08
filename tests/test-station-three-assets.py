@@ -3,14 +3,23 @@
 from pathlib import Path
 import hashlib
 import json
+import re
 import struct
 import zlib
 
 REPO = Path(__file__).resolve().parents[1]
 ROOT = REPO / 'src/main/resources'
 ASSETS = ROOT / 'assets/snowyrails'
-NAMES = ('road_line', 'road_zebra', 'car_wheel', 'car_grille', 'car_headlight', 'car_taillight', 'car_rear', 'car_door_detail', 'ambulance_cross',
-         'pedestrian_sign', 'stop_sign', 'main_road_sign', 'traffic_light', 'six_sign', 'yellow_brown_sign')
+WIDE_NAMES = ('six_sign', 'yellow_brown_sign', 'pharmacy_sign', 'grocer_sign', 'bread_sign', 'hardware_sign',
+              'news_sign', 'vegetables_sign', 'books_sign', 'cafe_sign', 'post_sign', 'flowers_sign',
+              'clothes_sign', 'toys_sign', 'radio_sign', 'butcher_sign', 'fish_sign', 'watches_sign',
+              'school_sign', 'hospital_sign', 'entry_sign', 'delivery_sign', 'garage_sign', 'station_sign')
+POSTER_NAMES = ('poster_cinema', 'poster_concert', 'poster_medical', 'poster_food', 'poster_post',
+                'poster_rail', 'poster_school', 'poster_tools')
+SHELF_NAMES = ('food_shelf', 'medicine_shelf', 'bottle_shelf')
+NAMES = ('road_line', 'road_zebra', 'car_wheel', 'car_grille', 'car_headlight', 'car_taillight', 'car_rear',
+         'car_door_detail', 'ambulance_cross', 'pedestrian_sign', 'stop_sign', 'main_road_sign', 'traffic_light',
+         *WIDE_NAMES, *POSTER_NAMES, *SHELF_NAMES, 'cash_register')
 
 
 def load(path):
@@ -72,7 +81,7 @@ for suffix in NAMES:
     assert all(lang.get('block.snowyrails.' + name) for lang in langs), f'translation missing: {name}'
     texture = ASSETS / 'textures/block' / (name + '.png')
     w, h, pixels = png(texture)
-    assert (w, h) == ((128, 64) if suffix in ('six_sign', 'yellow_brown_sign') else (64, 64)), name
+    assert (w, h) == ((128, 64) if suffix in WIDE_NAMES else (64, 64)), name
     minimum_colours = 4 if suffix in ('main_road_sign', 'stop_sign', 'ambulance_cross') else 6
     assert len(set(pixels)) >= minimum_colours, f'flat placeholder instead of illustrated texture: {name}'
     digest = hashlib.sha256(texture.read_bytes()).digest()
@@ -81,7 +90,7 @@ for suffix in NAMES:
     if suffix in ('car_door_detail', 'ambulance_cross', 'car_wheel', 'stop_sign', 'main_road_sign'):
         assert any(p[3] == 0 for p in pixels) and any(p[3] == 255 for p in pixels), f'bad alpha: {name}'
     state = load(ASSETS / 'blockstates' / (name + '.json'))['variants']
-    is_shop = suffix in ('six_sign', 'yellow_brown_sign')
+    is_shop = suffix in WIDE_NAMES
     assert len(state) == (8 if is_shop else 4), name
     for facing, rotation in [('north', 0), ('east', 90), ('south', 180), ('west', 270)]:
         for right in (('false', 'true') if is_shop else (None,)):
@@ -107,4 +116,12 @@ traffic = load(ASSETS / 'models/block/third_station_traffic_light.json')
 assert len(traffic['elements']) == 4, 'traffic signal needs three separate lens hoods'
 wheel = load(ASSETS / 'models/block/third_station_car_wheel.json')
 assert len(wheel['elements']) >= 2, 'car tyre needs a dimensional hub'
-print('Station 3 illustrated textures, four-way models, sign halves, loot and localisation passed.')
+register = load(ASSETS / 'models/block/third_station_cash_register.json')
+assert len(register['elements']) >= 2, 'cash register needs a dimensional display'
+for shelf in SHELF_NAMES:
+    model = load(ASSETS / 'models/block' / ('third_station_' + shelf + '.json'))
+    assert model['textures']['face'].endswith('third_station_' + shelf)
+city = (REPO / 'src/main/java/com/snowyrails/world/StationCityDistrict.java').read_text(encoding='utf-8')
+assert not re.search(r'(?<!\w)Blocks\.[A-Z_]*SIGN\b', city), 'city must not place vanilla text signs'
+assert 'SignBlockEntity' not in city, 'city lettering must come from illustrated signs'
+print('Station 3 illustrated signage, furniture, posters, models, loot and localisation passed.')

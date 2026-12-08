@@ -389,6 +389,55 @@ public final class ModBlocks {
     public static final RegistryObject<Block> CITY_YELLOW_BROWN_SIGN = BLOCKS.register("third_station_yellow_brown_sign",
             () -> new CityShopSignBlock(metalProps(MapColor.COLOR_YELLOW, 1.0F).noOcclusion().noCollission()));
 
+    // Illustrated two-piece storefronts, posters and shop furnishings.
+    public static final RegistryObject<Block> CITY_PHARMACY_SIGN = cityWideSign("third_station_pharmacy_sign");
+    public static final RegistryObject<Block> CITY_GROCER_SIGN = cityWideSign("third_station_grocer_sign");
+    public static final RegistryObject<Block> CITY_BREAD_SIGN = cityWideSign("third_station_bread_sign");
+    public static final RegistryObject<Block> CITY_HARDWARE_SIGN = cityWideSign("third_station_hardware_sign");
+    public static final RegistryObject<Block> CITY_NEWS_SIGN = cityWideSign("third_station_news_sign");
+    public static final RegistryObject<Block> CITY_VEGETABLES_SIGN = cityWideSign("third_station_vegetables_sign");
+    public static final RegistryObject<Block> CITY_BOOKS_SIGN = cityWideSign("third_station_books_sign");
+    public static final RegistryObject<Block> CITY_CAFE_SIGN = cityWideSign("third_station_cafe_sign");
+    public static final RegistryObject<Block> CITY_POST_SIGN = cityWideSign("third_station_post_sign");
+    public static final RegistryObject<Block> CITY_FLOWERS_SIGN = cityWideSign("third_station_flowers_sign");
+    public static final RegistryObject<Block> CITY_CLOTHES_SIGN = cityWideSign("third_station_clothes_sign");
+    public static final RegistryObject<Block> CITY_TOYS_SIGN = cityWideSign("third_station_toys_sign");
+    public static final RegistryObject<Block> CITY_RADIO_SIGN = cityWideSign("third_station_radio_sign");
+    public static final RegistryObject<Block> CITY_BUTCHER_SIGN = cityWideSign("third_station_butcher_sign");
+    public static final RegistryObject<Block> CITY_FISH_SIGN = cityWideSign("third_station_fish_sign");
+    public static final RegistryObject<Block> CITY_WATCHES_SIGN = cityWideSign("third_station_watches_sign");
+    public static final RegistryObject<Block> CITY_SCHOOL_SIGN = cityWideSign("third_station_school_sign");
+    public static final RegistryObject<Block> CITY_HOSPITAL_SIGN = cityWideSign("third_station_hospital_sign");
+    public static final RegistryObject<Block> CITY_ENTRY_SIGN = cityWideSign("third_station_entry_sign");
+    public static final RegistryObject<Block> CITY_DELIVERY_SIGN = cityWideSign("third_station_delivery_sign");
+    public static final RegistryObject<Block> CITY_GARAGE_SIGN = cityWideSign("third_station_garage_sign");
+    public static final RegistryObject<Block> CITY_STATION_SIGN = cityWideSign("third_station_station_sign");
+    public static final RegistryObject<Block> CITY_POSTER_CINEMA = cityPoster("third_station_poster_cinema");
+    public static final RegistryObject<Block> CITY_POSTER_CONCERT = cityPoster("third_station_poster_concert");
+    public static final RegistryObject<Block> CITY_POSTER_MEDICAL = cityPoster("third_station_poster_medical");
+    public static final RegistryObject<Block> CITY_POSTER_FOOD = cityPoster("third_station_poster_food");
+    public static final RegistryObject<Block> CITY_POSTER_POST = cityPoster("third_station_poster_post");
+    public static final RegistryObject<Block> CITY_POSTER_RAIL = cityPoster("third_station_poster_rail");
+    public static final RegistryObject<Block> CITY_POSTER_SCHOOL = cityPoster("third_station_poster_school");
+    public static final RegistryObject<Block> CITY_POSTER_TOOLS = cityPoster("third_station_poster_tools");
+    public static final RegistryObject<Block> CITY_FOOD_SHELF = cityShelf("third_station_food_shelf");
+    public static final RegistryObject<Block> CITY_MEDICINE_SHELF = cityShelf("third_station_medicine_shelf");
+    public static final RegistryObject<Block> CITY_BOTTLE_SHELF = cityShelf("third_station_bottle_shelf");
+    public static final RegistryObject<Block> CITY_CASH_REGISTER = deco("third_station_cash_register", ShapePreset.LOW_SLAB,
+            metalProps(MapColor.METAL, 1.5F).noOcclusion());
+
+    private static RegistryObject<Block> cityWideSign(String id) {
+        return BLOCKS.register(id, () -> new CityShopSignBlock(metalProps(MapColor.METAL, 1.0F).noOcclusion().noCollission()));
+    }
+
+    private static RegistryObject<Block> cityPoster(String id) {
+        return deco(id, ShapePreset.WALL_POSTER, woodProps(MapColor.SAND, 0.6F).noOcclusion().noCollission());
+    }
+
+    private static RegistryObject<Block> cityShelf(String id) {
+        return deco(id, ShapePreset.FULL, woodProps(MapColor.WOOD, 2.0F).noOcclusion());
+    }
+
     private static RegistryObject<Block> cityRoad(String id) {
         return deco(id, ShapePreset.FULL, BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY)
                 .strength(2.0F, 5.0F).sound(SoundType.STONE));

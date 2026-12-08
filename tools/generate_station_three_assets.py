@@ -197,6 +197,136 @@ text_center(d, (64, 46), 'КОРИЧНЕВОЕ', ImageFont.truetype(FONT, 15), (
 for x, y in [(6, 8), (120, 8), (7, 57), (120, 57)]: d.point((x, y), fill=(120, 91, 65, 255))
 save(im, 'yellow_brown_sign')
 
+# Each shop and public building gets its own full-size illustrated board rather
+# than a tiny vanilla sign. The words are baked into the art and remain visible
+# to every client without a sign block entity.
+SIGN_DESIGNS = {
+    # name: (main line, smaller line, background, accent, lettering)
+    'pharmacy_sign': ('АПТЕКА', 'ЛЕКАРСТВА', (37, 100, 70), (204, 222, 201), (244, 244, 225)),
+    'grocer_sign': ('ГАСТРОНОМ', 'ПРОДУКТЫ', (112, 47, 40), (212, 181, 121), (242, 230, 204)),
+    'bread_sign': ('ХЛЕБ', 'ВЫПЕЧКА', (137, 82, 39), (221, 181, 107), (247, 228, 180)),
+    'hardware_sign': ('ХОЗТОВАРЫ', 'ДЛЯ ДОМА', (48, 71, 86), (203, 163, 72), (235, 228, 201)),
+    'news_sign': ('ПРЕССА', 'ГАЗЕТЫ И ЖУРНАЛЫ', (43, 73, 108), (179, 199, 204), (242, 238, 216)),
+    'vegetables_sign': ('ОВОЩИ', 'ФРУКТЫ', (65, 102, 54), (201, 168, 67), (244, 237, 205)),
+    'books_sign': ('КНИГИ', 'КНИЖНЫЙ МАГАЗИН', (67, 59, 104), (190, 164, 118), (237, 226, 204)),
+    'cafe_sign': ('КАФЕ', 'ЧАЙ И ОБЕДЫ', (101, 52, 47), (198, 159, 110), (243, 225, 190)),
+    'post_sign': ('ПОЧТА', 'ПИСЬМА И ПОСЫЛКИ', (37, 68, 119), (187, 190, 182), (244, 240, 218)),
+    'flowers_sign': ('ЦВЕТЫ', 'БУКЕТЫ', (76, 95, 68), (195, 120, 119), (245, 231, 209)),
+    'clothes_sign': ('ОДЕЖДА', 'АТЕЛЬЕ', (80, 67, 98), (201, 174, 150), (242, 228, 207)),
+    'toys_sign': ('ИГРУШКИ', 'ДЕТСКИЙ МИР', (56, 103, 122), (220, 173, 67), (246, 232, 202)),
+    'radio_sign': ('РАДИО', 'ТЕХНИКА И ЗВУК', (54, 66, 64), (182, 153, 94), (238, 229, 203)),
+    'butcher_sign': ('МЯСО', 'МЯСНАЯ ЛАВКА', (115, 53, 48), (203, 166, 139), (244, 228, 210)),
+    'fish_sign': ('РЫБА', 'РЫБНАЯ ЛАВКА', (43, 90, 104), (163, 195, 185), (233, 237, 216)),
+    'watches_sign': ('ЧАСЫ', 'РЕМОНТ ЧАСОВ', (93, 72, 47), (204, 171, 102), (242, 231, 197)),
+    'school_sign': ('ШКОЛА № 3', 'УЧЕНИЕ И ЗНАНИЯ', (49, 83, 117), (191, 196, 176), (245, 239, 214)),
+    'hospital_sign': ('БОЛЬНИЦА', 'ПРИЁМНЫЙ ПОКОЙ', (229, 230, 214), (144, 48, 43), (106, 39, 35)),
+    'entry_sign': ('ПОДЪЕЗД', 'ВОКЗАЛЬНАЯ', (58, 77, 95), (157, 174, 177), (239, 235, 211)),
+    'delivery_sign': ('СКЛАД', 'ПРИЁМ ТОВАРА', (61, 83, 62), (157, 173, 137), (237, 236, 209)),
+    'garage_sign': ('ГАРАЖИ', 'ГСК', (79, 78, 70), (174, 153, 105), (237, 224, 194)),
+    'station_sign': ('СТАНЦИЯ 3', 'МЁРТВЫЙ ГОРОД', (52, 76, 91), (170, 184, 183), (241, 235, 212)),
+}
+
+
+def fit_font(draw, text, width, size):
+    while size > 7 and draw.textlength(text, font=ImageFont.truetype(FONT, size)) > width:
+        size -= 1
+    return ImageFont.truetype(FONT, size)
+
+
+for name, (title, subtitle, base, accent, ink) in SIGN_DESIGNS.items():
+    im = Image.new('RGBA', (128, 64), base + (255,)); d = ImageDraw.Draw(im)
+    d.rectangle((1, 1, 126, 62), fill=base + (255,), outline=accent + (255,), width=2)
+    d.rectangle((4, 4, 123, 7), fill=accent + (255,))
+    d.rectangle((4, 56, 123, 59), fill=accent + (255,))
+    d.line((5, 34, 122, 34), fill=accent + (255,))
+    text_center(d, (64, 21), title, fit_font(d, title, 112, 18), ink + (255,))
+    text_center(d, (64, 45), subtitle, fit_font(d, subtitle, 112, 10), ink + (255,))
+    for x, y in ((6, 10), (121, 10), (6, 53), (121, 53)):
+        d.ellipse((x - 1, y - 1, x + 1, y + 1), fill=accent + (255,))
+    save(im, name)
+
+# A few new real furniture props: each stocked shelf has different drawn goods,
+# and the small till has a screen, keys and a drawer. These are not containers;
+# the nearby loot crates remain independently usable.
+for name, kind in (('food_shelf', 'food'), ('medicine_shelf', 'medicine'), ('bottle_shelf', 'bottle')):
+    im = Image.new('RGBA', (64, 64), (95, 73, 53, 255)); d = ImageDraw.Draw(im)
+    d.rectangle((1, 1, 62, 62), fill=(61, 55, 47, 255), outline=(137, 113, 78, 255), width=3)
+    for shelf, bottom in enumerate((19, 38, 57)):
+        d.rectangle((4, bottom, 59, bottom + 3), fill=(130, 104, 71, 255), outline=(48, 43, 37, 255))
+        for i, x in enumerate((7, 18, 29, 40, 51)):
+            if kind == 'food':
+                color = ((170, 70, 47), (181, 154, 78), (87, 121, 75), (174, 143, 102), (121, 80, 58))[(i + shelf) % 5]
+                d.rectangle((x, bottom - 11, x + 7, bottom - 1), fill=color + (255,), outline=(42, 43, 37, 255))
+                d.rectangle((x + 1, bottom - 7, x + 6, bottom - 4), fill=(218, 211, 181, 255))
+            elif kind == 'medicine':
+                d.rectangle((x, bottom - 10, x + 8, bottom - 1), fill=(220, 226, 211, 255), outline=(75, 94, 83, 255))
+                d.line((x + 4, bottom - 9, x + 4, bottom - 2), fill=(133, 55, 49, 255), width=2)
+                d.line((x + 1, bottom - 6, x + 7, bottom - 6), fill=(133, 55, 49, 255), width=2)
+            else:
+                color = ((77, 101, 68), (109, 79, 49), (62, 96, 84), (121, 98, 64), (74, 81, 63))[(i + shelf) % 5]
+                d.rectangle((x + 1, bottom - 10, x + 7, bottom - 1), fill=color + (255,), outline=(28, 35, 31, 255))
+                d.rectangle((x + 3, bottom - 14, x + 5, bottom - 10), fill=color + (255,))
+                d.rectangle((x + 2, bottom - 6, x + 6, bottom - 3), fill=(201, 189, 150, 255))
+    wear(d, 64, 64, 12, (71, 60, 46, 255)); save(im, name)
+
+im = Image.new('RGBA', (64, 64), (83, 91, 83, 255)); d = ImageDraw.Draw(im)
+d.rectangle((2, 2, 61, 61), fill=(93, 101, 92, 255), outline=(39, 45, 43, 255), width=2)
+d.rectangle((7, 7, 37, 20), fill=(34, 52, 44, 255), outline=(153, 162, 145, 255))
+text_center(d, (22, 14), '00.00', ImageFont.truetype(FONT, 7), (158, 186, 151, 255))
+for row in range(3):
+    for col in range(4):
+        x, y = 9 + col * 11, 26 + row * 8
+        d.rectangle((x, y, x + 7, y + 5), fill=(195, 194, 176, 255), outline=(49, 54, 49, 255))
+d.rectangle((5, 53, 58, 59), fill=(48, 53, 49, 255)); d.line((22, 56, 42, 56), fill=(166, 168, 151, 255))
+save(im, 'cash_register')
+
+# Wall art: distinct worn paper posters for rooms and businesses.
+POSTER_DESIGNS = {
+    'poster_cinema': ('КИНО', 'СЕАНС', (120, 51, 48), (235, 211, 173), 'film'),
+    'poster_concert': ('КОНЦЕРТ', 'МУЗЫКА', (73, 67, 103), (231, 211, 171), 'music'),
+    'poster_medical': ('ЗДОРОВЬЕ', 'БЕРЕГИ СЕБЯ', (221, 223, 203), (145, 52, 48), 'cross'),
+    'poster_food': ('ПРОДУКТЫ', 'СВЕЖИЕ', (91, 111, 66), (234, 219, 165), 'food'),
+    'poster_post': ('ПОЧТА', 'ПИШИТЕ ПИСЬМА', (65, 94, 123), (235, 228, 201), 'mail'),
+    'poster_rail': ('СЕВЕРНЫЙ', 'ЭКСПРЕСС', (63, 83, 80), (232, 219, 184), 'rail'),
+    'poster_school': ('УЧИСЬ', 'ЧИТАЙ', (81, 103, 122), (237, 225, 189), 'book'),
+    'poster_tools': ('РЕМОНТ', 'МАСТЕРСКАЯ', (103, 77, 56), (233, 216, 173), 'tool'),
+}
+for name, (title, subtitle, base, ink, icon) in POSTER_DESIGNS.items():
+    im = Image.new('RGBA', (64, 64), base + (255,)); d = ImageDraw.Draw(im)
+    d.rectangle((1, 1, 62, 62), outline=ink + (255,), width=2)
+    text_center(d, (32, 11), title, fit_font(d, title, 56, 11), ink + (255,))
+    text_center(d, (32, 55), subtitle, fit_font(d, subtitle, 57, 7), ink + (255,))
+    color = ink + (255,)
+    if icon == 'cross':
+        d.rectangle((27, 22, 37, 45), fill=color); d.rectangle((21, 28, 43, 38), fill=color)
+    elif icon == 'film':
+        d.rectangle((19, 22, 45, 45), outline=color, width=3)
+        for y in (25, 32, 39):
+            d.rectangle((21, y, 23, y + 2), fill=color); d.rectangle((41, y, 43, y + 2), fill=color)
+        d.polygon([(28, 27), (28, 40), (38, 33)], fill=color)
+    elif icon == 'music':
+        d.line((30, 23, 30, 40), fill=color, width=3); d.line((30, 23, 41, 20, 41, 36), fill=color, width=3)
+        d.ellipse((23, 37, 31, 43), fill=color); d.ellipse((34, 33, 42, 39), fill=color)
+    elif icon == 'food':
+        d.ellipse((19, 25, 45, 43), fill=color); d.line((23, 29, 41, 29), fill=base + (255,), width=2)
+        d.line((25, 33, 39, 33), fill=base + (255,), width=2)
+    elif icon == 'mail':
+        d.rectangle((17, 24, 47, 43), outline=color, width=2); d.line((18, 25, 32, 35, 46, 25), fill=color, width=2)
+    elif icon == 'rail':
+        d.polygon([(20, 44), (26, 22), (38, 22), (44, 44)], outline=color, width=2)
+        for y in (27, 33, 40): d.line((24, y, 40, y), fill=color, width=2)
+    elif icon == 'book':
+        d.polygon([(17, 23), (30, 26), (32, 42), (19, 39)], outline=color, width=2)
+        d.polygon([(47, 23), (34, 26), (32, 42), (45, 39)], outline=color, width=2)
+    else:
+        d.line((21, 42, 42, 21), fill=color, width=4); d.ellipse((18, 39, 25, 46), outline=color, width=2)
+        d.line((36, 22, 42, 28), fill=color, width=3)
+    wear(d, 64, 64, 5, (140, 130, 109, 255), inset=3); save(im, name)
+
+WIDE_NAMES = ('six_sign', 'yellow_brown_sign', *SIGN_DESIGNS.keys())
+POSTER_NAMES = tuple(POSTER_DESIGNS)
+SHELF_NAMES = ('food_shelf', 'medicine_shelf', 'bottle_shelf')
+
 
 def save_json(path, obj):
     path.write_text(json.dumps(obj, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
@@ -224,7 +354,8 @@ def plate_model(name, transparent=False):
 
 
 names = ('road_line', 'road_zebra', 'car_wheel', 'car_grille', 'car_headlight', 'car_taillight', 'car_rear',
-         'car_door_detail', 'ambulance_cross', 'pedestrian_sign', 'stop_sign', 'main_road_sign', 'traffic_light', 'six_sign', 'yellow_brown_sign')
+         'car_door_detail', 'ambulance_cross', 'pedestrian_sign', 'stop_sign', 'main_road_sign', 'traffic_light',
+         *WIDE_NAMES, *POSTER_NAMES, *SHELF_NAMES, 'cash_register')
 for name in names:
     id = PREFIX + name
     if name in ('road_line', 'road_zebra'):
@@ -250,7 +381,7 @@ for name in names:
                  'elements': [{'from': [3, 0, 11], 'to': [13, 16, 16], 'faces': fs}]}
         for y in (2, 7, 12): model['elements'].append(cube([3, y + 1, 9], [13, y + 2, 11], '#frame'))
         save_json(MODEL / (id + '.json'), model)
-    elif name in ('six_sign', 'yellow_brown_sign'):
+    elif name in WIDE_NAMES:
         for right in (False, True):
             side = 'right' if right else 'left'
             start, end = (8, 16) if right else (0, 8)
@@ -260,19 +391,35 @@ for name in names:
                                   'frame': 'snowyrails:block/district_rust'},
                      'elements': [{'from': [0, 1, 15], 'to': [16, 15, 16], 'faces': fs}]}
             save_json(MODEL / (id + '_' + side + '.json'), model)
+    elif name in SHELF_NAMES:
+        fs = faces('#case'); fs['north'] = {'texture': '#face', 'uv': [0, 0, 16, 16]}
+        model = {'parent': 'minecraft:block/block',
+                 'textures': {'particle': 'snowyrails:block/' + id, 'face': 'snowyrails:block/' + id,
+                              'case': 'minecraft:block/spruce_planks'},
+                 'elements': [{'from': [0, 0, 0], 'to': [16, 16, 16], 'faces': fs}]}
+        save_json(MODEL / (id + '.json'), model)
+    elif name == 'cash_register':
+        fs = faces('#case'); fs['north'] = {'texture': '#face', 'uv': [0, 0, 16, 16]}
+        fs['up'] = {'texture': '#face', 'uv': [0, 0, 16, 16]}
+        model = {'parent': 'minecraft:block/block',
+                 'textures': {'particle': 'snowyrails:block/' + id, 'face': 'snowyrails:block/' + id,
+                              'case': 'minecraft:block/gray_concrete'},
+                 'elements': [{'from': [1, 0, 2], 'to': [15, 7, 14], 'faces': fs},
+                              cube([3, 7, 7], [13, 11, 13], '#case')]}
+        save_json(MODEL / (id + '.json'), model)
     else:
         save_json(MODEL / (id + '.json'), plate_model(name, name in ('car_door_detail', 'ambulance_cross', 'stop_sign', 'main_road_sign')))
 
     variants = {}
     for direction, rotation in [('north', 0), ('east', 90), ('south', 180), ('west', 270)]:
-        if name in ('six_sign', 'yellow_brown_sign'):
+        if name in WIDE_NAMES:
             for right in (False, True):
                 key = f'facing={direction},right={str(right).lower()}'
                 variants[key] = {'model': 'snowyrails:block/' + id + ('_right' if right else '_left'), 'y': rotation}
         else:
             variants['facing=' + direction] = {'model': 'snowyrails:block/' + id, 'y': rotation}
     save_json(STATE / (id + '.json'), {'variants': variants})
-    item_model = id + '_left' if name in ('six_sign', 'yellow_brown_sign') else id
+    item_model = id + '_left' if name in WIDE_NAMES else id
     save_json(ITEM / (id + '.json'), {'parent': 'snowyrails:block/' + item_model})
     save_json(LOOT / (id + '.json'), {'type': 'minecraft:block', 'pools': [
         {'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': 'snowyrails:' + id}],

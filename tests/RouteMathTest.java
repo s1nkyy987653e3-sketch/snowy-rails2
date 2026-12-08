@@ -250,20 +250,35 @@ public final class RouteMathTest {
         var facades = java.util.EnumSet.noneOf(CityLayout.Facade.class);
         var shops = java.util.EnumSet.noneOf(CityLayout.Shop.class);
         var floors = new java.util.HashSet<Integer>();
-        int schools = 0, hospitals = 0;
+        int schools = 0, hospitals = 0, standalone = 0, residences = 0;
+        check(CityLayout.MAIN_ROAD_MAX_X - CityLayout.MAIN_ROAD_MIN_X + 1 == 10,
+                "main avenue must be exactly ten blocks wide");
         for (int i = 0; i < buildings.size(); i++) {
             Building b = buildings.get(i);
             check(b.number() == i + 1 && b.minX() > 8 && b.maxX() <= CityLayout.MAX_X
                             && b.minZ() >= CityLayout.MIN_Z && b.maxZ() <= CityLayout.MAX_Z,
                     "city building escaped the east-side station reservation: " + b);
-            check(b.floors() >= 2 && b.floors() <= 4, "invalid floor count: " + b);
-            floors.add(b.floors()); facades.add(b.facade()); shops.add(b.shop());
+            check(b.floors() >= 1 && b.floors() <= 4, "invalid floor count: " + b);
+            floors.add(b.floors()); facades.add(b.facade());
             if (b.kind() == CityLayout.Kind.SCHOOL) { schools++; check(b.floors() == 2, "school should be small"); }
             if (b.kind() == CityLayout.Kind.HOSPITAL) { hospitals++; check(b.floors() == 3, "hospital should be small"); }
-            if (b.kind() == CityLayout.Kind.RESIDENCE) check(b.shop() != CityLayout.Shop.NONE, "shop missing");
-            else check(b.shop() == CityLayout.Shop.NONE, "civic building mislabelled as a shop");
+            if (b.kind() == CityLayout.Kind.STORE) {
+                standalone++;
+                check(b.shop() == CityLayout.Shop.SIX && b.floors() == 1, "Шестёрочка must be a separate one-storey shop");
+            }
+            if (b.kind() == CityLayout.Kind.RESIDENCE) {
+                residences++;
+                check(b.shop() != CityLayout.Shop.NONE && b.shop() != CityLayout.Shop.SIX && b.floors() >= 2,
+                        "residence must have its own non-Шестёрочка ground-floor shop");
+            }
+            if (b.kind() == CityLayout.Kind.SCHOOL || b.kind() == CityLayout.Kind.HOSPITAL) {
+                check(b.shop() == CityLayout.Shop.NONE, "civic building mislabelled as a shop");
+            } else {
+                check(shops.add(b.shop()), "two buildings repeat the same shop identity: " + b);
+            }
             for (int road : CityLayout.LONGITUDINAL_ROADS) {
-                check(b.maxX() < road - 1 || b.minX() > road + 1, "building blocks an avenue: " + b);
+                check(b.maxX() < CityLayout.roadMinX(road) || b.minX() > CityLayout.roadMaxX(road),
+                        "building blocks an avenue: " + b);
             }
             for (int road : CityLayout.CROSS_STREETS) {
                 check(b.maxZ() < road - 1 || b.minZ() > road + 1, "building blocks a cross street: " + b);
@@ -304,10 +319,22 @@ public final class RouteMathTest {
                 }
             }
         }
-        check(schools == 1 && hospitals == 1 && floors.equals(java.util.Set.of(2, 3, 4)),
-                "city needs a small school, hospital and 2/3/4-storey buildings");
-        check(facades.size() == CityLayout.Facade.values().length && shops.size() == CityLayout.Shop.values().length,
-                "city facade or shop variety disappeared");
+        check(schools == 1 && hospitals == 1 && standalone == 1 && residences == 17
+                        && floors.equals(java.util.Set.of(1, 2, 3, 4)),
+                "city needs 17 residences, one separate shop, a small school and a hospital");
+        check(facades.size() == CityLayout.Facade.values().length && shops.size() == CityLayout.Shop.values().length - 1,
+                "city facade or unique shop variety disappeared");
+        for (CityLayout.Vehicle vehicle : CityLayout.VEHICLES) {
+            int reach = vehicle.kind() == CityLayout.VehicleKind.TRUCK ? 4 : 3;
+            check(vehicle.x() - 2 >= CityLayout.MIN_X && vehicle.x() + 2 <= CityLayout.MAX_X
+                            && vehicle.z() - reach >= CityLayout.MIN_Z && vehicle.z() + reach <= CityLayout.MAX_Z,
+                    "vehicle left the east-side reservation: " + vehicle);
+            for (Building b : buildings) {
+                check(vehicle.x() + 2 < b.minX() || vehicle.x() - 2 > b.maxX()
+                                || vehicle.z() + reach < b.minZ() || vehicle.z() - reach > b.maxZ(),
+                        "vehicle overlaps a building: " + vehicle + " / " + b);
+            }
+        }
         check(CityLayout.MAX_X <= station.clearMaxX() && CityLayout.MIN_Z >= -station.halfLengthZ()
                         && CityLayout.MAX_Z <= station.halfLengthZ(), "city extends beyond the old station reservation");
     }

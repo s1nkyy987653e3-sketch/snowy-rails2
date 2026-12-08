@@ -992,44 +992,63 @@ public class SnowyTerrainGameTests {
                         && level.getBlockState(rail).is(Blocks.RAIL), "city disturbed the railway, cable or west side");
         require(ruins.size() == 23, "20 cold buildings, garage yard and two kiosks must be registered, got " + ruins.size());
         var streets = cityReachableStreets(level, ox, bed, sz);
-        int shops = 0, schools = 0, hospitals = 0;
+        var storefronts = java.util.EnumSet.noneOf(CityLayout.Shop.class);
+        var interiors = new java.util.HashSet<java.util.List<Block>>();
+        var hobbies = new java.util.HashSet<Block>();
+        var plans = new java.util.HashSet<Integer>();
+        int residences = 0, standalone = 0, schools = 0, hospitals = 0;
         for (var b : CityLayout.buildings()) {
             int x0 = ox + b.minX(), x1 = ox + b.maxX(), z = sz + b.z();
-            BlockPos signPos = new BlockPos(x0 - 1, bed + 3, z - 3);
-            require(level.getBlockEntity(signPos) instanceof SignBlockEntity, "shop/civic sign is missing: " + b);
-            var sign = (SignBlockEntity) level.getBlockEntity(signPos);
-            String first = sign.getFrontText().getMessage(0, false).getString();
-            String second = sign.getFrontText().getMessage(1, false).getString();
-            if (b.kind() == CityLayout.Kind.SCHOOL) { schools++; require(first.equals("ШКОЛА № 3"), "school name missing"); }
-            else if (b.kind() == CityLayout.Kind.HOSPITAL) { hospitals++; require(first.equals("БОЛЬНИЦА"), "hospital name missing"); }
-            else {
-                shops++;
-                require(!first.isBlank(), "shop has a blank name: " + b);
-                if (b.shop() == CityLayout.Shop.SIX) require(first.equals("ШЕСТЁРОЧКА"), "grocery brand missing");
-                if (b.shop() == CityLayout.Shop.YELLOW_BROWN) require(first.equals("ЖЁЛТОЕ")
-                                && second.equals("КОРИЧНЕВОЕ"), "alcohol shop name missing");
-                if (b.shop() == CityLayout.Shop.SIX || b.shop() == CityLayout.Shop.YELLOW_BROWN) {
-                    Block brand = b.shop() == CityLayout.Shop.SIX ? ModBlocks.CITY_SIX_SIGN.get()
-                            : ModBlocks.CITY_YELLOW_BROWN_SIGN.get();
-                    BlockPos left = new BlockPos(x0 - 1, bed + 5, z - 4), right = left.south();
-                    var leftState = level.getBlockState(left); var rightState = level.getBlockState(right);
-                    require(leftState.is(brand) && rightState.is(brand)
-                                    && !leftState.getValue(CityShopSignBlock.RIGHT) && rightState.getValue(CityShopSignBlock.RIGHT)
-                                    && leftState.getValue(TrainDecoBlock.FACING) == Direction.WEST,
-                            "branded storefront does not have two correctly oriented halves: " + b);
+            Block expectedSign;
+            if (b.kind() == CityLayout.Kind.SCHOOL) {
+                schools++; expectedSign = ModBlocks.CITY_SCHOOL_SIGN.get();
+            } else if (b.kind() == CityLayout.Kind.HOSPITAL) {
+                hospitals++; expectedSign = ModBlocks.CITY_HOSPITAL_SIGN.get();
+            } else {
+                require(storefronts.add(b.shop()), "two city shops have the same identity: " + b);
+                var id = new net.minecraft.resources.ResourceLocation("snowyrails", b.shop().signId());
+                expectedSign = net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(id);
+                require(expectedSign != Blocks.AIR, "shop's custom sign is not registered: " + id);
+                if (b.kind() == CityLayout.Kind.STORE) {
+                    standalone++;
+                    require(b.shop() == CityLayout.Shop.SIX && b.floors() == 1,
+                            "Шестёрочка must be an independent single-storey shop");
+                    require(level.getBlockState(new BlockPos(ox + b.x(), bed + 4, z)).is(Blocks.ANDESITE),
+                            "standalone grocery roof is missing");
+                    BlockPos backStock = new BlockPos(x1 - 1, bed + 1, z + 3);
+                    require(level.getBlockEntity(backStock) instanceof TrainStorageBlockEntity
+                                    && hasVillageApproach(streets, backStock),
+                            "standalone grocery stockroom is inaccessible");
+                } else {
+                    residences++;
                 }
             }
+            assertCityWideSign(level, new BlockPos(x0 - 1, bed + 5, z - 4), Direction.WEST, expectedSign);
+            Block entry = b.kind() == CityLayout.Kind.RESIDENCE ? ModBlocks.CITY_ENTRY_SIGN.get()
+                    : b.kind() == CityLayout.Kind.STORE ? ModBlocks.CITY_DELIVERY_SIGN.get() : expectedSign;
+            assertCityWideSign(level, new BlockPos(x0 - 1, bed + 3, z + 2), Direction.WEST, entry);
             for (int dz : new int[]{-3, 3}) {
                 BlockPos door = new BlockPos(x0, bed + 1, z + dz);
                 require(cityPassable(level, door) && cityPassable(level, door.above()), "blocked exterior entrance " + b);
                 require(streets.contains(door.west()), "city entrance cannot be reached from the railway: " + b + " door=" + door);
             }
-            BlockPos groundStorage = new BlockPos(x1 - 1, bed + 1,
-                    z + (b.kind() == CityLayout.Kind.RESIDENCE ? -5 : -2));
+            boolean retail = b.kind() == CityLayout.Kind.RESIDENCE || b.kind() == CityLayout.Kind.STORE;
+            BlockPos groundStorage = new BlockPos(x1 - 1, bed + 1, z + (retail ? -5 : -2));
             require(level.getBlockEntity(groundStorage) instanceof TrainStorageBlockEntity,
                     "ground-floor storage missing: " + b);
             var groundReachable = cityReachableRoom(level, b, ox, bed, sz, 0, -3);
             require(hasVillageApproach(groundReachable, groundStorage), "ground-floor loot is inaccessible: " + b);
+            // Five real pieces of furniture form a signature; names alone cannot
+            // make duplicated rooms pass this check.
+            var signature = java.util.List.of(
+                    level.getBlockState(new BlockPos(x0 + 2, bed + 1, z - 5)).getBlock(),
+                    level.getBlockState(new BlockPos(x0 + 4, bed + 1, z - 5)).getBlock(),
+                    level.getBlockState(new BlockPos(x1 - 1, bed + 1, z - 4)).getBlock(),
+                    level.getBlockState(new BlockPos(x0 + 2, bed + 1, z - 1)).getBlock(),
+                    level.getBlockState(new BlockPos(x0 + 4, bed + 1, z - 1)).getBlock());
+            require(interiors.add(signature), "two ground floors repeat the same furniture: " + b + " " + signature);
+            BlockPos groundPoster = new BlockPos(x0 + (retail ? 3 : 4), bed + 2, z - 1);
+            require(isCityPoster(level, groundPoster), "business or civic poster missing: " + b);
             for (int floor = 0; floor < b.floors(); floor++) {
                 int fy = bed + floor * 4;
                 require(ruins.stream().anyMatch(box -> box.contains(ox + b.x() + 0.5, fy + 1, z - 2 + 0.5)),
@@ -1038,24 +1057,31 @@ public class SnowyTerrainGameTests {
                     BlockPos chest = new BlockPos(x1 - 1, fy + 1, z - 2);
                     require(level.getBlockEntity(chest) instanceof TrainStorageBlockEntity,
                             "upper-floor storage missing: " + b + " floor=" + floor);
+                    var reachable = cityReachableRoom(level, b, ox, bed, sz, floor, 3);
+                    require(hasVillageApproach(reachable, chest), "upper-floor loot is inaccessible: " + b + " floor=" + floor);
+                    require(isCityPoster(level, new BlockPos(x0 + 4, fy + 2, z - 1)),
+                            "upper-floor poster is missing: " + b + " floor=" + floor);
                     if (b.kind() == CityLayout.Kind.RESIDENCE) {
-                        BlockPos fridge = new BlockPos(x1 - 1, fy + 1, z - 4);
+                        int plan = Math.floorMod(b.number() + floor, 3);
+                        plans.add(plan);
+                        BlockPos fridge = new BlockPos(plan == 1 ? x0 + 1 : x1 - 1, fy + 1, plan == 1 ? z - 5 : z - 4);
                         require(level.getBlockState(fridge).is(ModBlocks.DISTRICT_FRIDGE_LOWER.get())
                                         && level.getBlockState(fridge.above()).is(ModBlocks.DISTRICT_FRIDGE_UPPER.get())
                                         && level.getBlockEntity(fridge) instanceof TrainStorageBlockEntity
-                                        && level.getBlockEntity(fridge.above()) instanceof TrainStorageBlockEntity,
-                                "apartment kitchen or fridge is missing: " + b + " floor=" + floor);
-                        if (Math.floorMod(b.number() + floor, 3) == 0) {
-                            BlockPos carpet = new BlockPos(x0 + 1, fy + 2, sz + b.minZ() + 1);
-                            require(level.getBlockState(carpet).is(ModBlocks.VILLAGE_WALL_CARPET.get()),
-                                    "apartment wall carpet is missing: " + b + " floor=" + floor);
+                                        && level.getBlockEntity(fridge.above()) instanceof TrainStorageBlockEntity
+                                        && hasVillageApproach(reachable, fridge),
+                                "apartment kitchen or reachable fridge is missing: " + b + " floor=" + floor);
+                        BlockPos bedPos = new BlockPos(plan == 2 ? x0 + 2 : x1 - 2, fy + 1, z - 5);
+                        require(level.getBlockState(bedPos).is(ModBlocks.DISTRICT_BED.get())
+                                        || level.getBlockState(bedPos).is(ModBlocks.DISTRICT_BED_RED.get()),
+                                "apartment bed missing: " + b);
+                        require(level.getBlockState(new BlockPos(x0 + 3, fy + 1, z - 3)).getBlock()
+                                        instanceof net.minecraft.world.level.block.CarpetBlock,
+                                "apartment rug is missing: " + b);
+                        if (floor == 1) {
+                            Block hobby = level.getBlockState(new BlockPos(x1 - 1, fy + 1, z + 2)).getBlock();
+                            require(hobby != Blocks.AIR && hobbies.add(hobby), "residence hobby is repeated or missing: " + b);
                         }
-                    }
-                    var reachable = cityReachableRoom(level, b, ox, bed, sz, floor, 3);
-                    require(hasVillageApproach(reachable, chest), "upper-floor loot is inaccessible: " + b + " floor=" + floor);
-                    if (b.kind() == CityLayout.Kind.RESIDENCE) {
-                        require(hasVillageApproach(reachable, new BlockPos(x1 - 1, fy + 1, z - 4)),
-                                "apartment refrigerator is inaccessible: " + b + " floor=" + floor);
                     } else if (b.kind() == CityLayout.Kind.SCHOOL) {
                         require(level.getBlockState(new BlockPos(x1 - 1, fy + 1, z - 4)).is(ModBlocks.TRAIN_BOOKSHELF.get())
                                         && level.getBlockState(new BlockPos(x0 + 4, fy + 1, z - 5)).is(ModBlocks.DISTRICT_TABLE.get()),
@@ -1085,59 +1111,96 @@ public class SnowyTerrainGameTests {
                 }
             }
         }
-        require(shops == 18 && schools == 1 && hospitals == 1, "wrong city buildings");
-        for (BlockPos fire : new BlockPos[]{new BlockPos(ox + 10, bed + 1, sz - 8),
+        require(residences == 17 && standalone == 1 && schools == 1 && hospitals == 1 && storefronts.size() == 18
+                        && interiors.size() == 20 && hobbies.size() == 17 && plans.size() == 3,
+                "city needs 20 different interiors, 17 individual residences, school, hospital and standalone grocery");
+        for (int x = CityLayout.MAIN_ROAD_MIN_X; x <= CityLayout.MAIN_ROAD_MAX_X; x++) {
+            var road = level.getBlockState(new BlockPos(ox + x, bed, sz));
+            require(road.is(ModBlocks.DISTRICT_ASPHALT.get()) || road.is(ModBlocks.CITY_ROAD_LINE.get()),
+                    "main avenue has a gap in its ten-block width at x=" + x);
+            require(level.getBlockState(new BlockPos(ox + x, bed, sz - 58)).is(ModBlocks.CITY_ROAD_ZEBRA.get()),
+                    "zebra does not cover the full main avenue at x=" + x);
+        }
+        require(!level.getBlockState(new BlockPos(ox + CityLayout.MAIN_ROAD_MAX_X + 1, bed, sz))
+                        .is(ModBlocks.DISTRICT_ASPHALT.get()), "main avenue is wider than ten blocks");
+        for (BlockPos fire : new BlockPos[]{new BlockPos(ox + 19, bed + 1, sz + 1),
                 new BlockPos(ox + 29, bed + 1, sz + 19)}) {
             var state = level.getBlockState(fire);
             require(state.is(ModBlocks.STATION_CAMPFIRE.get()) && !state.getValue(TimedCampfireBlock.LIT)
                             && !state.getValue(TimedCampfireBlock.EXHAUSTED)
-                            && state.getValue(TimedCampfireBlock.BURN_STAGE) == 0
-                            && hasVillageApproach(streets, fire),
+                            && state.getValue(TimedCampfireBlock.BURN_STAGE) == 0 && hasVillageApproach(streets, fire),
                     "a reachable, fresh extinguished city campfire is missing: " + fire);
         }
-        require(level.getBlockState(new BlockPos(ox + 30, bed, sz)).is(ModBlocks.DISTRICT_ASPHALT.get())
-                        && level.getBlockState(new BlockPos(ox + 31, bed, sz)).is(ModBlocks.CITY_ROAD_LINE.get())
-                        && level.getBlockState(new BlockPos(ox + 30, bed, sz - 8)).is(ModBlocks.CITY_ROAD_ZEBRA.get()),
-                "street asphalt, centre line or pedestrian crossing is missing");
-        BlockPos pedestrian = new BlockPos(ox + 15, bed + 3, sz - 58);
+        BlockPos pedestrian = new BlockPos(ox + 19, bed + 3, sz - 58);
         require(level.getBlockState(pedestrian).is(ModBlocks.CITY_PEDESTRIAN_SIGN.get())
                         && level.getBlockState(pedestrian).getValue(TrainDecoBlock.FACING) == Direction.NORTH,
                 "pedestrian crossing sign disappeared or faces the wrong way");
-        BlockPos signal = new BlockPos(ox + 11, bed + 4, sz - 52);
+        BlockPos signal = new BlockPos(ox + 19, bed + 4, sz - 52);
         require(level.getBlockState(signal).is(ModBlocks.CITY_TRAFFIC_LIGHT.get())
                         && level.getBlockState(signal).getLightEmission() == 0,
                 "unpowered traffic signal is missing or emits light");
-        require(level.getBlockState(new BlockPos(ox + 12, bed + 1, sz - 65)).is(ModBlocks.CITY_CAR_WHEEL.get())
-                        && level.getBlockState(new BlockPos(ox + 13, bed + 1, sz - 67)).is(ModBlocks.CITY_CAR_GRILLE.get())
-                        && level.getBlockState(new BlockPos(ox + 12, bed + 1, sz - 67)).is(ModBlocks.CITY_CAR_HEADLIGHT.get()),
+        require(level.getBlockState(new BlockPos(ox + 11, bed + 1, sz - 65)).is(ModBlocks.CITY_CAR_WHEEL.get())
+                        && level.getBlockState(new BlockPos(ox + 12, bed + 1, sz - 67)).is(ModBlocks.CITY_CAR_GRILLE.get())
+                        && level.getBlockState(new BlockPos(ox + 11, bed + 1, sz - 67)).is(ModBlocks.CITY_CAR_HEADLIGHT.get()),
                 "textured vehicle wheel, grille or headlight is missing");
-        require(level.getBlockState(new BlockPos(ox + 45, bed + 2, sz + 49)).is(ModBlocks.CITY_AMBULANCE_CROSS.get())
-                        && level.getBlockState(new BlockPos(ox + 47, bed + 4, sz + 48)).is(Blocks.SMOOTH_STONE_SLAB),
+        for (CityLayout.Vehicle car : CityLayout.VEHICLES) {
+            int roofY = car.kind() == CityLayout.VehicleKind.VAN ? 4 : 3;
+            for (int side : new int[]{-1, 1}) {
+                BlockPos roof = new BlockPos(ox + car.x() + side, bed + roofY, sz + car.z() - 1);
+                var state = level.getBlockState(roof);
+                require(state.is(Blocks.SMOOTH_STONE_SLAB)
+                                && state.getValue(net.minecraft.world.level.block.SlabBlock.TYPE)
+                                == net.minecraft.world.level.block.state.properties.SlabType.BOTTOM
+                                && Block.isShapeFullBlock(level.getBlockState(roof.below()).getCollisionShape(level, roof.below())),
+                        "vehicle roof is floating or has no supporting pillars: " + car + " / " + roof);
+            }
+        }
+        require(level.getBlockState(new BlockPos(ox + 45, bed + 2, sz + 49)).is(ModBlocks.CITY_AMBULANCE_CROSS.get()),
                 "the medical van or its unlit insignia is missing");
         BlockPos truckCrate = new BlockPos(ox + 31, bed + 2, sz + 28);
         BlockPos truckAccess = truckCrate.south();
         require(level.getBlockEntity(truckCrate) instanceof TrainStorageBlockEntity
                         && cityPassable(level, truckAccess) && cityPassable(level, truckAccess.above()),
                 "cargo truck or its accessible supply crate is missing");
+        assertCityWideSign(level, new BlockPos(ox + 51, bed + 3, sz + 1), Direction.SOUTH, ModBlocks.CITY_GARAGE_SIGN.get());
+        assertCityWideSign(level, new BlockPos(ox + 56, bed + 3, sz + 1), Direction.SOUTH, ModBlocks.CITY_GARAGE_SIGN.get());
         BlockPos garageCrate = new BlockPos(ox + 59, bed + 1, sz - 6);
-        require(level.getBlockEntity(new BlockPos(ox + 52, bed + 3, sz + 1)) instanceof SignBlockEntity
-                        && level.getBlockEntity(garageCrate) instanceof TrainStorageBlockEntity
-                        && hasVillageApproach(streets, garageCrate),
-                "garage sign or accessible equipment is missing");
-        for (BlockPos kioskSign : new BlockPos[]{new BlockPos(ox + 49, bed + 3, sz + 5),
-                new BlockPos(ox + 57, bed + 3, sz + 7)}) {
-            require(level.getBlockEntity(kioskSign) instanceof SignBlockEntity
-                            && !((SignBlockEntity) level.getBlockEntity(kioskSign)).getFrontText()
-                                    .getMessage(0, false).getString().isBlank(), "a kiosk has no sign: " + kioskSign);
-        }
+        require(level.getBlockEntity(garageCrate) instanceof TrainStorageBlockEntity && hasVillageApproach(streets, garageCrate),
+                "garage equipment is missing or inaccessible");
+        assertCityWideSign(level, new BlockPos(ox + 49, bed + 3, sz + 4), Direction.WEST, ModBlocks.CITY_NEWS_SIGN.get());
+        assertCityWideSign(level, new BlockPos(ox + 57, bed + 3, sz + 7), Direction.SOUTH, ModBlocks.CITY_VEGETABLES_SIGN.get());
         for (BlockPos kioskAisle : new BlockPos[]{new BlockPos(ox + 51, bed + 1, sz + 5),
                 new BlockPos(ox + 57, bed + 1, sz + 5)}) {
-            require(streets.contains(kioskAisle)
-                            && level.getBlockEntity(kioskAisle.east()) instanceof TrainStorageBlockEntity,
+            require(streets.contains(kioskAisle) && level.getBlockEntity(kioskAisle.east()) instanceof TrainStorageBlockEntity,
                     "kiosk entrance or storage approach is blocked: " + kioskAisle);
         }
-        System.out.println("SNOWYRAILS_TEST_FIXTURE station3 buildings=20 shops=18 school=1 hospital=1 kiosks=2 rails=preserved");
+        assertCityWideSign(level, new BlockPos(ox + 19, bed + 3, sz - 1), Direction.WEST, ModBlocks.CITY_STATION_SIGN.get());
+        for (int x = CityLayout.MIN_X; x <= CityLayout.MAX_X; x++) {
+            for (int z = CityLayout.MIN_Z; z <= CityLayout.MAX_Z; z++) {
+                for (int y = 1; y <= 9; y++) {
+                    BlockPos p = new BlockPos(ox + x, bed + y, sz + z);
+                    require(!(level.getBlockState(p).getBlock() instanceof net.minecraft.world.level.block.SignBlock),
+                            "vanilla text sign remains in the city at " + p);
+                }
+            }
+        }
+        System.out.println("SNOWYRAILS_TEST_FIXTURE station3 buildings=20 uniqueInteriors=20 standaloneSix=1 avenueWidth=10 vehicleRoofs=supported rails=preserved");
         succeedAndLog(helper, "stationThreeCityIsWalkableAndOneSided");
+    }
+
+    private static void assertCityWideSign(net.minecraft.server.level.ServerLevel level, BlockPos left,
+            Direction facing, Block expected) {
+        BlockPos right = left.relative(facing.getCounterClockWise());
+        var first = level.getBlockState(left); var second = level.getBlockState(right);
+        require(first.is(expected) && second.is(expected)
+                        && !first.getValue(CityShopSignBlock.RIGHT) && second.getValue(CityShopSignBlock.RIGHT)
+                        && first.getValue(TrainDecoBlock.FACING) == facing && second.getValue(TrainDecoBlock.FACING) == facing,
+                "illustrated sign is missing or reversed at " + left);
+    }
+
+    private static boolean isCityPoster(net.minecraft.server.level.ServerLevel level, BlockPos p) {
+        var id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(level.getBlockState(p).getBlock());
+        return id != null && id.getNamespace().equals("snowyrails") && id.getPath().startsWith("third_station_poster_");
     }
 
     /** Flat, two-block-high walking paths, starting at the railway edge and avoiding city obstacles. */
@@ -1186,7 +1249,8 @@ public class SnowyTerrainGameTests {
 
     private static boolean cityPassable(net.minecraft.server.level.ServerLevel level, BlockPos p) {
         var state = level.getBlockState(p);
-        return state.is(Blocks.SNOW) || state.getCollisionShape(level, p).isEmpty();
+        return state.is(Blocks.SNOW) || state.getBlock() instanceof net.minecraft.world.level.block.CarpetBlock
+                || state.getCollisionShape(level, p).isEmpty();
     }
 
     @GameTest(template = "empty")
