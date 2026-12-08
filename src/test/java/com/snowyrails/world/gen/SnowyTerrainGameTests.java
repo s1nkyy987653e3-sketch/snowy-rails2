@@ -676,6 +676,7 @@ public class SnowyTerrainGameTests {
             }
         }
         require(logs >= 20, "classic-world village forest feature failed to grow trees: " + logs);
+        System.out.println("SNOWYRAILS_TEST_FIXTURE villageForest spruceLogs=" + logs + " occupiedChest=preserved");
         succeedAndLog(helper, "villageForestFeaturePreservesOccupiedBlocks");
     }
 
@@ -962,6 +963,7 @@ public class SnowyTerrainGameTests {
                         && level.getBlockEntity(playerChest) == storage
                         && storage.getItem(0).is(Items.DIAMOND) && storage.getItem(0).getCount() == 4,
                 "previously built village or player inventory was replaced");
+        System.out.println("SNOWYRAILS_TEST_FIXTURE builtVillage savedFlag=preserved inventory=preserved");
         succeedAndLog(helper, "builtVillageIsNotReplaced");
     }
 
