@@ -849,10 +849,9 @@ final class StationCityDistrict {
 
     private static void buildStreetFurniture(Canvas c) {
         for (CityLayout.StreetFixture fixture : CityLayout.streetFurniture()) placeRoadFixture(c, fixture);
+        for (CityLayout.StreetLamp lamp : CityLayout.streetLamps()) placeStreetLamp(c, lamp);
         for (int row = 0; row < 7; row++) {
             int z = -66 + row * 22;
-            streetLamp(c, 19, z + 6, -1);
-            if (row % 2 == 0) streetLamp(c, 45, z + 6, 1);
             c.set(19, 1, z - 6, ModBlocks.DISTRICT_BENCH.get().defaultBlockState()
                     .setValue(TrainChairBlock.FACING, Direction.WEST));
             if (row % 2 == 0) {
@@ -869,11 +868,19 @@ final class StationCityDistrict {
         c.coldCampfire(29, 1, 19, Direction.EAST);
     }
 
-    private static void streetLamp(Canvas c, int x, int z, int arm) {
-        c.set(x, 1, z, Blocks.COBBLESTONE_WALL);
-        for (int y = 2; y <= 5; y++) c.setConn(x, y, z, Blocks.IRON_BARS);
-        c.slab(x + arm, 5, z, Blocks.POLISHED_BLACKSTONE_SLAB, true);
-        c.set(x + arm, 4, z, Blocks.IRON_TRAPDOOR);
+    /** A slender five-block lamp with the same bent metal posts as the road signs. */
+    static void placeStreetLamp(Canvas c, CityLayout.StreetLamp lamp) {
+        int x = lamp.x(), z = lamp.z();
+        BlockState pole = ModBlocks.CITY_ROAD_POST.get().defaultBlockState()
+                .setValue(TrainDecoBlock.FACING, Direction.NORTH)
+                .setValue(CityRoadFixtureBlock.VARIANT, lamp.variant());
+        c.set(x, 1, z, pole.setValue(CityRoadPostBlock.SEGMENT, CityRoadPostBlock.BASE));
+        for (int y = 2; y <= 4; y++)
+            c.set(x, y, z, pole.setValue(CityRoadPostBlock.SEGMENT, CityRoadPostBlock.SHAFT));
+        c.set(x, 5, z, ModBlocks.CITY_STREET_LAMP.get().defaultBlockState()
+                .setValue(TrainDecoBlock.FACING, Direction.NORTH)
+                .setValue(CityRoadFixtureBlock.VARIANT, lamp.variant())
+                .setValue(CityRoadFixtureBlock.MIRROR, lamp.mirrorArm()));
     }
 
     static Block roadFixtureBlock(CityLayout.StreetFixtureKind kind) {

@@ -3,6 +3,7 @@
 from pathlib import Path
 import hashlib
 import json
+import math
 import re
 import struct
 import sys
@@ -31,7 +32,8 @@ INTERIOR_NAMES = (*DISPLAY_NAMES, 'shop_counter', 'pharmacy_counter', 'pickup_co
                   'school_chair', 'fluorescent_fixture', 'rug_red', 'rug_green', 'rug_blue',
                   'pickup_wall', 'pickup_tile', 'pharmacy_tile')
 NAMES = ('road_line', 'road_zebra', 'car_wheel', 'car_window', 'car_grille', 'car_headlight', 'car_taillight', 'car_rear',
-         'car_door_detail', 'ambulance_cross', 'pedestrian_sign', 'stop_sign', 'main_road_sign', 'traffic_light', 'road_post',
+         'car_door_detail', 'ambulance_cross', 'pedestrian_sign', 'stop_sign', 'main_road_sign', 'traffic_light',
+         'road_post', 'street_lamp',
          *WIDE_NAMES, *POSTER_NAMES, *SHELF_NAMES, 'cash_register', *INTERIOR_NAMES)
 
 
@@ -106,7 +108,7 @@ for suffix in NAMES:
     state = load(ASSETS / 'blockstates' / (name + '.json'))['variants']
     is_shop = suffix in WIDE_NAMES
     is_curtain = suffix == 'fitting_curtain'
-    is_road_head = suffix in ('pedestrian_sign', 'stop_sign', 'main_road_sign', 'traffic_light')
+    is_road_head = suffix in ('pedestrian_sign', 'stop_sign', 'main_road_sign', 'traffic_light', 'street_lamp')
     is_road_post = suffix == 'road_post'
     assert len(state) == (48 if is_road_head or is_road_post else 28 if suffix == 'car_wheel'
                           else 12 if suffix == 'car_window' else 16 if is_curtain else 8 if is_shop else 4), name
@@ -161,22 +163,76 @@ def is_connected(parts):
     return len(seen) == len(parts)
 
 for name in ('pedestrian_sign', 'stop_sign', 'main_road_sign'):
-    for variant in range(1, 5):
-        model = load(road_models / f'third_station_{name}_v{variant}.json')
-        assert model['render_type'] == 'minecraft:cutout'
-        assert all(t.startswith('snowyrails:') for t in model['textures'].values()), name
-        sheets = [e for e in model['elements'] if e['faces']['north']['texture'] == '#face']
-        assert sheets and is_connected(sheets), f'{name} v{variant}: detached sheet fragment'
-        assert len({json.dumps(e.get('rotation'), sort_keys=True) for e in sheets}) == 1, name
-        assert any(e['faces']['north']['texture'] == '#metal' and e['from'][1] == 0
-                   for e in model['elements']), f'{name}: head must connect to its post'
-        assert model['textures']['face'].endswith('_broken' if variant in (2, 4) else name)
-        if variant >= 3:
-            assert sheets[0]['rotation']['angle'] == (22.5 if variant == 3 else -22.5), name
-    _, _, normal = png(road_textures / f'third_station_{name}.png')
-    _, _, broken = png(road_textures / f'third_station_{name}_broken.png')
+    images = {broken: png(road_textures / f'third_station_{name}{"_broken" if broken else ""}.png')
+              for broken in (False, True)}
+    normal, broken = images[False][2], images[True][2]
     assert normal != broken, f'{name}: damage must be visible'
     assert len({p for p in broken if p[3]}) >= 25, f'{name}: missing weathered paint/rust'
+    for pixels in (normal, broken):
+        opaque = {(i % 64, i // 64) for i, pixel in enumerate(pixels) if pixel[3]}
+        remaining = set(opaque)
+        todo = [remaining.pop()]
+        while todo:
+            x, y = todo.pop()
+            for neighbour in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)):
+                if neighbour in remaining:
+                    remaining.remove(neighbour)
+                    todo.append(neighbour)
+        assert not remaining, f'{name}: opaque artwork contains a detached island'
+    states = load(ASSETS / 'blockstates' / f'third_station_{name}.json')['variants']
+    for direction, angle in [('north', 0), ('east', 90), ('south', 180), ('west', 270)]:
+        for variant in range(6):
+            for mirrored in ('false', 'true'):
+                state = states[f'facing={direction},mirror={mirrored},variant={variant}']
+                assert state.get('y', 0) == angle and not state.get('uvlock', False), state
+                model = load(road_models / (state['model'].split('/')[-1] + '.json'))
+                assert model['render_type'] == 'minecraft:cutout'
+                assert all(t.startswith('snowyrails:') for t in model['textures'].values()), name
+                offset = -3.5 if variant == 3 else 3.5 if variant == 4 else 0
+                center = 8 + offset
+                depth = 14.8 if variant == 0 else 5.7
+                face = [e for e in model['elements'] if e['faces'].get('north', {}).get('texture') == '#face']
+                assert len(face) == 1, f'{name} v{variant}: artwork must be a single unbroken quad'
+                face = face[0]
+                assert face['from'] == [center - 7, 1.5, round(depth - .02, 3)]
+                assert face['to'] == [center + 7, 15.5, depth]
+                assert set(face['faces']) == {'north'} and face['faces']['north']['uv'] == [0, 0, 16, 16]
+                assert not face['faces']['north'].get('rotation', 0)
+                # Minecraft FaceInfo.NORTH visits maxX/top, maxX/bottom,
+                # minX/bottom, minX/top. BlockFaceUV assigns minU to the
+                # first two vertices. Verify the whole image is not mirrored.
+                vertices = [(face['to'][0], face['to'][1]), (face['to'][0], face['from'][1]),
+                            (face['from'][0], face['from'][1]), (face['from'][0], face['to'][1])]
+                uv = [(0, 0), (0, 16), (16, 16), (16, 0)]
+                for (x, y), (u, v) in zip(vertices, uv):
+                    assert abs(u - (center + 7 - x) * 16 / 14) < 0.001
+                    assert abs(v - (15.5 - y) * 16 / 14) < 0.001
+                backing = [e for e in model['elements']
+                           if e['faces'].get('south', {}).get('texture') == '#metal'
+                           and 'north' not in e['faces']
+                           and e['from'][2] == depth and e['to'][2] == round(depth + .8, 3)]
+                assert backing and is_connected(backing), f'{name} v{variant}: detached metal fragment'
+                assert all(e.get('rotation') == face.get('rotation') for e in backing), name
+                if variant in (3, 4):
+                    assert face['rotation']['angle'] == (22.5 if variant == 3 else -22.5), name
+                else:
+                    assert 'rotation' not in face
+                if variant:
+                    assert any(e['faces'].get('north', {}).get('texture') == '#metal' and e['from'][1] == 0
+                               for e in model['elements']), f'{name}: head must connect to its post'
+                is_broken = variant in (2, 4)
+                assert model['textures']['face'].endswith('_broken' if is_broken else name)
+                # Every opaque texel must lie over physical backing. In
+                # particular, a chipped edge cannot appear on the opposite
+                # side or leave a floating painted strip as in the regression.
+                for v in range(64):
+                    y = 15.5 - (v + .5) * 14 / 64
+                    for u in range(64):
+                        if not images[is_broken][2][v * 64 + u][3]: continue
+                        x = center + 7 - (u + .5) * 14 / 64
+                        assert any(e['from'][0] - .001 <= x <= e['to'][0] + .001
+                                   and e['from'][1] - .001 <= y <= e['to'][1] + .001 for e in backing), \
+                               f'{name} v{variant} {direction}: face texel ({u},{v}) has no metal behind it'
 
 for variant in range(1, 5):
     base = load(road_models / f'third_station_road_post_base_v{variant}.json')
@@ -209,9 +265,49 @@ for mirrored in ('', '_mirror'):
     fallen = load(road_models / f'third_station_traffic_light_v5{mirrored}.json')
     assert max(e['to'][1] for e in fallen['elements']) <= 6 and len(fallen['elements']) >= 6
 
+# Every streetlight is a connected, unpowered assembly, with an actual bent
+# bracket, dimensioned metal cowl and a lens. Check both arm directions and
+# both bent shaft offsets, including the rotated coordinates, not just JSON.
+def actual_bounds(element):
+    rotation = element.get('rotation')
+    corners = [(x, y, z) for x in (element['from'][0], element['to'][0])
+               for y in (element['from'][1], element['to'][1])
+               for z in (element['from'][2], element['to'][2])]
+    if rotation:
+        assert rotation['axis'] == 'z' and not rotation.get('rescale', False)
+        ox, oy, _ = rotation['origin']
+        a = math.radians(rotation['angle'])
+        corners = [(ox + (x - ox) * math.cos(a) - (y - oy) * math.sin(a),
+                    oy + (x - ox) * math.sin(a) + (y - oy) * math.cos(a), z) for x, y, z in corners]
+    return {'from': [min(c[i] for c in corners) for i in range(3)],
+            'to': [max(c[i] for c in corners) for i in range(3)]}
+
+normal_lens = png(road_textures / 'third_station_street_lamp_glass.png')[2]
+broken_lens = png(road_textures / 'third_station_street_lamp_glass_broken.png')[2]
+assert all(p[3] == 255 for p in normal_lens) and any(p[3] == 0 for p in broken_lens)
+for variant in range(1, 5):
+    for mirror in (False, True):
+        suffix = '_mirror' if mirror else ''
+        lamp = load(road_models / f'third_station_street_lamp_v{variant}{suffix}.json')
+        assert lamp['render_type'] == 'minecraft:cutout'
+        assert lamp['textures']['glass'].endswith('_broken' if variant in (2, 4) else 'glass')
+        assert len(lamp['elements']) >= 10
+        assert len([e for e in lamp['elements'] if e['faces']['down']['texture'] == '#glass']) == 1
+        arm = [e for e in lamp['elements'] if 'rotation' in e]
+        assert len(arm) == 1 and arm[0]['rotation']['angle'] == (22.5 if mirror else -22.5)
+        pole = lamp['elements'][0]
+        expected_center = 8 + (-3.5 if variant == 3 else 3.5 if variant == 4 else 0)
+        assert abs((pole['from'][0] + pole['to'][0]) / 2 - expected_center) < .001
+        bounds = [actual_bounds(e) for e in lamp['elements']]
+        assert is_connected(bounds), f'v{variant}{suffix}: lamp parts are detached after rotation'
+        assert all(-16 <= e['from'][0] and e['to'][0] <= 32
+                   and 0 <= e['from'][1] and e['to'][1] <= 16 for e in bounds), \
+               f'v{variant}{suffix}: lamp extends beyond its checked overhead cells'
+        assert max(e['to'][0] for e in bounds) > 16 if mirror else min(e['from'][0] for e in bounds) < 0
+
 # Vanilla's JSON parser only accepts element coordinates in [-16, 32] and the
 # specified rotation angles. UVs must remain inside the atlas on every face.
-for stem in ('pedestrian_sign', 'stop_sign', 'main_road_sign', 'traffic_light', 'road_post'):
+for stem in ('pedestrian_sign', 'stop_sign', 'main_road_sign', 'traffic_light', 'road_post', 'street_lamp'):
     for path in road_models.glob(f'third_station_{stem}*.json'):
         model = load(path)
         for e in model.get('elements', []):

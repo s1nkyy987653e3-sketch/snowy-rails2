@@ -476,6 +476,34 @@ public final class RouteMathTest {
         check(styles.get(CityLayout.StreetFixtureKind.SIGNAL).containsAll(java.util.Set.of(1, 2, 3, 4))
                         && mirroredSignals.size() == 2 && fallen == 2,
                 "signals need intact, damaged, both bends, both arm directions and a few fallen examples");
+        var expectedLamps = java.util.List.of(new Cell(19, -60), new Cell(45, -60), new Cell(19, -38),
+                new Cell(19, -16), new Cell(45, -16), new Cell(19, 6), new Cell(19, 28),
+                new Cell(45, 28), new Cell(19, 50), new Cell(19, 72), new Cell(45, 72));
+        check(CityLayout.streetLamps().size() == expectedLamps.size(), "saved lamp progress count changed");
+        var lampStyles = new java.util.HashSet<Integer>();
+        for (int i = 0; i < expectedLamps.size(); i++) {
+            var lamp = CityLayout.streetLamps().get(i);
+            check(new Cell(lamp.x(), lamp.z()).equals(expectedLamps.get(i)), "saved lamp order changed: " + lamp);
+            check(positions.add(new Cell(lamp.x(), lamp.z())), "lamp overlaps a road fixture: " + lamp);
+            check(CityLayout.isCitySurface(lamp.x(), lamp.z()), "lamp is outside the city: " + lamp);
+            check(lamp.mirrorArm() == (lamp.x() == 45), "lamp arm must face its avenue: " + lamp);
+            check(lamp.variant() < 3 || lamp.variant() == (lamp.mirrorArm() ? 4 : 3),
+                    "bent lamp points toward a facade: " + lamp);
+            lampStyles.add(lamp.variant());
+            for (Building b : CityLayout.buildings()) {
+                check(lamp.x() < b.minX() || lamp.x() > b.maxX() || lamp.z() < b.minZ() || lamp.z() > b.maxZ(),
+                        "lamp overlaps a building: " + lamp + " / " + b);
+            }
+            for (int street : CityLayout.CROSS_STREETS) for (int avenue : CityLayout.LONGITUDINAL_ROADS) {
+                int min = CityLayout.roadMinX(avenue), max = CityLayout.roadMaxX(avenue);
+                boolean acrossAvenue = Math.abs(lamp.z() - street) == 3
+                        && lamp.x() >= Math.max(CityLayout.MIN_X, min - 1) && lamp.x() <= max + 1;
+                boolean acrossSideStreet = Math.abs(lamp.z() - street) <= 1
+                        && (lamp.x() == Math.max(CityLayout.MIN_X, min - 1) || lamp.x() == max + 1);
+                check(!acrossAvenue && !acrossSideStreet, "lamp blocks a zebra approach: " + lamp);
+            }
+        }
+        check(lampStyles.containsAll(java.util.Set.of(1, 2, 3, 4)), "streetlight damage variants are missing");
     }
 
     private static void testWaterTransitions() {

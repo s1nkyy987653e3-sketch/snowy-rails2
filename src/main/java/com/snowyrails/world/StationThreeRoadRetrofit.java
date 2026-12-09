@@ -69,7 +69,7 @@ final class StationThreeRoadRetrofit {
         }
     }
 
-    private static boolean recognizedCity(RouteSavedData route, int ox, int by, int sz) {
+    static boolean recognizedCity(RouteSavedData route, int ox, int by, int sz) {
         // Both stable, saved cold-ruin boxes identify the widened city. Merely
         // building similar blocks near an older station is not sufficient.
         for (int index : new int[]{0, 1}) {

@@ -9,6 +9,7 @@ import com.snowyrails.block.CityCarWindowBlock;
 import com.snowyrails.block.CityFittingCurtainBlock;
 import com.snowyrails.block.CityRoadFixtureBlock;
 import com.snowyrails.block.CityRoadPostBlock;
+import com.snowyrails.block.CityStreetLampBlock;
 import com.snowyrails.block.DistrictBeaconPostBlock;
 import com.snowyrails.block.DistrictTableBlock;
 import com.snowyrails.block.FlickeringLampBlock;
@@ -394,6 +395,8 @@ public final class ModBlocks {
     public static final RegistryObject<Block> CITY_TRAFFIC_LIGHT = cityRoadFixture("third_station_traffic_light", true);
     public static final RegistryObject<Block> CITY_ROAD_POST = BLOCKS.register("third_station_road_post",
             () -> new CityRoadPostBlock(metalProps(MapColor.METAL, 1.8F).noOcclusion()));
+    public static final RegistryObject<Block> CITY_STREET_LAMP = BLOCKS.register("third_station_street_lamp",
+            () -> new CityStreetLampBlock(metalProps(MapColor.METAL, 1.8F).noOcclusion()));
     public static final RegistryObject<Block> CITY_SIX_SIGN = BLOCKS.register("third_station_six_sign",
             () -> new CityShopSignBlock(metalProps(MapColor.COLOR_GREEN, 1.0F).noOcclusion().noCollission()));
     public static final RegistryObject<Block> CITY_YELLOW_BROWN_SIGN = BLOCKS.register("third_station_yellow_brown_sign",

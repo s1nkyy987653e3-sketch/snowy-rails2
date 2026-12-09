@@ -54,4 +54,16 @@ public final class RouteRetrofitTestAccess {
     public static boolean stationThreeRoadsChecked(RouteSavedData route) {
         return route.areStationThreeRoadsChecked();
     }
+
+    public static void retrofitStationThreeLampsNear(ServerLevel level, RouteSavedData route, double anchorZ) {
+        StationThreeLampRetrofit.applyNear(level, route, anchorZ);
+    }
+
+    public static boolean stationThreeLampChecked(RouteSavedData route, int index) {
+        return route.isStationThreeLampChecked(index);
+    }
+
+    public static boolean stationThreeLampsChecked(RouteSavedData route) {
+        return route.areStationThreeLampsChecked();
+    }
 }

@@ -208,6 +208,28 @@ public final class CityLayout {
     private static final List<StreetFixture> STREET_FURNITURE = createStreetFurniture();
     public static List<StreetFixture> streetFurniture() { return STREET_FURNITURE; }
 
+    /** Stable order and coordinates are also used for per-lamp old-save upgrades. */
+    public record StreetLamp(int x, int z, int variant, boolean mirrorArm) { }
+
+    private static List<StreetLamp> createStreetLamps() {
+        List<StreetLamp> out = new ArrayList<>(11);
+        for (int row = 0; row < 7; row++) {
+            int z = -66 + row * 22 + 6;
+            int style = switch (row % 4) { case 0 -> 1; case 1 -> 2; default -> 3; };
+            // Westward arm and bends face the road, away from the shop fronts.
+            out.add(new StreetLamp(19, z, style, false));
+            if (row % 2 == 0) {
+                int oppositeStyle = row == 0 ? 2 : row == 4 ? 1 : 4;
+                // This side bends and extends eastward, over the other avenue.
+                out.add(new StreetLamp(45, z, oppositeStyle, true));
+            }
+        }
+        return List.copyOf(out);
+    }
+
+    private static final List<StreetLamp> STREET_LAMPS = createStreetLamps();
+    public static List<StreetLamp> streetLamps() { return STREET_LAMPS; }
+
     public enum VehicleKind { SEDAN, VAN, TRUCK }
     public record Vehicle(int x, int z, int palette, VehicleKind kind) { }
     public static final List<Vehicle> VEHICLES = List.of(

@@ -1209,6 +1209,7 @@ public class SnowyTerrainGameTests {
         // Exercise the legacy replacement next to the actual first shop, bench,
         // road and snow, not only in an otherwise empty test world.
         assertCityRoadRetrofitBesideBuildings(level, ox, bed, sz, ruins);
+        assertCityLampRetrofitBesideBuildings(level, ox, bed, sz, ruins);
         assertTestChest(level, streetChest);
         System.out.println("SNOWYRAILS_TEST_FIXTURE station3 buildings=21 themedInteriors=21 school=1 wildBerries=1"
                 + " shopLayouts=" + shopLayouts.size() + " apartmentPlans=" + apartmentFootprints.size()
@@ -1265,6 +1266,33 @@ public class SnowyTerrainGameTests {
             }
         }
         require(fallen == 2, "the scattered broken signal variants are missing");
+        var lampStyles = new java.util.HashSet<Integer>();
+        for (var lamp : CityLayout.streetLamps()) {
+            BlockPos foot = new BlockPos(ox + lamp.x(), bed + 1, sz + lamp.z());
+            for (int y = 0; y < 4; y++) {
+                BlockPos p = foot.above(y);
+                var pole = level.getBlockState(p);
+                require(pole.is(ModBlocks.CITY_ROAD_POST.get())
+                                && pole.getValue(CityRoadPostBlock.SEGMENT)
+                                        == (y == 0 ? CityRoadPostBlock.BASE : CityRoadPostBlock.SHAFT)
+                                && pole.getValue(CityRoadFixtureBlock.VARIANT) == lamp.variant()
+                                && pole.getValue(TrainDecoBlock.FACING) == Direction.NORTH
+                                && !pole.getCollisionShape(level, p).isEmpty(),
+                        "streetlight post was replaced or lost its bend: " + lamp + " at " + p);
+            }
+            BlockPos head = foot.above(4);
+            var state = level.getBlockState(head);
+            require(state.is(ModBlocks.CITY_STREET_LAMP.get())
+                            && state.getValue(CityRoadFixtureBlock.VARIANT) == lamp.variant()
+                            && state.getValue(CityRoadFixtureBlock.MIRROR) == lamp.mirrorArm()
+                            && state.getValue(TrainDecoBlock.FACING) == Direction.NORTH
+                            && state.getLightEmission() == 0 && state.getCollisionShape(level, head).isEmpty(),
+                    "streetlight head is missing, blocks the pavement or emits light: " + lamp);
+            BlockPos overhang = head.offset(lamp.mirrorArm() ? 1 : -1, 0, 0);
+            require(level.getBlockState(overhang).isAir(), "lamp arm intersects an occupied overhead cell: " + lamp);
+            lampStyles.add(lamp.variant());
+        }
+        require(lampStyles.containsAll(java.util.Set.of(1, 2, 3, 4)), "city needs worn, broken and bent streetlights");
         // A player-sized body must fit on both pavement approaches at every zebra.
         // Checking actual neighbouring shapes catches protruding/bent posts too.
         for (int street : CityLayout.CROSS_STREETS) for (int avenue : CityLayout.LONGITUDINAL_ROADS) {
@@ -1306,6 +1334,30 @@ public class SnowyTerrainGameTests {
         require(level.getBlockState(pole).is(ModBlocks.CITY_ROAD_POST.get()) && level.getBlockState(snow).isAir()
                         && level.getBlockState(new BlockPos(ox + 19, bed + 1, sz - 50)).is(ModBlocks.DISTRICT_BENCH.get()),
                 "intact original road furniture beside the first building did not upgrade safely");
+    }
+
+    private static void assertCityLampRetrofitBesideBuildings(net.minecraft.server.level.ServerLevel level,
+            int ox, int bed, int sz, java.util.List<RouteConstants.ShelterBox> ruins) {
+        int flags = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
+        for (int i : new int[]{0, 1}) {
+            var lamp = CityLayout.streetLamps().get(i);
+            BlockPos foot = new BlockPos(ox + lamp.x(), bed + 1, sz + lamp.z());
+            for (int y = 0; y < 5; y++) level.setBlock(foot.above(y), Blocks.AIR.defaultBlockState(), flags);
+            putOldCityLamp(level, ox, bed, sz, lamp);
+        }
+        RouteSavedData legacy = new RouteSavedData();
+        legacy.reset(ox, bed, sz - CityLayout.STATION_Z, level.getSeed(), false);
+        legacy.markStationBuilt(3);
+        for (var box : ruins) legacy.addColdRuin(box);
+        RouteRetrofitTestAccess.retrofitStationThreeLampsNear(level, legacy, sz);
+        for (int i : new int[]{0, 1}) {
+            var lamp = CityLayout.streetLamps().get(i);
+            BlockPos foot = new BlockPos(ox + lamp.x(), bed + 1, sz + lamp.z());
+            require(level.getBlockState(foot).is(ModBlocks.CITY_ROAD_POST.get())
+                            && level.getBlockState(foot.above(4)).is(ModBlocks.CITY_STREET_LAMP.get())
+                            && RouteRetrofitTestAccess.stationThreeLampChecked(legacy, i),
+                    "the intact generated streetlight beside the actual building failed to upgrade: " + lamp);
+        }
     }
 
     private static void assertCityVehicle(net.minecraft.server.level.ServerLevel level,
@@ -1862,6 +1914,30 @@ public class SnowyTerrainGameTests {
                     .setValue(CityRoadFixtureBlock.MIRROR, true);
             require(!head.getShape(level, pos).isEmpty() && head.getCollisionShape(level, pos).isEmpty(),
                     "overhead signal should be selectable but walkable in every direction");
+            for (boolean mirror : new boolean[]{false, true}) {
+                var lamp = ModBlocks.CITY_STREET_LAMP.get().defaultBlockState()
+                        .setValue(TrainDecoBlock.FACING, facing)
+                        .setValue(CityRoadFixtureBlock.VARIANT, CityRoadFixtureBlock.WEATHERED)
+                        .setValue(CityRoadFixtureBlock.MIRROR, mirror);
+                AABB lampBounds = lamp.getShape(level, pos).bounds();
+                boolean extendsLeft = switch (facing) {
+                    case NORTH -> lampBounds.minX < 0;
+                    case EAST -> lampBounds.minZ < 0;
+                    case SOUTH -> lampBounds.maxX > 1;
+                    case WEST -> lampBounds.maxZ > 1;
+                    default -> false;
+                };
+                boolean extendsRight = switch (facing) {
+                    case NORTH -> lampBounds.maxX > 1;
+                    case EAST -> lampBounds.maxZ > 1;
+                    case SOUTH -> lampBounds.minX < 0;
+                    case WEST -> lampBounds.minZ < 0;
+                    default -> false;
+                };
+                require(extendsLeft == !mirror && extendsRight == mirror && lamp.getLightEmission() == 0
+                                && lamp.getCollisionShape(level, pos).isEmpty(),
+                        "lamp selection, unlit state or arm rotation is wrong: " + facing + " mirror=" + mirror);
+            }
         }
         var fallen = ModBlocks.CITY_TRAFFIC_LIGHT.get().defaultBlockState()
                 .setValue(CityRoadFixtureBlock.VARIANT, CityRoadFixtureBlock.FALLEN);
@@ -1890,6 +1966,13 @@ public class SnowyTerrainGameTests {
                         && installedHead.getValue(CityRoadFixtureBlock.VARIANT) == CityRoadFixtureBlock.BENT_LEFT
                         && installedHead.getValue(CityRoadFixtureBlock.MIRROR),
                 "a manually placed signal did not inherit the post or mirror while sneaking");
+        var lampContext = new net.minecraft.world.item.context.BlockPlaceContext(player, InteractionHand.MAIN_HAND,
+                new ItemStack(ModItems.CITY_STREET_LAMP.get()), headHit);
+        var installedLamp = ModBlocks.CITY_STREET_LAMP.get().getStateForPlacement(lampContext);
+        require(installedLamp != null && installedLamp.getValue(TrainDecoBlock.FACING) == Direction.EAST
+                        && installedLamp.getValue(CityRoadFixtureBlock.VARIANT) == CityRoadFixtureBlock.BENT_LEFT
+                        && installedLamp.getValue(CityRoadFixtureBlock.MIRROR),
+                "a manually placed streetlight did not inherit its post or switch arms while sneaking");
         succeedAndLog(helper, "stationThreeRoadModelsRotateAndKeepLegacy");
     }
 
@@ -1981,6 +2064,136 @@ public class SnowyTerrainGameTests {
         require(!RouteRetrofitTestAccess.stationThreeRoadIntersectionChecked(reset, 0, 0),
                 "route reset retained old road progress");
         succeedAndLog(helper, "stationThreeRoadRetrofitPreservesEdits");
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void stationThreeLampRetrofitPreservesEdits(GameTestHelper helper) {
+        var level = helper.getLevel();
+        int ox = 73728, bed = 200, sz = 73728;
+        RouteSavedData route = new RouteSavedData();
+        route.reset(ox, bed, sz - CityLayout.STATION_Z, level.getSeed(), false);
+        route.markStationBuilt(3);
+        for (int i : new int[]{0, 1}) {
+            var b = CityLayout.buildings().get(i);
+            route.addColdRuin(new RouteConstants.ShelterBox(ox + b.minX(), bed + 1, sz + b.minZ(),
+                    ox + b.maxX(), bed + b.roofY() + 1, sz + b.maxZ()));
+        }
+        var first = CityLayout.streetLamps().get(0);
+        var distant = CityLayout.streetLamps().get(10);
+        BlockPos firstFoot = new BlockPos(ox + first.x(), bed + 1, sz + first.z());
+        int cx = Math.floorDiv(firstFoot.getX(), 16), cz = Math.floorDiv(firstFoot.getZ(), 16);
+        int dx = Math.floorDiv(ox + distant.x(), 16), dz = Math.floorDiv(sz + distant.z(), 16);
+        require(level.getChunkSource().getChunkNow(cx, cz) == null
+                        && level.getChunkSource().getChunkNow(dx, dz) == null,
+                "lamp fixture must start in unloaded chunks");
+        RouteRetrofitTestAccess.retrofitStationThreeLampsNear(level, route, sz + 500);
+        RouteRetrofitTestAccess.retrofitStationThreeLampsNear(level, route, sz);
+        require(level.getChunkSource().getChunkNow(cx, cz) == null
+                        && !RouteRetrofitTestAccess.stationThreeLampChecked(route, 0),
+                "lamp retrofit generated an absent chunk or marked it early");
+        CompoundTag oldTag = route.save(new CompoundTag());
+        oldTag.remove("StationThreeLampsChecked");
+        route = RouteSavedData.load(oldTag);
+        require(!RouteRetrofitTestAccess.stationThreeLampChecked(route, 0),
+                "old saves must start with unchecked lamps");
+
+        for (int i = 0; i <= 5; i++) putOldCityLamp(level, ox, bed, sz, CityLayout.streetLamps().get(i));
+        var modifiedLamp = CityLayout.streetLamps().get(1);
+        BlockPos modifiedFoot = new BlockPos(ox + modifiedLamp.x(), bed + 1, sz + modifiedLamp.z());
+        BlockPos playerChest = modifiedFoot.above(2);
+        putTestChest(level, playerChest);
+        var storage = level.getBlockEntity(playerChest);
+        var blockedLamp = CityLayout.streetLamps().get(2);
+        BlockPos blockedFoot = new BlockPos(ox + blockedLamp.x(), bed + 1, sz + blockedLamp.z());
+        BlockPos blockedHead = blockedFoot.above(5);
+        putTestChest(level, blockedHead);
+        var openedLamp = CityLayout.streetLamps().get(3);
+        BlockPos openedFoot = new BlockPos(ox + openedLamp.x(), bed + 1, sz + openedLamp.z());
+        BlockPos openedTrapdoor = openedFoot.west().above(3);
+        level.setBlock(openedTrapdoor, Blocks.IRON_TRAPDOOR.defaultBlockState()
+                .setValue(BlockStateProperties.OPEN, true), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        var wetLamp = CityLayout.streetLamps().get(4);
+        BlockPos wetFoot = new BlockPos(ox + wetLamp.x(), bed + 1, sz + wetLamp.z());
+        level.setBlock(wetFoot.above(2), Blocks.IRON_BARS.defaultBlockState()
+                .setValue(BlockStateProperties.WATERLOGGED, true), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        var connectedLamp = CityLayout.streetLamps().get(5);
+        BlockPos connectedFoot = new BlockPos(ox + connectedLamp.x(), bed + 1, sz + connectedLamp.z());
+        level.setBlock(connectedFoot.above(2), Blocks.IRON_BARS.defaultBlockState()
+                .setValue(BlockStateProperties.WEST, true), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        BlockPos nearbyChest = firstFoot.south(3);
+        putTestChest(level, nearbyChest);
+
+        RouteSavedData unrelated = new RouteSavedData();
+        unrelated.reset(ox, bed, sz - CityLayout.STATION_Z, level.getSeed(), false);
+        unrelated.markStationBuilt(3);
+        RouteRetrofitTestAccess.retrofitStationThreeLampsNear(level, unrelated, sz);
+        require(level.getBlockState(firstFoot).is(Blocks.COBBLESTONE_WALL)
+                        && RouteRetrofitTestAccess.stationThreeLampsChecked(unrelated),
+                "an unrecognised older station was changed");
+        RouteRetrofitTestAccess.retrofitStationThreeLampsNear(level, route, sz);
+        require(level.getBlockState(firstFoot).is(ModBlocks.CITY_ROAD_POST.get())
+                        && level.getBlockState(firstFoot.above(4)).is(ModBlocks.CITY_STREET_LAMP.get())
+                        && level.getBlockState(firstFoot.west().above(3)).isAir()
+                        && level.getBlockState(firstFoot.west().above(4)).isAir(),
+                "an intact old lamp was not replaced completely");
+        require(level.getBlockState(modifiedFoot).is(Blocks.COBBLESTONE_WALL)
+                        && level.getBlockEntity(playerChest) == storage
+                        && level.getBlockState(blockedFoot).is(Blocks.COBBLESTONE_WALL)
+                        && level.getBlockState(openedFoot).is(Blocks.COBBLESTONE_WALL)
+                        && level.getBlockState(openedTrapdoor).getValue(BlockStateProperties.OPEN)
+                        && level.getBlockState(wetFoot).is(Blocks.COBBLESTONE_WALL)
+                        && level.getBlockState(connectedFoot).is(Blocks.COBBLESTONE_WALL),
+                "a modified, waterlogged, attached or obstructed streetlight was partially overwritten");
+        assertTestChest(level, playerChest);
+        assertTestChest(level, blockedHead);
+        assertTestChest(level, nearbyChest);
+        for (int i = 0; i <= 5; i++) require(RouteRetrofitTestAccess.stationThreeLampChecked(route, i),
+                "a completed or skipped lamp was not remembered: " + i);
+        require(level.getChunkSource().getChunkNow(dx, dz) == null
+                        && !RouteRetrofitTestAccess.stationThreeLampChecked(route, 10),
+                "the lamp retrofit loaded or marked a distant chunk");
+
+        RouteSavedData resumed = RouteSavedData.load(route.save(new CompoundTag()));
+        require(RouteRetrofitTestAccess.stationThreeLampChecked(resumed, 0)
+                        && RouteRetrofitTestAccess.stationThreeLampChecked(resumed, 2),
+                "lamp retrofit progress did not survive saving");
+        // Even an exact old pattern created afterwards is now a player edit.
+        putOldCityLamp(level, ox, bed, sz, first);
+        level.setBlock(blockedHead, Blocks.AIR.defaultBlockState(), 3);
+        putOldCityLamp(level, ox, bed, sz, distant); // this chunk has only just become available
+        RouteRetrofitTestAccess.retrofitStationThreeLampsNear(level, resumed, sz);
+        BlockPos distantFoot = new BlockPos(ox + distant.x(), bed + 1, sz + distant.z());
+        require(level.getBlockState(firstFoot).is(Blocks.COBBLESTONE_WALL)
+                        && level.getBlockState(blockedFoot).is(Blocks.COBBLESTONE_WALL)
+                        && level.getBlockState(distantFoot).is(ModBlocks.CITY_ROAD_POST.get())
+                        && level.getBlockState(distantFoot.above(4)).is(ModBlocks.CITY_STREET_LAMP.get())
+                        && RouteRetrofitTestAccess.stationThreeLampChecked(resumed, 10),
+                "later edits were retried or a newly loaded intact lamp was skipped");
+        resumed.reset(ox, bed, sz - CityLayout.STATION_Z, level.getSeed(), false);
+        require(!RouteRetrofitTestAccess.stationThreeLampChecked(resumed, 0), "route reset retained lamp progress");
+        succeedAndLog(helper, "stationThreeLampRetrofitPreservesEdits");
+    }
+
+    /** Reproduce the old builder, including iron-bar neighbour connections. */
+    private static void putOldCityLamp(net.minecraft.server.level.ServerLevel level,
+            int ox, int bed, int sz, CityLayout.StreetLamp lamp) {
+        int fast = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
+        BlockPos base = new BlockPos(ox + lamp.x(), bed + 1, sz + lamp.z());
+        BlockPos arm = base.offset(lamp.mirrorArm() ? 1 : -1, 0, 0);
+        level.setBlock(base, Blocks.COBBLESTONE_WALL.defaultBlockState(), fast);
+        for (int y = 1; y <= 4; y++) {
+            BlockPos pos = base.above(y);
+            var bars = Blocks.IRON_BARS.defaultBlockState();
+            for (Direction dir : Direction.Plane.HORIZONTAL) {
+                BlockPos neighbour = pos.relative(dir);
+                bars = bars.updateShape(dir, level.getBlockState(neighbour), level, pos, neighbour);
+            }
+            level.setBlock(pos, bars, Block.UPDATE_ALL);
+        }
+        level.setBlock(arm.above(4), Blocks.POLISHED_BLACKSTONE_SLAB.defaultBlockState()
+                .setValue(net.minecraft.world.level.block.SlabBlock.TYPE,
+                        net.minecraft.world.level.block.state.properties.SlabType.TOP), fast);
+        level.setBlock(arm.above(3), Blocks.IRON_TRAPDOOR.defaultBlockState(), fast);
     }
 
     private static void putOldCityIntersection(net.minecraft.server.level.ServerLevel level,

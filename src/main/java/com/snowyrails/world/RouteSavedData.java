@@ -57,6 +57,10 @@ public class RouteSavedData extends SavedData {
     static final int STATION_THREE_ROAD_INTERSECTIONS = 18;
     private static final long ALL_STATION_THREE_ROAD_INTERSECTIONS = (1L << STATION_THREE_ROAD_INTERSECTIONS) - 1L;
     private long stationThreeRoadIntersectionsChecked = 0L;
+    // Stable per-lamp progress: old saves lack the field and start unchecked.
+    static final int STATION_THREE_LAMPS = 11;
+    private static final long ALL_STATION_THREE_LAMPS = (1L << STATION_THREE_LAMPS) - 1L;
+    private long stationThreeLampsChecked = 0L;
 
     private final List<ShelterBox> coldRuins = new ArrayList<>();
     private final List<ShelterBox> warmShelters = new ArrayList<>();
@@ -93,6 +97,7 @@ public class RouteSavedData extends SavedData {
         d.stationOneWallColumnsChecked = tag.getLong("StationOneWallColumnsChecked") & ALL_STATION_ONE_WALL_COLUMNS;
         d.stationThreeRoadIntersectionsChecked = tag.getLong("StationThreeRoadIntersectionsChecked")
                 & ALL_STATION_THREE_ROAD_INTERSECTIONS;
+        d.stationThreeLampsChecked = tag.getLong("StationThreeLampsChecked") & ALL_STATION_THREE_LAMPS;
 
         if (tag.contains("BuiltPois", Tag.TAG_INT_ARRAY)) {
             for (int id : tag.getIntArray("BuiltPois")) {
@@ -152,6 +157,7 @@ public class RouteSavedData extends SavedData {
         tag.putInt("BeaconCheckedStations", beaconCheckedStations);
         tag.putLong("StationOneWallColumnsChecked", stationOneWallColumnsChecked);
         tag.putLong("StationThreeRoadIntersectionsChecked", stationThreeRoadIntersectionsChecked);
+        tag.putLong("StationThreeLampsChecked", stationThreeLampsChecked);
 
         int[] arr = new int[builtPoiIds.size()];
         int idx = 0;
@@ -186,6 +192,7 @@ public class RouteSavedData extends SavedData {
         this.beaconCheckedStations = 0;
         this.stationOneWallColumnsChecked = 0L;
         this.stationThreeRoadIntersectionsChecked = 0L;
+        this.stationThreeLampsChecked = 0L;
         this.cachedPois = null;
         setDirty();
     }
@@ -285,6 +292,23 @@ public class RouteSavedData extends SavedData {
     void markStationThreeRoadsChecked() {
         if (!areStationThreeRoadsChecked()) {
             stationThreeRoadIntersectionsChecked = ALL_STATION_THREE_ROAD_INTERSECTIONS;
+            setDirty();
+        }
+    }
+
+    boolean isStationThreeLampChecked(int index) {
+        return (stationThreeLampsChecked & (1L << index)) != 0L;
+    }
+    boolean areStationThreeLampsChecked() {
+        return stationThreeLampsChecked == ALL_STATION_THREE_LAMPS;
+    }
+    void markStationThreeLampChecked(int index) {
+        long next = stationThreeLampsChecked | (1L << index);
+        if (next != stationThreeLampsChecked) { stationThreeLampsChecked = next; setDirty(); }
+    }
+    void markStationThreeLampsChecked() {
+        if (!areStationThreeLampsChecked()) {
+            stationThreeLampsChecked = ALL_STATION_THREE_LAMPS;
             setDirty();
         }
     }

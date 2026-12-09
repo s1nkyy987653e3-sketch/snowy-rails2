@@ -119,6 +119,7 @@ public final class ModItems {
     public static final RegistryObject<Item> CITY_MAIN_ROAD_SIGN = registerBlockItem("third_station_main_road_sign", ModBlocks.CITY_MAIN_ROAD_SIGN);
     public static final RegistryObject<Item> CITY_TRAFFIC_LIGHT = registerBlockItem("third_station_traffic_light", ModBlocks.CITY_TRAFFIC_LIGHT);
     public static final RegistryObject<Item> CITY_ROAD_POST = registerBlockItem("third_station_road_post", ModBlocks.CITY_ROAD_POST);
+    public static final RegistryObject<Item> CITY_STREET_LAMP = registerBlockItem("third_station_street_lamp", ModBlocks.CITY_STREET_LAMP);
     public static final RegistryObject<Item> CITY_SIX_SIGN = registerBlockItem("third_station_six_sign", ModBlocks.CITY_SIX_SIGN);
     public static final RegistryObject<Item> CITY_YELLOW_BROWN_SIGN = registerBlockItem("third_station_yellow_brown_sign", ModBlocks.CITY_YELLOW_BROWN_SIGN);
 

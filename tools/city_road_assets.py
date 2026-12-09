@@ -114,16 +114,30 @@ def _sign_texture(name, broken):
         d.polygon([(32, 1), (62, 32), (32, 62), (1, 32)], fill=(59, 61, 55, 255))
         d.polygon([(32, 4), (59, 32), (32, 59), (4, 32)], fill=(205, 209, 195, 255))
         d.polygon([(32, 11), (53, 32), (32, 53), (11, 32)], fill=(177, 143, 40, 255))
+    # Preserve the original outline while weathering: a scratch must not paint
+    # stray opaque pixels in otherwise transparent corners of a sign.
+    silhouette = image.getchannel('A')
     _weather(image, {'pedestrian_sign': 312, 'stop_sign': 321, 'main_road_sign': 330}[name], broken)
     if broken:
         d = ImageDraw.Draw(image)
-        # A crack stops inside the plate. In the pedestrian model a real notch
-        # opens at the right edge; both sides stay attached to the main sheet.
-        d.line([(62, 38), (55, 36), (50, 32), (43, 35), (37, 39), (31, 40)],
+        # The notched edge of a north face is on the left of its texture.
+        # Keep this crack attached to that edge and away from most of the text.
+        d.line([(1, 32), (9, 31), (15, 34), (21, 31), (27, 36), (32, 38)],
                fill=(45, 40, 35, 255), width=2)
-        d.line([(54, 37), (49, 33), (43, 36), (38, 40)], fill=(159, 113, 73, 255), width=1)
-        if name == 'pedestrian_sign':
-            d.rectangle((56, 21, 63, 44), fill=(0, 0, 0, 0))
+        d.line([(8, 33), (14, 35), (21, 33), (27, 38)], fill=(159, 113, 73, 255), width=1)
+
+    # One face quad displays the entire image without a UV seam. Clip its
+    # alpha to the *actual* metal silhouette behind it, including the notch.
+    # FaceInfo.NORTH starts at max X, i.e. image U=0 corresponds to model X=15.
+    pixels = image.load()
+    boxes = _sheet_boxes(name, broken)
+    for v in range(64):
+        y = 15.5 - (v + .5) * 14 / 64
+        for u in range(64):
+            x = 15 - (u + .5) * 14 / 64
+            if silhouette.getpixel((u, v)) == 0 or not any(
+                    x1 <= x <= x2 and y1 <= y <= y2 for x1, y1, x2, y2 in boxes):
+                pixels[u, v] = (0, 0, 0, 0)
     return image
 
 
@@ -164,6 +178,30 @@ def _lens_atlas():
     return image
 
 
+def _lamp_glass_texture(broken):
+    """Unlit, dirty glass; the broken lens has a real transparent opening."""
+    from PIL import Image, ImageDraw
+    rng = random.Random(374 if broken else 373)
+    image = Image.new('RGBA', (64, 64)); px = image.load()
+    for y in range(64):
+        for x in range(64):
+            n = rng.randint(-9, 9) + (6 if x % 9 < 2 else 0)
+            px[x, y] = (max(0, 138 + n), max(0, 142 + n), max(0, 129 + n), 255)
+    d = ImageDraw.Draw(image)
+    for _ in range(100 if broken else 50):
+        x, y = rng.randrange(64), rng.randrange(64)
+        d.point((x, y), fill=rng.choice(((92, 89, 76, 255), (111, 99, 77, 255),
+                                        (178, 175, 151, 255))))
+    if broken:
+        d.polygon([(35, 28), (45, 23), (54, 26), (60, 36), (54, 45), (42, 49), (33, 41)],
+                  fill=(0, 0, 0, 0))
+        for line in (((34, 30), (25, 22), (19, 23)), ((42, 24), (39, 12), (32, 8)),
+                     ((54, 27), (61, 19)), ((36, 42), (24, 50), (17, 49)),
+                     ((53, 45), (57, 56))):
+            d.line(line, fill=(66, 69, 62, 255), width=2)
+    return image
+
+
 def _legacy_signal_texture(atlas):
     from PIL import Image
     image = Image.new('RGBA', (64, 64), (24, 28, 27, 255))
@@ -183,6 +221,9 @@ def make_textures(folder):
     metal = _metal_texture(341)
     metal.save(folder / (PREFIX + 'road_post.png'))
     _metal_texture(351, True).save(folder / (PREFIX + 'signal_housing.png'))
+    _metal_texture(362, True).save(folder / (PREFIX + 'street_lamp.png'))
+    _lamp_glass_texture(False).save(folder / (PREFIX + 'street_lamp_glass.png'))
+    _lamp_glass_texture(True).save(folder / (PREFIX + 'street_lamp_glass_broken.png'))
     atlas = _lens_atlas()
     atlas.save(folder / (PREFIX + 'signal_lenses.png'))
     _legacy_signal_texture(atlas).save(folder / (PREFIX + 'traffic_light.png'))
@@ -191,32 +232,35 @@ def make_textures(folder):
 def _sheet_boxes(kind, broken):
     # Bounding rectangle is x=1..15, y=1.5..15.5. Adjacent pieces share edges.
     if kind == 'pedestrian_sign':
-        return ([(1, 1.5, 12, 15.5), (12, 1.5, 15, 5.7),
-                 (12, 5.7, 13, 11), (12, 11, 15, 15.5)] if broken
+        # An irregular bite in one edge, never a detached strip. All pieces
+        # share the same rotation and are hidden behind one continuous face.
+        return ([(1, 1.5, 12, 15.5), (12, 1.5, 15, 5.5),
+                 (12, 5.5, 14.2, 7), (12, 7, 13, 8.5),
+                 (12, 8.5, 13.6, 10), (12, 10, 14.2, 11.5),
+                 (12, 11.5, 15, 15.5)] if broken
                 else [(1, 1.5, 15, 15.5)])
-    if kind == 'stop_sign':
-        bands = [(1.5, 3.5, 5, 11), (3.5, 5.5, 3, 13), (5.5, 11.5, 1, 15),
-                 (11.5, 13.5, 3, 13), (13.5, 15.5, 5, 11)]
-    else:
-        bands = [(1.5, 3.5, 7, 9), (3.5, 5.5, 5, 11), (5.5, 7.5, 3, 13),
-                 (7.5, 9.5, 1, 15), (9.5, 11.5, 3, 13),
-                 (11.5, 13.5, 5, 11), (13.5, 15.5, 7, 9)]
+    # One-unit bands follow the octagonal/diamond outlines much more closely
+    # than the former broad steps, which protruded like teeth around the paint.
     result = []
-    for i, (y1, y2, x1, x2) in enumerate(bands):
-        # A chipped right edge still meets both neighbouring bands and the post.
-        if broken and i == len(bands) // 2: x2 -= 1.5
+    for i in range(14):
+        y1, y2 = 1.5 + i, 2.5 + i
+        distance = abs((y1 + y2) / 2 - 8.5)
+        inset = max(0, 4 - min(i + .5, 13.5 - i)) if kind == 'stop_sign' else distance
+        x1, x2 = 1 + inset, 15 - inset
+        # A small irregular chip, still attached to both neighbouring bands.
+        if broken and i in (6, 7): x2 -= 1.3 if i == 6 else 1.7
         result.append((x1, y1, x2, y2))
     return result
 
 
 def _sheet_piece(box, center, depth, rotation):
     x1, y1, x2, y2 = box
-    u0, u1 = (x1 - 1) * 16 / 14, (x2 - 1) * 16 / 14
-    v0, v1 = (15.5 - y2) * 16 / 14, (15.5 - y1) * 16 / 14
-    fs = _faces('#metal')
-    fs['north'] = {'texture': '#face', 'uv': [round(u0, 3), round(v0, 3), round(u1, 3), round(v1, 3)]}
-    return _cube([x1 + center - 8, y1, depth], [x2 + center - 8, y2, depth + .8],
-                 '#metal', rotation=rotation, faces=fs)
+    part = _cube([x1 + center - 8, y1, depth], [x2 + center - 8, y2, depth + .8],
+                 '#metal', rotation=rotation)
+    # The single painted quad supplies the front. Removing the band fronts
+    # prevents bare metal teeth showing through at the cutout outline.
+    del part['faces']['north']
+    return part
 
 
 def sign_model(name, variant):
@@ -227,6 +271,12 @@ def sign_model(name, variant):
     depth = 14.8 if legacy else 5.7
     rotation = None if legacy else _rotate(variant, center, z=6.1)
     elements = [_sheet_piece(b, center, depth, rotation) for b in _sheet_boxes(name, broken)]
+    # A single front face avoids fragment-specific UV directions and Minecraft's
+    # per-quad atlas shrink, either of which can visibly split the artwork.
+    # Its alpha is clipped to the connected backing by _sign_texture().
+    elements.append(_cube([center - 7, 1.5, depth - .02], [center + 7, 15.5, depth],
+                          '#face', rotation=rotation,
+                          faces={'north': {'texture': '#face', 'uv': [0, 0, 16, 16]}}))
     if not legacy:
         # Post end, two straps and physical rivet heads are visibly connected.
         elements.append(_cube([center - 1.3, 0, 6.7], [center + 1.3, 8.8, 9.3], '#metal'))
@@ -263,6 +313,58 @@ def post_model(variant, segment):
         elements.append(_cube([6.3 + shift, 0, 6.3], [9.7 + shift, 1, 9.7], '#metal'))
     return {'parent': 'minecraft:block/block', 'textures': {'particle': NAMESPACE + 'road_post',
             'metal': NAMESPACE + 'road_post'}, 'elements': elements}
+
+
+def street_lamp_model(variant, mirror=False):
+    """A five-block streetlight head with a real curved arm and dead lens.
+
+    The lower four blocks reuse the weathered road-post shoe and shafts. The
+    arm points over the road, never toward the facade, and the head stays in
+    the neighbouring overhead cell. Bent variants line up with the shaft.
+    """
+    variant = variant if variant in (1, 2, 3, 4) else 1
+    shift = _offset(variant)
+    center = 8 + shift
+    head = center - 16
+    broken = variant in (2, 4)
+    textures = {'particle': NAMESPACE + 'street_lamp', 'metal': NAMESPACE + 'road_post',
+                'housing': NAMESPACE + 'street_lamp',
+                'glass': NAMESPACE + 'street_lamp_glass' + ('_broken' if broken else '')}
+    # The diagonal arm rises out of the collar, meets a short level sleeve,
+    # and is attached to the housing. Angled parts use legal Minecraft angles.
+    angle = {'origin': [center, 10.4, 8], 'axis': 'z', 'angle': -22.5}
+    elements = [
+        _cube([center - 1.3, 0, 6.7], [center + 1.3, 9.5, 9.3], '#metal'),
+        _cube([center - 1.9, 8.5, 6.2], [center + 1.9, 10.8, 9.8], '#housing'),
+        _cube([center - 11.5, 9.4, 7], [center, 11.4, 9], '#metal', rotation=angle),
+        _cube([center - 13, 13.5, 7], [center - 9.5, 15.2, 9], '#metal'),
+        # A stepped metal cowl, socket and projecting lower rim, not a slab.
+        _cube([head - 3.6, 11.8, 4.6], [head + 3.6, 13.6, 11.4], '#housing'),
+        _cube([head - 3, 13.6, 5.1], [head + 3, 14.3, 10.9], '#housing'),
+        _cube([head - 4, 11.2, 5], [head + (2.8 if broken else 4), 11.8, 11], '#housing'),
+        _cube([head - 3, 10.9, 5.6], [head + 3, 11.2, 10.4], '#glass', faces=_faces('#glass')),
+    ]
+    # Two rivets and a mount on top make the parts read as one assembly.
+    for z in (5.3, 10.1):
+        elements.append(_cube([head - .5, 14.3, z], [head + .5, 14.7, z + .6], '#metal'))
+    if broken:
+        # The missing corner exposes the dark socket and an attached wire.
+        elements += [
+            _cube([head + 2.8, 11.2, 8.5], [head + 4, 11.8, 11], '#housing'),
+            _cube([head + 2.7, 8.5, 7.3], [head + 3.2, 11.3, 7.8], '#metal'),
+            _cube([head + 2.7, 8.5, 7.3], [head + 4.3, 9, 7.8], '#metal'),
+        ]
+    if mirror:
+        for e in elements:
+            x1, x2 = e['from'][0], e['to'][0]
+            e['from'][0], e['to'][0] = round(2 * center - x2, 3), round(2 * center - x1, 3)
+            if 'rotation' in e:
+                r = e['rotation'].copy()
+                r['origin'] = [round(2 * center - r['origin'][0], 3), *r['origin'][1:]]
+                r['angle'] = -r['angle']
+                e['rotation'] = r
+    return {'parent': 'minecraft:block/block', 'render_type': 'minecraft:cutout',
+            'textures': textures, 'elements': elements}
 
 
 def _lens_faces(index, side='north'):
@@ -355,6 +457,22 @@ def build_road_assets(textures, models, states, items, loot):
         _json(loot / (id + '.json'), {'type': 'minecraft:block', 'pools': [{'rolls': 1,
               'entries': [{'type': 'minecraft:item', 'name': 'snowyrails:' + id}],
               'conditions': [{'condition': 'minecraft:survives_explosion'}]}]})
+
+    id = PREFIX + 'street_lamp'
+    variants = {}
+    for variant in range(6):
+        effective = variant if variant in (1, 2, 3, 4) else 1
+        for mirror in (False, True):
+            suffix = f'_v{effective}' + ('_mirror' if mirror else '')
+            _json(models / (id + suffix + '.json'), street_lamp_model(effective, mirror))
+            for facing, angle in directions:
+                key = f'facing={facing},mirror={str(mirror).lower()},variant={variant}'
+                variants[key] = {'model': 'snowyrails:block/' + id + suffix, 'y': angle}
+    _json(states / (id + '.json'), {'variants': variants})
+    _json(items / (id + '.json'), {'parent': 'snowyrails:block/' + id + '_v1'})
+    _json(loot / (id + '.json'), {'type': 'minecraft:block', 'pools': [{'rolls': 1,
+          'entries': [{'type': 'minecraft:item', 'name': 'snowyrails:' + id}],
+          'conditions': [{'condition': 'minecraft:survives_explosion'}]}]})
 
     id = PREFIX + 'road_post'
     variants = {}
