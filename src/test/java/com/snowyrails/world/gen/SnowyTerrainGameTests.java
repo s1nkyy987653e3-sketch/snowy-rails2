@@ -1866,6 +1866,30 @@ public class SnowyTerrainGameTests {
         var fallen = ModBlocks.CITY_TRAFFIC_LIGHT.get().defaultBlockState()
                 .setValue(CityRoadFixtureBlock.VARIANT, CityRoadFixtureBlock.FALLEN);
         require(!fallen.getCollisionShape(level, pos).isEmpty(), "fallen signal must retain collision");
+
+        Player player = helper.makeMockPlayer();
+        BlockPos base = pos.east(3);
+        level.setBlock(base, ModBlocks.CITY_ROAD_POST.get().defaultBlockState()
+                .setValue(TrainDecoBlock.FACING, Direction.EAST)
+                .setValue(CityRoadFixtureBlock.VARIANT, CityRoadFixtureBlock.BENT_LEFT), 3);
+        var postHit = new BlockHitResult(Vec3.atCenterOf(base).add(0, .5, 0), Direction.UP, base, false);
+        var postContext = new net.minecraft.world.item.context.BlockPlaceContext(player, InteractionHand.MAIN_HAND,
+                new ItemStack(ModItems.CITY_ROAD_POST.get()), postHit);
+        var shaft = ModBlocks.CITY_ROAD_POST.get().getStateForPlacement(postContext);
+        require(shaft != null && shaft.getValue(CityRoadPostBlock.SEGMENT) == CityRoadPostBlock.SHAFT
+                        && shaft.getValue(TrainDecoBlock.FACING) == Direction.EAST
+                        && shaft.getValue(CityRoadFixtureBlock.VARIANT) == CityRoadFixtureBlock.BENT_LEFT,
+                "manually stacked post does not continue the original bend and facing");
+        level.setBlock(base.above(), shaft, 3);
+        player.setShiftKeyDown(true);
+        var headHit = new BlockHitResult(Vec3.atCenterOf(base.above()).add(0, .5, 0), Direction.UP, base.above(), false);
+        var headContext = new net.minecraft.world.item.context.BlockPlaceContext(player, InteractionHand.MAIN_HAND,
+                new ItemStack(ModItems.CITY_TRAFFIC_LIGHT.get()), headHit);
+        var installedHead = ModBlocks.CITY_TRAFFIC_LIGHT.get().getStateForPlacement(headContext);
+        require(installedHead != null && installedHead.getValue(TrainDecoBlock.FACING) == Direction.EAST
+                        && installedHead.getValue(CityRoadFixtureBlock.VARIANT) == CityRoadFixtureBlock.BENT_LEFT
+                        && installedHead.getValue(CityRoadFixtureBlock.MIRROR),
+                "a manually placed signal did not inherit the post or mirror while sneaking");
         succeedAndLog(helper, "stationThreeRoadModelsRotateAndKeepLegacy");
     }
 
