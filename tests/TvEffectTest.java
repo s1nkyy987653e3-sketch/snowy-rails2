@@ -38,6 +38,12 @@ public final class TvEffectTest {
             prev = s;
         }
 
+        for (int tick : new int[] {10, 14, 20, 200, 12000}) {
+            check(TvEffectMath.powerScale(tick, true) > 0.999F,
+                    "powered TV stays full width after warmup");
+            check(TvEffectMath.powerHeightFactor(tick, true) > 0.999F,
+                    "powered TV stays full height after warmup");
+        }
         // Power off: collapses into a dot that lingers, so it must be monotonic too.
         prev = 2.0F;
         for (int t = 0; t <= TvEffectMath.POWER_OFF_TICKS; t++) {

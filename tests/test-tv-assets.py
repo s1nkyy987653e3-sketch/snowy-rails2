@@ -199,6 +199,23 @@ def main():
         rotation = variant.get('y', 0)
         assert rotation in (0, 90, 180, 270), key
 
+    # Regression: BER model-space geometry must rotate about the block centre,
+    # not gain an extra half-block offset (the detached screen in 0.14.0).
+    transform = re.search(r'poseStack.translate\(0.5, 0.5, 0.5\);\s*'
+                          r'poseStack.mulPose\(Axis.YP.rotationDegrees\(yRot\)\);\s*'
+                          r'poseStack.translate\(-0.5, -0.5, -0.5\);', src)
+    assert transform, 'TV renderer must restore model coordinates after rotating about centre'
+    yaw = {k.lower(): float(v) for k, v in re.findall(r'case (NORTH|EAST|SOUTH|WEST) -> (-?[0-9.]+)F', src)}
+    for facing in ('north', 'east', 'south', 'west'):
+        assert (yaw[facing] + state[f'facing={facing},lit=true'].get('y', 0)) % 360 == 0, \
+            f'BER yaw differs from baked model for {facing}'
+    assert 'GLASS_Z - bulge(' in src, 'north-facing glass must bulge outwards'
+    assert 'GLASS_Z - BULGE - 0.004F' in src, 'picture must be in front of the entire opaque tube'
+    for method in ('powerScale', 'powerHeightFactor', 'powerFlash'):
+        assert re.search(r'TvEffectMath\.' + method + r'\([^;]+, true\)', src), \
+            'lit screen must not start powering off after warmup: ' + method
+    assert 'RenderType.entityCutoutNoCull(screen.texture().id())' in src
+
     # ------------------------------------------------------------------- items
     item = json.loads(ITEM_MODEL.read_text(encoding='utf-8'))
     assert item['parent'] == 'snowyrails:block/train_tv'

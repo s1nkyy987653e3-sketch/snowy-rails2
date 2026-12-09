@@ -26,11 +26,8 @@ import org.joml.Matrix4f;
  * a slightly convex ("barrel") tube with the channel frame, scanlines, a soft
  * vignette and the two power animations.
  *
- * <p>Coordinates: the block is rotated with the same yaw table the speedometer
- * uses (SOUTH 0, EAST 90, NORTH 180, WEST 270), so the glass always faces the
- * room side of {@link TrainTvBlock#FACING}. The glass itself is a 3x3 grid of
- * quads pushed forward in the middle by ~1.4 mm — enough to read as convex glass
- * at Minecraft's resolution without breaking the pixel grid.</p>
+ * <p>The model faces north at zero rotation. Model coordinates are in [0, 1];
+ * rotate around the block centre, then restore that coordinate space.</p>
  */
 public class TrainTvRenderer implements BlockEntityRenderer<TrainTvBlockEntity> {
     private static final ResourceLocation TUBE_TEX =
@@ -58,16 +55,17 @@ public class TrainTvRenderer implements BlockEntityRenderer<TrainTvBlockEntity> 
         }
         Direction facing = state.getValue(TrainTvBlock.FACING);
         float yRot = switch (facing) {
-            case SOUTH -> 0.0F;
-            case EAST -> 90.0F;
-            case NORTH -> 180.0F;
-            case WEST -> 270.0F;
+            case NORTH -> 0.0F;
+            case EAST -> -90.0F;
+            case SOUTH -> 180.0F;
+            case WEST -> 90.0F;
             default -> 0.0F;
         };
 
         poseStack.pushPose();
         poseStack.translate(0.5, 0.5, 0.5);
         poseStack.mulPose(Axis.YP.rotationDegrees(yRot));
+        poseStack.translate(-0.5, -0.5, -0.5);
 
         boolean lit = state.getValue(TrainTvBlock.LIT);
         long now = System.currentTimeMillis();
@@ -84,10 +82,9 @@ public class TrainTvRenderer implements BlockEntityRenderer<TrainTvBlockEntity> 
         }
 
         long ticksOn = screen.ticksSincePowerOn(now);
-        boolean poweringOn = ticksOn < TvEffectMath.POWER_ON_TICKS;
-        float scale = TvEffectMath.powerScale((int) Math.max(0, ticksOn), poweringOn);
-        float height = TvEffectMath.powerHeightFactor((int) Math.max(0, ticksOn), poweringOn);
-        float flash = TvEffectMath.powerFlash((int) Math.max(0, ticksOn), poweringOn);
+        float scale = TvEffectMath.powerScale((int) Math.max(0, ticksOn), true);
+        float height = TvEffectMath.powerHeightFactor((int) Math.max(0, ticksOn), true);
+        float flash = TvEffectMath.powerFlash((int) Math.max(0, ticksOn), true);
 
         int[] frame = screen.renderFrame(now, (int) (now / 50L));
         screen.texture().update(frame, TvEffectMath.SCREEN_W, TvEffectMath.SCREEN_H);
@@ -98,10 +95,10 @@ public class TrainTvRenderer implements BlockEntityRenderer<TrainTvBlockEntity> 
 
         // The picture: a quad on the glass, squeezed by the power animation.
         poseStack.pushPose();
-        poseStack.translate((GLASS_X0 + GLASS_X1) * 0.5F, (GLASS_Y0 + GLASS_Y1) * 0.5F, GLASS_Z - 0.004F);
+        poseStack.translate((GLASS_X0 + GLASS_X1) * 0.5F, (GLASS_Y0 + GLASS_Y1) * 0.5F, GLASS_Z - BULGE - 0.004F);
         float halfW = (GLASS_X1 - GLASS_X0) * 0.5F * scale;
         float halfH = (GLASS_Y1 - GLASS_Y0) * 0.5F * Math.max(0.004F, height) * scale;
-        VertexConsumer screenBuf = bufferSource.getBuffer(RenderType.text(screen.texture().id()));
+        VertexConsumer screenBuf = bufferSource.getBuffer(RenderType.entityCutoutNoCull(screen.texture().id()));
         Matrix4f pose = poseStack.last().pose();
         Matrix3f norm = poseStack.last().normal();
         drawScreenQuad(screenBuf, pose, norm, -halfW, -halfH, halfW, halfH, 0.0F, light, flash);
@@ -129,10 +126,10 @@ public class TrainTvRenderer implements BlockEntityRenderer<TrainTvBlockEntity> 
                 // v grows downwards in texture space, Y grows upwards in the world
                 float y0 = lerp(GLASS_Y1, GLASS_Y0, v0);
                 float y1 = lerp(GLASS_Y1, GLASS_Y0, v1);
-                float z00 = GLASS_Z + bulge(u0, v0) * fadeY;
-                float z10 = GLASS_Z + bulge(u1, v0) * fadeY;
-                float z11 = GLASS_Z + bulge(u1, v1) * fadeY;
-                float z01 = GLASS_Z + bulge(u0, v1) * fadeY;
+                float z00 = GLASS_Z - bulge(u0, v0) * fadeY;
+                float z10 = GLASS_Z - bulge(u1, v0) * fadeY;
+                float z11 = GLASS_Z - bulge(u1, v1) * fadeY;
+                float z01 = GLASS_Z - bulge(u0, v1) * fadeY;
                 int a = 255;
                 int r = 255, g = 255, b = 255;
                 if (flash > 0.0F) {
@@ -143,13 +140,13 @@ public class TrainTvRenderer implements BlockEntityRenderer<TrainTvBlockEntity> 
                     b = Math.min(255, 225 + add / 3);
                 }
                 vc.vertex(pose, x0, y0, z00).color(r, g, b, a).uv(u0, v0)
-                        .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(norm, 0.0F, 0.0F, 1.0F).endVertex();
+                        .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(norm, 0.0F, 0.0F, -1.0F).endVertex();
                 vc.vertex(pose, x1, y0, z10).color(r, g, b, a).uv(u1, v0)
-                        .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(norm, 0.0F, 0.0F, 1.0F).endVertex();
+                        .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(norm, 0.0F, 0.0F, -1.0F).endVertex();
                 vc.vertex(pose, x1, y1, z11).color(r, g, b, a).uv(u1, v1)
-                        .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(norm, 0.0F, 0.0F, 1.0F).endVertex();
+                        .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(norm, 0.0F, 0.0F, -1.0F).endVertex();
                 vc.vertex(pose, x0, y1, z01).color(r, g, b, a).uv(u0, v1)
-                        .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(norm, 0.0F, 0.0F, 1.0F).endVertex();
+                        .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(norm, 0.0F, 0.0F, -1.0F).endVertex();
             }
         }
     }
@@ -163,13 +160,13 @@ public class TrainTvRenderer implements BlockEntityRenderer<TrainTvBlockEntity> 
         int g = Math.min(255, 235 + add);
         int b = Math.min(255, 225 + add);
         vc.vertex(pose, x0, y0, z).color(r, g, b, 255).uv(0.0F, 1.0F)
-                .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(norm, 0.0F, 0.0F, 1.0F).endVertex();
+                .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(norm, 0.0F, 0.0F, -1.0F).endVertex();
         vc.vertex(pose, x1, y0, z).color(r, g, b, 255).uv(1.0F, 1.0F)
-                .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(norm, 0.0F, 0.0F, 1.0F).endVertex();
+                .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(norm, 0.0F, 0.0F, -1.0F).endVertex();
         vc.vertex(pose, x1, y1, z).color(r, g, b, 255).uv(1.0F, 0.0F)
-                .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(norm, 0.0F, 0.0F, 1.0F).endVertex();
+                .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(norm, 0.0F, 0.0F, -1.0F).endVertex();
         vc.vertex(pose, x0, y1, z).color(r, g, b, 255).uv(0.0F, 0.0F)
-                .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(norm, 0.0F, 0.0F, 1.0F).endVertex();
+                .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(norm, 0.0F, 0.0F, -1.0F).endVertex();
     }
 
     /** Barrel bulge: cos-shaped, zero on all four edges of the glass. */
