@@ -88,6 +88,40 @@ public class SnowyTerrainGameTests {
     };
 
     @GameTest(template = "empty", timeoutTicks = 200)
+    public static void depotApproachSkyline(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var generator = new SnowyPlainsChunkGenerator(level.getChunkSource().getGenerator().getBiomeSource());
+        var houses = com.snowyrails.world.DepotApproachLayout.houses(SEED);
+        var house = houses.get(0);
+        int gy = SnowyPlainsChunkGenerator.GROUND_Y;
+        for (int cx = house.x() / 16; cx <= (house.x() + house.width() - 1) / 16; cx++) {
+            for (int cz = house.z() / 16; cz <= (house.z() + house.depth() - 1) / 16; cz++) {
+                ProtoChunk chunk = new ProtoChunk(new ChunkPos(cx, cz), UpgradeData.EMPTY, level,
+                        level.registryAccess().registryOrThrow(Registries.BIOME), null);
+                chunk.setStatus(ChunkStatus.BIOMES);
+                generator.fillFromNoise(Runnable::run, null, null, null, chunk).join();
+                chunk.setStatus(ChunkStatus.NOISE);
+                SnowyPlainsChunkGenerator.sculptSurface(SEED, chunk);
+                com.snowyrails.world.DepotApproachDistrict.decorate(SEED, chunk, gy);
+                for (int x = Math.max(house.x(), cx * 16); x < Math.min(house.x() + house.width(), cx * 16 + 16); x++) {
+                    for (int z = Math.max(house.z(), cz * 16); z < Math.min(house.z() + house.depth(), cz * 16 + 16); z++) {
+                        helper.assertTrue(chunk.getBlockState(new BlockPos(x, gy, z)).is(Blocks.SNOW_BLOCK), "level snowy foundation");
+                        int roof = gy + house.floors() * 4 + 1;
+                        helper.assertTrue(chunk.getBlockState(new BlockPos(x, roof, z)).is(Blocks.GRAY_CONCRETE), "continuous roof across chunk borders");
+                        for (int y = 1; y <= house.floors() * 4; y++) {
+                            var expected = com.snowyrails.world.DepotApproachDistrict.blockAt(houses, x, y, z);
+                            if (!expected.isAir()) helper.assertTrue(chunk.getBlockState(new BlockPos(x, gy + y, z)).equals(expected), "deterministic facade windows");
+                        }
+                    }
+                }
+            }
+        }
+        helper.assertTrue(ModBlocks.DEPOT_WINDOW_WARM.get().defaultBlockState().getLightEmission() > 0, "warm windows emit light");
+        helper.assertTrue(ModBlocks.DEPOT_WINDOW_VIOLET.get().defaultBlockState().getLightEmission() > 0, "violet windows emit light");
+        succeedAndLog(helper, "depotApproachSkyline");
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 200)
     public static void sculptedTerrainMaintainsHeightmaps(GameTestHelper helper) {
         var level = helper.getLevel();
         var generator = new SnowyPlainsChunkGenerator(level.getChunkSource().getGenerator().getBiomeSource());

@@ -567,6 +567,14 @@ public final class ModBlocks {
                     .noOcclusion())
     );
 
+    // Static emissive apartment windows for the distant station-four skyline.
+    public static final RegistryObject<Block> DEPOT_WINDOW_WARM = solid("depot_window_warm",
+            BlockBehaviour.Properties.of().strength(1.5F).lightLevel(state -> 13));
+    public static final RegistryObject<Block> DEPOT_WINDOW_VIOLET = solid("depot_window_violet",
+            BlockBehaviour.Properties.of().strength(1.5F).lightLevel(state -> 11));
+    public static final RegistryObject<Block> DEPOT_WINDOW_DARK = solid("depot_window_dark",
+            BlockBehaviour.Properties.of().strength(1.5F));
+
     private ModBlocks() {
     }
 

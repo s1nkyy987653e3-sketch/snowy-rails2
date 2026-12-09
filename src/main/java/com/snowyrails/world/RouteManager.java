@@ -141,6 +141,7 @@ public final class RouteManager {
         // The yeti encounter is built lazily around station 3→4 and never force-loads its chunks.
         YetiEncounter.ensureEncounter(level, route);
         YetiEncounter.tick(level, route);
+        DepotApproachRetrofit.applyNear(level, route, shipWorldZ);
         if (route.needsPowerLineRetrofit() && !level.players().isEmpty()) {
             retrofitLoadedPowerLine(level, route, shipWorldZ);
         }

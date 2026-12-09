@@ -218,6 +218,14 @@ public class SnowyPlainsChunkGenerator extends ChunkGenerator {
                 float hillFade = RouteConstants.reliefFadeForDistance(foundationDistance, 12.0F);
                 float mtnFade = RouteConstants.terrainMountainFade(wx, foundationDistance);
 
+                // A flat snowy platform under the distant inhabited district. No water,
+                // hills or trees may intersect these silhouettes.
+                if (com.snowyrails.world.DepotApproachLayout.district(wx, wz)) {
+                    setSurfaceBlock(chunk, oceanFloor, worldSurface, cursor, lx, GROUND_Y, lz, SNOW_BLOCK);
+                    setSurfaceBlock(chunk, oceanFloor, worldSurface, cursor, lx, GROUND_Y + 1, lz, SNOW_LAYERS[1]);
+                    continue;
+                }
+
                 // 1) Frozen River channel (carves straight underneath railway bridges too!)
                 if (riverD > 0.01F) {
                     float nDetail = RouteConstants.smoothValueNoise(seed ^ 0x881122L, wx / 7.0F, wz / 7.0F);
@@ -483,17 +491,21 @@ public class SnowyPlainsChunkGenerator extends ChunkGenerator {
             }
         }
 
+        com.snowyrails.world.DepotApproachDistrict.decorate(seed, chunk, GROUND_Y);
+
         // 3. Varied dark Siberian spruce forests in Forest zones (climbs hills up to timberline, ZERO structures in Forest!)
         for (int gz = 1; gz < 16; gz += 4) {
             for (int gx = 1; gx < 16; gx += 4) {
                 int wx = baseX + gx + rng.nextInt(3) - 1;
                 int wz = baseZ + gz + rng.nextInt(3) - 1;
+                if (com.snowyrails.world.DepotApproachLayout.distance(wx, wz) <= 12) continue;
                 if (wx >= -13 && wx <= 8) continue; // Keep track & overhead power line clear of trees!
 
                 // A forest ring around Station 2 uses this same natural spruce feature,
                 // without changing the saved POI layout's forest classification.
                 float density = Math.max(RouteConstants.sampleFlatTreeDensityAt(seed, wx, wz),
                         VillageLayout.surroundingForestDensity(wx, wz - VillageLayout.STATION_Z));
+                if (com.snowyrails.world.DepotApproachLayout.forestSide(wx, wz)) density = Math.max(density, 0.88F);
                 if (density <= 0.06F) continue;
                 // Leave space for the full crown and fallen logs, not only the trunk.
                 if (RouteConstants.distanceToAnyFlatClearing(seed, wx, wz) < 5) continue;
@@ -516,7 +528,8 @@ public class SnowyPlainsChunkGenerator extends ChunkGenerator {
         // 4. Refined Plains detailing: REDUCED stones & dried trees, varied lone snowy spruces, scenic lake/bank accents
         int cx = baseX + 8;
         int cz = baseZ + 8;
-        if ((cx < -13 || cx > 9) && RouteConstants.sampleFlatTreeDensityAt(seed, cx, cz) <= 0.04F
+        if (com.snowyrails.world.DepotApproachLayout.distance(cx, cz) > 24
+                && (cx < -13 || cx > 9) && RouteConstants.sampleFlatTreeDensityAt(seed, cx, cz) <= 0.04F
                 && VillageLayout.surroundingForestDensity(cx, cz - VillageLayout.STATION_Z) <= 0.04F) {
             // 4a. Sparse, expressive glacial boulders (~4x rarer than 0.9.0 — no rocky spam!)
             int bx = baseX + 3 + rng.nextInt(10);

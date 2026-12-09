@@ -45,6 +45,39 @@ public final class RouteMathTest {
         if (!condition) throw new AssertionError(message);
     }
 
+    private static void testDepotSkyline() {
+        for (long seed : SEEDS) {
+            var houses = com.snowyrails.world.DepotApproachLayout.houses(seed);
+            check(houses.size() == 50, "skyline must have two dense rows");
+            check(houses.equals(com.snowyrails.world.DepotApproachLayout.houses(seed)), "skyline deterministic");
+            int warm = 0, violet = 0, dark = 0;
+            java.util.Set<Long> masks = new java.util.HashSet<>();
+            java.util.Set<Integer> setbacks = new java.util.HashSet<>();
+            for (var h : houses) {
+                check(h.floors() == 3 || h.floors() == 4, "only 3-4 floors");
+                check(h.x() >= 62 && h.x() + h.width() <= 142, "distant east-side houses");
+                check(h.z() >= 18720 && h.z() + h.depth() <= 19720, "only depot approach");
+                check(masks.add(h.lights()), "houses must not share light patterns");
+                setbacks.add(h.x());
+                for (var other : houses) {
+                    if (h.id() >= other.id()) continue;
+                    check(h.x() + h.width() <= other.x() || other.x() + other.width() <= h.x()
+                            || h.z() + h.depth() <= other.z() || other.z() + other.depth() <= h.z(), "houses overlap");
+                }
+                for (int floor = 0; floor < h.floors(); floor++) for (int bay = 0; bay < 6; bay++) {
+                    switch (com.snowyrails.world.DepotApproachLayout.window(h, 0, floor, bay)) {
+                        case WARM -> warm++;
+                        case VIOLET -> violet++;
+                        case DARK -> dark++;
+                    }
+                }
+            }
+            check(setbacks.size() >= 10, "rows must have depth variation");
+            check(violet > 0 && warm > violet * 6 && dark > 0, "rare purple, mostly warm, some dark");
+            check(!com.snowyrails.world.DepotApproachLayout.district(-80, 19000), "no houses on forest side");
+        }
+    }
+
     private static String digest(List<PoiSpec> pois) throws Exception {
         byte[] bytes = MessageDigest.getInstance("SHA-256")
                 .digest(pois.toString().getBytes(StandardCharsets.UTF_8));
@@ -576,6 +609,7 @@ public final class RouteMathTest {
     }
 
     public static void main(String[] args) throws Exception {
+        testDepotSkyline();
         testSavedLayouts();
         testRiversAndPowerLine();
         testSmallerTerrainFoundations();
