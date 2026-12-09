@@ -159,13 +159,18 @@ public class TrainTvRenderer implements BlockEntityRenderer<TrainTvBlockEntity> 
         int r = Math.min(255, 235 + add);
         int g = Math.min(255, 235 + add);
         int b = Math.min(255, 225 + add);
-        vc.vertex(pose, x0, y0, z).color(r, g, b, 255).uv(0.0F, 1.0F)
+        // Looking at the north face, increasing model X goes LEFT on screen.
+        // Therefore normal readable media needs U=1 at x0, U=0 at x1.
+        boolean mirror = com.snowyrails.client.tv.TvDisplaySettings.mirrored();
+        float uLeft = mirror ? 0.0F : 1.0F;
+        float uRight = 1.0F - uLeft;
+        vc.vertex(pose, x0, y0, z).color(r, g, b, 255).uv(uLeft, 1.0F)
                 .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(norm, 0.0F, 0.0F, -1.0F).endVertex();
-        vc.vertex(pose, x1, y0, z).color(r, g, b, 255).uv(1.0F, 1.0F)
+        vc.vertex(pose, x1, y0, z).color(r, g, b, 255).uv(uRight, 1.0F)
                 .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(norm, 0.0F, 0.0F, -1.0F).endVertex();
-        vc.vertex(pose, x1, y1, z).color(r, g, b, 255).uv(1.0F, 0.0F)
+        vc.vertex(pose, x1, y1, z).color(r, g, b, 255).uv(uRight, 0.0F)
                 .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(norm, 0.0F, 0.0F, -1.0F).endVertex();
-        vc.vertex(pose, x0, y1, z).color(r, g, b, 255).uv(0.0F, 0.0F)
+        vc.vertex(pose, x0, y1, z).color(r, g, b, 255).uv(uLeft, 0.0F)
                 .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(norm, 0.0F, 0.0F, -1.0F).endVertex();
     }
 

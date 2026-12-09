@@ -226,6 +226,9 @@ def main():
     assert 'Thread.sleep(pauseMs)' in decoder, 'background video must leave CPU headroom'
     assert 't.setPriority(Thread.MIN_PRIORITY)' in screen_src
 
+    assert 'float uLeft = mirror ? 0.0F : 1.0F;' in src, 'normal front-facing image must not mirror text'
+    assert '.uv(uLeft, 1.0F)' in src and '.uv(uRight, 0.0F)' in src
+
     # ------------------------------------------------------------------- items
     item = json.loads(ITEM_MODEL.read_text(encoding='utf-8'))
     assert item['parent'] == 'snowyrails:block/train_tv'
