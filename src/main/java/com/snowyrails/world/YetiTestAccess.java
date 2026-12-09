@@ -29,16 +29,12 @@ public final class YetiTestAccess {
     }
 
     public static YetiBossEntity spawnGuardian(ServerLevel level, RouteSavedData route) {
-        YetiEncounter.spawnGuardianForTests(level, route);
-        return YetiEncounter.findGuardian(level, route);
+        return YetiEncounter.findGuardianForTests(level, route);
     }
 
-    public static void defeatGuardian(ServerLevel level, RouteSavedData route) {
-        YetiBossEntity guardian = YetiEncounter.findGuardian(level, route);
-        if (guardian != null) {
-            YetiEncounter.onGuardianDefeated(level, route, guardian);
-            guardian.discard();
-        }
+    public static void defeatGuardian(ServerLevel level, RouteSavedData route, YetiBossEntity guardian) {
+        YetiEncounter.onGuardianDefeated(level, route, guardian);
+        guardian.discard();
     }
 
     public static int driftOffset() {
@@ -55,10 +51,7 @@ public final class YetiTestAccess {
             throw new IllegalStateException("cannot reset the yeti encounter for tests", e);
         }
         YetiEncounter.removeLeftoverDrifts(level, route);
-        YetiBossEntity guardian = YetiEncounter.findGuardian(level, route);
-        if (guardian != null) {
-            guardian.discard();
-        }
+        YetiEncounter.discardGuardianForTests(level, route);
     }
 
     /** True when every carried rail block at the drift is gone. */

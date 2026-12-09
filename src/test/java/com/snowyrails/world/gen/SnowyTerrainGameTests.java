@@ -3315,10 +3315,14 @@ public class SnowyTerrainGameTests {
             if (com.snowyrails.world.YetiTestAccess.isDriftMissing(level, route)) {
                 throw new IllegalStateException("freshly built drift reported missing");
             }
-            if (com.snowyrails.world.YetiTestAccess.spawnGuardian(level, route) == null) {
+            var guardian = com.snowyrails.world.YetiTestAccess.spawnGuardian(level, route);
+            if (guardian == null) {
                 throw new IllegalStateException("no yeti guardian could be spawned");
             }
-            com.snowyrails.world.YetiTestAccess.defeatGuardian(level, route);
+            if (!guardian.isRouteGuardian()) {
+                throw new IllegalStateException("the spawned yeti does not guard the route");
+            }
+            com.snowyrails.world.YetiTestAccess.defeatGuardian(level, route, guardian);
             if (!route.isYetiDefeated()) {
                 throw new IllegalStateException("guardian death did not mark the route as defeated");
             }

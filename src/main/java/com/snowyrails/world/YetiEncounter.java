@@ -95,6 +95,12 @@ public final class YetiEncounter {
         }
         if (guardian == null) {
             buildLairIfMissing(level, route);
+            // Spawning without an entity-ticking chunk would create a boss that cannot be found
+            // again (getEntitiesOfClass skips non-ticking chunks) and would respawn forever.
+            BlockPos lair = lairCentre(route.getOriginX(), route.getBedY(), route.getOriginZ());
+            if (!level.isPositionEntityTicking(lair)) {
+                return;
+            }
             YetiBossEntity spawned = spawnGuardian(level, route);
             if (spawned != null) {
                 spawned.setRouteGuardian(true);
@@ -105,12 +111,23 @@ public final class YetiEncounter {
 
     /** Look for the persistent guardian even before its chunk has been visited. */
     public static YetiBossEntity findGuardian(ServerLevel level, RouteSavedData route) {
+        if (lastSpawned != null
+                && (!lastSpawned.isAlive() || lastSpawned.level() != level || lastSpawned.isRemoved())) {
+            lastSpawned = null;
+        }
+        if (lastSpawned != null) {
+            return lastSpawned;
+        }
         BlockPos lair = lairCentre(route.getOriginX(), route.getBedY(), route.getOriginZ());
         AABB box = new AABB(lair).inflate(48.0, 24.0, 48.0);
         List<YetiBossEntity> found = level.getEntitiesOfClass(YetiBossEntity.class, box,
                 yeti -> yeti.isAlive() && yeti.getPersistentData().getBoolean(ENTITY_TAG));
-        return found.isEmpty() ? null : found.get(0);
+        lastSpawned = found.isEmpty() ? null : found.get(0);
+        return lastSpawned;
     }
+
+    /** The guardian instance this encounter created, so a spawn tick cannot create a second one. */
+    private static YetiBossEntity lastSpawned;
 
     @org.jetbrains.annotations.Nullable
     private static YetiBossEntity spawnGuardian(ServerLevel level, RouteSavedData route) {
@@ -122,6 +139,7 @@ public final class YetiEncounter {
         }
         yeti.getPersistentData().putBoolean(ENTITY_TAG, true);
         yeti.setRouteGuardian(true);
+        lastSpawned = yeti;
         // The roar is what tells the players why the train stopped.
         level.playSound(null, lair.getX(), lair.getY() + 3.0, lair.getZ(),
                 SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 3.0F, 0.5F);
@@ -464,14 +482,21 @@ public final class YetiEncounter {
         buildDrift(level, route, false);
     }
 
-    public static boolean spawnGuardianForTests(ServerLevel level, RouteSavedData route) {
-        if (findGuardian(level, route) != null) {
-            return true;
+    /** Test hook: create (or reuse) the guardian and hand the instance back directly. */
+    public static YetiBossEntity findGuardianForTests(ServerLevel level, RouteSavedData route) {
+        YetiBossEntity existing = findGuardian(level, route);
+        if (existing != null) {
+            return existing;
         }
-        YetiBossEntity yeti = spawnGuardian(level, route);
-        if (yeti != null) {
-            yeti.getPersistentData().putBoolean(ENTITY_TAG, true);
+        return spawnGuardian(level, route);
+    }
+
+    /** Test hook: forget and remove the guardian. */
+    static void discardGuardianForTests(ServerLevel level, RouteSavedData route) {
+        YetiBossEntity guardian = findGuardian(level, route);
+        if (guardian != null) {
+            guardian.discard();
         }
-        return findGuardian(level, route) != null;
+        lastSpawned = null;
     }
 }
