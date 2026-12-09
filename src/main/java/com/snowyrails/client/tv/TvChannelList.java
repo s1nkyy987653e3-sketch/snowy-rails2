@@ -114,7 +114,7 @@ public final class TvChannelList {
     }
 
     /** Channels whose decode is already cached, keyed by file + size + mtime. */
-    static String cacheKey(Path p) {
+    public static String cacheKey(Path p) {
         try {
             return p.toAbsolutePath().normalize() + "|" + Files.size(p) + "|" + Files.getLastModifiedTime(p).toMillis();
         } catch (IOException ex) {

@@ -85,7 +85,7 @@ jobs:
           set -o pipefail
           LOG="$(mktemp)"
           if ! ./gradlew build --no-daemon 2>&1 | tee "$LOG"; then
-            detail="$(tail -n 100 "$LOG")"
+            detail="$( { grep -A 8 -B 1 -E ":[0-9]+: error:" "$LOG" || true; tail -n 35 "$LOG"; } )"
             detail="${detail//%/%25}"
             detail="${detail//$'\r'/%0D}"
             detail="${detail//$'\n'/%0A}"
