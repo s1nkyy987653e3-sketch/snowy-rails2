@@ -121,7 +121,13 @@ public class SurvivorEntity extends PathfinderMob implements Merchant {
 
     public void setRole(int role) {
         int clamped = Mth.clamp(role, ROLE_HOUSE_RESIDENT, ROLE_TRADER_GEAR);
+        // Legacy depot merchants become ordinary residents; the terminal has no trading.
+        if (clamped >= ROLE_TRADER_FUEL) clamped = ROLE_DEPOT_RESIDENT;
         this.entityData.set(DATA_ROLE, clamped);
+        if (clamped == ROLE_DEPOT_RESIDENT) {
+            this.setCustomName(Component.literal("Житель Северной"));
+            this.setCustomNameVisible(false);
+        }
         this.offers = null;
         if (clamped >= ROLE_TRADER_FUEL) {
             String nameKey = switch (clamped) {

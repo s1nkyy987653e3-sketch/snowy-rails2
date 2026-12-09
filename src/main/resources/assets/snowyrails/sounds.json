@@ -115,5 +115,6 @@
     "sounds": [
       { "name": "snowyrails:winter_wind", "stream": true, "volume": 0.72 }
     ]
-  }
+  },
+  "depot_announcement": {"sounds": [{"name": "snowyrails:depot_announcement", "stream": true}]}
 }

@@ -1885,7 +1885,7 @@ public final class StationBuilder {
             case 1 -> StationOneDistrict.build(level, ox, by, sz, coldRuins);
             case 2 -> StationSetpieces.buildStation2AbandonedVillage(level, ox, by, sz, coldRuins);
             case 3 -> StationSetpieces.buildStation3DeadCity(level, ox, by, sz, coldRuins);
-            default -> StationSetpieces.buildStation4Depot(level, ox, by, sz, warmShelters);
+            default -> NorthernDepot.build(level, ox, by, sz, warmShelters);
         }
     }
 

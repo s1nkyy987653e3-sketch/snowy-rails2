@@ -575,6 +575,48 @@ public final class ModBlocks {
     public static final RegistryObject<Block> DEPOT_WINDOW_DARK = solid("depot_window_dark",
             BlockBehaviour.Properties.of().strength(1.5F));
 
+    public static final RegistryObject<Block> DEPOT_COLUMN = BLOCKS.register("depot_column",
+            () -> new com.snowyrails.block.DepotFixtureBlock(BlockBehaviour.Properties.of()
+                    .strength(3.0F).noOcclusion().lightLevel(state -> 0)));
+    public static final RegistryObject<Block> DEPOT_TRUSS = BLOCKS.register("depot_truss",
+            () -> new com.snowyrails.block.DepotFixtureBlock(BlockBehaviour.Properties.of()
+                    .strength(3.0F).noOcclusion().lightLevel(state -> 0)));
+    public static final RegistryObject<Block> DEPOT_CLOCK = BLOCKS.register("depot_clock",
+            () -> new com.snowyrails.block.DepotFixtureBlock(BlockBehaviour.Properties.of()
+                    .strength(3.0F).noOcclusion().noCollission().lightLevel(state -> 0)));
+    public static final RegistryObject<Block> DEPOT_TIMETABLE = BLOCKS.register("depot_timetable",
+            () -> new com.snowyrails.block.DepotFixtureBlock(BlockBehaviour.Properties.of()
+                    .strength(3.0F).noOcclusion().noCollission().lightLevel(state -> 5)));
+    public static final RegistryObject<Block> DEPOT_SIGN = BLOCKS.register("depot_sign",
+            () -> new com.snowyrails.block.DepotFixtureBlock(BlockBehaviour.Properties.of()
+                    .strength(3.0F).noOcclusion().noCollission().lightLevel(state -> 5)));
+    public static final RegistryObject<Block> DEPOT_KIOSK_FOOD = BLOCKS.register("depot_kiosk_food",
+            () -> new com.snowyrails.block.DepotFixtureBlock(BlockBehaviour.Properties.of()
+                    .strength(3.0F).noOcclusion().lightLevel(state -> 4)));
+    public static final RegistryObject<Block> DEPOT_KIOSK_NEWS = BLOCKS.register("depot_kiosk_news",
+            () -> new com.snowyrails.block.DepotFixtureBlock(BlockBehaviour.Properties.of()
+                    .strength(3.0F).noOcclusion().lightLevel(state -> 4)));
+    public static final RegistryObject<Block> DEPOT_GARLAND = BLOCKS.register("depot_garland",
+            () -> new com.snowyrails.block.DepotFixtureBlock(BlockBehaviour.Properties.of()
+                    .strength(3.0F).noOcclusion().noCollission().lightLevel(state -> 12)));
+    public static final RegistryObject<Block> DEPOT_ORNAMENT_RED = BLOCKS.register("depot_ornament_red",
+            () -> new com.snowyrails.block.DepotFixtureBlock(BlockBehaviour.Properties.of()
+                    .strength(3.0F).noOcclusion().noCollission().lightLevel(state -> 5)));
+    public static final RegistryObject<Block> DEPOT_ORNAMENT_GOLD = BLOCKS.register("depot_ornament_gold",
+            () -> new com.snowyrails.block.DepotFixtureBlock(BlockBehaviour.Properties.of()
+                    .strength(3.0F).noOcclusion().noCollission().lightLevel(state -> 7)));
+    public static final RegistryObject<Block> DEPOT_TREE_STAR = BLOCKS.register("depot_tree_star",
+            () -> new com.snowyrails.block.DepotFixtureBlock(BlockBehaviour.Properties.of()
+                    .strength(3.0F).noOcclusion().noCollission().lightLevel(state -> 14)));
+    public static final RegistryObject<Block> DEPOT_WALL = BLOCKS.register("depot_wall",
+            () -> new com.snowyrails.block.DepotFixtureBlock(BlockBehaviour.Properties.of()
+                    .strength(3.0F).noOcclusion().lightLevel(state -> 0)));
+    public static final RegistryObject<Block> DEPOT_FLOOR = BLOCKS.register("depot_floor",
+            () -> new com.snowyrails.block.DepotFixtureBlock(BlockBehaviour.Properties.of()
+                    .strength(3.0F).noOcclusion().lightLevel(state -> 0)));
+    public static final RegistryObject<Block> DEPOT_BENCH = BLOCKS.register("depot_bench",
+            () -> new com.snowyrails.block.TrainChairBlock(BlockBehaviour.Properties.of().strength(2.5F).noOcclusion()));
+
     private ModBlocks() {
     }
 

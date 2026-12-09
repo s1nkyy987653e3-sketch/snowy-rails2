@@ -79,6 +79,9 @@ jobs:
       - name: Check TV models, sounds and localisation
         run: python3 tests/test-tv-assets.py
 
+      - name: Check northern depot furniture and announcement
+        run: python3 tests/test-depot-assets.py
+
       - name: Build mod JAR
         shell: bash
         run: |

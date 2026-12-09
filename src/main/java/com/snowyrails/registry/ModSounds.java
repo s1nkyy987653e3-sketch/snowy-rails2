@@ -32,6 +32,8 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> TRAIN_CHUG = register("train_chug");
     public static final RegistryObject<SoundEvent> WINTER_WIND = register("winter_wind");
 
+    public static final RegistryObject<SoundEvent> DEPOT_ANNOUNCEMENT = register("depot_announcement");
+
     private ModSounds() {
     }
 
