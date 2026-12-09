@@ -70,6 +70,9 @@ jobs:
       - name: Check city models, textures and localisation
         run: python3 tests/test-station-three-assets.py
 
+      - name: Check yeti boss artwork, UV atlas and localisation
+        run: python3 tests/test-yeti-assets.py
+
       - name: Build mod JAR
         shell: bash
         run: |
@@ -104,7 +107,7 @@ jobs:
             if [[ -n "$failed_detail" ]]; then
               echo "::error title=GameTest failure details::${failed_detail}"
             fi
-            for test in stationThreeCityIsWalkableAndOneSided stationThreeRoadModelsRotateAndKeepLegacy stationThreeRoadRetrofitPreservesEdits stationThreeLampRetrofitPreservesEdits; do
+            for test in stationThreeCityIsWalkableAndOneSided stationThreeRoadModelsRotateAndKeepLegacy stationThreeRoadRetrofitPreservesEdits stationThreeLampRetrofitPreservesEdits yetiDriftBlocksLineUntilBossDies yetiFreezeAndEnergyDrinkWarmth yetiBossBehaviourIsTelegraphed; do
               if ! grep -Fq "SNOWYRAILS_GAME_TEST_PASS $test" "$LOG"; then
                 echo "::error title=Missing station 3 GameTest::$test did not pass"
               fi
@@ -135,6 +138,8 @@ jobs:
                       villageForestFeaturePreservesOccupiedBlocks builtVillageIsNotReplaced \
                       stationThreeCityIsWalkableAndOneSided stationThreeRoadModelsRotateAndKeepLegacy \
                       stationThreeRoadRetrofitPreservesEdits stationThreeLampRetrofitPreservesEdits \
+                      yetiDriftBlocksLineUntilBossDies yetiFreezeAndEnergyDrinkWarmth \
+                      yetiBossBehaviourIsTelegraphed \
                       fittingCurtainLegacyIsSafe builtCityIsNotReplaced permanentBlizzardRestoresAfterClear \
                       trainTelemetryPacketRoundTrips powerLineDoesNotOverwriteStoredItems \
                       depotApproachPreservesWiresAndTrainClearance bridgeSurvivesTrackStreaming \

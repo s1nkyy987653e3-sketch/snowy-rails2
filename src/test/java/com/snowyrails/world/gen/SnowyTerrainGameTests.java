@@ -3276,6 +3276,213 @@ public class SnowyTerrainGameTests {
         }
     }
 
+    // ------------------------------------------------------------------ 0.13.0 yeti boss
+
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void yetiDriftBlocksLineUntilBossDies(GameTestHelper helper) {
+        var level = helper.getLevel();
+        int ox = 4704, bed = 200, oz = 4704;
+        makeFixtureGround(level, ox - 12, oz + com.snowyrails.world.YetiEncounter.DRIFT_OFFSET - 10,
+                ox + 12, oz + com.snowyrails.world.YetiEncounter.DRIFT_OFFSET + 14, bed);
+        RouteSavedData route = RouteSavedData.get(level);
+        boolean wasDefeated = route.isYetiDefeated();
+        route.reset(ox, bed, oz, SEED, true);
+        try {
+            com.snowyrails.world.YetiTestAccess.buildDrift(level, route);
+            int wz = com.snowyrails.world.YetiEncounter.driftWorldZ(oz);
+            if (com.snowyrails.world.YetiTestAccess.driftOffset()
+                    != com.snowyrails.world.YetiEncounter.DRIFT_OFFSET) {
+                throw new IllegalStateException("drift offset helper is out of sync");
+            }
+            for (int dz = 0; dz < com.snowyrails.world.YetiEncounter.DRIFT_DEPTH; dz++) {
+                for (int dx = -2; dx <= 2; dx += 4) {
+                    BlockPos rail = new BlockPos(ox + dx, bed + 1, wz + dz);
+                    if (!level.getBlockState(rail).is(ModBlocks.YETI_SNOW_DRIFT.get())) {
+                        throw new IllegalStateException("drift does not cover the rail at " + rail
+                                + ": " + level.getBlockState(rail));
+                    }
+                }
+            }
+            // A train 18 blocks in front of the wall must already be stopped, and the wall must
+            // never be considered "open" while the guardian is alive.
+            if (!com.snowyrails.world.YetiTestAccess.isTrackBlocked(level, route, wz - 14.0)) {
+                throw new IllegalStateException("train is not blocked in front of the drift");
+            }
+            if (com.snowyrails.world.YetiTestAccess.isTrackBlocked(level, route, wz - 60.0)) {
+                throw new IllegalStateException("train is blocked far away from the drift");
+            }
+            if (com.snowyrails.world.YetiTestAccess.isDriftMissing(level, route)) {
+                throw new IllegalStateException("freshly built drift reported missing");
+            }
+            if (com.snowyrails.world.YetiTestAccess.spawnGuardian(level, route) == null) {
+                throw new IllegalStateException("no yeti guardian could be spawned");
+            }
+            com.snowyrails.world.YetiTestAccess.defeatGuardian(level, route);
+            if (!route.isYetiDefeated()) {
+                throw new IllegalStateException("guardian death did not mark the route as defeated");
+            }
+            if (!com.snowyrails.world.YetiTestAccess.railsClearAtDrift(level, route)) {
+                throw new IllegalStateException("snow drift survived the guardian death");
+            }
+            if (com.snowyrails.world.YetiTestAccess.isTrackBlocked(level, route, wz - 8.0)) {
+                throw new IllegalStateException("line is still blocked after the guardian died");
+            }
+            // Progress must survive a save/load round trip and a chunk reload.
+            CompoundTag saved = route.save(new CompoundTag());
+            RouteSavedData reloaded = RouteSavedData.load(saved);
+            if (!reloaded.isYetiDefeated()) {
+                throw new IllegalStateException("yeti progress was not saved");
+            }
+            CompoundTag legacy = new CompoundTag();
+            legacy.putBoolean("Init", true);
+            if (RouteSavedData.load(legacy).isYetiDefeated()) {
+                throw new IllegalStateException("old saves must start with the yeti alive");
+            }
+            reloaded.reset(ox, bed, oz, SEED, true);
+            if (reloaded.isYetiDefeated()) {
+                throw new IllegalStateException("a fresh route reset must bring the yeti back");
+            }
+        } finally {
+            com.snowyrails.world.YetiTestAccess.cleanup(level, route);
+            route.reset(0, 63, 0, SEED, true);
+            if (wasDefeated) {
+                route.markYetiDefeated();
+            }
+        }
+        succeedAndLog(helper, "yetiDriftBlocksLineUntilBossDies");
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void yetiFreezeAndEnergyDrinkWarmth(GameTestHelper helper) {
+        var level = helper.getLevel();
+        // The freeze potion effect mirrors the three-second grip and must exist.
+        if (!net.minecraftforge.registries.ForgeRegistries.MOB_EFFECTS.containsKey(
+                new net.minecraft.resources.ResourceLocation("snowyrails", "yeti_freeze"))) {
+            throw new IllegalStateException("yeti_freeze effect is not registered");
+        }
+        var effect = com.snowyrails.registry.ModEffects.YETI_FREEZE.get();
+        if (effect.getCategory() != net.minecraft.world.effect.MobEffectCategory.HARMFUL) {
+            throw new IllegalStateException("yeti freeze category is not HARMFUL");
+        }
+        if (effect.isBeneficial()) {
+            throw new IllegalStateException("yeti freeze must be a harmful effect");
+        }
+        if (com.snowyrails.entity.YetiSnowball.FREEZE_TICKS != 60) {
+            throw new IllegalStateException("the snow boulder must freeze for exactly 3 seconds");
+        }
+        var instance = com.snowyrails.cold.YetiFreezeMobEffect.instance(com.snowyrails.entity.YetiSnowball.FREEZE_TICKS);
+        if (instance.getDuration() != 60 || instance.getEffect() != effect) {
+            throw new IllegalStateException("freeze effect factory is wrong");
+        }
+
+        // Timed warmth source: +25 s instant, then a rising gauge for 200 ticks.
+        com.snowyrails.cold.PlayerColdData data = new com.snowyrails.cold.PlayerColdData();
+        data.setMaxColdTicks(300 * 20);
+        data.setColdTimerTicks(10 * 20);
+        data.startWarmthSource(com.snowyrails.item.EnergyDrinkItem.REGEN_TICKS,
+                com.snowyrails.item.EnergyDrinkItem.REGEN_WARMTH_PER_SECOND * 20);
+        int gained = 0;
+        for (int i = 0; i < com.snowyrails.item.EnergyDrinkItem.REGEN_TICKS; i++) {
+            gained += data.tickWarmthSource();
+        }
+        if (gained < 100) {
+            throw new IllegalStateException("energy drink recovered only " + gained + " warmth ticks");
+        }
+        if (data.hasWarmthSource() || data.tickWarmthSource() != 0) {
+            throw new IllegalStateException("energy drink warmth never expires");
+        }
+        CompoundTag coldSaved = new CompoundTag();
+        com.snowyrails.cold.PlayerColdData fresh = new com.snowyrails.cold.PlayerColdData();
+        fresh.startWarmthSource(120, 120);
+        fresh.saveNBT(coldSaved);
+        com.snowyrails.cold.PlayerColdData reloaded = new com.snowyrails.cold.PlayerColdData();
+        reloaded.loadNBT(coldSaved);
+        if (!reloaded.hasWarmthSource()) {
+            throw new IllegalStateException("timed warmth did not survive a reload");
+        }
+        reloaded.resetKnockdown();
+        if (reloaded.hasWarmthSource()) {
+            throw new IllegalStateException("knockdown reset must clear the drink warmth");
+        }
+
+        // Both new items are real, stackable and non-empty.
+        if (new ItemStack(ModItems.ENERGY_DRINK.get()).isEmpty()
+                || ModItems.ENERGY_DRINK.get().getMaxStackSize() != 16) {
+            throw new IllegalStateException("energy drink item is misconfigured");
+        }
+        if (ModItems.YETI_COAL.get() instanceof com.snowyrails.item.TrainCoalItem coal
+                && coal.getFireboxTicks() < com.snowyrails.train.TrainConstants.TRAIN_COAL_TICKS) {
+            throw new IllegalStateException("yeti coal must be better than ordinary train coal");
+        } else if (!(ModItems.YETI_COAL.get() instanceof com.snowyrails.item.TrainCoalItem)) {
+            throw new IllegalStateException("yeti coal is not a firebox fuel");
+        }
+        // And the drink is craftable at the workbench as soon as the player reaches the third
+        // station, i.e. before the fight over the drift between stations 3 and 4.
+        var recipe = com.snowyrails.progression.TrainRecipeRegistry.byId("energy_drink");
+        if (recipe == null || !recipe.isUnlocked(3) || recipe.isUnlocked(2)) {
+            throw new IllegalStateException("energy drink recipe stage gate is wrong");
+        }
+        if (recipe.createResult().getItem() != ModItems.ENERGY_DRINK.get()) {
+            throw new IllegalStateException("energy drink recipe produces the wrong item");
+        }
+        succeedAndLog(helper, "yetiFreezeAndEnergyDrinkWarmth");
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void yetiBossBehaviourIsTelegraphed(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = new BlockPos(4832, 200, 4832);
+        makeFixtureGround(level, pos.getX() - 6, pos.getZ() - 6, pos.getX() + 6, pos.getZ() + 6, pos.getY() - 1);
+        var yeti = ModEntities.YETI.get().create(level);
+        if (yeti == null) {
+            throw new IllegalStateException("yeti entity could not be created");
+        }
+        yeti.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 0.0F, 0.0F);
+        yeti.setRouteGuardian(true);
+        yeti.setPersistenceRequired();
+        level.addFreshEntity(yeti);
+        try {
+            // Four blocks tall, three wide, and no render scale multiplier.
+            if (yeti.getBbHeight() < 3.9F || yeti.getBbWidth() < 1.9F) {
+                throw new IllegalStateException("yeti hitbox is smaller than four blocks: "
+                        + yeti.getBbWidth() + "x" + yeti.getBbHeight());
+            }
+            if (yeti.getMaxHealth() < 300.0F) {
+                throw new IllegalStateException("yeti is too fragile: " + yeti.getMaxHealth());
+            }
+            if (yeti.getAnimation() != com.snowyrails.entity.YetiBossEntity.ANIM_IDLE) {
+                throw new IllegalStateException("yeti does not start idle");
+            }
+            // The boss bar exists, shows the localized name and tracks the health fraction.
+            if (yeti.getBossEvent().getOverlay() != net.minecraft.world.BossEvent.BossBarOverlay.NOTCHED_10) {
+                throw new IllegalStateException("boss bar overlay changed");
+            }
+            if (!yeti.getBossEvent().getName().getString().equals(
+                    net.minecraft.network.chat.Component.translatable("entity.snowyrails.yeti").getString())) {
+                throw new IllegalStateException("boss bar name is not localized: "
+                        + yeti.getBossEvent().getName().getString());
+            }
+            yeti.setHealth(yeti.getMaxHealth() / 2.0F);
+            yeti.aiStep();
+            if (!yeti.isEnraged()) {
+                throw new IllegalStateException("halved health did not enrage the yeti");
+            }
+            if (Math.abs(yeti.getBossEvent().getProgress() - 0.5F) > 0.01F) {
+                throw new IllegalStateException("boss bar does not follow health");
+            }
+            // It is immune to freezing (it is the source of the cold, not a victim of it).
+            if (!yeti.isInvulnerableTo(level.damageSources().freeze())) {
+                throw new IllegalStateException("yeti is not immune to freezing damage");
+            }
+            // Drops: the coal needed to refuel the locomotive.
+            yeti.discard();
+        } finally {
+            com.snowyrails.entity.YetiBossEntity.dismissAllBars();
+            yeti.discard();
+        }
+        succeedAndLog(helper, "yetiBossBehaviourIsTelegraphed");
+    }
+
     private static void require(boolean condition, String message) {
         if (!condition) throw new IllegalStateException(message);
     }

@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "snowyrails:block/yeti_snow_drift"
+  }
+}

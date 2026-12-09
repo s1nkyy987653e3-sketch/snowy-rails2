@@ -17,6 +17,8 @@ import com.snowyrails.client.render.SurvivorRenderer;
 import com.snowyrails.registry.ModBlocks;
 import com.snowyrails.client.hud.HudTheme;
 import com.snowyrails.client.model.TrainCatModel;
+import com.snowyrails.client.model.YetiModel;
+import com.snowyrails.client.render.YetiRenderer;
 import com.snowyrails.client.render.TrainCatRenderer;
 import com.snowyrails.client.render.TrainGaugeRenderer;
 import com.snowyrails.client.screen.TrainWorkbenchScreen;
@@ -28,6 +30,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.renderer.entity.NoopRenderer;
+import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.BlockHitResult;
@@ -56,6 +59,7 @@ public final class ClientModRenderers {
     @SubscribeEvent
     public static void onRegisterLayerDefinitions(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(TrainCatModel.LAYER_LOCATION, TrainCatModel::createBodyLayer);
+        event.registerLayerDefinition(YetiModel.LAYER_LOCATION, YetiModel::createBodyLayer);
     }
 
     @SubscribeEvent
@@ -65,6 +69,8 @@ public final class ClientModRenderers {
         event.registerEntityRenderer(ModEntities.TRAIN_SEAT.get(), NoopRenderer::new);
         event.registerEntityRenderer(ModEntities.BANDIT.get(), BanditRenderer::new);
         event.registerEntityRenderer(ModEntities.SURVIVOR.get(), SurvivorRenderer::new);
+        event.registerEntityRenderer(ModEntities.YETI.get(), YetiRenderer::new);
+        event.registerEntityRenderer(ModEntities.YETI_SNOWBALL.get(), ThrownItemRenderer::new);
     }
 
     @SubscribeEvent

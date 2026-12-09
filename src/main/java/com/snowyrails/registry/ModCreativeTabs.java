@@ -156,6 +156,10 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.TRAIN_WORKBENCH.get());
                         output.accept(ModItems.TAILOR_STATION.get());
                         output.accept(ModItems.TRAIN_CAT_SPAWN_EGG.get());
+                        output.accept(ModItems.ENERGY_DRINK.get());
+                        output.accept(ModItems.ELECTRIC_SPARK.get());
+                        output.accept(ModItems.YETI_COAL.get());
+                        output.accept(ModItems.YETI_SPAWN_EGG.get());
                         output.accept(ModItems.BANDIT_SPAWN_EGG.get());
                         output.accept(ModItems.SURVIVOR_SPAWN_EGG.get());
                         output.accept(ModItems.STATION_CAMPFIRE.get());

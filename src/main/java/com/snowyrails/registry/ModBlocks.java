@@ -37,6 +37,8 @@ import com.snowyrails.block.TrainTableBlock;
 import com.snowyrails.block.TrainWorkbenchBlock;
 import com.snowyrails.block.VillageBilliardTableBlock;
 import com.snowyrails.block.VillageWallCarpetBlock;
+import com.snowyrails.block.YetiSnowDriftBlock;
+import com.snowyrails.block.ElectricSparkBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.SoundType;
@@ -523,6 +525,28 @@ public final class ModBlocks {
             "roof_red_beacon",
             () -> new RoofBeaconBlock(metalProps(MapColor.COLOR_RED, 1.5F)
                     .lightLevel(state -> 8).noOcclusion())
+    );
+
+    /** Dead but still sparking electric fixture: the recipe hint in the yeti lair. */
+    public static final RegistryObject<Block> ELECTRIC_SPARK = BLOCKS.register(
+            "electric_spark",
+            () -> new ElectricSparkBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_CYAN)
+                    .strength(1.8F, 6.0F)
+                    .sound(SoundType.METAL)
+                    .lightLevel(state -> state.getValue(ElectricSparkBlock.CHARGED) ? 7 : 1)
+                    .noOcclusion())
+    );
+
+    /** Packed avalanche wall that blocks the line between stations 3 and 4. */
+    public static final RegistryObject<Block> YETI_SNOW_DRIFT = BLOCKS.register(
+            "yeti_snow_drift",
+            () -> new YetiSnowDriftBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.SNOW)
+                    .strength(0.6F, 3.0F)
+                    .sound(SoundType.SNOW)
+                    .noOcclusion()
+                    .isViewBlocking((state, level, pos) -> false))
     );
 
     public static final RegistryObject<Block> STATION_CAMPFIRE = BLOCKS.register(

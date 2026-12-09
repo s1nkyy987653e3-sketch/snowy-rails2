@@ -272,12 +272,25 @@ public final class ColdEventHandler {
                 player.setTicksFrozen(Math.max(0, player.getTicksFrozen() - 3));
             }
         } else {
-            int remaining = data.getColdTimerTicks() - 1;
-            data.setColdTimerTicks(remaining);
-            if (remaining <= 0) {
-                startKnockdown(player, data);
-                syncPlayerToAll(player, data);
-                return;
+            // A hot energy drink keeps the gauge rising for a few seconds even outdoors.
+            int gain = data.tickWarmthSource();
+            if (gain > 0) {
+                int next = Math.min(newMax, data.getColdTimerTicks() + gain);
+                data.setColdTimerTicks(next);
+                warmingUp = next > 0;
+                if (player.tickCount % 8 == 0 && player.level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+                    serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.FLAME,
+                            player.getX(), player.getY() + 0.9, player.getZ(),
+                            1, 0.25, 0.3, 0.25, 0.01);
+                }
+            } else {
+                int remaining = data.getColdTimerTicks() - 1;
+                data.setColdTimerTicks(remaining);
+                if (remaining <= 0) {
+                    startKnockdown(player, data);
+                    syncPlayerToAll(player, data);
+                    return;
+                }
             }
         }
 

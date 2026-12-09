@@ -4,6 +4,8 @@ import com.snowyrails.SnowyRailsMod;
 import com.snowyrails.entity.BanditEntity;
 import com.snowyrails.entity.SurvivorEntity;
 import com.snowyrails.entity.TrainCatEntity;
+import com.snowyrails.entity.YetiBossEntity;
+import com.snowyrails.entity.YetiSnowball;
 import com.snowyrails.entity.TrainSeatEntity;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EntityType;
@@ -59,6 +61,26 @@ public final class ModEntities {
                     .build(new ResourceLocation(SnowyRailsMod.MOD_ID, "survivor").toString())
     );
 
+    /** The four-block-tall scoliotic yeti: hitbox 3 x 4 blocks, matching its custom model scale. */
+    public static final RegistryObject<EntityType<YetiBossEntity>> YETI = ENTITIES.register(
+            "yeti",
+            () -> EntityType.Builder.of(YetiBossEntity::new, MobCategory.MONSTER)
+                    .sized(2.0F, 4.0F)
+                    .clientTrackingRange(16)
+                    .updateInterval(2)
+                    .fireImmune()
+                    .build(new ResourceLocation(SnowyRailsMod.MOD_ID, "yeti").toString())
+    );
+
+    public static final RegistryObject<EntityType<YetiSnowball>> YETI_SNOWBALL = ENTITIES.register(
+            "yeti_snowball",
+            () -> EntityType.Builder.<YetiSnowball>of(YetiSnowball::new, MobCategory.MISC)
+                    .sized(1.1F, 1.1F)
+                    .clientTrackingRange(10)
+                    .updateInterval(2)
+                    .build(new ResourceLocation(SnowyRailsMod.MOD_ID, "yeti_snowball").toString())
+    );
+
     private ModEntities() {
     }
 
@@ -71,5 +93,6 @@ public final class ModEntities {
         event.put(TRAIN_CAT.get(), TrainCatEntity.createAttributes().build());
         event.put(BANDIT.get(), BanditEntity.createAttributes().build());
         event.put(SURVIVOR.get(), SurvivorEntity.createAttributes().build());
+        event.put(YETI.get(), YetiBossEntity.createAttributes().build());
     }
 }

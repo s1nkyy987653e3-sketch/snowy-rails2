@@ -201,6 +201,11 @@ public final class TrainRecipeRegistry {
                 List.of(cost(ModItems.CRYO_ALLOY, 4), cost(ModItems.HEATING_COIL, 2), cost(ModItems.SCRAP_METAL, 3))));
 
         // ==================== TAB 2: MEDKITS & TRAIN COAL ====================
+        // 0.13.0: canned warmth. One cryo alloy + one heating coil = two cans, so the recipe
+        // stays usable during the yeti fight without turning into an infinite heat source.
+        list.add(new TrainRecipe("energy_drink", Category.SUPPLIES, 3, 0, -1,
+                ModItems.ENERGY_DRINK, 2, "recipe.snowyrails.desc.energy_drink",
+                List.of(cost(ModItems.CRYO_ALLOY, 1), cost(ModItems.HEATING_COIL, 1))));
         list.add(new TrainRecipe("bandage", Category.SUPPLIES, 0, 0, -1,
                 ModItems.BANDAGE, 2, "recipe.snowyrails.desc.bandage",
                 List.of(cost(ModItems.THICK_FABRIC, 2))));

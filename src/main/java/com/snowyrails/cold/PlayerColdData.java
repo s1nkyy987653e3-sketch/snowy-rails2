@@ -23,6 +23,11 @@ public class PlayerColdData {
     private boolean activeInCold = false;
     private boolean needsWarmthRecheck = true;
 
+    // Timed warmth source (energy drink). 0 = inactive; a positive value keeps the gauge rising
+    // even outdoors, so a player can run through the blizzard for a few seconds.
+    private int warmthSourceTicks = 0;
+    private int warmthSourceRate = 0;
+
     private boolean knockedDown = false;
     private int knockdownTicksLeft = 0;
     private double downX = 0.0;
@@ -94,6 +99,44 @@ public class PlayerColdData {
         this.needsWarmthRecheck = needsWarmthRecheck;
     }
 
+    public int getWarmthSourceTicks() {
+        return warmthSourceTicks;
+    }
+
+    public int getWarmthSourceRate() {
+        return warmthSourceRate;
+    }
+
+    /** Starts (or refreshes) a timed warmth source: {@code ticks} long, {@code rate} warmth ticks per second. */
+    public void startWarmthSource(int ticks, int rate) {
+        this.warmthSourceTicks = Math.max(this.warmthSourceTicks, Math.max(0, ticks));
+        this.warmthSourceRate = Math.max(0, rate);
+    }
+
+    public boolean hasWarmthSource() {
+        return warmthSourceTicks > 0 && warmthSourceRate > 0;
+    }
+
+    /** Advances the source by one tick and returns the warmth to add this tick. */
+    public int tickWarmthSource() {
+        if (warmthSourceTicks <= 0) {
+            return 0;
+        }
+        warmthSourceTicks--;
+        if (warmthSourceTicks <= 0 || warmthSourceRate <= 0) {
+            warmthSourceTicks = 0;
+            warmthSourceRate = 0;
+            return 0;
+        }
+        // Spread the whole bonus evenly across the duration (rate * seconds / ticks).
+        return Math.max(1, warmthSourceRate / ColdConstants.TICKS_PER_SECOND);
+    }
+
+    public void clearWarmthSource() {
+        this.warmthSourceTicks = 0;
+        this.warmthSourceRate = 0;
+    }
+
     public boolean isKnockedDown() {
         return knockedDown;
     }
@@ -156,6 +199,7 @@ public class PlayerColdData {
 
     public void resetKnockdown() {
         this.knockedDown = false;
+        this.clearWarmthSource();
         this.knockdownTicksLeft = 0;
         resetRevive();
     }
@@ -186,6 +230,8 @@ public class PlayerColdData {
         tag.putDouble(TAG_DOWN_X, downX);
         tag.putDouble(TAG_DOWN_Z, downZ);
         tag.putBoolean(TAG_RECEIVED_STARTER, receivedStarterGear);
+        tag.putInt("WarmthSourceTicks", warmthSourceTicks);
+        tag.putInt("WarmthSourceRate", warmthSourceRate);
     }
 
     public void loadNBT(CompoundTag tag) {
@@ -199,6 +245,8 @@ public class PlayerColdData {
         this.downX = tag.getDouble(TAG_DOWN_X);
         this.downZ = tag.getDouble(TAG_DOWN_Z);
         this.receivedStarterGear = tag.getBoolean(TAG_RECEIVED_STARTER);
+        this.warmthSourceTicks = Math.max(0, tag.getInt("WarmthSourceTicks"));
+        this.warmthSourceRate = Math.max(0, tag.getInt("WarmthSourceRate"));
         this.needsWarmthRecheck = true;
     }
 }

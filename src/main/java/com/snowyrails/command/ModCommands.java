@@ -579,6 +579,61 @@ public final class ModCommands {
                                                     );
                                                     return Command.SINGLE_SUCCESS;
                                                 }))))
+                        .then(Commands.literal("yeti")
+                                .then(Commands.literal("spawn")
+                                        .requires(src -> src.hasPermission(2))
+                                        .executes(ctx -> {
+                                            ServerLevel level = ctx.getSource().getPlayerOrException().serverLevel();
+                                            RouteSavedData route = RouteSavedData.get(level);
+                                            if (!route.isInitialized()) {
+                                                ctx.getSource().sendFailure(Component.translatable(
+                                                        "command.snowyrails.yeti.no_route"));
+                                                return 0;
+                                            }
+                                            com.snowyrails.entity.YetiBossEntity yeti =
+                                                    com.snowyrails.entity.YetiBossEntity.spawn(level,
+                                                            net.minecraft.world.phys.Vec3.atBottomCenterOf(
+                                                                    com.snowyrails.world.YetiEncounter.lairCentre(
+                                                                            route.getOriginX(), route.getBedY(),
+                                                                            route.getOriginZ())),
+                                                            180.0F, true);
+                                            if (yeti == null) {
+                                                return 0;
+                                            }
+                                            yeti.setRouteGuardian(true);
+                                            ctx.getSource().sendSuccess(
+                                                    () -> Component.translatable("command.snowyrails.yeti.spawned",
+                                                            com.snowyrails.world.YetiEncounter.DRIFT_OFFSET)
+                                                            .withStyle(ChatFormatting.RED),
+                                                    true);
+                                            return Command.SINGLE_SUCCESS;
+                                        }))
+                                .then(Commands.literal("status")
+                                        .executes(ctx -> {
+                                            ServerLevel level = ctx.getSource().getPlayerOrException().serverLevel();
+                                            RouteSavedData route = RouteSavedData.get(level);
+                                            boolean defeated = route.isYetiDefeated();
+                                            Component state = Component.translatable(defeated
+                                                    ? "command.snowyrails.yeti.state.defeated"
+                                                    : "command.snowyrails.yeti.state.blocking");
+                                            ctx.getSource().sendSuccess(
+                                                    () -> Component.translatable("command.snowyrails.yeti.status",
+                                                            state).withStyle(ChatFormatting.AQUA), false);
+                                            return Command.SINGLE_SUCCESS;
+                                        }))
+                                .then(Commands.literal("kill")
+                                        .requires(src -> src.hasPermission(2))
+                                        .executes(ctx -> {
+                                            ServerLevel level = ctx.getSource().getPlayerOrException().serverLevel();
+                                            RouteSavedData route = RouteSavedData.get(level);
+                                            com.snowyrails.entity.YetiBossEntity yeti =
+                                                    com.snowyrails.world.YetiEncounter.findGuardian(level, route);
+                                            if (yeti == null) {
+                                                return 0;
+                                            }
+                                            yeti.hurt(level.damageSources().genericKill(), Float.MAX_VALUE);
+                                            return Command.SINGLE_SUCCESS;
+                                        })))
                         .then(Commands.literal("bandit")
                                 .requires(src -> src.hasPermission(2))
                                 .then(Commands.literal("spawn")

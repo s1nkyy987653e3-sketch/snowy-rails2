@@ -61,6 +61,9 @@ public class RouteSavedData extends SavedData {
     static final int STATION_THREE_LAMPS = 11;
     private static final long ALL_STATION_THREE_LAMPS = (1L << STATION_THREE_LAMPS) - 1L;
     private long stationThreeLampsChecked = 0L;
+    // Route milestone: the yeti between stations 3 and 4 has been killed, so its drift must stay
+    // cleared even after chunks are unloaded and reloaded. Old saves start undefeated.
+    private boolean yetiDefeated = false;
 
     private final List<ShelterBox> coldRuins = new ArrayList<>();
     private final List<ShelterBox> warmShelters = new ArrayList<>();
@@ -98,6 +101,7 @@ public class RouteSavedData extends SavedData {
         d.stationThreeRoadIntersectionsChecked = tag.getLong("StationThreeRoadIntersectionsChecked")
                 & ALL_STATION_THREE_ROAD_INTERSECTIONS;
         d.stationThreeLampsChecked = tag.getLong("StationThreeLampsChecked") & ALL_STATION_THREE_LAMPS;
+        d.yetiDefeated = tag.getBoolean("YetiDefeated");
 
         if (tag.contains("BuiltPois", Tag.TAG_INT_ARRAY)) {
             for (int id : tag.getIntArray("BuiltPois")) {
@@ -158,6 +162,7 @@ public class RouteSavedData extends SavedData {
         tag.putLong("StationOneWallColumnsChecked", stationOneWallColumnsChecked);
         tag.putLong("StationThreeRoadIntersectionsChecked", stationThreeRoadIntersectionsChecked);
         tag.putLong("StationThreeLampsChecked", stationThreeLampsChecked);
+        tag.putBoolean("YetiDefeated", yetiDefeated);
 
         int[] arr = new int[builtPoiIds.size()];
         int idx = 0;
@@ -193,6 +198,7 @@ public class RouteSavedData extends SavedData {
         this.stationOneWallColumnsChecked = 0L;
         this.stationThreeRoadIntersectionsChecked = 0L;
         this.stationThreeLampsChecked = 0L;
+        this.yetiDefeated = false;
         this.cachedPois = null;
         setDirty();
     }
@@ -299,6 +305,15 @@ public class RouteSavedData extends SavedData {
     boolean isStationThreeLampChecked(int index) {
         return (stationThreeLampsChecked & (1L << index)) != 0L;
     }
+    public boolean isYetiDefeated() { return yetiDefeated; }
+
+    public void markYetiDefeated() {
+        if (!yetiDefeated) {
+            yetiDefeated = true;
+            setDirty();
+        }
+    }
+
     boolean areStationThreeLampsChecked() {
         return stationThreeLampsChecked == ALL_STATION_THREE_LAMPS;
     }

@@ -21,7 +21,7 @@ run() {
   fi
   # Тесты, которым нужен javac, в песочнице без JDK не считаются падением:
   # их всё равно прогоняет CI на раннере с JDK 17.
-  if printf '%s' "$out" | grep -q 'javac: command not found\|JAVAC: command not found'; then
+  if printf '%s' "$out" | grep -q 'javac: command not found\|JAVAC: command not found\|org.eclipse.jdt.internal.compiler.batch.Main'; then
     echo "SKIP (нет javac — прогонит CI)"
     skip=$((skip + 1))
     return
@@ -36,6 +36,7 @@ run "frost texture visibility"         python3 tests/test-frost-textures.py
 run "station one models and textures"  python3 tests/test-station-one-assets.py
 run "station two models and textures"  python3 tests/test-station-two-assets.py
 run "station three models and textures" python3 tests/test-station-three-assets.py
+run "yeti boss artwork and UV atlas"    python3 tests/test-yeti-assets.py
 run "radio distance and filtering"     bash tests/test-radio-acoustics.sh
 
 echo

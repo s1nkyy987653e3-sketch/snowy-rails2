@@ -268,6 +268,19 @@ public final class TrainManager {
                     }
                 }
 
+                // The yeti's avalanche covers the line between stations 3 and 4 until it dies.
+                if (speed > 0.0) {
+                    RouteSavedData routeData = RouteSavedData.get(level);
+                    if (com.snowyrails.world.YetiEncounter.isTrackBlocked(level, routeData, frontZ)) {
+                        speed = 0.0;
+                        data.setThrottleLevel(0);
+                        data.setBrakeEngaged(true);
+                        syncCabControlBlocks(level, data);
+                        com.snowyrails.world.YetiEncounter.warnTrainBlocked(level);
+                        dirtyForSync = true;
+                    }
+                }
+
                 double bufferStopZ = RouteManager.getBufferStopWorldZ(level);
                 if (speed > 0.0 && (frontZ >= data.getTrackMaxZ() - 4.0 || frontZ >= bufferStopZ - 4.0)) {
                     speed = 0.0;

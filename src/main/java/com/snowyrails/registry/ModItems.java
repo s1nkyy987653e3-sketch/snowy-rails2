@@ -1,6 +1,7 @@
 package com.snowyrails.registry;
 
 import com.snowyrails.SnowyRailsMod;
+import com.snowyrails.item.EnergyDrinkItem;
 import com.snowyrails.item.GunItem;
 import com.snowyrails.item.MedkitItem;
 import com.snowyrails.item.StationResourceItem;
@@ -362,6 +363,24 @@ public final class ModItems {
     public static final RegistryObject<Item> TRAIN_COAL_PILE = registerTrainBlockItem("train_coal_pile", ModBlocks.TRAIN_COAL_PILE);
     public static final RegistryObject<Item> TRAIN_LADDER = registerTrainBlockItem("train_ladder", ModBlocks.TRAIN_LADDER);
     public static final RegistryObject<Item> STATION_CAMPFIRE = registerTrainBlockItem("station_campfire", ModBlocks.STATION_CAMPFIRE);
+    // 0.13.0: yeti boss fuel and the warming energy drink
+    public static final RegistryObject<Item> YETI_COAL = ITEMS.register(
+            "yeti_coal",
+            () -> new TrainCoalItem(6000, 25, 8000, new Item.Properties().stacksTo(64))
+    );
+
+    public static final RegistryObject<Item> ENERGY_DRINK = ITEMS.register(
+            "energy_drink",
+            () -> new EnergyDrinkItem(new Item.Properties().stacksTo(16))
+    );
+
+    public static final RegistryObject<Item> ELECTRIC_SPARK = registerBlockItem("electric_spark", ModBlocks.ELECTRIC_SPARK);
+
+    public static final RegistryObject<Item> YETI_SPAWN_EGG = ITEMS.register(
+            "yeti_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.YETI, 0x8FA9B8, 0x2A2F38, new Item.Properties())
+    );
+
     public static final RegistryObject<Item> BANDIT_SPAWN_EGG = ITEMS.register(
             "bandit_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.BANDIT, 0x2A2D32, 0x7A3634, new Item.Properties())

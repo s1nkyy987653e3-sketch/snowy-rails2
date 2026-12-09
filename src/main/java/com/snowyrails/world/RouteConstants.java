@@ -451,6 +451,11 @@ public final class RouteConstants {
         if (Math.abs(relZ - 14975) <= 6 || Math.abs(relZ - 15027) <= 6) {
             return true;
         }
+        // Yeti avalanche between stations 3 and 4 (YetiEncounter.DRIFT_OFFSET, pinned by a
+        // GameTest so the two constants cannot drift apart): no mast may be buried in it.
+        if (Math.abs(relZ - 15800) <= 12) {
+            return true;
+        }
         // Progression semaphore gate frames
         for (GateSpec g : GATES) {
             if (Math.abs(relZ - g.zOffset()) <= 3) {

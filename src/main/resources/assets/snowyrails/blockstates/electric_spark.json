@@ -1,0 +1,44 @@
+{
+  "variants": {
+    "facing=north,powered=true": {
+      "model": "snowyrails:block/electric_spark",
+      "y": 0,
+      "uvlock": true
+    },
+    "facing=north,powered=false": {
+      "model": "snowyrails:block/electric_spark",
+      "y": 0,
+      "uvlock": true
+    },
+    "facing=east,powered=true": {
+      "model": "snowyrails:block/electric_spark",
+      "y": 90,
+      "uvlock": true
+    },
+    "facing=east,powered=false": {
+      "model": "snowyrails:block/electric_spark",
+      "y": 90,
+      "uvlock": true
+    },
+    "facing=south,powered=true": {
+      "model": "snowyrails:block/electric_spark",
+      "y": 180,
+      "uvlock": true
+    },
+    "facing=south,powered=false": {
+      "model": "snowyrails:block/electric_spark",
+      "y": 180,
+      "uvlock": true
+    },
+    "facing=west,powered=true": {
+      "model": "snowyrails:block/electric_spark",
+      "y": 270,
+      "uvlock": true
+    },
+    "facing=west,powered=false": {
+      "model": "snowyrails:block/electric_spark",
+      "y": 270,
+      "uvlock": true
+    }
+  }
+}

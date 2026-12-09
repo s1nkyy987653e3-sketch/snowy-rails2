@@ -385,8 +385,15 @@ public final class TrainBuilder {
     public static void layRailsOnly(ServerLevel level, int originX, int bedY, int zStart, int zEnd) {
         BlockState railNS = Blocks.RAIL.defaultBlockState().setValue(RailBlock.SHAPE, RailShape.NORTH_SOUTH);
         for (int z = zStart; z <= zEnd; z++) {
-            level.setBlock(new BlockPos(originX - 2, bedY + 1, z), railNS, PLACE_FLAGS);
-            level.setBlock(new BlockPos(originX + 2, bedY + 1, z), railNS, PLACE_FLAGS);
+            for (int dx : new int[]{-2, 2}) {
+                BlockPos railPos = new BlockPos(originX + dx, bedY + 1, z);
+                // Never force-load a chunk and never cut through player blocks: a chunk that is not
+                // loaded is left to the normal streaming pass, which lays its rails on arrival.
+                if (!level.isLoaded(railPos) || !level.getBlockState(railPos).canBeReplaced()) {
+                    continue;
+                }
+                level.setBlock(railPos, railNS, PLACE_FLAGS);
+            }
         }
     }
 

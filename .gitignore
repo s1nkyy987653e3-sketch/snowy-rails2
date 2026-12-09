@@ -32,3 +32,7 @@ logs/
 # OS files
 .DS_Store
 Thumbs.db
+
+# Python bytecode from the offline asset tools
+__pycache__/
+*.pyc
