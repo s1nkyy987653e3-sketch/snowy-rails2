@@ -90,6 +90,18 @@ final class DepotApproachRetrofit {
         }
     }
 
+    /** Older procedural pines used spruce fences for twigs beside their trunks.
+     * Do not mistake those for a player building and leave the whole forest intact. */
+    private static boolean isNaturalTwig(LevelChunk chunk, int x, int y, int z) {
+        for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) {
+            int nx = x + dx, nz = z + dz;
+            if (nx < chunk.getPos().getMinBlockX() || nx > chunk.getPos().getMaxBlockX()
+                    || nz < chunk.getPos().getMinBlockZ() || nz > chunk.getPos().getMaxBlockZ()) continue;
+            if (chunk.getBlockState(new BlockPos(nx, y, nz)).is(BlockTags.LOGS)) return true;
+        }
+        return false;
+    }
+
     private static boolean untouched(LevelChunk chunk, int ground,
             java.util.List<DepotApproachLayout.House> oldHouses, java.util.List<DepotApproachLayout.House> houses) {
         if (!chunk.getBlockEntities().isEmpty()) return false;
@@ -103,6 +115,7 @@ final class DepotApproachRetrofit {
                             || s.is(BlockTags.LEAVES) || s.is(Blocks.STONE) || s.is(Blocks.GRAVEL)
                             || s.is(Blocks.SNOW_BLOCK) || s.is(Blocks.ICE) || s.is(Blocks.PACKED_ICE)
                             || s.is(Blocks.BLUE_ICE) || s.is(Blocks.WATER) || s.is(Blocks.CLAY)
+                            || s.is(Blocks.SPRUCE_FENCE) && isNaturalTwig(chunk, x, y, z)
                             || y > ground && !s.isAir() && (s.equals(DepotApproachDistrict.blockAt(oldHouses, x, y - ground, z))
                             || s.equals(DepotApproachDistrict.blockAt(houses, x, y - ground, z))))) return false;
                 }
