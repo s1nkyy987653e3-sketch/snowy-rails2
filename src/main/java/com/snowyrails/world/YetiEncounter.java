@@ -13,6 +13,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RailBlock;
@@ -96,7 +97,8 @@ public final class YetiEncounter {
             buildLairIfMissing(level, route);
             YetiBossEntity spawned = spawnGuardian(level, route);
             if (spawned != null) {
-                spawned.setRouteGuardian(true).getPersistentData().putBoolean(ENTITY_TAG, true);
+                spawned.setRouteGuardian(true);
+                spawned.getPersistentData().putBoolean(ENTITY_TAG, true);
             }
         }
     }
@@ -434,8 +436,9 @@ public final class YetiEncounter {
     /** Refuelled-with-yeti-coal helper used by the success message. */
     public static boolean isFireboxNearby(ServerLevel level, Vec3 pos, double radius) {
         BlockPos origin = BlockPos.containing(pos);
-        for (BlockPos p : BlockPos.betweenClosed(origin.offset(-radius, -radius, -radius),
-                origin.offset(radius, radius, radius))) {
+        int r = Mth.ceil(radius);
+        for (BlockPos p : BlockPos.betweenClosed(origin.offset(-r, -r, -r),
+                origin.offset(r, r, r))) {
             if (level.getBlockState(p).getBlock() instanceof TrainFireboxBlock && level.isLoaded(p)) {
                 return true;
             }

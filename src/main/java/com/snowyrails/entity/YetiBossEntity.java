@@ -147,8 +147,7 @@ public class YetiBossEntity extends Monster {
                 .add(Attributes.ATTACK_DAMAGE, 11.0)
                 .add(Attributes.FOLLOW_RANGE, 64.0)
                 .add(Attributes.ARMOR, 6.0)
-                .add(Attributes.KNOCKBACK_RESISTANCE, 1.0)
-                .add(Attributes.STEP_HEIGHT, 1.1);
+                .add(Attributes.KNOCKBACK_RESISTANCE, 1.0);
     }
 
     @Override
@@ -452,7 +451,7 @@ public class YetiBossEntity extends Monster {
 
         // 1. A leap has the highest priority: a loud roar and a visible landing circle first.
         if (leapCooldown <= 0 && distSqr > 12.0 && distSqr < 34.0 * 34.0 && this.onGround()
-                && level.getGameTime() > leapQuietUntil) {
+                && this.level().getGameTime() > leapQuietUntil) {
             beginLeap(playerTarget);
             return;
         }
@@ -554,7 +553,7 @@ public class YetiBossEntity extends Monster {
         // On the platform the landing circle is easy to dodge, so the yeti leaps more often;
         // in the open world it must not hammer the players, and it never leaps again while
         // somebody is still frozen from the previous landing.
-        leapQuietUntil = level.getGameTime() + (routeGuardian ? 40L : 160L);
+        leapQuietUntil = this.level().getGameTime() + (routeGuardian ? 40L : 160L);
         if (this.level() instanceof ServerLevel level) {
             screamSound(1.6F);
             level.sendParticles(ParticleTypes.POOF, leapTarget.x, leapTarget.y + 0.2, leapTarget.z,

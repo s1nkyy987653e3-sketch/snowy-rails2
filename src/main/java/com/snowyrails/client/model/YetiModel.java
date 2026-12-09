@@ -452,7 +452,7 @@ public class YetiModel extends EntityModel<YetiBossEntity> {
                 armLeft.xRot += Mth.sin(t * 0.07F) * 0.03F;
                 armRight.xRot += Mth.sin(t * 0.08F + 1.0F) * 0.03F;
                 head.zRot += Mth.sin(t * 0.045F) * 0.04F;
-                jaw.xRot += Mth.max(0.0F, Mth.sin(t * 0.035F)) * 0.06F;
+                jaw.xRot += Math.max(0.0F, Mth.sin(t * 0.035F)) * 0.06F;
             }
         }
 
@@ -471,8 +471,8 @@ public class YetiModel extends EntityModel<YetiBossEntity> {
         float swing2 = Mth.sin(run + (float) Math.PI);
         legLeft.xRot += swing * 0.95F;
         legRight.xRot += swing2 * 0.95F;
-        shinLeft.xRot += Mth.max(0.0F, -swing) * 0.85F;
-        shinRight.xRot += Mth.max(0.0F, -swing2) * 0.85F;
+        shinLeft.xRot += Math.max(0.0F, -swing) * 0.85F;
+        shinRight.xRot += Math.max(0.0F, -swing2) * 0.85F;
         armLeft.xRot += swing2 * 0.75F;
         armRight.xRot += swing * 0.75F;
         hips.y += Mth.abs(Mth.sin(run * 2.0F)) * 0.9F;
