@@ -20,6 +20,7 @@ public final class TvScreenState {
     private static final ExecutorService DECODER = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "SnowyRails-TV-decoder");
         t.setDaemon(true);
+        t.setPriority(Thread.MIN_PRIORITY);
         return t;
     });
 
@@ -101,7 +102,11 @@ public final class TvScreenState {
         }
         DECODER.submit(() -> {
             try {
-                TvChannelAsset loaded = TvChannelAsset.load(file);
+                TvChannelAsset loaded = TvChannelAsset.load(file, preview -> {
+                    if (key.equals(channelKey) && file.equals(channelFile)) {
+                        asset = preview;
+                    }
+                });
                 synchronized (CACHE) {
                     // Keep the cache small: a dozen channels is far more than a train TV needs.
                     if (CACHE.size() > 12) {
@@ -111,6 +116,16 @@ public final class TvScreenState {
                 }
                 if (key.equals(channelKey) && file.equals(channelFile)) {
                     asset = loaded;
+                    if (!loaded.isReady()) {
+                        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+                        mc.execute(() -> {
+                            if (mc.player != null) {
+                                mc.player.displayClientMessage(net.minecraft.network.chat.Component.literal(
+                                        "[TV] " + file.getFileName() + ": " + loaded.error())
+                                        .withStyle(net.minecraft.ChatFormatting.YELLOW), false);
+                            }
+                        });
+                    }
                 }
             } catch (Throwable t) {
                 SnowyRailsMod.LOGGER.warn("TV channel {} failed: {}", file.getFileName(), t.toString());

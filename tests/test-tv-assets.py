@@ -216,6 +216,16 @@ def main():
             'lit screen must not start powering off after warmup: ' + method
     assert 'RenderType.entityCutoutNoCull(screen.texture().id())' in src
 
+    # MP4 must decode forward, publish the first frame before EOF, and retain
+    # a playable prefix if the last packet is damaged (0.14.1 regression).
+    decoder = (REPO / 'src/main/java/com/snowyrails/client/tv/TvChannelAsset.java').read_text(encoding='utf-8')
+    assert 'seekToSecondPrecise(' not in decoder, 'per-sample seeks re-decode whole GOPs'
+    assert 'getNativeFrameWithMetadata()' in decoder
+    assert 'preview.accept(asset)' in decoder, 'MP4 must not wait for the whole clip'
+    assert 'if (good == 0)' in decoder and 'keeping {} frames after decode error' in decoder
+    assert 'Thread.sleep(pauseMs)' in decoder, 'background video must leave CPU headroom'
+    assert 't.setPriority(Thread.MIN_PRIORITY)' in screen_src
+
     # ------------------------------------------------------------------- items
     item = json.loads(ITEM_MODEL.read_text(encoding='utf-8'))
     assert item['parent'] == 'snowyrails:block/train_tv'

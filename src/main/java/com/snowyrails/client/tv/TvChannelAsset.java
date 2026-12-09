@@ -3,6 +3,8 @@ package com.snowyrails.client.tv;
 import com.snowyrails.SnowyRailsMod;
 import org.jcodec.api.FrameGrab;
 import org.jcodec.common.model.Picture;
+import org.jcodec.api.PictureWithMetadata;
+import java.util.function.Consumer;
 import org.jcodec.common.io.FileChannelWrapper;
 import org.jcodec.common.io.NIOUtils;
 import org.jetbrains.annotations.Nullable;
@@ -117,7 +119,7 @@ public final class TvChannelAsset {
         return frames.get(index);
     }
 
-    private void addFrame(int[] frame, int delayMs) {
+    private synchronized void addFrame(int[] frame, int delayMs) {
         if (frames.size() >= MAX_FRAMES) {
             return;
         }
@@ -133,6 +135,10 @@ public final class TvChannelAsset {
 
     /** Decodes the channel on the calling (worker) thread. Never throws. */
     public static TvChannelAsset load(Path file) {
+        return load(file, asset -> { });
+    }
+
+    public static TvChannelAsset load(Path file, Consumer<TvChannelAsset> preview) {
         String lower = file.getFileName().toString().toLowerCase(Locale.ROOT);
         try {
             if (lower.endsWith(".gif")) {
@@ -142,7 +148,7 @@ public final class TvChannelAsset {
                 return loadStill(file);
             }
             if (lower.endsWith(".mp4")) {
-                return loadVideo(file);
+                return loadVideo(file, preview);
             }
             return new TvChannelAsset(file, Kind.STILL, "unsupported file type");
         } catch (Throwable t) {
@@ -290,7 +296,7 @@ public final class TvChannelAsset {
      * taken from the clip: the TV mixes the sidecar {@code .ogg}/{@code .wav} file
      * that sits next to the video, because JCodec cannot decode AAC.
      */
-    private static TvChannelAsset loadVideo(Path file) throws IOException {
+    private static TvChannelAsset loadVideo(Path file, Consumer<TvChannelAsset> preview) throws IOException {
         TvChannelAsset asset = new TvChannelAsset(file, Kind.VIDEO, null);
         FileChannelWrapper channel = null;
         try {
@@ -299,14 +305,50 @@ public final class TvChannelAsset {
             int maxFrames = Math.min(MAX_FRAMES, (int) Math.round(MAX_VIDEO_SECONDS * VIDEO_FPS));
             int delayMs = (int) Math.round(1000.0 / VIDEO_FPS);
             int good = 0;
-            for (int i = 0; i < maxFrames; i++) {
-                grab.seekToSecondPrecise(i / VIDEO_FPS);
-                Picture img = grab.getNativeFrame();
-                if (img == null) {
+            double nextSample = 0.0;
+            double firstTimestamp = Double.NaN;
+            // Decode in a single forward pass. Re-seeking each sample re-decodes
+            // the entire GOP and may throw at EOF, discarding the whole clip.
+            while (good < maxFrames) {
+                long workStart = System.nanoTime();
+                PictureWithMetadata decoded;
+                try {
+                    decoded = grab.getNativeFrameWithMetadata();
+                } catch (IOException | RuntimeException ex) {
+                    if (good == 0) {
+                        throw ex;
+                    }
+                    SnowyRailsMod.LOGGER.warn("TV {}: keeping {} frames after decode error: {}",
+                            file.getFileName(), good, ex.toString());
                     break;
                 }
-                asset.addFrame(videoToScreen(img.cropped()), delayMs);
-                good++;
+                if (decoded == null) {
+                    break;
+                }
+                if (Double.isNaN(firstTimestamp)) {
+                    firstTimestamp = decoded.getTimestamp();
+                }
+                double time = decoded.getTimestamp() - firstTimestamp;
+                if (time >= MAX_VIDEO_SECONDS) {
+                    break;
+                }
+                if (time + 0.0001 >= nextSample) {
+                    asset.addFrame(videoToScreen(decoded.getPicture().cropped()), delayMs);
+                    good++;
+                    nextSample = time + 1.0 / VIDEO_FPS;
+                    if (good == 1) {
+                        preview.accept(asset);
+                    }
+                }
+                // Leave CPU headroom for Minecraft, even on a two-core machine.
+                long pauseMs = Math.min(50L, Math.max(2L,
+                        (System.nanoTime() - workStart) / 1_000_000L));
+                try {
+                    Thread.sleep(pauseMs);
+                } catch (InterruptedException ex) {
+                    Thread.currentThread().interrupt();
+                    break;
+                }
             }
             if (good == 0) {
                 throw new IOException("MP4 contains no decodable H.264 frames");
