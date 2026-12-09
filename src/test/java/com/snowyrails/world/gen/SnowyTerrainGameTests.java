@@ -2578,6 +2578,10 @@ public class SnowyTerrainGameTests {
         System.out.println("SNOWYRAILS_TEST_FIXTURE depot generator="
                 + level.getChunkSource().getGenerator().getClass().getSimpleName()
                 + " cleared=" + obstacles + " first=" + firstObstacle);
+        // Match the real route's already-cleared railway. The depot intentionally
+        // preserves this volume because it can contain the player's static train.
+        // NoiseBased test terrain may otherwise put grass/trees inside that bay.
+        clearFixtureBox(level,ox-3,bed+1,depotZ-52,ox+3,bed+10,depotZ+47);
         System.out.println("SNOWYRAILS_DEPOT_TEST building station");
         var warmShelters = new ArrayList<RouteConstants.ShelterBox>();
         BlockPos protectedInventory = new BlockPos(ox + 35, bed + 2, depotZ + 5);
