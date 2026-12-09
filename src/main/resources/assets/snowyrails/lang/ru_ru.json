@@ -425,6 +425,7 @@
   "message.snowyrails.train.low_fuel_15": "⚠ В топке осталось 15% угля! Пора заглянуть в далёкие руины за топливом.",
   "message.snowyrails.train.low_fuel_5": "⚠ Критически мало топлива: осталось всего 5% угля!",
   "block.snowyrails.third_station_car_wheel": "Колесо легкового автомобиля",
+  "block.snowyrails.third_station_car_window": "Автомобильное стекло",
   "block.snowyrails.third_station_car_grille": "Решётка радиатора с номером",
   "block.snowyrails.third_station_car_headlight": "Автомобильная фара (не горит)",
   "block.snowyrails.third_station_car_taillight": "Задний фонарь автомобиля",

@@ -56,6 +56,7 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.CITY_ROAD_LINE.get());
                         output.accept(ModItems.CITY_ROAD_ZEBRA.get());
                         output.accept(ModItems.CITY_CAR_WHEEL.get());
+                        output.accept(ModItems.CITY_CAR_WINDOW.get());
                         output.accept(ModItems.CITY_CAR_GRILLE.get());
                         output.accept(ModItems.CITY_CAR_HEADLIGHT.get());
                         output.accept(ModItems.CITY_CAR_TAILLIGHT.get());

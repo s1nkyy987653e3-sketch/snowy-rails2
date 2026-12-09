@@ -1,0 +1,52 @@
+{
+  "variants": {
+    "corner=0,facing=north": {
+      "model": "snowyrails:block/third_station_car_window",
+      "y": 0
+    },
+    "corner=1,facing=north": {
+      "model": "snowyrails:block/third_station_car_window_corner_1",
+      "y": 0
+    },
+    "corner=2,facing=north": {
+      "model": "snowyrails:block/third_station_car_window_corner_2",
+      "y": 0
+    },
+    "corner=0,facing=east": {
+      "model": "snowyrails:block/third_station_car_window",
+      "y": 90
+    },
+    "corner=1,facing=east": {
+      "model": "snowyrails:block/third_station_car_window_corner_1",
+      "y": 90
+    },
+    "corner=2,facing=east": {
+      "model": "snowyrails:block/third_station_car_window_corner_2",
+      "y": 90
+    },
+    "corner=0,facing=south": {
+      "model": "snowyrails:block/third_station_car_window",
+      "y": 180
+    },
+    "corner=1,facing=south": {
+      "model": "snowyrails:block/third_station_car_window_corner_1",
+      "y": 180
+    },
+    "corner=2,facing=south": {
+      "model": "snowyrails:block/third_station_car_window_corner_2",
+      "y": 180
+    },
+    "corner=0,facing=west": {
+      "model": "snowyrails:block/third_station_car_window",
+      "y": 270
+    },
+    "corner=1,facing=west": {
+      "model": "snowyrails:block/third_station_car_window_corner_1",
+      "y": 270
+    },
+    "corner=2,facing=west": {
+      "model": "snowyrails:block/third_station_car_window_corner_2",
+      "y": 270
+    }
+  }
+}

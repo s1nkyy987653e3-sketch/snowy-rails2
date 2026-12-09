@@ -62,6 +62,84 @@ public final class CityLayout {
         public int entryZ() { return z + 3; }
     }
 
+    /** Horizontal directions in a furnishing plan, kept independent of Minecraft for offline tests. */
+    public enum Heading {
+        NORTH(0, -1), EAST(1, 0), SOUTH(0, 1), WEST(-1, 0);
+        private final int dx, dz;
+        Heading(int dx, int dz) { this.dx = dx; this.dz = dz; }
+        public int dx() { return dx; }
+        public int dz() { return dz; }
+    }
+
+    /** For beds the heading points from foot to head; for all other objects it points into the room. */
+    public record Furniture(int x, int z, Heading heading) { }
+    public record ApartmentPlan(int variant, Furniture bed, Furniture fridge, Furniture sink,
+                                Furniture table, Furniture chair, Furniture storage, Furniture hobby) { }
+
+    private static Furniture at(int x, int z, Heading heading) { return new Furniture(x, z, heading); }
+
+    /**
+     * Eight genuinely different, wall-based arrangements of the same essential
+     * furniture. The doorway at (maxX-2, z) and a route to each front stay free.
+     * Plans work for both 9/11-wide and 13/15-deep residential buildings.
+     */
+    public static ApartmentPlan apartmentPlan(Building b, int floor) {
+        int x0 = b.minX(), east = b.maxX() - 1, z = b.z(), back = b.minZ() + 1;
+        int variant = Math.floorMod(b.number() * 3 + floor * 5, 8);
+        Furniture bed, fridge, sink, table, chair, storage, hobby;
+        switch (variant) {
+            case 0 -> {
+                bed = at(east, back + 1, Heading.NORTH);
+                fridge = at(x0 + 1, back, Heading.EAST); sink = at(x0 + 1, back + 1, Heading.EAST);
+                table = at(x0 + 3, z - 1, Heading.NORTH); chair = at(x0 + 3, z - 2, Heading.SOUTH);
+                storage = at(east, z - 2, Heading.WEST); hobby = at(x0 + 1, z - 1, Heading.EAST);
+            }
+            case 1 -> {
+                bed = at(x0 + 1, back + 1, Heading.NORTH);
+                fridge = at(east, back, Heading.WEST); sink = at(east, back + 1, Heading.WEST);
+                table = at(x0 + 3, back, Heading.SOUTH); chair = at(x0 + 3, back + 1, Heading.NORTH);
+                storage = at(east, z - 2, Heading.WEST); hobby = at(x0 + 1, z - 1, Heading.EAST);
+            }
+            case 2 -> {
+                bed = at(x0 + 2, back, Heading.WEST);
+                fridge = at(east, back, Heading.WEST); sink = at(east, back + 1, Heading.WEST);
+                table = at(x0 + 3, z - 1, Heading.NORTH); chair = at(x0 + 3, z - 2, Heading.SOUTH);
+                storage = at(east, z - 2, Heading.WEST); hobby = at(x0 + 1, z - 2, Heading.EAST);
+            }
+            case 3 -> {
+                bed = at(east - 1, z - 4, Heading.EAST);
+                fridge = at(x0 + 1, back, Heading.SOUTH); sink = at(x0 + 2, back, Heading.SOUTH);
+                table = at(x0 + 4, z - 1, Heading.NORTH); chair = at(x0 + 4, z - 2, Heading.SOUTH);
+                storage = at(east, z - 2, Heading.WEST); hobby = at(x0 + 1, z - 2, Heading.EAST);
+            }
+            case 4 -> {
+                bed = at(x0 + 2, z - 2, Heading.WEST);
+                fridge = at(east, back, Heading.WEST); sink = at(east, back + 1, Heading.WEST);
+                table = at(x0 + 4, back, Heading.SOUTH); chair = at(x0 + 4, back + 1, Heading.NORTH);
+                storage = at(east, z - 2, Heading.WEST); hobby = at(x0 + 1, back + 1, Heading.EAST);
+            }
+            case 5 -> {
+                bed = at(x0 + 3, z - 2, Heading.SOUTH);
+                fridge = at(x0 + 1, back, Heading.EAST); sink = at(x0 + 1, back + 1, Heading.EAST);
+                table = at(x0 + 4, back, Heading.SOUTH); chair = at(x0 + 4, back + 1, Heading.NORTH);
+                storage = at(east, z - 2, Heading.WEST); hobby = at(east, back + 1, Heading.WEST);
+            }
+            case 6 -> {
+                bed = at(east - 1, back + 2, Heading.EAST);
+                fridge = at(x0 + 2, back, Heading.SOUTH); sink = at(x0 + 3, back, Heading.SOUTH);
+                table = at(x0 + 4, z - 1, Heading.NORTH); chair = at(x0 + 4, z - 2, Heading.SOUTH);
+                storage = at(x0 + 1, z - 1, Heading.EAST); hobby = at(east, z - 1, Heading.WEST);
+            }
+            default -> {
+                bed = at(x0 + 4, back + 1, Heading.NORTH);
+                fridge = at(x0 + 2, z - 1, Heading.NORTH); sink = at(x0 + 3, z - 1, Heading.NORTH);
+                table = at(x0 + 1, z - 3, Heading.EAST); chair = at(x0 + 2, z - 3, Heading.WEST);
+                storage = at(east, z - 2, Heading.WEST); hobby = at(east, back + 1, Heading.WEST);
+            }
+        }
+        return new ApartmentPlan(variant, bed, fridge, sink, table, chair, storage, hobby);
+    }
+
     public enum VehicleKind { SEDAN, VAN, TRUCK }
     public record Vehicle(int x, int z, int palette, VehicleKind kind) { }
     public static final List<Vehicle> VEHICLES = List.of(

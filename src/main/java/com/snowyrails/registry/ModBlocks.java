@@ -4,6 +4,8 @@ import com.snowyrails.SnowyRailsMod;
 import com.snowyrails.block.BrakeLeverBlock;
 import com.snowyrails.block.CoffeeMugBlock;
 import com.snowyrails.block.CityShopSignBlock;
+import com.snowyrails.block.CityCarWheelBlock;
+import com.snowyrails.block.CityCarWindowBlock;
 import com.snowyrails.block.CityFittingCurtainBlock;
 import com.snowyrails.block.DistrictBeaconPostBlock;
 import com.snowyrails.block.DistrictTableBlock;
@@ -373,8 +375,11 @@ public final class ModBlocks {
     // decorative and unlit: the abandoned city has no powered traffic system.
     public static final RegistryObject<Block> CITY_ROAD_LINE = cityRoad("third_station_road_line");
     public static final RegistryObject<Block> CITY_ROAD_ZEBRA = cityRoad("third_station_road_zebra");
-    public static final RegistryObject<Block> CITY_CAR_WHEEL = deco("third_station_car_wheel", ShapePreset.WHEEL,
-            metalProps(MapColor.COLOR_BLACK, 2.0F).noOcclusion());
+    public static final RegistryObject<Block> CITY_CAR_WHEEL = BLOCKS.register("third_station_car_wheel",
+            () -> new CityCarWheelBlock(metalProps(MapColor.COLOR_BLACK, 2.0F).noOcclusion()));
+    public static final RegistryObject<Block> CITY_CAR_WINDOW = BLOCKS.register("third_station_car_window",
+            () -> new CityCarWindowBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_BLUE)
+                    .strength(0.5F).sound(SoundType.GLASS).noOcclusion()));
     public static final RegistryObject<Block> CITY_CAR_GRILLE = cityPlaque("third_station_car_grille");
     public static final RegistryObject<Block> CITY_CAR_HEADLIGHT = cityPlaque("third_station_car_headlight");
     public static final RegistryObject<Block> CITY_CAR_TAILLIGHT = cityPlaque("third_station_car_taillight");

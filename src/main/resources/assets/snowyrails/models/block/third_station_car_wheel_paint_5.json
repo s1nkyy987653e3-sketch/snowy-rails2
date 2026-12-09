@@ -1,0 +1,7 @@
+{
+  "parent": "snowyrails:block/third_station_car_wheel",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "body": "minecraft:block/spruce_planks"
+  }
+}

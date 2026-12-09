@@ -425,6 +425,7 @@
   "message.snowyrails.train.low_fuel_15": "⚠ Boiler fuel is down to 15%! Stop at distant ruins to scavenge coal.",
   "message.snowyrails.train.low_fuel_5": "⚠ Critical fuel warning: only 5% coal left in the firebox!",
   "block.snowyrails.third_station_car_wheel": "Car Wheel",
+  "block.snowyrails.third_station_car_window": "Car Window",
   "block.snowyrails.third_station_car_grille": "Car Grille and Plate",
   "block.snowyrails.third_station_car_headlight": "Unlit Car Headlight",
   "block.snowyrails.third_station_car_taillight": "Unlit Car Tail Light",

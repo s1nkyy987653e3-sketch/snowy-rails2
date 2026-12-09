@@ -242,6 +242,85 @@ public final class RouteMathTest {
         }
     }
 
+    private record Cell(int x, int z) { }
+
+    private static Cell cell(CityLayout.Furniture f) { return new Cell(f.x(), f.z()); }
+    private static Cell front(CityLayout.Furniture f) {
+        return new Cell(f.x() + f.heading().dx(), f.z() + f.heading().dz());
+    }
+    private static Cell behind(CityLayout.Furniture f) {
+        return new Cell(f.x() - f.heading().dx(), f.z() - f.heading().dz());
+    }
+    private static boolean roomWall(Building b, Cell p) {
+        return p.x() == b.minX() || p.x() == b.maxX() || p.z() == b.minZ()
+                || p.z() == b.z() && p.x() != b.maxX() - 2;
+    }
+    private static boolean hasApproach(java.util.Set<Cell> reached, Cell c) {
+        for (CityLayout.Heading dir : CityLayout.Heading.values())
+            if (reached.contains(new Cell(c.x() + dir.dx(), c.z() + dir.dz()))) return true;
+        return false;
+    }
+
+    /** Check all eight actual furniture footprints in every supported room size. */
+    private static void testApartmentPlans() {
+        for (int width : new int[]{9, 11}) for (int depth : new int[]{13, 15}) {
+            Building b = new Building(1, 0, 0, 0, 0, width, depth, 4,
+                    CityLayout.Kind.RESIDENCE, CityLayout.Facade.PANEL, CityLayout.Shop.GROCER);
+            var variants = new java.util.HashSet<Integer>();
+            var layouts = new java.util.HashSet<String>();
+            for (int floor = 0; floor < 8; floor++) {
+                CityLayout.ApartmentPlan p = CityLayout.apartmentPlan(b, floor);
+                variants.add(p.variant());
+                layouts.add(p.bed() + "/" + p.fridge() + "/" + p.table() + "/" + p.storage());
+                var occupied = new java.util.HashSet<Cell>();
+                for (CityLayout.Furniture f : List.of(p.bed(), p.fridge(), p.sink(), p.table(),
+                        p.chair(), p.storage(), p.hobby())) {
+                    check(f.x() > b.minX() && f.x() < b.maxX() && f.z() > b.minZ() && f.z() < b.z(),
+                            "furniture outside the room: " + b + " " + p + " " + f);
+                    check(occupied.add(cell(f)), "two pieces of furniture overlap: " + b + " " + p + " " + f);
+                }
+                Cell bedHead = front(p.bed());
+                check(occupied.add(bedHead), "bed head overlaps furniture: " + b + " " + p);
+                Cell headWall = new Cell(bedHead.x() + p.bed().heading().dx(), bedHead.z() + p.bed().heading().dz());
+                check(roomWall(b, headWall), "bed head is not against a wall: " + b + " " + p);
+                check(front(p.chair()).equals(cell(p.table())) && roomWall(b, behind(p.table())),
+                        "chair must face the wall-side table: " + b + " " + p);
+                for (CityLayout.Furniture f : List.of(p.fridge(), p.sink(), p.storage(), p.hobby()))
+                    check(roomWall(b, behind(f)), "fixture has no wall behind it: " + b + " " + f);
+
+                Cell start = new Cell(b.maxX() - 2, b.z() - 1);
+                check(!occupied.contains(start), "apartment doorway is blocked: " + b + " " + p);
+                var reached = new java.util.HashSet<Cell>();
+                var queue = new java.util.ArrayDeque<Cell>();
+                reached.add(start); queue.add(start);
+                while (!queue.isEmpty()) {
+                    Cell here = queue.removeFirst();
+                    for (CityLayout.Heading d : CityLayout.Heading.values()) {
+                        Cell n = new Cell(here.x() + d.dx(), here.z() + d.dz());
+                        if (n.x() <= b.minX() || n.x() >= b.maxX() || n.z() <= b.minZ() || n.z() >= b.z()
+                                || occupied.contains(n) || !reached.add(n)) continue;
+                        queue.add(n);
+                    }
+                }
+                for (CityLayout.Furniture f : List.of(p.fridge(), p.sink(), p.storage(), p.hobby()))
+                    check(reached.contains(front(f)), "fixture front is inaccessible: " + b + " " + f);
+                check(hasApproach(reached, cell(p.chair())) && hasApproach(reached, cell(p.bed()))
+                                && hasApproach(reached, bedHead), "chair or bed is inaccessible: " + b + " " + p);
+            }
+            check(variants.size() == 8 && layouts.size() == 8, "eight real apartment arrangements are required");
+        }
+        var seen = new java.util.HashSet<Integer>();
+        for (Building b : CityLayout.buildings()) if (b.kind() == CityLayout.Kind.RESIDENCE) {
+            for (int floor = 1; floor < b.floors(); floor++) {
+                int plan = CityLayout.apartmentPlan(b, floor).variant();
+                seen.add(plan);
+                if (floor > 1) check(plan != CityLayout.apartmentPlan(b, floor - 1).variant(),
+                        "adjacent residential floors repeat a plan: " + b);
+            }
+        }
+        check(seen.size() == 8, "not all apartment arrangements occur in the generated city: " + seen);
+    }
+
     private static void testCityLayout() {
         List<Building> buildings = CityLayout.buildings();
         var station = RouteConstants.getStation(3);
@@ -426,6 +505,7 @@ public final class RouteMathTest {
         testSmallerTerrainFoundations();
         testVillageLayout();
         testCityLayout();
+        testApartmentPlans();
         testWaterTransitions();
         testConcurrentCaches();
         System.out.println("Route math, water transitions, foundations, legacy compatibility, bridge/line and concurrent cache invariants passed.");

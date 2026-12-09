@@ -9,7 +9,7 @@ from pathlib import Path
 import json
 import random
 from PIL import Image, ImageDraw, ImageFont
-from city_model_parts import stocked_shelf
+from city_model_parts import make_stock_textures, stocked_shelf
 
 ROOT = Path(__file__).resolve().parents[1] / 'src/main/resources'
 ASSETS = ROOT / 'assets/snowyrails'
@@ -18,10 +18,11 @@ TEX, MODEL, STATE, ITEM = (ASSETS / 'textures/block', ASSETS / 'models/block',
 LOOT = ROOT / 'data/snowyrails/loot_tables/blocks'
 for p in (TEX, MODEL, STATE, ITEM, LOOT): p.mkdir(parents=True, exist_ok=True)
 P = 'third_station_'
+make_stock_textures(TEX)
 FONT = '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'
 
-# Each display depicts goods for that actual business; the geometry below adds
-# depth, independent shelf frames and side panels around the illustrated stock.
+# Each shop keeps its own item icon. The in-world shelves use separately
+# modelled merchandise, deep partitions and a solid, light-coloured back.
 DISPLAY_NAMES = (
     'display_bread', 'display_produce', 'display_tools', 'display_magazines',
     'display_books', 'display_flowers', 'display_clothes', 'display_toys',
@@ -164,8 +165,8 @@ def make_display(name, n):
 
 for i, name in enumerate(DISPLAY_NAMES):
     make_display(name, i)
-    # Transparent, separately UV-mapped objects, not a picture pasted onto the
-    # back of a cupboard. They sit in front on two actual shelf boards.
+    # Legacy goods atlases are retained for compatibility with resource packs;
+    # in-world products are now solid multi-part geometry.
     goods = Image.new('RGBA', (64, 64), (0, 0, 0, 0)); gd = ImageDraw.Draw(goods)
     for row in range(2):
         for col in range(3):

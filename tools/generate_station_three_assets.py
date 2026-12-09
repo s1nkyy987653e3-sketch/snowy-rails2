@@ -10,7 +10,7 @@ import json
 import math
 import random
 from PIL import Image, ImageDraw, ImageFont
-from city_model_parts import stocked_shelf
+from city_model_parts import make_stock_textures, stocked_shelf
 
 ROOT = Path(__file__).resolve().parents[1] / 'src/main/resources'
 A = ROOT / 'assets/snowyrails'
@@ -19,6 +19,7 @@ LOOT = ROOT / 'data/snowyrails/loot_tables/blocks'
 for folder in (TEX, MODEL, STATE, ITEM, LOOT):
     folder.mkdir(parents=True, exist_ok=True)
 PREFIX = 'third_station_'
+make_stock_textures(TEX)
 rng = random.Random(330031)
 FONT = '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'
 
@@ -82,6 +83,21 @@ d.ellipse((25, 25, 38, 38), fill=(144, 149, 143, 255), outline=(62, 68, 67, 255)
 d.ellipse((28, 28, 35, 35), fill=(91, 96, 92, 255), outline=(190, 190, 173, 255))
 for x, y in [(16, 21), (42, 40), (25, 47), (48, 25)]: d.point((x, y), fill=(140, 85, 55, 255))
 save(im, 'car_wheel')
+
+# Whole window faces rather than connected panes: these survive neighbour
+# updates without shrinking to half a window. Lightly smoked but transparent.
+im = Image.new('RGBA', (64, 64), (133, 165, 170, 75)); d = ImageDraw.Draw(im)
+d.rectangle((0, 0, 63, 63), outline=(70, 85, 87, 215), width=2)
+d.rectangle((3, 3, 60, 60), outline=(166, 189, 189, 125), width=1)
+d.line((8, 48, 30, 26), fill=(194, 212, 211, 100), width=2)
+d.line((11, 52, 36, 27), fill=(180, 201, 202, 75), width=1)
+d.line((45, 7, 56, 18), fill=(172, 191, 190, 95), width=1)
+for x, y in ((9, 12), (22, 50), (44, 35), (52, 48)):
+    d.point((x, y), fill=(195, 209, 205, 110))
+save(im, 'car_window')
+# Old saved tyres have no recorded body colour. Their legacy model deliberately
+# leaves the back transparent; generated cars select a matching painted panel.
+Image.new('RGBA', (64, 64), (0, 0, 0, 0)).save(TEX / (PREFIX + 'car_wheel_clear.png'))
 
 # Grille and number plate, designed for the middle block of a three-wide front.
 im = Image.new('RGBA', (64, 64), (55, 60, 58, 255)); d = ImageDraw.Draw(im)
@@ -448,7 +464,7 @@ def plate_model(name, transparent=False):
             'elements': [{'from': [1, 1, 14.5], 'to': [15, 15, 16], 'faces': f}]}
 
 
-names = ('road_line', 'road_zebra', 'car_wheel', 'car_grille', 'car_headlight', 'car_taillight', 'car_rear',
+names = ('road_line', 'road_zebra', 'car_wheel', 'car_window', 'car_grille', 'car_headlight', 'car_taillight', 'car_rear',
          'car_door_detail', 'ambulance_cross', 'pedestrian_sign', 'stop_sign', 'main_road_sign', 'traffic_light',
          *WIDE_NAMES, *POSTER_NAMES, *SHELF_NAMES, 'cash_register')
 for name in names:
@@ -460,13 +476,66 @@ for name in names:
                               'top': 'snowyrails:block/' + id}}
         save_json(MODEL / (id + '.json'), model)
     elif name == 'car_wheel':
-        wheel_faces = faces('#rubber')
-        for face in ('north', 'south'): wheel_faces[face] = {'texture': '#wheel', 'uv': [0, 0, 16, 16]}
+        # A body panel makes the colour continuous around a wheel. The tyre
+        # projects 3/16 of a block OUTSIDE that panel and is a solid octagonal
+        # volume, not a cutout stuck at the centre of the body cell.
+        body_faces = {face: {'texture': '#body', 'cullface': face}
+                      for face in ('north', 'south', 'east', 'west', 'up', 'down')}
+        elements = [{'from': [0, 0, 0], 'to': [16, 16, 16], 'faces': body_faces}]
+        for y0, y1, left, right in ((0, 1, 5, 11), (1, 2, 3, 13), (2, 4, 2, 14),
+                                     (4, 11, 1, 15), (11, 13, 2, 14), (13, 14, 3, 13), (14, 15, 5, 11)):
+            elements.append(cube([left, y0, -3], [right, y1, 2], '#rubber'))
+        # Round cut-out artwork lies on the outside; it cannot create a solid
+        # rectangular hub. Three small dark, textured pieces give the centre
+        # physical depth without the old bright rectangular plate.
+        elements.append({'from': [0, 0, -3.1], 'to': [16, 16, -3.05], 'faces': {
+            'north': {'texture': '#wheel', 'uv': [0, 0, 16, 16]}}})
+        elements.append({'from': [0, 0, 2], 'to': [16, 16, 2.05], 'faces': {
+            'south': {'texture': '#wheel', 'uv': [0, 0, 16, 16]}}})
+        for y0, y1, left, right in ((6, 7, 7, 9), (7, 9, 6, 10), (9, 10, 7, 9)):
+            f = faces('#hub')
+            f['north'] = {'texture': '#wheel', 'uv': [left, 16-y1, right, 16-y0]}
+            elements.append({'from': [left, y0, -3.7], 'to': [right, y1, -3.1], 'faces': f})
         model = {'parent': 'minecraft:block/block', 'render_type': 'minecraft:cutout',
                  'textures': {'particle': 'snowyrails:block/' + id, 'wheel': 'snowyrails:block/' + id,
-                              'rubber': 'minecraft:block/black_concrete', 'metal': 'snowyrails:block/prop_silver'},
-                 'elements': [{'from': [1, 0, 4], 'to': [15, 15, 12], 'faces': wheel_faces},
-                              cube([7, 6, 3.5], [9, 9, 4], '#metal')]}
+                              'rubber': 'minecraft:block/black_concrete', 'hub': 'minecraft:block/gray_concrete',
+                              'body': 'snowyrails:block/' + id + '_clear'}, 'elements': elements}
+        save_json(MODEL / (id + '.json'), model)
+        for index, body_texture in enumerate(('light_blue_terracotta', 'white_terracotta', 'red_terracotta',
+                                               'green_terracotta', 'yellow_terracotta', 'spruce_planks')):
+            # Child models inherit every element and replace only the body paint.
+            save_json(MODEL / (id + '_paint_' + str(index) + '.json'),
+                      {'parent': 'snowyrails:block/' + id, 'render_type': 'minecraft:cutout',
+                       'textures': {'body': 'minecraft:block/' + body_texture}})
+    elif name == 'car_window':
+        glass_faces = faces('#glass')
+        for face in ('north', 'south'):
+            glass_faces[face] = {'texture': '#glass', 'uv': [0, 0, 16, 16]}
+        base = {'parent': 'minecraft:block/block', 'render_type': 'minecraft:translucent',
+                'textures': {'particle': 'snowyrails:block/' + id, 'glass': 'snowyrails:block/' + id},
+                'elements': [{'from': [0, 0, 0], 'to': [16, 16, 1.5], 'faces': glass_faces}]}
+        for corner in range(3):
+            model = json.loads(json.dumps(base))
+            if corner:
+                left, right = (0, 1.5) if corner == 1 else (14.5, 16)
+                wing_faces = faces('#glass')
+                for face in ('west', 'east'):
+                    wing_faces[face] = {'texture': '#glass', 'uv': [0, 0, 16, 16]}
+                model['elements'].append({'from': [left, 0, 0], 'to': [right, 16, 16], 'faces': wing_faces})
+            save_json(MODEL / (id + ('' if corner == 0 else '_corner_' + str(corner)) + '.json'), model)
+    elif name == 'car_door_detail':
+        # Fine seams sit against the existing painted body. A small raised
+        # handle has a dark recess and a narrow metal grip, no picture-frame
+        # rectangle or freestanding painted door panel.
+        model = {'parent': 'minecraft:block/block',
+                 'textures': {'particle': 'snowyrails:block/' + id,
+                              'seam': 'minecraft:block/black_concrete',
+                              'metal': 'snowyrails:block/prop_silver'},
+                 'elements': [cube([1.2, 1, 15.75], [1.4, 14.5, 16], '#seam'),
+                              cube([14.6, 1, 15.75], [14.8, 14.5, 16], '#seam'),
+                              cube([1.4, 1, 15.75], [14.6, 1.2, 16], '#seam'),
+                              cube([4.5, 10, 15.5], [10.5, 11.7, 16], '#seam'),
+                              cube([5, 10.45, 14.9], [10, 11.15, 15.5], '#metal')]}
         save_json(MODEL / (id + '.json'), model)
     elif name == 'traffic_light':
         fs = faces('#frame'); fs['north'] = {'texture': '#face', 'uv': [0, 0, 16, 16]}
@@ -511,6 +580,14 @@ for name in names:
             for right in (False, True):
                 key = f'facing={direction},right={str(right).lower()}'
                 variants[key] = {'model': 'snowyrails:block/' + id + ('_right' if right else '_left'), 'y': rotation}
+        elif name == 'car_wheel':
+            for paint in range(7):
+                suffix = '' if paint == 6 else '_paint_' + str(paint)
+                variants[f'facing={direction},paint={paint}'] = {'model': 'snowyrails:block/' + id + suffix, 'y': rotation}
+        elif name == 'car_window':
+            for corner in range(3):
+                suffix = '' if corner == 0 else '_corner_' + str(corner)
+                variants[f'corner={corner},facing={direction}'] = {'model': 'snowyrails:block/' + id + suffix, 'y': rotation}
         else:
             variants['facing=' + direction] = {'model': 'snowyrails:block/' + id, 'y': rotation}
     save_json(STATE / (id + '.json'), {'variants': variants})

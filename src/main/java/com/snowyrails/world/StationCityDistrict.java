@@ -2,6 +2,8 @@ package com.snowyrails.world;
 
 import com.snowyrails.block.CityShopSignBlock;
 import com.snowyrails.block.CityFittingCurtainBlock;
+import com.snowyrails.block.CityCarWheelBlock;
+import com.snowyrails.block.CityCarWindowBlock;
 import com.snowyrails.block.SovietCarpetBlock;
 import com.snowyrails.block.TrainBedBlock;
 import com.snowyrails.block.TrainChairBlock;
@@ -298,6 +300,7 @@ final class StationCityDistrict {
                 shelf(c, x0 + 4, y, back, ModBlocks.CITY_DISPLAY_MEDICAL.get());
                 c.deco(side, y, z - 4, ModBlocks.DISTRICT_SINK.get(), Direction.WEST);
                 checkout(c, side, y, z - 2, ModBlocks.CITY_PHARMACY_COUNTER.get(), Direction.WEST);
+                c.deco(x0 + 1, y, z - 4, ModBlocks.DISTRICT_BENCH.get(), Direction.EAST);
             }
             case YELLOW_BROWN -> {
                 shelf(c, x0 + 2, y, back, ModBlocks.CITY_BOTTLE_SHELF.get());
@@ -307,7 +310,7 @@ final class StationCityDistrict {
                 checkout(c, side, y, z - 2, ModBlocks.CITY_SHOP_COUNTER.get(), Direction.WEST);
             }
             case GROCER -> {
-                shelf(c, x0 + 2, y, back, ModBlocks.CITY_FOOD_SHELF.get());
+                c.deco(x0 + 1, y, z - 5, ModBlocks.CITY_FOOD_SHELF.get(), Direction.EAST);
                 shelf(c, x0 + 4, y, back, ModBlocks.CITY_DISPLAY_BREAD.get());
                 c.deco(side, y, z - 4, ModBlocks.CITY_DISPLAY_PRODUCE.get(), Direction.WEST);
                 fridge(c, side, y, z - 3, Direction.WEST, null);
@@ -317,12 +320,14 @@ final class StationCityDistrict {
                 checkout(c, x0 + 2, y, back, ModBlocks.CITY_SHOP_COUNTER.get(), Direction.SOUTH);
                 shelf(c, x0 + 4, y, back, ModBlocks.CITY_DISPLAY_BREAD.get());
                 c.deco(side, y, z - 4, ModBlocks.CITY_DISPLAY_KITCHEN.get(), Direction.WEST);
+                c.deco(side, y, z - 2, ModBlocks.CITY_DISPLAY_BREAD.get(), Direction.WEST);
                 c.set(x0 + 4, y, z - 1, ModBlocks.DISTRICT_TABLE.get());
                 c.deco(x0 + 4, y + 1, z - 1, ModBlocks.TRAIN_BREAD_PLATE.get(), Direction.NORTH);
             }
             case HARDWARE -> {
                 checkout(c, x0 + 2, y, back, ModBlocks.CITY_SHOP_COUNTER.get(), Direction.SOUTH);
                 shelf(c, x0 + 4, y, back, ModBlocks.CITY_DISPLAY_TOOLS.get());
+                c.deco(x0 + 1, y, z - 5, ModBlocks.CITY_DISPLAY_TOOLS.get(), Direction.EAST);
                 c.deco(side, y, z - 4, ModBlocks.TRAIN_WORKBENCH.get(), Direction.WEST);
                 c.set(x0 + 4, y, z - 1, ModBlocks.DISTRICT_TABLE.get());
                 c.deco(x0 + 4, y + 1, z - 1, ModBlocks.TRAIN_TOOLBOX.get(), Direction.NORTH);
@@ -335,6 +340,7 @@ final class StationCityDistrict {
             }
             case VEGETABLES -> {
                 shelf(c, x0 + 2, y, back, ModBlocks.CITY_DISPLAY_PRODUCE.get());
+                shelf(c, x0 + 4, y, back, ModBlocks.CITY_DISPLAY_PRODUCE.get());
                 c.deco(side, y, z - 4, ModBlocks.CITY_DISPLAY_PRODUCE.get(), Direction.WEST);
                 c.set(x0 + 1, y, z - 5, ModBlocks.DISTRICT_TABLE.get());
                 c.deco(x0 + 1, y + 1, z - 5, ModBlocks.TRAIN_POTTED_PLANT.get(), Direction.EAST);
@@ -345,6 +351,10 @@ final class StationCityDistrict {
                 shelf(c, x0 + 4, y, back, ModBlocks.CITY_DISPLAY_BOOKS.get());
                 c.deco(x0 + 4, y, z - 1, ModBlocks.CITY_DISPLAY_MAGAZINES.get(), Direction.NORTH);
                 checkout(c, side, y, z - 2, ModBlocks.CITY_SHOP_COUNTER.get(), Direction.WEST);
+                // A small reading nook, with the chair facing its wall-side table.
+                c.set(x0 + 1, y, z - 2, ModBlocks.DISTRICT_TABLE.get());
+                c.deco(x0 + 1, y + 1, z - 2, ModBlocks.TRAIN_POTTED_PLANT.get(), Direction.EAST);
+                c.deco(x0 + 2, y, z - 2, ModBlocks.CITY_SCHOOL_CHAIR.get(), Direction.WEST);
             }
             case CAFE -> {
                 checkout(c, x0 + 2, y, back, ModBlocks.CITY_SHOP_COUNTER.get(), Direction.SOUTH);
@@ -354,6 +364,9 @@ final class StationCityDistrict {
                 c.set(x0 + 4, y, z - 3, ModBlocks.DISTRICT_TABLE.get());
                 c.deco(x0 + 4, y + 1, z - 3, ModBlocks.TRAIN_BREAD_PLATE.get(), Direction.SOUTH);
                 c.deco(x0 + 4, y, z - 4, ModBlocks.CITY_SCHOOL_CHAIR.get(), Direction.SOUTH);
+                c.set(x0 + 1, y, z - 4, ModBlocks.DISTRICT_TABLE.get());
+                c.deco(x0 + 1, y + 1, z - 4, ModBlocks.TRAIN_BREAD_PLATE.get(), Direction.EAST);
+                c.deco(x0 + 2, y, z - 4, ModBlocks.CITY_SCHOOL_CHAIR.get(), Direction.WEST);
             }
             case POST -> {
                 checkout(c, x0 + 2, y, back, ModBlocks.CITY_SHOP_COUNTER.get(), Direction.SOUTH);
@@ -372,6 +385,7 @@ final class StationCityDistrict {
             case CLOTHES -> {
                 checkout(c, x0 + 2, y, back, ModBlocks.CITY_SHOP_COUNTER.get(), Direction.SOUTH);
                 shelf(c, x0 + 4, y, back, ModBlocks.CITY_DISPLAY_CLOTHES.get());
+                c.deco(x0 + 1, y, z - 5, ModBlocks.CITY_DISPLAY_CLOTHES.get(), Direction.EAST);
                 c.deco(x0 + 4, y, z - 1, ModBlocks.TAILOR_STATION.get(), Direction.NORTH);
                 fittingRoom(c, b, y, false);
             }
@@ -386,6 +400,7 @@ final class StationCityDistrict {
                 c.set(x0 + 4, y, back, ModBlocks.DISTRICT_TABLE.get());
                 c.deco(x0 + 4, y + 1, back, ModBlocks.TRAIN_RADIO.get(), Direction.SOUTH);
                 c.deco(side, y, z - 4, ModBlocks.CITY_DISPLAY_ELECTRONICS.get(), Direction.WEST);
+                c.deco(x0 + 1, y, z - 4, ModBlocks.TRAIN_WORKBENCH.get(), Direction.EAST);
                 checkout(c, side, y, z - 2, ModBlocks.CITY_SHOP_COUNTER.get(), Direction.WEST);
             }
             case BUTCHER -> {
@@ -398,11 +413,13 @@ final class StationCityDistrict {
                 checkout(c, x0 + 2, y, back, ModBlocks.CITY_SHOP_COUNTER.get(), Direction.SOUTH);
                 shelf(c, x0 + 4, y, back, ModBlocks.CITY_DISPLAY_FISH.get());
                 fridge(c, side, y, z - 4, Direction.WEST, null);
+                c.deco(side, y, z - 3, ModBlocks.DISTRICT_SINK.get(), Direction.WEST);
                 c.deco(x0 + 1, y, z - 5, ModBlocks.CITY_DISPLAY_FISH.get(), Direction.EAST);
             }
             case WATCHES -> {
                 checkout(c, x0 + 2, y, back, ModBlocks.CITY_SHOP_COUNTER.get(), Direction.SOUTH);
                 shelf(c, x0 + 4, y, back, ModBlocks.CITY_DISPLAY_WATCHES.get());
+                c.deco(x0 + 1, y, z - 4, ModBlocks.CITY_DISPLAY_WATCHES.get(), Direction.EAST);
                 c.deco(side, y, z - 4, ModBlocks.TRAIN_WORKBENCH.get(), Direction.WEST);
                 c.set(x0 + 4, y, z - 1, ModBlocks.DISTRICT_TABLE.get());
                 c.deco(x0 + 4, y + 1, z - 1, ModBlocks.TRAIN_TOOLBOX.get(), Direction.NORTH);
@@ -412,8 +429,9 @@ final class StationCityDistrict {
                 shelf(c, x0 + 4, y, back, ModBlocks.CITY_DISPLAY_PARCELS.get());
                 c.deco(x0 + 2, y, z - 1, ModBlocks.CITY_PICKUP_COUNTER.get(), Direction.NORTH);
                 c.deco(x0 + 2, y + 1, z - 1, ModBlocks.CITY_PICKUP_TERMINAL.get(), Direction.NORTH);
-                c.deco(x0 + 3, y, z - 1, ModBlocks.CITY_PICKUP_COUNTER.get(), Direction.NORTH);
-                c.deco(x0 + 3, y + 1, z - 1, ModBlocks.CITY_PICKUP_PARCEL.get(), Direction.NORTH);
+                checkout(c, x0 + 3, y, z - 1, ModBlocks.CITY_PICKUP_COUNTER.get(), Direction.NORTH);
+                c.deco(x0 + 4, y, z - 1, ModBlocks.CITY_PICKUP_COUNTER.get(), Direction.NORTH);
+                c.deco(x0 + 4, y + 1, z - 1, ModBlocks.CITY_PICKUP_PARCEL.get(), Direction.NORTH);
                 fittingRoom(c, b, y, true);
             }
             case NONE -> throw new IllegalStateException("cannot furnish a shop without a type: " + b);
@@ -477,55 +495,45 @@ final class StationCityDistrict {
         };
     }
 
-    /** Lived-in apartments: beds, kitchen, storage, seats, carpets and sensible hobbies. */
+    /** Each residence has its own arrangement, not just a recoloured copy. */
     private static void furnishApartment(Canvas c, Building b, int floor, int fy) {
-        int x0 = b.minX(), x1 = b.maxX(), z = b.z(), y = fy + 1;
-        int plan = Math.floorMod(b.number() + floor, 3), back = b.minZ() + 1;
+        int y = fy + 1, x0 = b.minX(), z = b.z();
+        CityLayout.ApartmentPlan plan = CityLayout.apartmentPlan(b, floor);
+        CityLayout.Furniture sleeper = plan.bed(), kitchen = plan.fridge(), sink = plan.sink();
+        CityLayout.Furniture table = plan.table(), chair = plan.chair(), storage = plan.storage(), hobby = plan.hobby();
         Block bedBlock = Math.floorMod(b.number() + floor, 2) == 0
                 ? ModBlocks.DISTRICT_BED.get() : ModBlocks.DISTRICT_BED_RED.get();
-        // The bed actually meets a wall, including the headboard, on every
-        // plan. The third layout puts it lengthwise along the rear wall.
-        if (plan == 0) bed(c, bedBlock, x1 - 1, y, back + 1, Direction.NORTH);
-        else if (plan == 1) bed(c, bedBlock, x0 + 1, y, back + 1, Direction.NORTH);
-        else bed(c, bedBlock, x0 + 2, y, back, Direction.WEST);
+        bed(c, bedBlock, sleeper.x(), y, sleeper.z(), heading(sleeper.heading()));
+        fridge(c, kitchen.x(), y, kitchen.z(), heading(kitchen.heading()), null);
+        c.deco(sink.x(), y, sink.z(), ModBlocks.DISTRICT_SINK.get(), heading(sink.heading()));
+        c.set(table.x(), y, table.z(), ModBlocks.DISTRICT_TABLE.get());
+        c.deco(chair.x(), y, chair.z(), ModBlocks.DISTRICT_ARMCHAIR.get(), heading(chair.heading()));
+        tableDetail(c, table.x(), y + 1, table.z(), b.number() + floor, heading(table.heading()));
 
-        int kitchenX = plan == 0 ? x0 + 1 : x1 - 1;
-        Direction kitchenFacing = plan == 0 ? Direction.EAST : Direction.WEST;
-        fridge(c, kitchenX, y, back, kitchenFacing, null);
-        c.deco(kitchenX, y, back + 1, ModBlocks.DISTRICT_SINK.get(), kitchenFacing);
-        c.deco(x1 - 1, y, z - 1, ModBlocks.CITY_DISPLAY_KITCHEN.get(), Direction.NORTH);
-
-        // Tables touch the partition or the back wall; the seat faces the table
-        // from the room, rather than forming an arbitrary island with the bed.
-        int tableX = plan == 2 ? x0 + 2 : x0 + 3;
-        int tableZ = plan == 1 ? back : z - 1;
-        int chairZ = plan == 1 ? back + 1 : z - 2;
-        Direction chairFacing = plan == 1 ? Direction.NORTH : Direction.SOUTH;
-        c.set(tableX, y, tableZ, ModBlocks.DISTRICT_TABLE.get());
-        c.deco(tableX, y, chairZ, ModBlocks.DISTRICT_ARMCHAIR.get(), chairFacing);
-        tableDetail(c, tableX, y + 1, tableZ, b.number() + floor, chairFacing);
         Block chest = switch (Math.floorMod(b.number(), 3)) {
             case 0 -> ModBlocks.DISTRICT_CABINET.get();
             case 1 -> ModBlocks.TRAIN_LOCKER.get();
             default -> ModBlocks.DISTRICT_DRESSER.get();
         };
         if (floor == b.floors() - 1 && b.number() % 9 == 0) {
-            c.bonusCrate(x1 - 1, y, z - 2, chest, Direction.WEST,
+            c.bonusCrate(storage.x(), y, storage.z(), chest, heading(storage.heading()),
                     StationBuilder.buildBonusCacheForTier(3, false));
         } else {
-            c.lootBox(x1 - 1, y, z - 2, chest, Direction.WEST,
+            c.lootBox(storage.x(), y, storage.z(), chest, heading(storage.heading()),
                     floor == 1 || (floor + b.number()) % 3 == 0 ? RouteConstants.LOOT_STATION_3 : null);
         }
-        furnishApartmentHobby(c, x1 - 1, y, z + 2, b.number() + floor);
-        if (Math.floorMod(b.number() + floor, 2) == 0) {
-            Block sofa = b.number() % 3 == 0 ? ModBlocks.DISTRICT_SOFA_GREEN.get() : ModBlocks.DISTRICT_SOFA.get();
-            BlockState state = sofa.defaultBlockState().setValue(TrainSofaBlock.FACING, Direction.WEST);
-            c.set(x1 - 1, y, z + 4, state.setValue(TrainSofaBlock.PART, TrainSofaBlock.SofaPart.LEFT));
-            c.set(x1 - 1, y, z + 3, state.setValue(TrainSofaBlock.PART, TrainSofaBlock.SofaPart.RIGHT));
-        } else {
-            c.deco(x1 - 1, y, z + 4, ModBlocks.DISTRICT_BENCH.get(), Direction.WEST);
+        furnishApartmentHobby(c, hobby.x(), y, hobby.z(), b.number() + floor, heading(hobby.heading()));
+        furnishApartmentHall(c, b, y, plan.variant());
+
+        // Rugs are flat and never overwrite a bed, seat, container or table.
+        for (int[] candidate : new int[][]{{x0 + 3, z - 3}, {x0 + 2, z - 3}, {x0 + 5, z - 2},
+                                           {x0 + 4, z - 3}, {x0 + 2, z - 2}, {x0 + 5, z - 4}}) {
+            BlockPos pos = new BlockPos(c.ox + candidate[0], c.by + y, c.oz + candidate[1]);
+            if (c.level.getBlockState(pos).isAir()) {
+                c.deco(candidate[0], y, candidate[1], rugFor(b.number() + floor), Direction.NORTH);
+                break;
+            }
         }
-        c.deco(x0 + 3, y, z - 3, rugFor(b.number() + floor), Direction.NORTH);
         if (Math.floorMod(b.number() + floor, 2) == 0) {
             Block roomPoster = switch (Math.floorMod(b.number() * 3 + floor * 5, 8)) {
                 case 0 -> ModBlocks.CITY_POSTER_CINEMA.get();
@@ -537,27 +545,71 @@ final class StationCityDistrict {
                 case 6 -> ModBlocks.CITY_POSTER_POST.get();
                 default -> ModBlocks.CITY_POSTER_TOOLS.get();
             };
-            c.deco(x0 + 4, y + 1, z - 1, roomPoster, Direction.NORTH);
+            // Never replace a tabletop object or the upper compartment of a fridge.
+            for (int dx : new int[]{4, 5, 2, 3}) {
+                BlockPos pos = new BlockPos(c.ox + x0 + dx, c.by + y + 1, c.oz + z - 1);
+                if (c.level.getBlockState(pos).isAir()) {
+                    c.deco(x0 + dx, y + 1, z - 1, roomPoster, Direction.NORTH);
+                    break;
+                }
+            }
         }
         if ((b.number() + floor) % 3 == 0) wallCarpet(c, b, fy);
-        // The partition at z is solid at x1-1, unlike the exterior window at z-1.
-        if ((b.number() + floor) % 4 == 0)
-            c.deco(x1 - 1, y + 1, z - 1, ModBlocks.TRAIN_CLOCK.get(), Direction.NORTH);
+        // This part of the partition is solid; leave existing furniture intact.
+        if ((b.number() + floor) % 4 == 0) {
+            BlockPos clock = new BlockPos(c.ox + b.maxX() - 1, c.by + y + 1, c.oz + z - 1);
+            if (c.level.getBlockState(clock).isAir())
+                c.deco(b.maxX() - 1, y + 1, z - 1, ModBlocks.TRAIN_CLOCK.get(), Direction.NORTH);
+        }
     }
 
-    private static void furnishApartmentHobby(Canvas c, int x, int y, int z, int variant) {
+    private static Direction heading(CityLayout.Heading heading) {
+        return switch (heading) {
+            case NORTH -> Direction.NORTH;
+            case EAST -> Direction.EAST;
+            case SOUTH -> Direction.SOUTH;
+            case WEST -> Direction.WEST;
+        };
+    }
+
+    /** Seats against either the side or rear wall; stair flights and landings remain clear. */
+    private static void furnishApartmentHall(Canvas c, Building b, int y, int plan) {
+        int east = b.maxX() - 1, z = b.z();
+        if ((plan & 1) == 0) {
+            Block sofa = b.number() % 3 == 0 ? ModBlocks.DISTRICT_SOFA_GREEN.get() : ModBlocks.DISTRICT_SOFA.get();
+            if (plan == 4 && b.depth() == 15) {
+                BlockState state = sofa.defaultBlockState().setValue(TrainSofaBlock.FACING, Direction.NORTH);
+                c.set(east - 1, y, b.maxZ() - 1, state.setValue(TrainSofaBlock.PART, TrainSofaBlock.SofaPart.LEFT));
+                c.set(east, y, b.maxZ() - 1, state.setValue(TrainSofaBlock.PART, TrainSofaBlock.SofaPart.RIGHT));
+            } else {
+                int firstZ = z + (plan == 0 ? 3 : plan == 2 ? 4 : 2);
+                BlockState state = sofa.defaultBlockState().setValue(TrainSofaBlock.FACING, Direction.WEST);
+                c.set(east, y, firstZ + 1, state.setValue(TrainSofaBlock.PART, TrainSofaBlock.SofaPart.LEFT));
+                c.set(east, y, firstZ, state.setValue(TrainSofaBlock.PART, TrainSofaBlock.SofaPart.RIGHT));
+            }
+        } else {
+            int benchZ = z + (plan == 1 ? 2 : plan == 3 ? 3 : plan == 5 ? 4 : 5);
+            c.deco(east, y, benchZ, ModBlocks.DISTRICT_BENCH.get(), Direction.WEST);
+            if (plan == 1 || plan == 3) {
+                c.set(east, y, z + 5, ModBlocks.DISTRICT_TABLE.get());
+                tableDetail(c, east, y + 1, z + 5, b.number() + plan, Direction.WEST);
+            }
+        }
+    }
+
+    private static void furnishApartmentHobby(Canvas c, int x, int y, int z, int variant, Direction facing) {
         switch (Math.floorMod(variant, 6)) {
-            case 0 -> c.deco(x, y, z, ModBlocks.CITY_DISPLAY_BOOKS.get(), Direction.WEST);
-            case 1 -> c.deco(x, y, z, ModBlocks.CITY_DISPLAY_TOYS.get(), Direction.WEST);
+            case 0 -> c.deco(x, y, z, ModBlocks.CITY_DISPLAY_BOOKS.get(), facing);
+            case 1 -> c.deco(x, y, z, ModBlocks.CITY_DISPLAY_TOYS.get(), facing);
             case 2 -> {
                 c.set(x, y, z, ModBlocks.DISTRICT_TABLE.get());
-                c.deco(x, y + 1, z, ModBlocks.TRAIN_RADIO.get(), Direction.WEST);
+                c.deco(x, y + 1, z, ModBlocks.TRAIN_RADIO.get(), facing);
             }
-            case 3 -> c.deco(x, y, z, ModBlocks.TAILOR_STATION.get(), Direction.WEST);
-            case 4 -> c.deco(x, y, z, ModBlocks.TRAIN_WORKBENCH.get(), Direction.WEST);
+            case 3 -> c.deco(x, y, z, ModBlocks.TAILOR_STATION.get(), facing);
+            case 4 -> c.deco(x, y, z, ModBlocks.TRAIN_WORKBENCH.get(), facing);
             default -> {
                 c.set(x, y, z, ModBlocks.DISTRICT_TABLE.get());
-                c.deco(x, y + 1, z, ModBlocks.TRAIN_POTTED_PLANT.get(), Direction.WEST);
+                c.deco(x, y + 1, z, ModBlocks.TRAIN_POTTED_PLANT.get(), facing);
             }
         }
     }
@@ -786,6 +838,7 @@ final class StationCityDistrict {
             c.clearAir(x0 + 1, 1, z1, x0 + 1, 2, z1);
             wideSign(c, x0 + 1, 3, z1 + 1, face, sign);
             c.lootBox(x1 - 1, 1, z0 + 1, ModBlocks.TRAIN_CRATE.get(), Direction.WEST, RouteConstants.LOOT_STATION_3);
+            c.deco(x1 - 1, 2, z0 + 1, ModBlocks.CITY_CASH_REGISTER.get(), Direction.WEST);
             c.deco(x1 - 1, 1, z1, ModBlocks.CITY_DISPLAY_PRODUCE.get(), Direction.SOUTH);
             c.setConn(x1, 2, z0 + 1, Blocks.GLASS_PANE);
         }
@@ -861,28 +914,40 @@ final class StationCityDistrict {
         };
     }
 
-    /** A three-by-five abandoned sedan with dedicated tyre, lights, grille and door artwork. */
+    /** The paint continues behind each real tyre instead of ending in a hole. */
+    private static void carWheel(Canvas c, int x, int z, Direction outward, int palette) {
+        c.set(x, 1, z, ModBlocks.CITY_CAR_WHEEL.get().defaultBlockState()
+                .setValue(TrainDecoBlock.FACING, outward)
+                .setValue(CityCarWheelBlock.PAINT, Math.max(0, Math.min(5, palette))));
+    }
+
+    /** Fixed full-cell glazing: it cannot become half a pane on a block update. */
+    private static void carWindow(Canvas c, int x, int z, Direction outward, int corner) {
+        c.set(x, 2, z, ModBlocks.CITY_CAR_WINDOW.get().defaultBlockState()
+                .setValue(TrainDecoBlock.FACING, outward).setValue(CityCarWindowBlock.CORNER, corner));
+    }
+
+    /** A three-by-five abandoned sedan with dimensional tyres and complete windows. */
     private static void buildCar(Canvas c, int cx, int cz, int palette) {
         Block body = carPaint(palette);
         for (int dx = -1; dx <= 1; dx++) {
             for (int dz = -2; dz <= 2; dz++) {
-                boolean wheel = Math.abs(dx) == 1 && Math.abs(dz) == 1;
-                if (wheel) {
-                    c.deco(cx + dx, 1, cz + dz, ModBlocks.CITY_CAR_WHEEL.get(), dx < 0 ? Direction.WEST : Direction.EAST);
+                if (Math.abs(dx) == 1 && Math.abs(dz) == 1) {
+                    carWheel(c, cx + dx, cz + dz, dx < 0 ? Direction.WEST : Direction.EAST, palette);
                 } else {
                     c.set(cx + dx, 1, cz + dz, body);
                 }
                 if (Math.abs(dz) <= 1) {
                     if (Math.abs(dx) == 1 && Math.abs(dz) == 1) c.set(cx + dx, 2, cz + dz, body);
-                    else if (dx != 0 || dz != 0) c.setConn(cx + dx, 2, cz + dz, Blocks.LIGHT_GRAY_STAINED_GLASS_PANE);
-                    else c.set(cx, 2, cz, Blocks.GRAY_CARPET);
-                    // Bottom slabs start exactly where the pillars and windows end.
-                    // A top slab left a visible half-block gap above the cabin.
+                    else if (dx == 0 && dz == 0) c.set(cx, 2, cz, Blocks.GRAY_CARPET);
                     c.slab(cx + dx, 3, cz + dz, Blocks.SMOOTH_STONE_SLAB, false);
                 }
             }
         }
-        // Snow sits on solid hood/trunk blocks, never above an unsupported half slab.
+        for (int side : new int[]{-1, 1})
+            carWindow(c, cx + side, cz, side < 0 ? Direction.WEST : Direction.EAST, 0);
+        carWindow(c, cx, cz - 1, Direction.NORTH, 0);
+        carWindow(c, cx, cz + 1, Direction.SOUTH, 0);
         c.snow(cx, 2, cz - 2, 1);
         c.snow(cx, 2, cz + 2, 1);
         c.deco(cx, 1, cz - 3, ModBlocks.CITY_CAR_GRILLE.get(), Direction.NORTH);
@@ -903,16 +968,19 @@ final class StationCityDistrict {
         c.fill(cx - 1, 2, cz - 1, cx + 1, 3, cz + 2, body);
         c.clearAir(cx, 2, cz, cx, 3, cz + 1);
         for (int side : new int[]{-1, 1}) {
-            c.setConn(cx + side, 2, cz - 1, Blocks.LIGHT_GRAY_STAINED_GLASS_PANE);
-            c.setConn(cx + side, 2, cz, Blocks.LIGHT_GRAY_STAINED_GLASS_PANE);
+            Direction outward = side < 0 ? Direction.WEST : Direction.EAST;
+            // The forward end bends across the front edge, closing the full
+            // three-block windscreen instead of leaving empty corner halves.
+            carWindow(c, cx + side, cz - 1, outward, side < 0 ? 2 : 1);
+            carWindow(c, cx + side, cz, outward, 0);
             if (palette == 1) {
                 // A painted insignia, not an emissive emergency beacon.
                 c.deco(cx + side * 2, 2, cz + 1, ModBlocks.CITY_AMBULANCE_CROSS.get(),
                         side < 0 ? Direction.WEST : Direction.EAST);
             }
         }
-        c.setConn(cx, 2, cz - 1, Blocks.LIGHT_GRAY_STAINED_GLASS_PANE);
-        c.setConn(cx, 2, cz + 2, Blocks.LIGHT_GRAY_STAINED_GLASS_PANE);
+        carWindow(c, cx, cz - 1, Direction.NORTH, 0);
+        carWindow(c, cx, cz + 2, Direction.SOUTH, 0);
         for (int x = cx - 1; x <= cx + 1; x++) {
             for (int z = cz - 1; z <= cz + 2; z++) {
                 c.slab(x, 4, z, Blocks.SMOOTH_STONE_SLAB, false);
@@ -925,17 +993,19 @@ final class StationCityDistrict {
         for (int dz = -3; dz <= 3; dz++) {
             for (int dx = -1; dx <= 1; dx++) {
                 boolean wheel = Math.abs(dx) == 1 && Math.abs(dz) == 2;
-                if (wheel) c.deco(cx + dx, 1, cz + dz, ModBlocks.CITY_CAR_WHEEL.get(),
-                        dx < 0 ? Direction.WEST : Direction.EAST);
+                if (wheel) carWheel(c, cx + dx, cz + dz, dx < 0 ? Direction.WEST : Direction.EAST, dz > 0 ? 5 : 3);
                 else c.set(cx + dx, 1, cz + dz, dz <= 0 ? Blocks.GREEN_TERRACOTTA : Blocks.SPRUCE_PLANKS);
                 if (dz >= 1 && Math.abs(dx) == 1) c.set(cx + dx, 2, cz + dz, Blocks.SPRUCE_PLANKS);
                 if (dz >= -2 && dz <= 0) {
-                    if (Math.abs(dx) == 1 && dz != 0) c.set(cx + dx, 2, cz + dz, Blocks.GREEN_TERRACOTTA);
-                    else if (dx != 0 || dz == -2) c.setConn(cx + dx, 2, cz + dz, Blocks.LIGHT_GRAY_STAINED_GLASS_PANE);
+                    if (Math.abs(dx) == 1 && dz != -1) c.set(cx + dx, 2, cz + dz, Blocks.GREEN_TERRACOTTA);
                     c.slab(cx + dx, 3, cz + dz, Blocks.SMOOTH_STONE_SLAB, false);
                 }
             }
         }
+        carWindow(c, cx, cz - 2, Direction.NORTH, 0);
+        carWindow(c, cx, cz, Direction.SOUTH, 0);
+        for (int side : new int[]{-1, 1})
+            carWindow(c, cx + side, cz - 1, side < 0 ? Direction.WEST : Direction.EAST, 0);
         c.snow(cx, 2, cz - 3, 1);
         c.lootBox(cx, 2, cz + 2, ModBlocks.TRAIN_CRATE.get(), Direction.SOUTH, RouteConstants.LOOT_STATION_3);
         c.barrel(cx, 2, cz + 1, Direction.UP);

@@ -1,18 +1,114 @@
 {
   "variants": {
-    "facing=north": {
+    "facing=north,paint=0": {
+      "model": "snowyrails:block/third_station_car_wheel_paint_0",
+      "y": 0
+    },
+    "facing=north,paint=1": {
+      "model": "snowyrails:block/third_station_car_wheel_paint_1",
+      "y": 0
+    },
+    "facing=north,paint=2": {
+      "model": "snowyrails:block/third_station_car_wheel_paint_2",
+      "y": 0
+    },
+    "facing=north,paint=3": {
+      "model": "snowyrails:block/third_station_car_wheel_paint_3",
+      "y": 0
+    },
+    "facing=north,paint=4": {
+      "model": "snowyrails:block/third_station_car_wheel_paint_4",
+      "y": 0
+    },
+    "facing=north,paint=5": {
+      "model": "snowyrails:block/third_station_car_wheel_paint_5",
+      "y": 0
+    },
+    "facing=north,paint=6": {
       "model": "snowyrails:block/third_station_car_wheel",
       "y": 0
     },
-    "facing=east": {
+    "facing=east,paint=0": {
+      "model": "snowyrails:block/third_station_car_wheel_paint_0",
+      "y": 90
+    },
+    "facing=east,paint=1": {
+      "model": "snowyrails:block/third_station_car_wheel_paint_1",
+      "y": 90
+    },
+    "facing=east,paint=2": {
+      "model": "snowyrails:block/third_station_car_wheel_paint_2",
+      "y": 90
+    },
+    "facing=east,paint=3": {
+      "model": "snowyrails:block/third_station_car_wheel_paint_3",
+      "y": 90
+    },
+    "facing=east,paint=4": {
+      "model": "snowyrails:block/third_station_car_wheel_paint_4",
+      "y": 90
+    },
+    "facing=east,paint=5": {
+      "model": "snowyrails:block/third_station_car_wheel_paint_5",
+      "y": 90
+    },
+    "facing=east,paint=6": {
       "model": "snowyrails:block/third_station_car_wheel",
       "y": 90
     },
-    "facing=south": {
+    "facing=south,paint=0": {
+      "model": "snowyrails:block/third_station_car_wheel_paint_0",
+      "y": 180
+    },
+    "facing=south,paint=1": {
+      "model": "snowyrails:block/third_station_car_wheel_paint_1",
+      "y": 180
+    },
+    "facing=south,paint=2": {
+      "model": "snowyrails:block/third_station_car_wheel_paint_2",
+      "y": 180
+    },
+    "facing=south,paint=3": {
+      "model": "snowyrails:block/third_station_car_wheel_paint_3",
+      "y": 180
+    },
+    "facing=south,paint=4": {
+      "model": "snowyrails:block/third_station_car_wheel_paint_4",
+      "y": 180
+    },
+    "facing=south,paint=5": {
+      "model": "snowyrails:block/third_station_car_wheel_paint_5",
+      "y": 180
+    },
+    "facing=south,paint=6": {
       "model": "snowyrails:block/third_station_car_wheel",
       "y": 180
     },
-    "facing=west": {
+    "facing=west,paint=0": {
+      "model": "snowyrails:block/third_station_car_wheel_paint_0",
+      "y": 270
+    },
+    "facing=west,paint=1": {
+      "model": "snowyrails:block/third_station_car_wheel_paint_1",
+      "y": 270
+    },
+    "facing=west,paint=2": {
+      "model": "snowyrails:block/third_station_car_wheel_paint_2",
+      "y": 270
+    },
+    "facing=west,paint=3": {
+      "model": "snowyrails:block/third_station_car_wheel_paint_3",
+      "y": 270
+    },
+    "facing=west,paint=4": {
+      "model": "snowyrails:block/third_station_car_wheel_paint_4",
+      "y": 270
+    },
+    "facing=west,paint=5": {
+      "model": "snowyrails:block/third_station_car_wheel_paint_5",
+      "y": 270
+    },
+    "facing=west,paint=6": {
       "model": "snowyrails:block/third_station_car_wheel",
       "y": 270
     }

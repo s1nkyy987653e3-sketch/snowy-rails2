@@ -5,11 +5,14 @@ import hashlib
 import json
 import re
 import struct
+import sys
 import zlib
 
 REPO = Path(__file__).resolve().parents[1]
 ROOT = REPO / 'src/main/resources'
 ASSETS = ROOT / 'assets/snowyrails'
+sys.path.insert(0, str(REPO / 'tools'))
+from city_model_parts import STOCK_PLANS, merchandise, stocked_shelf
 WIDE_NAMES = ('six_sign', 'yellow_brown_sign', 'pharmacy_sign', 'grocer_sign', 'bread_sign', 'hardware_sign',
               'news_sign', 'vegetables_sign', 'books_sign', 'cafe_sign', 'post_sign', 'flowers_sign',
               'clothes_sign', 'toys_sign', 'radio_sign', 'butcher_sign', 'fish_sign', 'watches_sign',
@@ -27,7 +30,7 @@ INTERIOR_NAMES = (*DISPLAY_NAMES, 'shop_counter', 'pharmacy_counter', 'pickup_co
                   'pickup_parcel', 'first_aid_kit', 'fitting_curtain', 'fitting_mirror', 'school_blackboard', 'school_desk',
                   'school_chair', 'fluorescent_fixture', 'rug_red', 'rug_green', 'rug_blue',
                   'pickup_wall', 'pickup_tile', 'pharmacy_tile')
-NAMES = ('road_line', 'road_zebra', 'car_wheel', 'car_grille', 'car_headlight', 'car_taillight', 'car_rear',
+NAMES = ('road_line', 'road_zebra', 'car_wheel', 'car_window', 'car_grille', 'car_headlight', 'car_taillight', 'car_rear',
          'car_door_detail', 'ambulance_cross', 'pedestrian_sign', 'stop_sign', 'main_road_sign', 'traffic_light',
          *WIDE_NAMES, *POSTER_NAMES, *SHELF_NAMES, 'cash_register', *INTERIOR_NAMES)
 
@@ -103,11 +106,14 @@ for suffix in NAMES:
     state = load(ASSETS / 'blockstates' / (name + '.json'))['variants']
     is_shop = suffix in WIDE_NAMES
     is_curtain = suffix == 'fitting_curtain'
-    assert len(state) == (16 if is_curtain else 8 if is_shop else 4), name
+    assert len(state) == (28 if suffix == 'car_wheel' else 12 if suffix == 'car_window'
+                          else 16 if is_curtain else 8 if is_shop else 4), name
     for facing, rotation in [('north', 0), ('east', 90), ('south', 180), ('west', 270)]:
         keys = ([f'facing={facing},half={half},open={opened}'
                  for half in ('lower', 'upper') for opened in ('false', 'true')] if is_curtain
                 else [f'facing={facing},right={right}' for right in ('false', 'true')] if is_shop
+                else [f'facing={facing},paint={paint}' for paint in range(7)] if suffix == 'car_wheel'
+                else [f'corner={corner},facing={facing}' for corner in range(3)] if suffix == 'car_window'
                 else [f'facing={facing}'])
         for key in keys:
             variant = state[key]
@@ -115,7 +121,8 @@ for suffix in NAMES:
             model_name = variant['model'].split('/')[-1]
             model = load(ASSETS / 'models/block' / (model_name + '.json'))
             invisible_upper = is_curtain and 'half=upper' in key
-            assert model.get('elements') or model.get('parent') == 'minecraft:block/cube_bottom_top' or invisible_upper, model_name
+            assert model.get('elements') or model.get('parent') in ('minecraft:block/cube_bottom_top',
+                    'snowyrails:block/third_station_car_wheel') or invisible_upper, model_name
             for tex in model.get('textures', {}).values():
                 if tex.startswith('snowyrails:'):
                     assert (ASSETS / 'textures' / (tex.split(':', 1)[1] + '.png')).exists(), tex
@@ -131,7 +138,32 @@ for suffix in NAMES:
 traffic = load(ASSETS / 'models/block/third_station_traffic_light.json')
 assert len(traffic['elements']) == 4, 'traffic signal needs three separate lens hoods'
 wheel = load(ASSETS / 'models/block/third_station_car_wheel.json')
-assert len(wheel['elements']) >= 2, 'car tyre needs a dimensional hub'
+assert wheel['render_type'] == 'minecraft:cutout'
+body = [e for e in wheel['elements'] if e['faces'].get('north', {}).get('texture') == '#body']
+assert len(body) == 1 and body[0]['from'] == [0, 0, 0] and body[0]['to'] == [16, 16, 16]
+assert all(pixel[3] == 0 for pixel in png(ASSETS / 'textures/block/third_station_car_wheel_clear.png')[2]),         'legacy wheels without saved paint must not guess a colour'
+for i, colour in enumerate(('light_blue_terracotta', 'white_terracotta', 'red_terracotta',
+                             'green_terracotta', 'yellow_terracotta', 'spruce_planks')):
+    model = load(ASSETS / 'models/block' / f'third_station_car_wheel_paint_{i}.json')
+    assert model['parent'] == 'snowyrails:block/third_station_car_wheel'
+    assert model['textures']['body'] == 'minecraft:block/' + colour
+rubber = [e for e in wheel['elements'] if e['faces'].get('north', {}).get('texture') == '#rubber']
+assert len(rubber) == 7 and all(e['from'][2] <= -3 and e['to'][2] >= 2 for e in rubber),         'tyre must project out of the body and have an actual solid octagonal depth'
+assert {e['from'][1] for e in rubber} == {0, 1, 2, 4, 11, 13, 14}
+assert not any(face['texture'] == '#metal' for e in wheel['elements'] for face in e['faces'].values()),         'old white rectangular wheel hub returned'
+hub = [e for e in wheel['elements'] if e['faces'].get('west', {}).get('texture') == '#hub']
+assert len(hub) == 3 and all(e['to'][0] - e['from'][0] <= 4 and e['from'][2] < -3.1 for e in hub)
+window = load(ASSETS / 'models/block/third_station_car_window.json')
+assert window['render_type'] == 'minecraft:translucent'
+assert window['elements'][0]['from'] == [0, 0, 0] and window['elements'][0]['to'] == [16, 16, 1.5],         'window must span a whole cell rather than a half-connected pane'
+for corner, x0, x1 in ((1, 0, 1.5), (2, 14.5, 16)):
+    wing = load(ASSETS / 'models/block' / f'third_station_car_window_corner_{corner}.json')['elements'][1]
+    assert wing['from'] == [x0, 0, 0] and wing['to'] == [x1, 16, 16]
+assert any(0 < p[3] < 255 for p in png(ASSETS / 'textures/block/third_station_car_window.png')[2]),         'vehicle glass must be transparent'
+door = load(ASSETS / 'models/block/third_station_car_door_detail.json')
+assert len(door['elements']) >= 5 and all(e['from'][2] >= 14.9 for e in door['elements'])
+assert any(e['faces']['north']['texture'] == '#metal' and e['to'][2] - e['from'][2] >= .5
+           and e['to'][0] - e['from'][0] <= 5 for e in door['elements']),         'a small raised handle should replace the flat, full-door decal'
 register = load(ASSETS / 'models/block/third_station_cash_register.json')
 assert len(register['elements']) >= 4, 'cash register needs a distinct body, keypad and price screen'
 assert len({register['textures'][t] for t in ('front', 'case', 'keys', 'screen')}) == 4
@@ -139,24 +171,47 @@ assert max(element['to'][1] for element in register['elements']) <= 10, 'till is
 assert any(e['faces'].get('up', {}).get('texture') == '#keys' for e in register['elements'])
 assert any(e['faces'].get('north', {}).get('texture') == '#screen' for e in register['elements'])
 
+assert set(STOCK_PLANS) == set((*SHELF_NAMES, *DISPLAY_NAMES)), 'every shelf must define a stock plan'
+atlas = png(ASSETS / 'textures/block/third_station_stock_materials.png')
+assert atlas[:2] == (64, 64) and all(p[3] == 255 for p in atlas[2]), 'solid products need an opaque material atlas'
+back = png(ASSETS / 'textures/block/third_station_shelf_back.png')
+assert back[:2] == (64, 64) and all(p[3] == 255 for p in back[2]), 'shelf backs must not be transparent'
 for shelf in (*SHELF_NAMES, *DISPLAY_NAMES):
     model = load(ASSETS / 'models/block' / ('third_station_' + shelf + '.json'))
+    assert model == stocked_shelf(shelf), f'{shelf}: checked-in model differs from its generator'
     assert model['textures']['face'].endswith('third_station_' + shelf)
-    assert model.get('render_type') == 'minecraft:cutout', shelf
-    goods = [e for e in model['elements'] if e['faces'].get('north', {}).get('texture') == '#goods']
-    assert len(goods) == 6, f'{shelf}: products must be distinct pieces, not a back-wall picture'
-    w, h, pixels = png(ASSETS / 'textures/block' / ('third_station_' + shelf + '_goods.png'))
-    assert (w, h) == (64, 64) and any(p[3] == 0 for p in pixels), shelf
-    for item in goods:
-        assert item['from'][2] <= 3 and item['to'][2] - item['from'][2] >= 3, (shelf, item)
-        assert item['from'][1] in (1, 9) and item['to'][1] - item['from'][1] == 6, (shelf, item)
-        u0, v0, u1, v1 = item['faces']['north']['uv']
-        crop = [pixels[y * w + x] for y in range(int(v0 * 4), int(v1 * 4))
-                for x in range(int(u0 * 4), int(u1 * 4))]
-        assert sum(p[3] == 255 for p in crop) >= 25, f'{shelf}: blank or badly cropped goods'
-    boards = [e for e in model['elements'] if e['faces'].get('north', {}).get('texture') == '#case'
+    assert len(set(STOCK_PLANS[shelf])) >= 3, f'{shelf}: same merchandise repeated in every compartment'
+    if shelf == 'display_toys':
+        assert len(set(STOCK_PLANS[shelf])) >= 5, 'toy store needs more than two kinds of toy'
+    backing = [e for e in model['elements'] if e['faces']['north']['texture'] == '#back']
+    assert len(backing) == 1 and backing[0]['from'] == [0, 0, 10.5] and backing[0]['to'] == [16, 16, 16]
+    boards = [e for e in model['elements'] if e['faces']['north']['texture'] == '#case'
               and e['from'][1] in (0, 8) and e['to'][1] - e['from'][1] == 1]
-    assert {board['to'][1] for board in boards} == {1, 9}, f'{shelf}: goods float above the boards'
+    assert {board['to'][1] for board in boards} == {1, 9} and all(board['from'][2] == 2 for board in boards)
+    dividers = [e for e in model['elements'] if e['faces']['north']['texture'] == '#case'
+                and e['from'][0] in (5.85, 10.15)]
+    assert len(dividers) == 4 and all(e['to'][2] - e['from'][2] >= 4 for e in dividers),             f'{shelf}: partitions must have physical depth'
+    goods = [e for e in model['elements'] if e['faces']['north']['texture'] == '#materials']
+    assert len(goods) >= 15, f'{shelf}: actual products are missing'
+    for element in goods:
+        assert len(element['faces']) == 6
+        assert all(a < b for a, b in zip(element['from'], element['to'])), (shelf, element)
+        assert all(-16 <= n <= 32 for n in element['from'] + element['to']), (shelf, element)
+        assert all(face['texture'] == '#materials' and all(0 <= n <= 16 for n in face['uv'])
+                   for face in element['faces'].values())
+    silhouettes = set()
+    for i, kind in enumerate(STOCK_PLANS[shelf]):
+        parts = []
+        merchandise(parts, kind, (3.45, 8, 12.55)[i % 3], (9, 1)[i // 3], i)
+        assert parts and all(part in goods for part in parts)
+        assert any((e['to'][0] - e['from'][0]) * (e['to'][1] - e['from'][1]) *
+                   (e['to'][2] - e['from'][2]) >= 1 for e in parts), (shelf, kind, 'flat')
+        # Ignore colour and compartment position: shapes, not recolouring, must differ.
+        origin_x, origin_y = (3.45, 8, 12.55)[i % 3], (9, 1)[i // 3]
+        silhouettes.add(tuple((round(e['from'][0] - origin_x, 2), round(e['from'][1] - origin_y, 2),
+                               e['from'][2], round(e['to'][0] - origin_x, 2),
+                               round(e['to'][1] - origin_y, 2), e['to'][2]) for e in parts))
+    assert len(silhouettes) >= 3, f'{shelf}: varied colours but not varied 3-D shapes'
 
 closed = load(ASSETS / 'models/block/third_station_fitting_curtain.json')
 opened = load(ASSETS / 'models/block/third_station_fitting_curtain_open.json')
