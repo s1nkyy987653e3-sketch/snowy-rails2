@@ -182,6 +182,9 @@ for variant in range(1, 5):
     base = load(road_models / f'third_station_road_post_base_v{variant}.json')
     shaft = load(road_models / f'third_station_road_post_shaft_v{variant}.json')
     assert len(base['elements']) >= 7 and len(shaft['elements']) >= 2, 'separate footing/anchors and shaft are required'
+    pole_uv = shaft['elements'][0]['faces']['north']['uv']
+    assert 2 <= pole_uv[2] - pole_uv[0] <= 4 and pole_uv[3] - pole_uv[1] == 16, \
+            'metal pixels must not be squeezed across the narrow post face'
     bend = [e for e in base['elements'] if 'rotation' in e]
     assert bool(bend) == (variant >= 3), 'post must actually bend, not just change texture'
     if bend:

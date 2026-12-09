@@ -25,8 +25,15 @@ def _faces(texture):
 
 
 def _cube(start, end, texture, *, rotation=None, faces=None):
-    part = {'from': [round(v, 3) for v in start], 'to': [round(v, 3) for v in end],
-            'faces': faces if faces is not None else _faces(texture)}
+    if faces is None:
+        # Do not squeeze an entire 64-pixel metal sheet onto a two-pixel-wide
+        # pole or bolt. Keep texel size roughly constant across the model.
+        dx, dy, dz = (min(16, max(.25, end[i] - start[i])) for i in range(3))
+        sizes = {'north': (dx, dy), 'south': (dx, dy), 'east': (dz, dy), 'west': (dz, dy),
+                 'up': (dx, dz), 'down': (dx, dz)}
+        faces = {face: {'texture': texture, 'uv': [0, 0, round(u, 3), round(v, 3)]}
+                 for face, (u, v) in sizes.items()}
+    part = {'from': [round(v, 3) for v in start], 'to': [round(v, 3) for v in end], 'faces': faces}
     if rotation is not None:
         part['rotation'] = rotation
     return part
