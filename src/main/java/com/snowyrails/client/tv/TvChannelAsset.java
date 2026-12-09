@@ -1,0 +1,346 @@
+package com.snowyrails.client.tv;
+
+import com.snowyrails.SnowyRailsMod;
+import org.jcodec.api.FrameGrab;
+import org.jcodec.common.model.Picture;
+import org.jcodec.common.io.FileChannelWrapper;
+import org.jcodec.common.io.NIOUtils;
+import org.jetbrains.annotations.Nullable;
+
+import javax.imageio.ImageIO;
+import javax.imageio.ImageReader;
+import javax.imageio.metadata.IIOMetadata;
+import javax.imageio.metadata.IIOMetadataNode;
+import javax.imageio.stream.ImageInputStream;
+import java.awt.Graphics2D;
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * One TV channel: a loop of already-scaled frames plus their durations.
+ *
+ * <p>Supported files in {@code config/snowyrails/tv/}:</p>
+ * <ul>
+ *   <li><b>.gif</b> — every frame with its own GIF delay, composited the way a browser does;</li>
+ *   <li><b>.png / .jpg</b> — a single still picture that stays on screen;</li>
+ *   <li><b>.mp4</b> — H.264 through the bundled JCodec, sampled slowly (see
+ *       {@link #VIDEO_FPS}) because a pure-Java H.264 decoder is an order of
+ *       magnitude slower than a native one.</li>
+ * </ul>
+ *
+ * <p>Every frame is stored as {@code int[]} ARGB at the tube's own resolution
+ * ({@link TvEffectMath#SCREEN_W} x {@link TvEffectMath#SCREEN_H}), so decoding happens
+ * once on a worker thread and the render thread only swaps buffers.</p>
+ */
+public final class TvChannelAsset {
+    public enum Kind { GIF, STILL, VIDEO }
+
+    /** Hard cap on a decoded animation, so a 20-minute GIF cannot eat the heap. */
+    public static final int MAX_FRAMES = 480;
+    /** Video is sampled at this rate: pure-Java H.264 cannot keep up with 24/30 fps. */
+    public static final double VIDEO_FPS = 6.0;
+    /** Only the first minute of a clip is decoded (360 frames at {@link #VIDEO_FPS}). */
+    public static final int MAX_VIDEO_SECONDS = 60;
+
+    private final Path file;
+    private final Kind kind;
+    private final List<int[]> frames = new ArrayList<>();
+    private final List<Integer> delaysMs = new ArrayList<>();
+    private final String error;
+
+    private TvChannelAsset(Path file, Kind kind, @Nullable String error) {
+        this.file = file;
+        this.kind = kind;
+        this.error = error;
+    }
+
+    public Path file() {
+        return file;
+    }
+
+    public Kind kind() {
+        return kind;
+    }
+
+    /** Non-null when the file could not be decoded; the tube then plays snow. */
+    @Nullable
+    public synchronized String error() {
+        return error;
+    }
+
+    public synchronized int frameCount() {
+        return frames.size();
+    }
+
+    public synchronized boolean isReady() {
+        return !frames.isEmpty();
+    }
+
+    public synchronized long totalDurationMs() {
+        long total = 0;
+        for (int d : delaysMs) {
+            total += Math.max(1, d);
+        }
+        return Math.max(1, total);
+    }
+
+    /** Frame index for a wall-clock position, wrapping the loop. */
+    public synchronized int frameAt(long elapsedMs) {
+        int n = frames.size();
+        if (n == 0) {
+            return -1;
+        }
+        if (n == 1) {
+            return 0;
+        }
+        long pos = Math.floorMod(elapsedMs, totalDurationMs());
+        for (int i = 0; i < n; i++) {
+            pos -= Math.max(1, delaysMs.get(i));
+            if (pos < 0) {
+                return i;
+            }
+        }
+        return n - 1;
+    }
+
+    /** The frame itself; the renderer only reads it. */
+    @Nullable
+    public synchronized int[] frame(int index) {
+        if (index < 0 || index >= frames.size()) {
+            return null;
+        }
+        return frames.get(index);
+    }
+
+    private void addFrame(int[] frame, int delayMs) {
+        if (frames.size() >= MAX_FRAMES) {
+            return;
+        }
+        frames.add(frame);
+        delaysMs.add(Math.max(20, delayMs));
+    }
+
+    public String displayName() {
+        return TvChannelList.prettyName(file.getFileName().toString());
+    }
+
+    // ------------------------------------------------------------------ loading
+
+    /** Decodes the channel on the calling (worker) thread. Never throws. */
+    public static TvChannelAsset load(Path file) {
+        String lower = file.getFileName().toString().toLowerCase(Locale.ROOT);
+        try {
+            if (lower.endsWith(".gif")) {
+                return loadGif(file);
+            }
+            if (lower.endsWith(".png") || lower.endsWith(".jpg") || lower.endsWith(".jpeg")) {
+                return loadStill(file);
+            }
+            if (lower.endsWith(".mp4")) {
+                return loadVideo(file);
+            }
+            return new TvChannelAsset(file, Kind.STILL, "unsupported file type");
+        } catch (Throwable t) {
+            SnowyRailsMod.LOGGER.warn("TV channel {} could not be decoded: {}", file.getFileName(), t.toString());
+            return new TvChannelAsset(file, Kind.STILL, t.getMessage() == null ? t.toString() : t.getMessage());
+        }
+    }
+
+    private static TvChannelAsset loadStill(Path file) throws IOException {
+        BufferedImage img = ImageIO.read(file.toFile());
+        if (img == null) {
+            throw new IOException("not a readable PNG/JPEG");
+        }
+        TvChannelAsset asset = new TvChannelAsset(file, Kind.STILL, null);
+        asset.addFrame(toScreen(img), 1000);
+        return asset;
+    }
+
+    private static TvChannelAsset loadGif(Path file) throws IOException {
+        TvChannelAsset asset = new TvChannelAsset(file, Kind.GIF, null);
+        try (ImageInputStream in = ImageIO.createImageInputStream(file.toFile())) {
+            Iterator<ImageReader> readers = ImageIO.getImageReadersByFormatName("gif");
+            if (in == null || !readers.hasNext()) {
+                throw new IOException("no GIF decoder available");
+            }
+            ImageReader reader = readers.next();
+            try {
+                reader.setInput(in, false, false);
+                int count = Math.min(MAX_FRAMES, Math.max(1, reader.getNumImages(true)));
+                int canvasW = Math.max(1, reader.getWidth(0));
+                int canvasH = Math.max(1, reader.getHeight(0));
+                BufferedImage canvas = new BufferedImage(canvasW, canvasH, BufferedImage.TYPE_INT_ARGB);
+                Graphics2D g = canvas.createGraphics();
+                for (int i = 0; i < count; i++) {
+                    BufferedImage frame = reader.read(i);
+                    int delay = gifDelayMs(reader, i);
+                    int offX = 0, offY = 0, disposal = 0;
+                    IIOMetadataNode root = gifRoot(reader, i);
+                    if (root != null) {
+                        IIOMetadataNode desc = child(root, "ImageDescriptor");
+                        if (desc != null) {
+                            offX = intAttr(desc, "imageLeftPosition");
+                            offY = intAttr(desc, "imageTopPosition");
+                        }
+                        IIOMetadataNode gce = child(root, "GraphicControlExtension");
+                        if (gce != null) {
+                            String d = gce.getAttribute("disposalMethod");
+                            disposal = d.equals("restoreToBackgroundColor") ? 2
+                                    : d.equals("restoreToPrevious") ? 3 : 0;
+                        }
+                    }
+                    BufferedImage previous = disposal == 3 ? copyOf(canvas) : null;
+                    g.drawImage(frame, offX, offY, null);
+                    asset.addFrame(toScreen(canvas), delay);
+                    if (disposal == 2) {
+                        g.setComposite(java.awt.AlphaComposite.Clear);
+                        g.fillRect(offX, offY, frame.getWidth(), frame.getHeight());
+                        g.setComposite(java.awt.AlphaComposite.SrcOver);
+                    } else if (disposal == 3 && previous != null) {
+                        g.dispose();
+                        canvas = previous;
+                        g = canvas.createGraphics();
+                    }
+                }
+                g.dispose();
+            } finally {
+                reader.dispose();
+            }
+        }
+        if (!asset.isReady()) {
+            throw new IOException("GIF has no frames");
+        }
+        return asset;
+    }
+
+    @Nullable
+    private static IIOMetadataNode gifRoot(ImageReader reader, int frame) {
+        try {
+            IIOMetadata meta = reader.getImageMetadata(frame);
+            return meta == null ? null : (IIOMetadataNode) meta.getAsTree("javax_imageio_gif_image_1.0");
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static int gifDelayMs(ImageReader reader, int frame) {
+        IIOMetadataNode root = gifRoot(reader, frame);
+        IIOMetadataNode gce = child(root, "GraphicControlExtension");
+        if (gce != null) {
+            try {
+                int hundredths = Integer.parseInt(gce.getAttribute("delayTime"));
+                // Browsers treat 0-1 as "as fast as possible"; anything else is 1/100 s.
+                return hundredths <= 1 ? 100 : hundredths * 10;
+            } catch (NumberFormatException ignored) {
+                // fall through
+            }
+        }
+        return 100;
+    }
+
+    @Nullable
+    private static IIOMetadataNode child(@Nullable IIOMetadataNode parent, String name) {
+        if (parent == null) {
+            return null;
+        }
+        for (int i = 0; i < parent.getLength(); i++) {
+            if (parent.item(i) instanceof IIOMetadataNode n && n.getNodeName().equalsIgnoreCase(name)) {
+                return n;
+            }
+        }
+        return null;
+    }
+
+    private static int intAttr(IIOMetadataNode node, String name) {
+        try {
+            String v = node.getAttribute(name);
+            return v == null || v.isEmpty() ? 0 : Integer.parseInt(v);
+        } catch (NumberFormatException ex) {
+            return 0;
+        }
+    }
+
+    private static BufferedImage copyOf(BufferedImage src) {
+        BufferedImage copy = new BufferedImage(src.getWidth(), src.getHeight(), BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = copy.createGraphics();
+        g.drawImage(src, 0, 0, null);
+        g.dispose();
+        return copy;
+    }
+
+    /** Scales/crops a Java2D image into the tube resolution. */
+    static int[] toScreen(BufferedImage img) {
+        if (img == null) {
+            return new int[TvEffectMath.SCREEN_W * TvEffectMath.SCREEN_H];
+        }
+        int w = img.getWidth(), h = img.getHeight();
+        int[] src = img.getRGB(0, 0, w, h, null, 0, w);
+        return TvEffectMath.fitToScreen(src, w, h, TvEffectMath.SCREEN_W, TvEffectMath.SCREEN_H);
+    }
+
+    // --------------------------------------------------------------------- MP4
+
+    /**
+     * Decodes an H.264 MP4 through the embedded JCodec. Sound is deliberately not
+     * taken from the clip: the TV mixes the sidecar {@code .ogg}/{@code .wav} file
+     * that sits next to the video, because JCodec cannot decode AAC.
+     */
+    private static TvChannelAsset loadVideo(Path file) throws IOException {
+        TvChannelAsset asset = new TvChannelAsset(file, Kind.VIDEO, null);
+        FileChannelWrapper channel = null;
+        try {
+            channel = NIOUtils.readableChannel(file.toFile());
+            FrameGrab grab = FrameGrab.createFrameGrab(channel);
+            int maxFrames = Math.min(MAX_FRAMES, (int) Math.round(MAX_VIDEO_SECONDS * VIDEO_FPS));
+            int delayMs = (int) Math.round(1000.0 / VIDEO_FPS);
+            int good = 0;
+            for (int i = 0; i < maxFrames; i++) {
+                grab.seekToSecondPrecise(i / VIDEO_FPS);
+                Picture img = grab.getNativeFrame();
+                if (img == null) {
+                    break;
+                }
+                asset.addFrame(videoToScreen(img.cropped()), delayMs);
+                good++;
+            }
+            if (good == 0) {
+                throw new IOException("MP4 contains no decodable H.264 frames");
+            }
+            SnowyRailsMod.LOGGER.info("TV channel {}: decoded {} MP4 frames at {} fps",
+                    file.getFileName(), good, VIDEO_FPS);
+            return asset;
+        } catch (IOException ex) {
+            throw ex;
+        } catch (Throwable t) {
+            throw new IOException("MP4 decode failed: " + t, t);
+        } finally {
+            if (channel != null) {
+                try {
+                    channel.close();
+                } catch (IOException ignored) {
+                }
+            }
+        }
+    }
+
+    /** JCodec stores planar samples as signed bytes offset by -128. */
+    private static int[] videoToScreen(Picture picture) {
+        int w = picture.getWidth();
+        int h = picture.getHeight();
+        int[] pixels = TvYuvConverter.toArgb(w, h,
+                picture.getPlaneData(0), picture.getPlaneData(1), picture.getPlaneData(2),
+                picture.getPlaneWidth(1), picture.getPlaneHeight(1),
+                picture.getPlaneWidth(2), picture.getPlaneHeight(2));
+        return TvEffectMath.fitToScreen(pixels, w, h, TvEffectMath.SCREEN_W, TvEffectMath.SCREEN_H);
+    }
+
+    /** MP4 audio is never played, so the TV only accepts a sidecar track. */
+    public static boolean isVideo(Path p) {
+        return p.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".mp4");
+    }
+}

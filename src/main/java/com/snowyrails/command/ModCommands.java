@@ -9,6 +9,8 @@ import com.snowyrails.cold.ColdEventHandler;
 import com.snowyrails.cold.PlayerColdProvider;
 import com.snowyrails.network.ModNetwork;
 import com.snowyrails.network.RadioCommandS2CPacket;
+import com.snowyrails.network.TvCommandS2CPacket;
+import com.snowyrails.train.ServerTvManager;
 import com.snowyrails.progression.ProgressionManager;
 import com.snowyrails.progression.ProgressionSavedData;
 import com.snowyrails.entity.BanditEntity;
@@ -427,6 +429,37 @@ public final class ModCommands {
                                             ModNetwork.sendToPlayer(p, new RadioCommandS2CPacket(RadioCommandS2CPacket.ACTION_STOP_ALL));
                                             ctx.getSource().sendSuccess(
                                                     () -> Component.translatable("command.snowyrails.radio.stopped")
+                                                            .withStyle(ChatFormatting.GRAY),
+                                                    false
+                                            );
+                                            return Command.SINGLE_SUCCESS;
+                                        })))
+                        .then(Commands.literal("tv")
+                                .then(Commands.literal("folder")
+                                        .executes(ctx -> {
+                                            ServerPlayer p = ctx.getSource().getPlayerOrException();
+                                            ModNetwork.sendToPlayer(p, new TvCommandS2CPacket(TvCommandS2CPacket.ACTION_FOLDER));
+                                            return Command.SINGLE_SUCCESS;
+                                        }))
+                                .then(Commands.literal("list")
+                                        .executes(ctx -> {
+                                            ServerPlayer p = ctx.getSource().getPlayerOrException();
+                                            ModNetwork.sendToPlayer(p, new TvCommandS2CPacket(TvCommandS2CPacket.ACTION_LIST));
+                                            return Command.SINGLE_SUCCESS;
+                                        }))
+                                .then(Commands.literal("reload")
+                                        .executes(ctx -> {
+                                            ServerPlayer p = ctx.getSource().getPlayerOrException();
+                                            ModNetwork.sendToPlayer(p, new TvCommandS2CPacket(TvCommandS2CPacket.ACTION_RELOAD));
+                                            return Command.SINGLE_SUCCESS;
+                                        }))
+                                .then(Commands.literal("stop")
+                                        .executes(ctx -> {
+                                            ServerPlayer p = ctx.getSource().getPlayerOrException();
+                                            ServerTvManager.stopAll(p.serverLevel());
+                                            ModNetwork.sendToPlayer(p, new TvCommandS2CPacket(TvCommandS2CPacket.ACTION_STOP_ALL));
+                                            ctx.getSource().sendSuccess(
+                                                    () -> Component.translatable("command.snowyrails.tv.stopped")
                                                             .withStyle(ChatFormatting.GRAY),
                                                     false
                                             );

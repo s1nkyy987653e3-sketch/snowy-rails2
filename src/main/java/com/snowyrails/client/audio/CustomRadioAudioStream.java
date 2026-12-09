@@ -29,7 +29,7 @@ import java.util.Locale;
  * so OpenAL 3D spatial positioning and distance falloff work smoothly on moving VS2 trains.
  */
 public final class CustomRadioAudioStream implements AudioStream {
-    private interface RawSource {
+    interface RawSource {
         AudioFormat rawFormat();
 
         /**
@@ -70,6 +70,15 @@ public final class CustomRadioAudioStream implements AudioStream {
     }
 
     public static CustomRadioAudioStream open(Path file, boolean looping) throws IOException {
+        return openInternal(file, looping);
+    }
+
+    /** Opens a mono 16-bit 44.1k stream that repeats forever (used by the TV sidecar). */
+    public static CustomRadioAudioStream openLooping(Path file) throws IOException {
+        return openInternal(file, true);
+    }
+
+    private static CustomRadioAudioStream openInternal(Path file, boolean looping) throws IOException {
         String lower = file.getFileName().toString().toLowerCase(Locale.ROOT);
         boolean isOgg = lower.endsWith(".ogg") || lower.endsWith(".oga");
         boolean isWav = lower.endsWith(".wav");

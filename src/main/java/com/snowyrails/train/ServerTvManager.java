@@ -1,0 +1,176 @@
+package com.snowyrails.train;
+
+import com.snowyrails.SnowyRailsMod;
+import com.snowyrails.block.TrainTvBlock;
+import com.snowyrails.cold.PlayerColdProvider;
+import com.snowyrails.network.ModNetwork;
+import com.snowyrails.network.RadioActionC2SPacket;
+import com.snowyrails.network.TvActionC2SPacket;
+import com.snowyrails.network.TvStateS2CPacket;
+import com.snowyrails.registry.ModSounds;
+import com.snowyrails.train.vs.ValkyrienSkiesBridge;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.level.LevelEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import org.joml.Vector3d;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * Server-side registry of the dining-car televisions that are currently broadcasting.
+ * Mirrors {@link ServerRadioManager}: the {@code LIT} block state and the channel file
+ * name are shared with every player in the dimension so co-op crews watch the same
+ * channel, and a TV that is broken or unloaded stops playing for everyone.
+ */
+@Mod.EventBusSubscriber(modid = SnowyRailsMod.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
+public final class ServerTvManager {
+    private static final double MAX_INTERACT_DIST_SQ = 10.0 * 10.0;
+
+    public record TvEntry(String channelFile) {
+    }
+
+    private static final Map<ResourceKey<Level>, Map<BlockPos, TvEntry>> ACTIVE = new ConcurrentHashMap<>();
+
+    private ServerTvManager() {
+    }
+
+    public static void handleAction(ServerPlayer sender, TvActionC2SPacket msg) {
+        if (sender == null || !sender.isAlive() || sender.isSpectator()) {
+            return;
+        }
+        boolean knockedDown = sender.getCapability(PlayerColdProvider.PLAYER_COLD)
+                .map(d -> d.isKnockedDown())
+                .orElse(false);
+        if (knockedDown) {
+            return;
+        }
+
+        ServerLevel level = sender.serverLevel();
+        BlockPos pos = msg.pos().immutable();
+        if (!level.isLoaded(pos)) {
+            return;
+        }
+        BlockState state = level.getBlockState(pos);
+        if (!(state.getBlock() instanceof TrainTvBlock)) {
+            return;
+        }
+
+        // VS2-safe reach check: the TV sits in the shipyard while the player may stand
+        // in live world space (or on a seat that is itself a shipyard entity).
+        Vec3 eye = sender.getEyePosition();
+        double directDistSq = eye.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.55, pos.getZ() + 0.5);
+        Vector3d w = ValkyrienSkiesBridge.blockCenterToWorld(level, pos);
+        double worldDistSq = eye.distanceToSqr(w.x, w.y, w.z);
+        if (Math.min(directDistSq, worldDistSq) > MAX_INTERACT_DIST_SQ) {
+            return;
+        }
+
+        boolean playing = msg.playing() && !msg.powerOff();
+        String channelFile = playing ? RadioActionC2SPacket.sanitizeFileName(msg.channelFile()) : "";
+
+        if (state.getValue(TrainTvBlock.LIT) != playing) {
+            level.setBlock(pos, state.setValue(TrainTvBlock.LIT, playing), 3);
+        }
+
+        // The soft wooden "clack" of the 1970s power switch is heard where the TV hangs.
+        level.playSound(
+                null,
+                w.x, w.y, w.z,
+                playing ? ModSounds.TV_SWITCH_ON.get() : ModSounds.TV_SWITCH_OFF.get(),
+                SoundSource.RECORDS,
+                playing ? 0.45F : 0.36F,
+                playing ? (0.98F + level.random.nextFloat() * 0.06F) : 0.92F
+        );
+
+        Map<BlockPos, TvEntry> dimMap = ACTIVE.computeIfAbsent(level.dimension(), k -> new ConcurrentHashMap<>());
+        if (playing) {
+            dimMap.put(pos, new TvEntry(channelFile));
+        } else {
+            dimMap.remove(pos);
+        }
+
+        TvStateS2CPacket sync = new TvStateS2CPacket(pos, playing, channelFile, false);
+        for (ServerPlayer other : level.players()) {
+            if (!other.getUUID().equals(sender.getUUID())) {
+                ModNetwork.sendToPlayer(other, sync);
+            }
+        }
+    }
+
+    /** Called when the block is broken: the channel stops for everyone. */
+    public static void stopTv(ServerLevel level, BlockPos pos) {
+        Map<BlockPos, TvEntry> dimMap = ACTIVE.get(level.dimension());
+        if (dimMap != null && dimMap.remove(pos) != null) {
+            TvStateS2CPacket stopPkt = new TvStateS2CPacket(pos.immutable(), false, "", true);
+            for (ServerPlayer sp : level.players()) {
+                ModNetwork.sendToPlayer(sp, stopPkt);
+            }
+        }
+    }
+
+    public static void stopAll(ServerLevel level) {
+        Map<BlockPos, TvEntry> dimMap = ACTIVE.remove(level.dimension());
+        if (dimMap == null || dimMap.isEmpty()) {
+            return;
+        }
+        List<BlockPos> positions = new ArrayList<>(dimMap.keySet());
+        for (BlockPos pos : positions) {
+            if (level.isLoaded(pos)) {
+                BlockState state = level.getBlockState(pos);
+                if (state.getBlock() instanceof TrainTvBlock && state.getValue(TrainTvBlock.LIT)) {
+                    level.setBlock(pos, state.setValue(TrainTvBlock.LIT, false), 3);
+                }
+            }
+            TvStateS2CPacket stopPkt = new TvStateS2CPacket(pos, false, "", true);
+            for (ServerPlayer sp : level.players()) {
+                ModNetwork.sendToPlayer(sp, stopPkt);
+            }
+        }
+    }
+
+    private static void syncActiveToPlayer(ServerPlayer player) {
+        ServerLevel level = player.serverLevel();
+        Map<BlockPos, TvEntry> dimMap = ACTIVE.get(level.dimension());
+        if (dimMap == null || dimMap.isEmpty()) {
+            return;
+        }
+        for (Map.Entry<BlockPos, TvEntry> e : dimMap.entrySet()) {
+            ModNetwork.sendToPlayer(player, new TvStateS2CPacket(
+                    e.getKey(), true, e.getValue().channelFile(), true
+            ));
+        }
+    }
+
+    @SubscribeEvent
+    public static void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            syncActiveToPlayer(player);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onPlayerChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            syncActiveToPlayer(player);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onLevelUnload(LevelEvent.Unload event) {
+        if (event.getLevel() instanceof ServerLevel level) {
+            ACTIVE.remove(level.dimension());
+        }
+    }
+}

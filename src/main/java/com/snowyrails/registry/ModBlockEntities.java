@@ -4,6 +4,7 @@ import com.snowyrails.SnowyRailsMod;
 import com.snowyrails.blockentity.TimedCampfireBlockEntity;
 import com.snowyrails.blockentity.TrainGaugeBlockEntity;
 import com.snowyrails.blockentity.TrainStorageBlockEntity;
+import com.snowyrails.blockentity.TrainTvBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.registries.DeferredRegister;
@@ -39,6 +40,15 @@ public final class ModBlockEntities {
                             ModBlocks.DISTRICT_KITCHEN_CABINET.get(),
                             ModBlocks.DISTRICT_DRESSER.get(),
                             ModBlocks.DISTRICT_CABINET.get()
+                    ).build(null)
+            );
+
+    public static final RegistryObject<BlockEntityType<TrainTvBlockEntity>> TRAIN_TV =
+            BLOCK_ENTITIES.register(
+                    "train_tv",
+                    () -> BlockEntityType.Builder.of(
+                            TrainTvBlockEntity::new,
+                            ModBlocks.TRAIN_TV.get()
                     ).build(null)
             );
 

@@ -37,6 +37,36 @@
       { "name": "snowyrails:radio_waltz", "stream": true, "volume": 0.95, "attenuation_distance": 32 }
     ]
   },
+  "tv_static": {
+    "subtitle": "subtitle.snowyrails.tv_static",
+    "sounds": [
+      { "name": "snowyrails:tv_static", "stream": true, "volume": 0.34, "attenuation_distance": 14 }
+    ]
+  },
+  "tv_custom": {
+    "subtitle": "subtitle.snowyrails.tv_custom",
+    "sounds": [
+      { "name": "snowyrails:tv_static", "stream": true, "volume": 0.95, "attenuation_distance": 20 }
+    ]
+  },
+  "tv_switch_on": {
+    "subtitle": "subtitle.snowyrails.tv_switch_on",
+    "sounds": [
+      { "name": "snowyrails:tv_switch_on", "volume": 0.60, "attenuation_distance": 12 }
+    ]
+  },
+  "tv_switch_off": {
+    "subtitle": "subtitle.snowyrails.tv_switch_off",
+    "sounds": [
+      { "name": "snowyrails:tv_switch_off", "volume": 0.55, "attenuation_distance": 12 }
+    ]
+  },
+  "tv_channel_switch": {
+    "subtitle": "subtitle.snowyrails.tv_channel_switch",
+    "sounds": [
+      { "name": "snowyrails:tv_channel_switch", "volume": 0.60, "attenuation_distance": 12 }
+    ]
+  },
   "samovar_pour": {
     "subtitle": "subtitle.snowyrails.samovar_pour",
     "sounds": [

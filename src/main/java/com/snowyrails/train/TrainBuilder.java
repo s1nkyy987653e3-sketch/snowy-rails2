@@ -14,6 +14,7 @@ import com.snowyrails.block.TrainGaugeBlock;
 import com.snowyrails.block.TrainLadderBlock;
 import com.snowyrails.block.TrainSofaBlock;
 import com.snowyrails.block.TrainStorageBlock;
+import com.snowyrails.block.TrainTvBlock;
 import com.snowyrails.block.TrainWorkbenchBlock;
 import com.snowyrails.entity.TrainCatEntity;
 import com.snowyrails.entity.TrainSeatEntity;
@@ -850,6 +851,12 @@ public final class TrainBuilder {
         b.set(-2, 2, 6, storage(ModBlocks.TRAIN_KITCHEN_CABINET.get(), Direction.EAST));
         b.set(-2, 3, 6, facing(ModBlocks.TRAIN_POTTED_PLANT.get(), Direction.EAST));
         b.set(-2, 4, 6, storage(ModBlocks.TRAIN_KITCHEN_CABINET.get(), Direction.EAST));
+
+        // Wall-mounted dining-car television "ЭЛЕКТРОНИКА 402" above the radiator,
+        // between the pantry cupboards — exactly where the reference photo looks.
+        b.set(-2, 3, 5, ModBlocks.TRAIN_TV.get().defaultBlockState()
+                .setValue(TrainTvBlock.FACING, Direction.EAST)
+                .setValue(TrainTvBlock.LIT, false));
 
         // Ribbed cast-iron radiator & cookbook shelf + green banker's desk lamp
         b.set(-2, 2, 5, facing(ModBlocks.TRAIN_RADIATOR.get(), Direction.EAST));

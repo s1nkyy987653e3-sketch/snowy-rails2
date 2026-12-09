@@ -12,6 +12,7 @@ import com.snowyrails.block.TrainStorageBlock;
 import com.snowyrails.blockentity.TimedCampfireBlockEntity;
 import com.snowyrails.blockentity.TrainStorageBlockEntity;
 import com.snowyrails.client.audio.ClientRadioManager;
+import com.snowyrails.client.audio.ClientTvManager;
 import com.snowyrails.client.render.BanditRenderer;
 import com.snowyrails.client.render.SurvivorRenderer;
 import com.snowyrails.registry.ModBlocks;
@@ -21,6 +22,7 @@ import com.snowyrails.client.model.YetiModel;
 import com.snowyrails.client.render.YetiRenderer;
 import com.snowyrails.client.render.TrainCatRenderer;
 import com.snowyrails.client.render.TrainGaugeRenderer;
+import com.snowyrails.client.render.TrainTvRenderer;
 import com.snowyrails.client.screen.TrainWorkbenchScreen;
 import com.snowyrails.registry.ModBlockEntities;
 import com.snowyrails.registry.ModEntities;
@@ -53,6 +55,7 @@ public final class ClientModRenderers {
         event.enqueueWork(() -> {
             MenuScreens.register(ModMenus.TRAIN_WORKBENCH.get(), TrainWorkbenchScreen::new);
             ClientRadioManager.ensureFolderExists();
+            ClientTvManager.ensureFolderExists();
         });
     }
 
@@ -65,6 +68,7 @@ public final class ClientModRenderers {
     @SubscribeEvent
     public static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(ModBlockEntities.TRAIN_GAUGE.get(), TrainGaugeRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.TRAIN_TV.get(), TrainTvRenderer::new);
         event.registerEntityRenderer(ModEntities.TRAIN_CAT.get(), TrainCatRenderer::new);
         event.registerEntityRenderer(ModEntities.TRAIN_SEAT.get(), NoopRenderer::new);
         event.registerEntityRenderer(ModEntities.BANDIT.get(), BanditRenderer::new);
@@ -122,6 +126,19 @@ public final class ClientModRenderers {
                 accentColor = 0xFFF6D47A;
             } else {
                 text = Component.translatable("hud.snowyrails.hint.radio");
+                accentColor = 0xFFF2C974;
+            }
+        } else if (block instanceof com.snowyrails.block.TrainTvBlock) {
+            if (ClientTvManager.isPlayingAt(blockHit.getBlockPos())) {
+                Component channel = ClientTvManager.getChannelLabelAt(blockHit.getBlockPos());
+                text = Component.translatable(
+                        "hud.snowyrails.hint.tv_playing",
+                        channel != null ? channel : Component.translatable("hud.snowyrails.hint.tv_snow"),
+                        ClientTvManager.getVolumePercent()
+                );
+                accentColor = 0xFFB8E8D0;
+            } else {
+                text = Component.translatable("hud.snowyrails.hint.tv");
                 accentColor = 0xFFF2C974;
             }
         } else if (block == ModBlocks.SIGN_STOP_KRAN.get()) {

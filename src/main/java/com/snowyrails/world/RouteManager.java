@@ -133,6 +133,11 @@ public final class RouteManager {
         }
 
         buildDepotIfNeeded(level, route);
+        // 0.14.0: put the dining-car TV into a train that was built before it existed.
+        // Only loaded chunks and the untouched kitchen wall panel are involved.
+        if (train.needsTvRetrofit()) {
+            com.snowyrails.train.TrainTvRetrofit.apply(level, train);
+        }
         // The yeti encounter is built lazily around station 3→4 and never force-loads its chunks.
         YetiEncounter.ensureEncounter(level, route);
         YetiEncounter.tick(level, route);

@@ -38,6 +38,8 @@ run "station two models and textures"  python3 tests/test-station-two-assets.py
 run "station three models and textures" python3 tests/test-station-three-assets.py
 run "yeti boss artwork and UV atlas"    python3 tests/test-yeti-assets.py
 run "radio distance and filtering"     bash tests/test-radio-acoustics.sh
+run "tv effects and speaker filter"    bash tests/test-tv-effects.sh
+run "tv models, sounds and lang"       python3 tests/test-tv-assets.py
 
 echo
 if [ "$skip" -ne 0 ]; then

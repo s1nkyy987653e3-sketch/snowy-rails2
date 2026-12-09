@@ -21,6 +21,10 @@ public class TrainSavedData extends SavedData {
     private int trackMaxZ = 0;
     private boolean autoExtendTrack = true;
 
+    // 0.14.0: the dining-car TV is retrofitted into a train built by an older version.
+    private static final int TV_RETROFIT_VERSION = 1;
+    private int tvRetrofitVersion = 0;
+
     // Exact ship center-of-mass rail reference (in world coordinates)
     private double railCenterX = 0.0;
     private double railCenterY = 0.0;
@@ -76,6 +80,7 @@ public class TrainSavedData extends SavedData {
         data.currentSpeed = tag.getDouble("CurrentSpeed");
         data.coalTicks = Math.max(0, Math.min(TrainConstants.MAX_COAL_TICKS, tag.getInt("CoalTicks")));
         data.outOfCoalNotified = tag.getBoolean("OutOfCoalNotified");
+        data.tvRetrofitVersion = tag.getInt("TvRetrofitVersion");
         if (tag.hasUUID("CatUuid")) {
             data.catUuid = tag.getUUID("CatUuid");
         }
@@ -108,6 +113,7 @@ public class TrainSavedData extends SavedData {
         tag.putDouble("CurrentSpeed", currentSpeed);
         tag.putInt("CoalTicks", coalTicks);
         tag.putBoolean("OutOfCoalNotified", outOfCoalNotified);
+        tag.putInt("TvRetrofitVersion", tvRetrofitVersion);
         if (catUuid != null) {
             tag.putUUID("CatUuid", catUuid);
         }
@@ -122,6 +128,8 @@ public class TrainSavedData extends SavedData {
         currentSpeed = 0.0;
         catUuid = null;
         outOfCoalNotified = false;
+        // A train built from now on already contains the TV.
+        tvRetrofitVersion = TV_RETROFIT_VERSION;
         setDirty();
     }
 
@@ -134,6 +142,13 @@ public class TrainSavedData extends SavedData {
     }
 
     public boolean hasTrain() { return hasTrain; }
+
+    public int getTvRetrofitVersion() { return tvRetrofitVersion; }
+    public boolean needsTvRetrofit() { return hasTrain && tvRetrofitVersion < TV_RETROFIT_VERSION; }
+    public void markTvRetrofitted() {
+        tvRetrofitVersion = TV_RETROFIT_VERSION;
+        setDirty();
+    }
     public void setHasTrain(boolean hasTrain) { this.hasTrain = hasTrain; setDirty(); }
 
     public long getShipId() { return shipId; }

@@ -31,6 +31,7 @@ import com.snowyrails.block.TrainFireboxBlock;
 import com.snowyrails.block.TrainGaugeBlock;
 import com.snowyrails.block.TrainLadderBlock;
 import com.snowyrails.block.TrainRadioBlock;
+import com.snowyrails.block.TrainTvBlock;
 import com.snowyrails.block.TrainSofaBlock;
 import com.snowyrails.block.TrainStorageBlock;
 import com.snowyrails.block.TrainTableBlock;
@@ -262,6 +263,13 @@ public final class ModBlocks {
             () -> new TrainRadioBlock(
                     woodProps(MapColor.COLOR_BROWN, 1.4F)
                             .lightLevel(s -> s.getValue(TrainRadioBlock.LIT) ? 7 : 2)
+                            .noOcclusion())
+    );
+    public static final RegistryObject<Block> TRAIN_TV = BLOCKS.register(
+            "train_tv",
+            () -> new TrainTvBlock(
+                    woodProps(MapColor.COLOR_BROWN, 1.6F)
+                            .lightLevel(s -> s.getValue(TrainTvBlock.LIT) ? 9 : 0)
                             .noOcclusion())
     );
     public static final RegistryObject<Block> TRAIN_BOOKSHELF = deco("train_bookshelf", ShapePreset.FULL, woodProps(MapColor.WOOD, 2.0F));

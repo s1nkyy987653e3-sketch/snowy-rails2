@@ -73,6 +73,12 @@ jobs:
       - name: Check yeti boss artwork, UV atlas and localisation
         run: python3 tests/test-yeti-assets.py
 
+      - name: Check TV effects and speaker filter
+        run: bash tests/test-tv-effects.sh
+
+      - name: Check TV models, sounds and localisation
+        run: python3 tests/test-tv-assets.py
+
       - name: Build mod JAR
         shell: bash
         run: |
