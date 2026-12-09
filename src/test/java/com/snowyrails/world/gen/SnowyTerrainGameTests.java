@@ -88,6 +88,29 @@ public class SnowyTerrainGameTests {
     };
 
     @GameTest(template = "empty", timeoutTicks = 200)
+    public static void televisionTowerPanoramaAndAccess(GameTestHelper helper) {
+        int floor=com.snowyrails.world.TelevisionTower.FLOOR;
+        for(int x=-13;x<=13;x++)for(int z=-13;z<=13;z++) {
+            int r=x*x+z*z;
+            if(r<=169 && r>144) {
+                helper.assertTrue(com.snowyrails.world.TelevisionTower.blockAt(x,floor+3,z).is(Blocks.GLASS),
+                        "continuous 360 degree panorama");
+                helper.assertTrue(!com.snowyrails.world.TelevisionTower.blockAt(x,floor,z).isAir(),"safe gallery floor");
+            }
+            if(r>169)helper.assertTrue(com.snowyrails.world.TelevisionTower.blockAt(x,floor,z).isAir(),"circular silhouette");
+            if(r>=49&&r<=121)helper.assertTrue(com.snowyrails.world.TelevisionTower.blockAt(x,floor+2,z).isAir(),
+                    "panorama promenade has unobstructed headroom");
+        }
+        for(int y=1;y<=floor+3;y++)helper.assertTrue(
+                com.snowyrails.world.TelevisionTower.blockAt(0,y,1).is(Blocks.LADDER),"ladder continuous from entrance to gallery");
+        helper.assertTrue(!com.snowyrails.world.TelevisionTower.blockAt(0,169,0).isAir()
+                &&com.snowyrails.world.TelevisionTower.blockAt(0,170,0).isAir(),"exactly 170 blocks high including plinth");
+        helper.assertTrue(com.snowyrails.world.TelevisionTower.blockAt(0,floor+3,-3).is(ModBlocks.TOWER_POSTER_SPUTNIK.get()),
+                "space exhibition installed");
+        succeedAndLog(helper,"televisionTowerPanoramaAndAccess");
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 200)
     public static void depotRejectsProceduralRuins(GameTestHelper helper) {
         var cold=new ArrayList<RouteConstants.ShelterBox>();
         var warm=new ArrayList<RouteConstants.ShelterBox>();

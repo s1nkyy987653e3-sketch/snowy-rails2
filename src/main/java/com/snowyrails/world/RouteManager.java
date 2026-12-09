@@ -147,6 +147,7 @@ public final class RouteManager {
         YetiEncounter.ensureEncounter(level, route);
         YetiEncounter.tick(level, route);
         NorthernDepot.tick(level, route, shipWorldZ);
+        TelevisionTower.tick(level, route);
         if (route.needsPowerLineRetrofit() && !level.players().isEmpty()) {
             retrofitLoadedPowerLine(level, route, shipWorldZ);
         }

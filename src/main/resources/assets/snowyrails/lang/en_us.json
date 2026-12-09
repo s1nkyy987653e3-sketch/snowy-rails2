@@ -570,5 +570,9 @@
   "command.snowyrails.tv.reloaded": "[TV] Folder rescanned. Channels found: %s.",
   "command.snowyrails.tv.list_header": "=== Dining-car TV channels ===",
   "command.snowyrails.tv.list_empty": "  (No channels — drop .gif / .png / .jpg / .mp4 into config/snowyrails/tv/)",
-  "command.snowyrails.tv.stopped": "[TV] All televisions are off."
+  "command.snowyrails.tv.stopped": "[TV] All televisions are off.",
+  "block.snowyrails.tower_poster_gagarin": "Space age poster: Gagarin",
+  "block.snowyrails.tower_poster_sputnik": "Space age poster: Sputnik",
+  "block.snowyrails.tower_poster_moon": "Space age poster: Moon",
+  "block.snowyrails.tower_poster_cosmos": "Space age poster: Cosmos"
 }

@@ -435,6 +435,10 @@ public final class ModBlocks {
     public static final RegistryObject<Block> CITY_DELIVERY_SIGN = cityWideSign("third_station_delivery_sign");
     public static final RegistryObject<Block> CITY_GARAGE_SIGN = cityWideSign("third_station_garage_sign");
     public static final RegistryObject<Block> CITY_STATION_SIGN = cityWideSign("third_station_station_sign");
+    public static final RegistryObject<Block> TOWER_POSTER_GAGARIN = cityPoster("tower_poster_gagarin");
+    public static final RegistryObject<Block> TOWER_POSTER_SPUTNIK = cityPoster("tower_poster_sputnik");
+    public static final RegistryObject<Block> TOWER_POSTER_MOON = cityPoster("tower_poster_moon");
+    public static final RegistryObject<Block> TOWER_POSTER_COSMOS = cityPoster("tower_poster_cosmos");
     public static final RegistryObject<Block> CITY_POSTER_CINEMA = cityPoster("third_station_poster_cinema");
     public static final RegistryObject<Block> CITY_POSTER_CONCERT = cityPoster("third_station_poster_concert");
     public static final RegistryObject<Block> CITY_POSTER_MEDICAL = cityPoster("third_station_poster_medical");

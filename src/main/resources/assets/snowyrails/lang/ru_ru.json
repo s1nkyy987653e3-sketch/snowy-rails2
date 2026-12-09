@@ -570,5 +570,9 @@
   "command.snowyrails.tv.reloaded": "[Телевизор] Папка обновлена. Найдено каналов: %s.",
   "command.snowyrails.tv.list_header": "=== Каналы вагонного телевизора ===",
   "command.snowyrails.tv.list_empty": "  (Каналов нет — положите .gif / .png / .jpg / .mp4 в config/snowyrails/tv/)",
-  "command.snowyrails.tv.stopped": "[Телевизор] Все телевизоры выключены."
+  "command.snowyrails.tv.stopped": "[Телевизор] Все телевизоры выключены.",
+  "block.snowyrails.tower_poster_gagarin": "Первый в космосе",
+  "block.snowyrails.tower_poster_sputnik": "Спутник — начало эры",
+  "block.snowyrails.tower_poster_moon": "К далёким мирам",
+  "block.snowyrails.tower_poster_cosmos": "Космос — человечеству"
 }
