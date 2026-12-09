@@ -102,6 +102,13 @@ final class NorthernDepot {
     }
     /** Do not erase any container/block-entity inventory during the authorised replacement. */
     private static void put(Canvas c, int x, int y, int z, BlockState state) {
+        // The incoming three conductors still terminate at the original intake.
+        // Reserve them even where the larger hall now extends over the approach.
+        if (z >= -63 && z <= -36 && ((x == -12 || x == -6)
+                && y == RouteConstants.powerLinePhaseOffsetY(20000 + z)
+                || x == -9 && y == RouteConstants.powerLineShieldOffsetY(20000 + z))) {
+            state = Blocks.CHAIN.defaultBlockState().setValue(net.minecraft.world.level.block.RotatedPillarBlock.AXIS, Direction.Axis.Z);
+        }
         BlockPos p = new BlockPos(c.ox + x, c.by + y, c.oz + z);
         BlockState existing = c.level.getBlockState(p);
         if (!existing.equals(state) && !existing.hasBlockEntity()) c.set(x,y,z,state);
