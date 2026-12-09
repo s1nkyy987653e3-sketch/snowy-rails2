@@ -67,9 +67,6 @@ sourceSets.main.resources {
 
 repositories {
     // ForgeGradle adds MinecraftForge Maven and Maven Central automatically.
-    // JitPack ships the pure-Java JCodec build used for MP4 channels of the
-    // dining-car TV (H.264 in MP4 is not decodable by Minecraft itself).
-    maven { url = 'https://jitpack.io' }
 }
 
 // The MP4 decoder lives on the mod's own runtime classpath and is embedded into
@@ -81,7 +78,7 @@ configurations {
 
 dependencies {
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
-    embed('com.github.jcodec:jcodec:0.2.3')
+    embed('org.jcodec:jcodec:0.2.5')
 }
 
 tasks.named('processResources', ProcessResources).configure {
