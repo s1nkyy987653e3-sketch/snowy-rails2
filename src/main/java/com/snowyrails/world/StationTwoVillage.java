@@ -150,7 +150,7 @@ final class StationTwoVillage {
                     if (window && windowHeight) {
                         // Some panes remain, others are broken or boarded.
                         if (y % 4 == 2 && random.nextInt(4) == 0) c.setConn(x, y, z, Blocks.GLASS_PANE);
-                        else if (random.nextInt(9) == 0) c.set(x, y, z, Blocks.SPRUCE_PLANKS);
+                        else if (random.nextInt(9) == 0) c.set(x, y, z, ModBlocks.RURAL_BOARDS.get());
                         continue;
                     }
                     c.set(x, y, z, wallState(h, x, z, y, corner));
@@ -212,7 +212,7 @@ final class StationTwoVillage {
         int porchX = h.frontX() + outward.getStepX();
         c.supportDown(porchX, h.z() - 1, porchX, h.z() + 1, -1, 18, Blocks.COBBLESTONE.defaultBlockState());
         for (int dz = -1; dz <= 1; dz++) {
-            c.set(porchX, 0, h.z() + dz, Blocks.SPRUCE_PLANKS);
+            c.set(porchX, 0, h.z() + dz, ModBlocks.RURAL_FLOOR.get());
             c.set(porchX, 3, h.z() + dz, Blocks.SPRUCE_SLAB);
             c.snow(porchX, 4, h.z() + dz, 1);
         }
@@ -398,7 +398,7 @@ final class StationTwoVillage {
     }
 
     private static void brokenFence(Canvas c, House h) {
-        if (h.number() % 3 != 1 || h.buriedInSnow()) return;
+        if (h.type()==HouseType.SHOP_HOUSE || h.number() % 3 != 1 || h.buriedInSnow()) return;
         int back = h.side() < 0 ? h.minX() - 1 : h.maxX() + 1;
         for (int z = h.maxZ() - 3; z <= h.maxZ() - 1; z += 2) {
             c.set(back, 1, z, Blocks.SPRUCE_FENCE);

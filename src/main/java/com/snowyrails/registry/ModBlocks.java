@@ -90,7 +90,7 @@ public final class ModBlocks {
     public static final RegistryObject<Block> RURAL_POSTER_SHOP = deco("rural_poster_shop", ShapePreset.WALL_POSTER, woodProps(MapColor.WOOD, 1.2F).noOcclusion().noCollission());
     public static final RegistryObject<Block> RURAL_CHEST = BLOCKS.register("rural_chest", () -> new TrainStorageBlock(false, woodProps(MapColor.WOOD,1.5F).noOcclusion()));
     public static final RegistryObject<Block> RURAL_BED = BLOCKS.register("rural_bed", () -> new TrainBedBlock(woodProps(MapColor.WOOD,1.5F).noOcclusion()));
-    public static final java.util.List<RegistryObject<Block>> RURAL_ADDRESSES = java.util.stream.IntStream.rangeClosed(1,35).mapToObj(n -> BLOCKS.register("rural_address_"+n, () -> new com.snowyrails.block.RuralFixtureBlock("address_"+n, woodProps(MapColor.WOOD,1.2F).noOcclusion()))).toList();
+    public static final java.util.List<RegistryObject<Block>> RURAL_ADDRESSES = java.util.stream.IntStream.rangeClosed(1,35).<RegistryObject<Block>>mapToObj(n -> BLOCKS.register("rural_address_"+n, () -> new com.snowyrails.block.RuralFixtureBlock("address_"+n, woodProps(MapColor.WOOD,1.2F).noOcclusion()))).toList();
 
     // ==================== EXISTING INTERACTIVE TRAIN BLOCKS ====================
 
