@@ -498,7 +498,7 @@ public class SnowyPlainsChunkGenerator extends ChunkGenerator {
             for (int gx = 1; gx < 16; gx += 4) {
                 int wx = baseX + gx + rng.nextInt(3) - 1;
                 int wz = baseZ + gz + rng.nextInt(3) - 1;
-                if (com.snowyrails.world.DepotApproachLayout.distance(wx, wz) <= 12) continue;
+                if (com.snowyrails.world.DepotApproachLayout.noTrees(wx, wz)) continue;
                 if (wx >= -13 && wx <= 8) continue; // Keep track & overhead power line clear of trees!
 
                 // A forest ring around Station 2 uses this same natural spruce feature,

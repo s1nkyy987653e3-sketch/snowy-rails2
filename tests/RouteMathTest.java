@@ -48,15 +48,27 @@ public final class RouteMathTest {
     private static void testDepotSkyline() {
         for (long seed : SEEDS) {
             var houses = com.snowyrails.world.DepotApproachLayout.houses(seed);
-            check(houses.size() == 50, "skyline must have two dense rows");
+            check(houses.size() >= 300, "extended approach and seven-layer terminal must form a large city");
             check(houses.equals(com.snowyrails.world.DepotApproachLayout.houses(seed)), "skyline deterministic");
             int warm = 0, violet = 0, dark = 0;
             java.util.Set<Long> masks = new java.util.HashSet<>();
             java.util.Set<Integer> setbacks = new java.util.HashSet<>();
+            java.util.Set<Integer> heights = new java.util.HashSet<>();
+            int leftLayers = 0, rightLayers = 0;
             for (var h : houses) {
-                check(h.floors() == 3 || h.floors() == 4, "only 3-4 floors");
-                check(h.x() >= 62 && h.x() + h.width() <= 142, "distant east-side houses");
-                check(h.z() >= 18720 && h.z() + h.depth() <= 19720, "only depot approach");
+                check(h.floors() >= 2 && h.floors() <= 7, "2-7 storey skyline");
+                heights.add(h.floors());
+                check(h.z() >= 15900 && h.z() + h.depth() <= 20180, "city starts just after yeti and ends behind depot");
+                check(com.snowyrails.world.DepotApproachLayout.district(h.x(), h.z())
+                        && com.snowyrails.world.DepotApproachLayout.district(h.x()+h.width()-1,h.z()+h.depth()-1),
+                        "every house is inside the flat reserved terrain");
+                if (h.z() < 19680) {
+                    check(h.x() >= com.snowyrails.world.DepotApproachLayout.firstRowX(h.z())-1, "houses remain distant on approach");
+                    for (int x=12;x<h.x();x++) check(com.snowyrails.world.DepotApproachLayout.noTrees(x,h.z()),
+                            "forest must not obstruct the view from rails");
+                } else if (h.z() < 19722) {
+                    if (h.x()<0)leftLayers++;else rightLayers++;
+                }
                 check(masks.add(h.lights()), "houses must not share light patterns");
                 setbacks.add(h.x());
                 for (var other : houses) {
@@ -73,6 +85,13 @@ public final class RouteMathTest {
                 }
             }
             check(setbacks.size() >= 10, "rows must have depth variation");
+            check(heights.size() == 6, "all heights from 2 through 7 floors are used");
+            check(leftLayers == 7 && rightLayers == 7, "seven depth layers on each side of terminal");
+            check(com.snowyrails.world.DepotApproachLayout.firstRowX(15900) == 110
+                    && com.snowyrails.world.DepotApproachLayout.firstRowX(19680) == 64, "approach tapers towards depot");
+            check(!com.snowyrails.world.DepotApproachLayout.district(30,20000), "never terraform depot hall");
+            check(!com.snowyrails.world.DepotApproachLayout.noTrees(0,19000), "never alter track corridor");
+            check(!com.snowyrails.world.DepotApproachLayout.district(80,15800), "yeti arena stays unchanged");
             check(violet > 0 && warm > violet * 6 && dark > 0, "rare purple, mostly warm, some dark");
             check(!com.snowyrails.world.DepotApproachLayout.district(-80, 19000), "no houses on forest side");
         }

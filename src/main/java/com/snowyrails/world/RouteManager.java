@@ -123,6 +123,11 @@ public final class RouteManager {
         if (!train.hasTrain() || level.dimension() != Level.OVERWORLD) {
             return;
         }
+        // City migration is a small column budget, not a whole structure per pulse.
+        if ((tickCounter % 2) == 0) {
+            RouteSavedData sceneryRoute = RouteSavedData.get(level);
+            if (sceneryRoute.isInitialized()) DepotApproachRetrofit.applyNear(level, sceneryRoute, shipWorldZ);
+        }
         // Throttle streaming checks to twice per second, building at most 1 structure per pulse
         if ((tickCounter % 10) != 0) {
             return;
@@ -141,7 +146,6 @@ public final class RouteManager {
         // The yeti encounter is built lazily around station 3→4 and never force-loads its chunks.
         YetiEncounter.ensureEncounter(level, route);
         YetiEncounter.tick(level, route);
-        DepotApproachRetrofit.applyNear(level, route, shipWorldZ);
         NorthernDepot.tick(level, route, shipWorldZ);
         if (route.needsPowerLineRetrofit() && !level.players().isEmpty()) {
             retrofitLoadedPowerLine(level, route, shipWorldZ);

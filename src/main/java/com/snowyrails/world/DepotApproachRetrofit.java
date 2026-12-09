@@ -33,29 +33,39 @@ final class DepotApproachRetrofit {
         if (!route.isFlatWorld() || route.getOriginX() != 0 || route.getOriginZ() != 0
                 || anchorZ < DepotApproachLayout.START_Z - 180 || anchorZ > DepotApproachLayout.END_Z + 180) return;
         Progress saved = level.getDataStorage().computeIfAbsent(Progress::load, Progress::new,
-                "snowyrails_depot_skyline_v1");
+                "snowyrails_depot_skyline_v2");
         int centre = Math.floorDiv((int) anchorZ, 16);
         for (int offset = 0; offset <= 10; offset++) {
             for (int sign : new int[]{1, -1}) {
                 int cz = centre + offset * sign;
                 if (cz * 16 > DepotApproachLayout.END_Z || cz * 16 + 15 < DepotApproachLayout.START_Z) continue;
-                for (int cx = 3; cx <= 8; cx++) {
+                int minChunkX = cz * 16 + 15 >= DepotApproachLayout.TERMINAL_START_Z ? -18 : 0;
+                for (int cx = minChunkX; cx <= 17; cx++) {
                     LevelChunk chunk = level.getChunkSource().getChunkNow(cx, cz);
                     if (chunk == null) continue;
                     String key = cx + "," + cz;
                     int progress = saved.chunks.getInt(key);
                     if (progress >= 256) continue;
                     int ground = SnowyPlainsChunkGenerator.GROUND_Y;
-                    // Preserve player structures and existing POIs, including containers.
-                    if (progress == 0 && !untouched(chunk, ground)) {
+                    int bx = cx * 16, bz = cz * 16;
+                    var houses = DepotApproachLayout.inChunk(DepotApproachLayout.houses(level.getSeed()), bx, bz);
+                    var legacy = new java.util.ArrayList<>(DepotApproachLayout.legacyHouses(level.getSeed()));
+                    legacy.addAll(DepotApproachLayout.legacyTerminalHouses(level.getSeed()));
+                    var oldHouses = DepotApproachLayout.inChunk(legacy, bx, bz);
+                    // Only replace terrain or EXACT generated facades at their known old/new coordinates.
+                    if (progress == 0 && !untouched(chunk, ground, oldHouses, houses)) {
                         saved.mark(key, 256);
                         return;
                     }
-                    var houses = DepotApproachLayout.houses(level.getSeed());
                     int end = Math.min(256, progress + 32);
                     for (int i = progress; i < end; i++) {
                         int x = cx * 16 + i % 16, z = cz * 16 + i / 16;
-                        if (!DepotApproachLayout.district(x, z)) continue;
+                        if (!DepotApproachLayout.district(x, z)) {
+                            // The last three blocks before the reserved clearing may contain
+                            // old crowns. Remove vegetation only, not the track embankment.
+                            if (DepotApproachLayout.noTrees(x, z)) clearVegetation(level, x, z, ground);
+                            continue;
+                        }
                         for (int y = -14; y <= 64; y++) {
                             BlockState state = y < 0 ? Blocks.DIRT.defaultBlockState()
                                     : y == 0 ? Blocks.SNOW_BLOCK.defaultBlockState()
@@ -72,7 +82,16 @@ final class DepotApproachRetrofit {
         }
     }
 
-    private static boolean untouched(LevelChunk chunk, int ground) {
+    private static void clearVegetation(ServerLevel level, int x, int z, int ground) {
+        for (int y = ground + 1; y <= ground + 64; y++) {
+            BlockPos pos = new BlockPos(x, y, z);
+            BlockState s = level.getBlockState(pos);
+            if (s.is(BlockTags.LOGS) || s.is(BlockTags.LEAVES)) level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
+        }
+    }
+
+    private static boolean untouched(LevelChunk chunk, int ground,
+            java.util.List<DepotApproachLayout.House> oldHouses, java.util.List<DepotApproachLayout.House> houses) {
         if (!chunk.getBlockEntities().isEmpty()) return false;
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (int x = chunk.getPos().getMinBlockX(); x <= chunk.getPos().getMaxBlockX(); x++) {
@@ -83,7 +102,9 @@ final class DepotApproachRetrofit {
                     if (!(s.isAir() || s.canBeReplaced() || s.is(BlockTags.DIRT) || s.is(BlockTags.LOGS)
                             || s.is(BlockTags.LEAVES) || s.is(Blocks.STONE) || s.is(Blocks.GRAVEL)
                             || s.is(Blocks.SNOW_BLOCK) || s.is(Blocks.ICE) || s.is(Blocks.PACKED_ICE)
-                            || s.is(Blocks.BLUE_ICE) || s.is(Blocks.WATER) || s.is(Blocks.CLAY))) return false;
+                            || s.is(Blocks.BLUE_ICE) || s.is(Blocks.WATER) || s.is(Blocks.CLAY)
+                            || y > ground && !s.isAir() && (s.equals(DepotApproachDistrict.blockAt(oldHouses, x, y - ground, z))
+                            || s.equals(DepotApproachDistrict.blockAt(houses, x, y - ground, z))))) return false;
                 }
             }
         }

@@ -14,11 +14,11 @@ public final class DepotApproachDistrict {
     public static void decorate(long seed, ChunkAccess chunk, int groundY) {
         int bx = chunk.getPos().getMinBlockX(), bz = chunk.getPos().getMinBlockZ();
         if (DepotApproachLayout.distance(bx + 8, bz + 8) > 16) return;
-        List<DepotApproachLayout.House> houses = DepotApproachLayout.houses(seed);
+        List<DepotApproachLayout.House> houses = DepotApproachLayout.inChunk(DepotApproachLayout.houses(seed), bx, bz);
         for (int x = bx; x < bx + 16; x++) {
             for (int z = bz; z < bz + 16; z++) {
                 if (!DepotApproachLayout.district(x, z)) continue;
-                for (int y = 1; y <= 19; y++) {
+                for (int y = 1; y <= DepotApproachLayout.MAX_FLOORS * 4 + 2; y++) {
                     BlockState state = blockAt(houses, x, y, z);
                     if (!state.isAir()) chunk.setBlockState(new BlockPos(x, groundY + y, z), state, false);
                 }

@@ -52,7 +52,10 @@ final class NorthernDepot {
         Canvas c = new Canvas(level, ox, by, sz, 0xDEC0160L);
         for (int z = FRONT; z <= BACK; z++) buildRow(c, z);
         for (int n = 0; n < 12; n++) decorate(c, n);
-        for (int n = 0; n < 32; n++) cityHouse(c, n);
+        // Flat-world city is now chunk-streamed by DepotApproachLayout, seven layers
+        // per side. Do not build the obsolete two-row houses on top of that plan.
+        if (!com.snowyrails.world.gen.SnowyPlainsChunkGenerator.isSnowyRailsWorld(level))
+            for (int n = 0; n < 32; n++) cityHouse(c, n);
         populate(c);
         StationSetpieces.restoreDepotIntake(level, ox, by, sz);
         warm.add(c.box(-38, 0, FRONT, 38, 27, BACK));
@@ -84,7 +87,7 @@ final class NorthernDepot {
                 StationSetpieces.restoreDepotIntake(level, c.ox, by, sz);
                 route.addWarmShelter(c.box(-38, 0, FRONT, 38, 27, BACK));
                 p.decoration++;
-            } else if (p.city < 32) {
+            } else if (p.city < 32 && !route.isFlatWorld()) {
                 int n = p.city;
                 int[] site = citySite(n);
                 for (int x = site[0]; x <= site[0] + 14; x += 7) for (int z = site[1]; z <= site[1] + 26; z += 13)
