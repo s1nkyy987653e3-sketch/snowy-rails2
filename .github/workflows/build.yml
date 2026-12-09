@@ -85,9 +85,11 @@ jobs:
           set -o pipefail
           LOG="$(mktemp)"
           if ! ./gradlew build --no-daemon 2>&1 | tee "$LOG"; then
-            tail -n 100 "$LOG" | while IFS= read -r line; do
-              echo "::error::${line}"
-            done
+            detail="$(tail -n 100 "$LOG")"
+            detail="${detail//%/%25}"
+            detail="${detail//$'\r'/%0D}"
+            detail="${detail//$'\n'/%0A}"
+            echo "::error title=Gradle build failed::${detail}"
             rm -f "$LOG"
             exit 1
           fi
