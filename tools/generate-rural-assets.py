@@ -38,7 +38,7 @@ def box(a,b,tex='wood',front=None):
  faces={k:{'texture':'#'+(front if k=='north' and front else tex)}for k in ['north','south','east','west','up','down']}
  return {'from':a,'to':b,'faces':faces}
 def model(n,e,extra=None,trans=False):
- textures={'particle':'snowyrails:block/rural_timber','wood':'snowyrails:block/rural_boards','dark':'snowyrails:block/rural_timber','metal':'snowyrails:block/rural_metal','cloth':'snowyrails:block/rural_fabric','paper':'snowyrails:block/rural_paper','red':'snowyrails:block/rural_food_red','gold':'snowyrails:block/rural_food_gold','green':'snowyrails:block/rural_food_green','glass':'snowyrails:block/rural_wrap'}
+ textures={'particle':'snowyrails:block/rural_timber','wood':'snowyrails:block/rural_boards','dark':'snowyrails:block/rural_timber','metal':'snowyrails:block/rural_metal','cloth':'snowyrails:block/rural_fabric','paper':'snowyrails:block/rural_paper','red':'snowyrails:block/rural_food_red','gold':'snowyrails:block/rural_food_gold','green':'snowyrails:block/rural_food_green','glass':'snowyrails:block/rural_wrap','snow':'minecraft:block/snow'}
  textures.update(extra or {})
  save('models/block','rural_'+n,{'parent':'minecraft:block/block','render_type':'minecraft:translucent' if trans else 'minecraft:cutout','textures':textures,'elements':e})
  save('blockstates','rural_'+n,{'variants':{'facing='+d:{'model':'snowyrails:block/rural_'+n,'y':i*90}for i,d in enumerate(['north','east','south','west'])}})
@@ -62,6 +62,10 @@ for n,tex in [('tins','red'),('grain','gold'),('bread','gold'),('drinks','green'
  for x,y in [(2,1),(6,1),(10,8)]:
   e.append(box([x,y,5],[x+3,y+(5 if n=='drinks' else 4),10],tex))
   e.append(box([x,y+2,4.9],[x+3,y+3,5],'paper'))
+  if n=='drinks':e.append(box([x+0.7,y+5,6],[x+2.3,y+6,9],'metal'))
+  elif n=='tins':e.append(box([x,y+4,5],[x+3,y+4.3,10],'metal'))
+  elif n=='bread':e.append(box([x+0.4,y+4,5.5],[x+2.6,y+4.8,9.5],'gold'))
+  else:e.append(box([x+0.5,y+4,5.5],[x+2.5,y+4.5,9.5],'paper'))
  model('shelf_'+n,e)
 # Transparent film: faint grey-blue surface with creases, products visible behind it.
 im=Image.new('RGBA',(64,64),(178,193,185,35));d=ImageDraw.Draw(im)
@@ -83,7 +87,7 @@ for n,words in posters.items():
  model('poster_'+n,[box([1,1,15],[15,15,16],'paper','print')],{'print':'snowyrails:block/rural_poster_'+n})
 for number in range(1,36):
  im=Image.open(R/'textures/block/rural_boards.png');text(im,['ул. ЛЕСНАЯ' if number%2 else 'ул. ВОКЗАЛЬНАЯ','ДОМ № '+str(number)],'#d4d0b9',25,14);im.save(R/f'textures/block/rural_address_{number}.png')
- e=[box([6,0,8],[10,30,12],'dark'),box([-5,14,4],[21,22,7],'wood','print'),box([-3,23,4],[23,30,7],'wood','print'),box([-5,30,4],[20,31,9],'paper'),box([-5,22,4],[9,23,9],'paper')]
+ e=[box([6,0,8],[10,30,12],'dark'),box([-5,14,4],[21,22,7],'wood','print'),box([-3,23,4],[23,30,7],'wood','print'),box([-5,30,4],[20,31,9],'snow'),box([-5,22,4],[9,23,9],'snow')]
  # Two boards with separate UV halves so the street and number are not duplicated.
  e[1]['faces']['north']['uv']=[0,8,16,16];e[2]['faces']['north']['uv']=[0,0,16,8]
  model('address_'+str(number),e,{'print':'snowyrails:block/rural_address_'+str(number)})

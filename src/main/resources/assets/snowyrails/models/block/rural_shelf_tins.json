@@ -11,7 +11,8 @@
     "red": "snowyrails:block/rural_food_red",
     "gold": "snowyrails:block/rural_food_gold",
     "green": "snowyrails:block/rural_food_green",
-    "glass": "snowyrails:block/rural_wrap"
+    "glass": "snowyrails:block/rural_wrap",
+    "snow": "minecraft:block/snow"
   },
   "elements": [
     {
@@ -272,6 +273,38 @@
     },
     {
       "from": [
+        2,
+        5,
+        5
+      ],
+      "to": [
+        5,
+        5.3,
+        10
+      ],
+      "faces": {
+        "north": {
+          "texture": "#metal"
+        },
+        "south": {
+          "texture": "#metal"
+        },
+        "east": {
+          "texture": "#metal"
+        },
+        "west": {
+          "texture": "#metal"
+        },
+        "up": {
+          "texture": "#metal"
+        },
+        "down": {
+          "texture": "#metal"
+        }
+      }
+    },
+    {
+      "from": [
         6,
         1,
         5
@@ -336,6 +369,38 @@
     },
     {
       "from": [
+        6,
+        5,
+        5
+      ],
+      "to": [
+        9,
+        5.3,
+        10
+      ],
+      "faces": {
+        "north": {
+          "texture": "#metal"
+        },
+        "south": {
+          "texture": "#metal"
+        },
+        "east": {
+          "texture": "#metal"
+        },
+        "west": {
+          "texture": "#metal"
+        },
+        "up": {
+          "texture": "#metal"
+        },
+        "down": {
+          "texture": "#metal"
+        }
+      }
+    },
+    {
+      "from": [
         10,
         8,
         5
@@ -395,6 +460,38 @@
         },
         "down": {
           "texture": "#paper"
+        }
+      }
+    },
+    {
+      "from": [
+        10,
+        12,
+        5
+      ],
+      "to": [
+        13,
+        12.3,
+        10
+      ],
+      "faces": {
+        "north": {
+          "texture": "#metal"
+        },
+        "south": {
+          "texture": "#metal"
+        },
+        "east": {
+          "texture": "#metal"
+        },
+        "west": {
+          "texture": "#metal"
+        },
+        "up": {
+          "texture": "#metal"
+        },
+        "down": {
+          "texture": "#metal"
         }
       }
     }

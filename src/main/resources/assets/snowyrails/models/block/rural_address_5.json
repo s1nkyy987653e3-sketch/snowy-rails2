@@ -12,6 +12,7 @@
     "gold": "snowyrails:block/rural_food_gold",
     "green": "snowyrails:block/rural_food_green",
     "glass": "snowyrails:block/rural_wrap",
+    "snow": "minecraft:block/snow",
     "print": "snowyrails:block/rural_address_5"
   },
   "elements": [
@@ -136,22 +137,22 @@
       ],
       "faces": {
         "north": {
-          "texture": "#paper"
+          "texture": "#snow"
         },
         "south": {
-          "texture": "#paper"
+          "texture": "#snow"
         },
         "east": {
-          "texture": "#paper"
+          "texture": "#snow"
         },
         "west": {
-          "texture": "#paper"
+          "texture": "#snow"
         },
         "up": {
-          "texture": "#paper"
+          "texture": "#snow"
         },
         "down": {
-          "texture": "#paper"
+          "texture": "#snow"
         }
       }
     },
@@ -168,22 +169,22 @@
       ],
       "faces": {
         "north": {
-          "texture": "#paper"
+          "texture": "#snow"
         },
         "south": {
-          "texture": "#paper"
+          "texture": "#snow"
         },
         "east": {
-          "texture": "#paper"
+          "texture": "#snow"
         },
         "west": {
-          "texture": "#paper"
+          "texture": "#snow"
         },
         "up": {
-          "texture": "#paper"
+          "texture": "#snow"
         },
         "down": {
-          "texture": "#paper"
+          "texture": "#snow"
         }
       }
     }

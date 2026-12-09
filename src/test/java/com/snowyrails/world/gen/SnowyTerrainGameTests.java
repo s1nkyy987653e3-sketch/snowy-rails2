@@ -849,6 +849,10 @@ public class SnowyTerrainGameTests {
             if(house.type()==VillageLayout.HouseType.SHOP_HOUSE) {
                 require(level.getBlockState(new BlockPos(x,bed+2,z-1)).is(ModBlocks.RURAL_TILL.get()),"shop till missing");
                 require(level.getBlockState(new BlockPos(x+2,bed+1,z+2)).isAir(),"stockroom doorway blocked");
+                var shopReachable=villageReachableInterior(level,house,ox,bed,sz);
+                require(shopReachable.contains(new BlockPos(x+1,bed+1,z+2))
+                        &&shopReachable.contains(new BlockPos(x+3,bed+1,z+2)),"counter or shelving blocks staff/back-room aisle");
+                require(level.getBlockState(new BlockPos(x+3,bed+1,z+4)).is(ModBlocks.RURAL_STOCK_GRAIN.get()),"grain stock replaced by unrelated goods");
                 require(level.getBlockState(new BlockPos(ox+house.maxX(),bed+1,z+2)).is(Blocks.SPRUCE_DOOR),"shop rear exit missing");
                 continue;
             }
@@ -859,7 +863,7 @@ public class SnowyTerrainGameTests {
                     "house furniture blocks access to the loot or bed: " + house);
             int peak = house.wallTop() + 1 + (house.gableAlongZ()
                     ? house.type().width() / 2 + 1 : house.type().depth() / 2 + 1);
-            require(!level.getBlockState(new BlockPos(x,bed+peak+1,z)).is(ModBlocks.ROOF_BEACON.get()),"red village roof lamp returned");
+            require(!level.getBlockState(new BlockPos(x,bed+peak+1,z)).is(ModBlocks.ROOF_RED_BEACON.get()),"red village roof lamp returned");
             BlockPos doorway = new BlockPos(ox + house.frontX(), bed + 1, z);
             require(house.number() % 7 == 0 ? level.getBlockState(doorway).isAir()
                             : level.getBlockState(doorway).is(Blocks.SPRUCE_DOOR),
@@ -979,6 +983,11 @@ public class SnowyTerrainGameTests {
                 .mapToInt(item -> item.getItem().getCount()).sum();
         int expectedDrops = level.getGameRules().getBoolean(GameRules.RULE_DOBLOCKDROPS) ? 1 : 0;
         require(afterDrops - beforeDrops == expectedDrops, "breaking a table lost or duplicated its item");
+        BlockPos retainedChest=new BlockPos(ox+52,bed+1,sz+68);
+        putTestChest(level,retainedChest);
+        require(com.snowyrails.world.VillageRebuild.rebuildLoadedArea(level,ox,bed,sz),"loaded village rebuild refused");
+        assertTestChest(level,retainedChest);
+        System.out.println("SNOWYRAILS_TEST_FIXTURE villageRebuild inventory=preserved shop=walkable models=ruralOnly");
         succeedAndLog(helper, "villagePreservesSnowBetweenBuildings");
     }
 

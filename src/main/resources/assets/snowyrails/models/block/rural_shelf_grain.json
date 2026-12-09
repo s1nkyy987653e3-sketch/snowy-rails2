@@ -11,7 +11,8 @@
     "red": "snowyrails:block/rural_food_red",
     "gold": "snowyrails:block/rural_food_gold",
     "green": "snowyrails:block/rural_food_green",
-    "glass": "snowyrails:block/rural_wrap"
+    "glass": "snowyrails:block/rural_wrap",
+    "snow": "minecraft:block/snow"
   },
   "elements": [
     {
@@ -272,6 +273,38 @@
     },
     {
       "from": [
+        2.5,
+        5,
+        5.5
+      ],
+      "to": [
+        4.5,
+        5.5,
+        9.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#paper"
+        },
+        "south": {
+          "texture": "#paper"
+        },
+        "east": {
+          "texture": "#paper"
+        },
+        "west": {
+          "texture": "#paper"
+        },
+        "up": {
+          "texture": "#paper"
+        },
+        "down": {
+          "texture": "#paper"
+        }
+      }
+    },
+    {
+      "from": [
         6,
         1,
         5
@@ -336,6 +369,38 @@
     },
     {
       "from": [
+        6.5,
+        5,
+        5.5
+      ],
+      "to": [
+        8.5,
+        5.5,
+        9.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#paper"
+        },
+        "south": {
+          "texture": "#paper"
+        },
+        "east": {
+          "texture": "#paper"
+        },
+        "west": {
+          "texture": "#paper"
+        },
+        "up": {
+          "texture": "#paper"
+        },
+        "down": {
+          "texture": "#paper"
+        }
+      }
+    },
+    {
+      "from": [
         10,
         8,
         5
@@ -376,6 +441,38 @@
         13,
         11,
         5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#paper"
+        },
+        "south": {
+          "texture": "#paper"
+        },
+        "east": {
+          "texture": "#paper"
+        },
+        "west": {
+          "texture": "#paper"
+        },
+        "up": {
+          "texture": "#paper"
+        },
+        "down": {
+          "texture": "#paper"
+        }
+      }
+    },
+    {
+      "from": [
+        10.5,
+        12,
+        5.5
+      ],
+      "to": [
+        12.5,
+        12.5,
+        9.5
       ],
       "faces": {
         "north": {

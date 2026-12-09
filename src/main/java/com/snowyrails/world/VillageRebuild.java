@@ -17,7 +17,10 @@ public final class VillageRebuild {
     public static boolean rebuild(ServerLevel level) {
         RouteSavedData route=RouteSavedData.get(level);
         if(!route.isInitialized()||!route.isStationBuilt(2))return false;
-        int ox=route.getOriginX(),by=route.getBedY(),sz=route.getOriginZ()+10000;
+        return rebuildLoadedArea(level,route.getOriginX(),route.getBedY(),route.getOriginZ()+10000);
+    }
+    /** Explicit replacement entry point also used by the inventory-preservation regression test. */
+    public static boolean rebuildLoadedArea(ServerLevel level,int ox,int by,int sz) {
         // Require the whole reservation to be loaded. No synchronous chunk generation.
         for(int cx=Math.floorDiv(ox-55,16);cx<=Math.floorDiv(ox+55,16);cx++)
             for(int cz=Math.floorDiv(sz-70,16);cz<=Math.floorDiv(sz+70,16);cz++)
