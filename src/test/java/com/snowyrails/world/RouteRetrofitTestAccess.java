@@ -42,4 +42,16 @@ public final class RouteRetrofitTestAccess {
     public static boolean stationOneWallColumnChecked(RouteSavedData route, int relativeX, int partition) {
         return route.isStationOneWallColumnChecked((relativeX - 46) * 3 + partition);
     }
+
+    public static void retrofitStationThreeRoadsNear(ServerLevel level, RouteSavedData route, double anchorZ) {
+        StationThreeRoadRetrofit.applyNear(level, route, anchorZ);
+    }
+
+    public static boolean stationThreeRoadIntersectionChecked(RouteSavedData route, int row, int column) {
+        return route.isStationThreeRoadIntersectionChecked(row * CityLayout.LONGITUDINAL_ROADS.size() + column);
+    }
+
+    public static boolean stationThreeRoadsChecked(RouteSavedData route) {
+        return route.areStationThreeRoadsChecked();
+    }
 }

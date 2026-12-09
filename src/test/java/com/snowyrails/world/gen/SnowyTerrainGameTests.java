@@ -5,6 +5,8 @@ import com.snowyrails.block.CityShopSignBlock;
 import com.snowyrails.block.CityFittingCurtainBlock;
 import com.snowyrails.block.CityCarWheelBlock;
 import com.snowyrails.block.CityCarWindowBlock;
+import com.snowyrails.block.CityRoadFixtureBlock;
+import com.snowyrails.block.CityRoadPostBlock;
 import com.snowyrails.block.TrainStorageBlock;
 import com.snowyrails.block.TrainSofaBlock;
 import com.snowyrails.block.StationElevatorDoorBlock;
@@ -1193,6 +1195,7 @@ public class SnowyTerrainGameTests {
                         && level.getBlockState(produceDisplay).is(ModBlocks.CITY_DISPLAY_PRODUCE.get())
                         && streets.contains(produceDisplay.south()),
                 "a kiosk display is missing or cannot be approached");
+        assertCityRoadFurniture(level, ox, bed, sz);
         assertCityWideSign(level, new BlockPos(ox + 19, bed + 3, sz - 1), Direction.WEST, ModBlocks.CITY_STATION_SIGN.get());
         for (int x = CityLayout.MIN_X; x <= CityLayout.MAX_X; x++) {
             for (int z = CityLayout.MIN_Z; z <= CityLayout.MAX_Z; z++) {
@@ -1203,10 +1206,106 @@ public class SnowyTerrainGameTests {
                 }
             }
         }
+        // Exercise the legacy replacement next to the actual first shop, bench,
+        // road and snow, not only in an otherwise empty test world.
+        assertCityRoadRetrofitBesideBuildings(level, ox, bed, sz, ruins);
+        assertTestChest(level, streetChest);
         System.out.println("SNOWYRAILS_TEST_FIXTURE station3 buildings=21 themedInteriors=21 school=1 wildBerries=1"
                 + " shopLayouts=" + shopLayouts.size() + " apartmentPlans=" + apartmentFootprints.size()
-                + " vehicleTypes=3 fullWindows=true rails=preserved");
+                + " vehicleTypes=3 fullWindows=true roadModels=true crossingClear=true rails=preserved");
         succeedAndLog(helper, "stationThreeCityIsWalkableAndOneSided");
+    }
+
+    private static Direction cityHeading(CityLayout.Heading heading) {
+        return switch (heading) {
+            case NORTH -> Direction.NORTH;
+            case EAST -> Direction.EAST;
+            case SOUTH -> Direction.SOUTH;
+            case WEST -> Direction.WEST;
+        };
+    }
+
+    private static Block cityRoadHead(CityLayout.StreetFixtureKind kind) {
+        return switch (kind) {
+            case CROSSING -> ModBlocks.CITY_PEDESTRIAN_SIGN.get();
+            case STOP -> ModBlocks.CITY_STOP_SIGN.get();
+            case PRIORITY -> ModBlocks.CITY_MAIN_ROAD_SIGN.get();
+            case SIGNAL, FALLEN_SIGNAL -> ModBlocks.CITY_TRAFFIC_LIGHT.get();
+        };
+    }
+
+    private static void assertCityRoadFurniture(net.minecraft.server.level.ServerLevel level, int ox, int bed, int sz) {
+        int fallen = 0;
+        for (var prop : CityLayout.streetFurniture()) {
+            boolean isFallen = prop.kind() == CityLayout.StreetFixtureKind.FALLEN_SIGNAL;
+            boolean isSignal = prop.kind() == CityLayout.StreetFixtureKind.SIGNAL;
+            BlockPos foot = new BlockPos(ox + prop.x(), bed + 1, sz + prop.z());
+            BlockPos head = foot.above(isFallen ? 0 : isSignal ? 3 : 2);
+            var state = level.getBlockState(head);
+            require(state.is(cityRoadHead(prop.kind())) && state.getValue(TrainDecoBlock.FACING) == cityHeading(prop.facing())
+                            && state.getValue(CityRoadFixtureBlock.VARIANT) == prop.variant()
+                            && state.getValue(CityRoadFixtureBlock.MIRROR) == prop.mirrorArm(),
+                    "road fixture head was overwritten, incorrectly rotated or lost its damage: " + prop);
+            if (isFallen) {
+                fallen++;
+                require(!state.getCollisionShape(level, head).isEmpty(), "fallen signal must be tangible");
+            } else {
+                require(state.getCollisionShape(level, head).isEmpty(), "overhead sheet or signal blocks the pavement");
+                for (int segment = 0; segment < (isSignal ? 3 : 2); segment++) {
+                    BlockPos p = foot.above(segment);
+                    var pole = level.getBlockState(p);
+                    require(pole.is(ModBlocks.CITY_ROAD_POST.get())
+                                    && pole.getValue(CityRoadPostBlock.SEGMENT)
+                                            == (segment == 0 ? CityRoadPostBlock.BASE : CityRoadPostBlock.SHAFT)
+                                    && pole.getValue(CityRoadFixtureBlock.VARIANT) == prop.variant()
+                                    && pole.getValue(TrainDecoBlock.FACING) == cityHeading(prop.facing())
+                                    && !pole.getCollisionShape(level, p).isEmpty(),
+                            "custom pole is missing, disconnected or has no collision: " + prop + " at " + p);
+                }
+            }
+        }
+        require(fallen == 2, "the scattered broken signal variants are missing");
+        // A player-sized body must fit on both pavement approaches at every zebra.
+        // Checking actual neighbouring shapes catches protruding/bent posts too.
+        for (int street : CityLayout.CROSS_STREETS) for (int avenue : CityLayout.LONGITUDINAL_ROADS) {
+            for (int z : new int[]{street - 3, street + 3}) {
+                for (int x : new int[]{Math.max(CityLayout.MIN_X, CityLayout.roadMinX(avenue) - 1),
+                        CityLayout.roadMaxX(avenue) + 1}) {
+                    BlockPos p = new BlockPos(ox + x, bed + 1, sz + z);
+                    AABB player = new AABB(p.getX() + .2, p.getY(), p.getZ() + .2,
+                            p.getX() + .8, p.getY() + 1.8, p.getZ() + .8);
+                    require(level.getBlockState(p).isAir() && level.getBlockState(p.above()).isAir()
+                                    && level.noCollision(player), "zebra approach is obstructed at " + p);
+                }
+            }
+        }
+    }
+
+    private static void assertCityRoadRetrofitBesideBuildings(net.minecraft.server.level.ServerLevel level,
+            int ox, int bed, int sz, java.util.List<RouteConstants.ShelterBox> ruins) {
+        int flags = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
+        for (var fixture : CityLayout.intersectionFurniture(0, 0)) {
+            BlockPos p = new BlockPos(ox + fixture.x(), bed + 1, sz + fixture.z());
+            int height = fixture.kind() == CityLayout.StreetFixtureKind.SIGNAL ? 4 : 3;
+            for (int y = 0; y < height; y++) {
+                var state = level.getBlockState(p.above(y));
+                require(state.is(ModBlocks.CITY_ROAD_POST.get()) || state.is(cityRoadHead(fixture.kind())),
+                        "new fixture already overwrote an unrelated building/prop");
+                level.setBlock(p.above(y), Blocks.AIR.defaultBlockState(), flags);
+            }
+        }
+        putOldCityIntersection(level, ox, bed, sz, 0, 0);
+        BlockPos snow = new BlockPos(ox + 19, bed + 1, sz - 58);
+        level.setBlock(snow, Blocks.SNOW.defaultBlockState().setValue(net.minecraft.world.level.block.SnowLayerBlock.LAYERS, 1), flags);
+        RouteSavedData legacy = new RouteSavedData();
+        legacy.reset(ox, bed, sz - CityLayout.STATION_Z, level.getSeed(), false);
+        legacy.markStationBuilt(3);
+        for (var box : ruins) legacy.addColdRuin(box);
+        RouteRetrofitTestAccess.retrofitStationThreeRoadsNear(level, legacy, sz);
+        BlockPos pole = new BlockPos(ox + 19, bed + 1, sz - 59);
+        require(level.getBlockState(pole).is(ModBlocks.CITY_ROAD_POST.get()) && level.getBlockState(snow).isAir()
+                        && level.getBlockState(new BlockPos(ox + 19, bed + 1, sz - 50)).is(ModBlocks.DISTRICT_BENCH.get()),
+                "intact original road furniture beside the first building did not upgrade safely");
     }
 
     private static void assertCityVehicle(net.minecraft.server.level.ServerLevel level,
@@ -1720,6 +1819,182 @@ public class SnowyTerrainGameTests {
         level.destroyBlock(above, false);
         require(level.getBlockState(pos).isAir(), "normal two-block curtain did not remove its other half");
         succeedAndLog(helper, "fittingCurtainLegacyIsSafe");
+    }
+
+    @GameTest(template = "empty")
+    public static void stationThreeRoadModelsRotateAndKeepLegacy(GameTestHelper helper) {
+        var level = helper.getLevel();
+        BlockPos pos = helper.absolutePos(new BlockPos(1, 2, 1));
+        for (Block block : new Block[]{ModBlocks.CITY_PEDESTRIAN_SIGN.get(), ModBlocks.CITY_STOP_SIGN.get(),
+                ModBlocks.CITY_MAIN_ROAD_SIGN.get(), ModBlocks.CITY_TRAFFIC_LIGHT.get()}) {
+            var oldTag = net.minecraft.nbt.NbtUtils.writeBlockState(block.defaultBlockState()
+                    .setValue(TrainDecoBlock.FACING, Direction.WEST));
+            oldTag.getCompound("Properties").remove("variant");
+            oldTag.getCompound("Properties").remove("mirror");
+            var old = net.minecraft.nbt.NbtUtils.readBlockState(
+                    net.minecraft.core.registries.BuiltInRegistries.BLOCK.asLookup(), oldTag);
+            require(old.is(block) && old.getValue(TrainDecoBlock.FACING) == Direction.WEST
+                            && old.getValue(CityRoadFixtureBlock.VARIANT) == CityRoadFixtureBlock.LEGACY
+                            && !old.getValue(CityRoadFixtureBlock.MIRROR)
+                            && old.getCollisionShape(level, pos).isEmpty(),
+                    "pre-upgrade road plaque failed to retain its safe, non-colliding saved state");
+        }
+        for (Direction facing : Direction.Plane.HORIZONTAL) {
+            var pole = ModBlocks.CITY_ROAD_POST.get().defaultBlockState()
+                    .setValue(TrainDecoBlock.FACING, facing)
+                    .setValue(CityRoadPostBlock.SEGMENT, CityRoadPostBlock.SHAFT)
+                    .setValue(CityRoadFixtureBlock.VARIANT, CityRoadFixtureBlock.BENT_LEFT);
+            var shape = pole.getShape(level, pos);
+            var collision = pole.getCollisionShape(level, pos);
+            var onlyFirst = net.minecraft.world.phys.shapes.BooleanOp.ONLY_FIRST;
+            require(!shape.isEmpty() && !net.minecraft.world.phys.shapes.Shapes.joinIsNotEmpty(shape, collision, onlyFirst)
+                            && !net.minecraft.world.phys.shapes.Shapes.joinIsNotEmpty(collision, shape, onlyFirst),
+                    "a bent post's outline and collision must match");
+            AABB bounds = shape.bounds();
+            double cx = (bounds.minX + bounds.maxX) / 2, cz = (bounds.minZ + bounds.maxZ) / 2;
+            double expectedX = facing == Direction.NORTH ? 4.5 / 16.0 : facing == Direction.SOUTH ? 11.5 / 16.0 : .5;
+            double expectedZ = facing == Direction.EAST ? 4.5 / 16.0 : facing == Direction.WEST ? 11.5 / 16.0 : .5;
+            require(Math.abs(cx - expectedX) < .001 && Math.abs(cz - expectedZ) < .001,
+                    "bent post collision did not rotate with its model: " + facing + " " + bounds);
+            var head = ModBlocks.CITY_TRAFFIC_LIGHT.get().defaultBlockState()
+                    .setValue(TrainDecoBlock.FACING, facing)
+                    .setValue(CityRoadFixtureBlock.VARIANT, CityRoadFixtureBlock.BENT_RIGHT_BROKEN)
+                    .setValue(CityRoadFixtureBlock.MIRROR, true);
+            require(!head.getShape(level, pos).isEmpty() && head.getCollisionShape(level, pos).isEmpty(),
+                    "overhead signal should be selectable but walkable in every direction");
+        }
+        var fallen = ModBlocks.CITY_TRAFFIC_LIGHT.get().defaultBlockState()
+                .setValue(CityRoadFixtureBlock.VARIANT, CityRoadFixtureBlock.FALLEN);
+        require(!fallen.getCollisionShape(level, pos).isEmpty(), "fallen signal must retain collision");
+        succeedAndLog(helper, "stationThreeRoadModelsRotateAndKeepLegacy");
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void stationThreeRoadRetrofitPreservesEdits(GameTestHelper helper) {
+        var level = helper.getLevel();
+        int ox = 61440, bed = 200, sz = 61440;
+        RouteSavedData route = new RouteSavedData();
+        route.reset(ox, bed, sz - CityLayout.STATION_Z, level.getSeed(), false);
+        route.markStationBuilt(3);
+        for (int index : new int[]{0, 1}) {
+            var b = CityLayout.buildings().get(index);
+            route.addColdRuin(new RouteConstants.ShelterBox(ox + b.minX(), bed + 1, sz + b.minZ(),
+                    ox + b.maxX(), bed + b.roofY() + 1, sz + b.maxZ()));
+        }
+        int cx = Math.floorDiv(ox + 19, 16), cz = Math.floorDiv(sz - 55, 16);
+        require(level.getChunkSource().getChunkNow(cx, cz) == null, "road fixture must begin in an unloaded chunk");
+        RouteRetrofitTestAccess.retrofitStationThreeRoadsNear(level, route, sz + 500);
+        RouteRetrofitTestAccess.retrofitStationThreeRoadsNear(level, route, sz);
+        require(level.getChunkSource().getChunkNow(cx, cz) == null
+                        && !RouteRetrofitTestAccess.stationThreeRoadIntersectionChecked(route, 0, 0),
+                "road upgrade loaded an absent chunk or recorded it too soon");
+        route = RouteSavedData.load(route.save(new CompoundTag()));
+        for (int column = 0; column < 3; column++) putOldCityIntersection(level, ox, bed, sz, 0, column);
+        BlockPos oldCrossing = new BlockPos(ox + 19, bed + 1, sz - 57);
+        BlockPos snow = new BlockPos(ox + 19, bed + 1, sz - 58);
+        level.setBlock(snow.below(), Blocks.STONE.defaultBlockState(), 3);
+        level.setBlock(snow, Blocks.SNOW.defaultBlockState().setValue(net.minecraft.world.level.block.SnowLayerBlock.LAYERS, 1),
+                Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        BlockPos nearbyChest = new BlockPos(ox + 19, bed + 1, sz - 50);
+        putTestChest(level, nearbyChest);
+        // An edited old post must prevent the entire corresponding intersection
+        // from being reassembled, and the inventory must stay exactly intact.
+        BlockPos modifiedPost = new BlockPos(ox + 33, bed + 2, sz - 57);
+        putTestChest(level, modifiedPost);
+        var modifiedStorage = level.getBlockEntity(modifiedPost);
+        // An occupied new position must also prevent any demolition.
+        BlockPos blockedNew = new BlockPos(ox + 49, bed + 2, sz - 59);
+        level.setBlock(blockedNew, Blocks.DIAMOND_BLOCK.defaultBlockState(), 3);
+
+        RouteSavedData unknown = new RouteSavedData();
+        unknown.reset(ox, bed, sz - CityLayout.STATION_Z, level.getSeed(), false);
+        unknown.markStationBuilt(3);
+        RouteRetrofitTestAccess.retrofitStationThreeRoadsNear(level, unknown, sz);
+        require(level.getBlockState(oldCrossing).is(Blocks.COBBLESTONE_WALL)
+                        && RouteRetrofitTestAccess.stationThreeRoadsChecked(unknown),
+                "an unrelated or unrecognised station was changed");
+
+        RouteRetrofitTestAccess.retrofitStationThreeRoadsNear(level, route, sz);
+        BlockPos newCrossing = new BlockPos(ox + 19, bed + 1, sz - 59);
+        BlockPos newSignal = new BlockPos(ox + 19, bed + 1, sz - 51);
+        BlockPos crossStreetSign = new BlockPos(ox + 22, bed + 1, sz - 57);
+        require(level.getBlockState(oldCrossing).isAir() && level.getBlockState(snow).isAir()
+                        && level.getBlockState(newCrossing).is(ModBlocks.CITY_ROAD_POST.get())
+                        && level.getBlockState(newCrossing.above(2)).is(ModBlocks.CITY_PEDESTRIAN_SIGN.get())
+                        && level.getBlockState(newSignal).is(ModBlocks.CITY_ROAD_POST.get())
+                        && level.getBlockState(newSignal.above(3)).is(ModBlocks.CITY_TRAFFIC_LIGHT.get())
+                        && level.getBlockState(crossStreetSign.above(2)).is(ModBlocks.CITY_STOP_SIGN.get()),
+                "the intact old intersection was not replaced with the clear new layout");
+        assertTestChest(level, nearbyChest);
+        assertTestChest(level, modifiedPost);
+        require(level.getBlockEntity(modifiedPost) == modifiedStorage
+                        && level.getBlockState(new BlockPos(ox + 33, bed + 1, sz - 57)).is(Blocks.COBBLESTONE_WALL)
+                        && level.getBlockState(blockedNew).is(Blocks.DIAMOND_BLOCK)
+                        && level.getBlockState(new BlockPos(ox + 49, bed + 1, sz - 57)).is(Blocks.COBBLESTONE_WALL),
+                "a modified or occupied intersection was partially demolished");
+        require(RouteRetrofitTestAccess.stationThreeRoadIntersectionChecked(route, 0, 0)
+                        && RouteRetrofitTestAccess.stationThreeRoadIntersectionChecked(route, 0, 1)
+                        && RouteRetrofitTestAccess.stationThreeRoadIntersectionChecked(route, 0, 2),
+                "completed and skipped intersections must be remembered");
+        int absentX = Math.floorDiv(ox + 49, 16), absentZ = Math.floorDiv(sz + 55, 16);
+        require(level.getChunkSource().getChunkNow(absentX, absentZ) == null
+                        && !RouteRetrofitTestAccess.stationThreeRoadIntersectionChecked(route, 5, 2),
+                "the road retrofit generated a distant chunk");
+
+        RouteSavedData resumed = RouteSavedData.load(route.save(new CompoundTag()));
+        require(RouteRetrofitTestAccess.stationThreeRoadIntersectionChecked(resumed, 0, 0)
+                        && RouteRetrofitTestAccess.stationThreeRoadIntersectionChecked(resumed, 0, 2),
+                "road retrofit progress was not saved");
+        // Recreate exactly the old pattern after the check; it is now a player edit.
+        putOldCityIntersection(level, ox, bed, sz, 0, 0);
+        level.setBlock(blockedNew, Blocks.AIR.defaultBlockState(), 3);
+        RouteRetrofitTestAccess.retrofitStationThreeRoadsNear(level, resumed, sz);
+        require(level.getBlockState(oldCrossing).is(Blocks.COBBLESTONE_WALL)
+                        && level.getBlockState(new BlockPos(ox + 49, bed + 1, sz - 57)).is(Blocks.COBBLESTONE_WALL),
+                "a later edit was retried after an intersection was checked");
+        RouteSavedData reset = RouteSavedData.load(resumed.save(new CompoundTag()));
+        reset.reset(ox, bed, sz - CityLayout.STATION_Z, level.getSeed(), false);
+        require(!RouteRetrofitTestAccess.stationThreeRoadIntersectionChecked(reset, 0, 0),
+                "route reset retained old road progress");
+        succeedAndLog(helper, "stationThreeRoadRetrofitPreservesEdits");
+    }
+
+    private static void putOldCityIntersection(net.minecraft.server.level.ServerLevel level,
+            int ox, int bed, int sz, int row, int column) {
+        int street = CityLayout.CROSS_STREETS.get(row), avenue = CityLayout.LONGITUDINAL_ROADS.get(column);
+        int east = CityLayout.roadMaxX(avenue) + 1;
+        int west = avenue == CityLayout.MAIN_ROAD_CENTRE_X ? east : CityLayout.roadMinX(avenue) - 1;
+        putOldCityRoadSign(level, ox, bed, sz, east, street - 2, Direction.NORTH, ModBlocks.CITY_PEDESTRIAN_SIGN.get());
+        if (Math.floorMod(street + avenue, 3) == 0) {
+            int flags = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
+            BlockPos p = new BlockPos(ox + west, bed + 1, sz + street + 2);
+            level.setBlock(p, Blocks.COBBLESTONE_WALL.defaultBlockState(), flags);
+            level.setBlock(p.above(), Blocks.IRON_BARS.defaultBlockState(), flags);
+            level.setBlock(p.above(2), Blocks.IRON_BARS.defaultBlockState(), flags);
+            level.setBlock(p.above(3), Blocks.BLACK_CONCRETE.defaultBlockState(), flags);
+            level.setBlock(p.above(4), Blocks.POLISHED_BLACKSTONE_SLAB.defaultBlockState()
+                    .setValue(net.minecraft.world.level.block.SlabBlock.TYPE,
+                            net.minecraft.world.level.block.state.properties.SlabType.TOP), flags);
+            level.setBlock(p.south().above(3), ModBlocks.CITY_TRAFFIC_LIGHT.get().defaultBlockState()
+                    .setValue(TrainDecoBlock.FACING, Direction.SOUTH), flags);
+        } else {
+            putOldCityRoadSign(level, ox, bed, sz, west, street + 2, Direction.SOUTH, ModBlocks.CITY_STOP_SIGN.get());
+        }
+        if (Math.floorMod(street + avenue, 2) == 0) {
+            int z = avenue == CityLayout.MAIN_ROAD_CENTRE_X ? street + 4 : street + 2;
+            putOldCityRoadSign(level, ox, bed, sz, east, z, Direction.SOUTH, ModBlocks.CITY_MAIN_ROAD_SIGN.get());
+        }
+    }
+
+    private static void putOldCityRoadSign(net.minecraft.server.level.ServerLevel level,
+            int ox, int bed, int sz, int x, int z, Direction facing, Block sign) {
+        int flags = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
+        BlockPos p = new BlockPos(ox + x, bed + 1, sz + z);
+        level.setBlock(p, Blocks.COBBLESTONE_WALL.defaultBlockState(), flags);
+        level.setBlock(p.above(), Blocks.IRON_BARS.defaultBlockState(), flags);
+        level.setBlock(p.above(2), Blocks.IRON_BLOCK.defaultBlockState(), flags);
+        level.setBlock(p.relative(facing).above(2), sign.defaultBlockState()
+                .setValue(TrainDecoBlock.FACING, facing), flags);
     }
 
     @GameTest(template = "empty")

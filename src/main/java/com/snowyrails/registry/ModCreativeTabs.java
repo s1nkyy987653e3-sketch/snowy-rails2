@@ -67,6 +67,7 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.CITY_STOP_SIGN.get());
                         output.accept(ModItems.CITY_MAIN_ROAD_SIGN.get());
                         output.accept(ModItems.CITY_TRAFFIC_LIGHT.get());
+                        output.accept(ModItems.CITY_ROAD_POST.get());
                         output.accept(ModItems.CITY_SIX_SIGN.get());
                         output.accept(ModItems.CITY_YELLOW_BROWN_SIGN.get());
                         output.accept(ModItems.CITY_PHARMACY_SIGN.get());

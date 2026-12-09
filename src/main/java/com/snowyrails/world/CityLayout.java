@@ -140,6 +140,74 @@ public final class CityLayout {
         return new ApartmentPlan(variant, bed, fridge, sink, table, chair, storage, hobby);
     }
 
+    /** Roadside props are planned independently of the renderer and world builder. */
+    public enum StreetFixtureKind { CROSSING, STOP, PRIORITY, SIGNAL, FALLEN_SIGNAL }
+    public record StreetFixture(int x, int z, Heading facing, StreetFixtureKind kind,
+                                int variant, boolean mirrorArm) { }
+
+    /**
+     * The two zebra stripes are at street +/- 3. Keep their pavement approaches
+     * clear: upright posts are at +/- 4 instead, and cross-street signs are set
+     * back from the crossing. The main road has no western pavement inside the
+     * city reservation, so both of its posts go on the eastern side.
+     */
+    public static List<StreetFixture> intersectionFurniture(int streetIndex, int avenueIndex) {
+        int street = CROSS_STREETS.get(streetIndex), avenue = LONGITUDINAL_ROADS.get(avenueIndex);
+        int east = roadMaxX(avenue) + 1, west = roadMinX(avenue) - 1;
+        List<StreetFixture> fixtures = new ArrayList<>(3);
+        int crossingStyle = 1 + Math.floorMod(streetIndex * 3 + avenueIndex * 2, 4);
+        if (crossingStyle >= 3) crossingStyle = 3; // bend back toward the avenue, not into a facade
+        fixtures.add(new StreetFixture(east, street - 4, Heading.NORTH,
+                StreetFixtureKind.CROSSING, crossingStyle, false));
+
+        boolean mainRoad = avenue == MAIN_ROAD_CENTRE_X;
+        int side = mainRoad ? east : west;
+        int selection = Math.floorMod(streetIndex + 2 * avenueIndex, 4);
+        StreetFixtureKind kind = selection == 0 ? StreetFixtureKind.SIGNAL
+                : selection == 1 ? StreetFixtureKind.PRIORITY : StreetFixtureKind.STOP;
+        int style;
+        if (kind == StreetFixtureKind.SIGNAL) {
+            int previousSignals = 0;
+            for (int row = 0; row <= streetIndex; row++) {
+                for (int col = 0; col < LONGITUDINAL_ROADS.size(); col++) {
+                    if (row == streetIndex && col >= avenueIndex) break;
+                    if (Math.floorMod(row + 2 * col, 4) == 0) previousSignals++;
+                }
+            }
+            style = 1 + previousSignals % 4;
+        } else {
+            style = 1 + Math.floorMod(streetIndex * 5 + avenueIndex * 3 + 1, 4);
+        }
+        if (style >= 3) style = mainRoad ? 4 : 3; // bend away from the nearest building
+        fixtures.add(new StreetFixture(side, street + 4, Heading.SOUTH, kind, style,
+                kind == StreetFixtureKind.SIGNAL && mainRoad));
+
+        // A few signs serve drivers approaching from the cross street, rather
+        // than all pointing along the avenue or crowding a pedestrian crossing.
+        if (Math.floorMod(streetIndex + avenueIndex, 3) == 0) {
+            int crossStyle = 1 + Math.floorMod(streetIndex * 7 + avenueIndex, 4);
+            fixtures.add(new StreetFixture(roadMaxX(avenue) + 4, street - 2, Heading.EAST,
+                    (streetIndex & 1) == 0 ? StreetFixtureKind.STOP : StreetFixtureKind.PRIORITY,
+                    crossStyle, false));
+        }
+        return List.copyOf(fixtures);
+    }
+
+    private static List<StreetFixture> createStreetFurniture() {
+        List<StreetFixture> out = new ArrayList<>();
+        for (int street = 0; street < CROSS_STREETS.size(); street++)
+            for (int avenue = 0; avenue < LONGITUDINAL_ROADS.size(); avenue++)
+                out.addAll(intersectionFurniture(street, avenue));
+        // Isolated fallen signals are away from crossings; the other two lanes
+        // of each cross street remain open for players and city exploration.
+        out.add(new StreetFixture(25, -34, Heading.NORTH, StreetFixtureKind.FALLEN_SIGNAL, 5, false));
+        out.add(new StreetFixture(41, 12, Heading.SOUTH, StreetFixtureKind.FALLEN_SIGNAL, 5, true));
+        return List.copyOf(out);
+    }
+
+    private static final List<StreetFixture> STREET_FURNITURE = createStreetFurniture();
+    public static List<StreetFixture> streetFurniture() { return STREET_FURNITURE; }
+
     public enum VehicleKind { SEDAN, VAN, TRUCK }
     public record Vehicle(int x, int z, int palette, VehicleKind kind) { }
     public static final List<Vehicle> VEHICLES = List.of(

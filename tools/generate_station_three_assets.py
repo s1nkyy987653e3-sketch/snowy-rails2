@@ -596,3 +596,8 @@ for name in names:
     save_json(LOOT / (id + '.json'), {'type': 'minecraft:block', 'pools': [
         {'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': 'snowyrails:' + id}],
          'conditions': [{'condition': 'minecraft:survives_explosion'}]}]})
+
+# Road fixtures use custom modelled posts, connected sign sheets and hanging
+# signal heads. Run last so the legacy generic plate assets are replaced too.
+from city_road_assets import build_road_assets
+build_road_assets(TEX, MODEL, STATE, ITEM, LOOT)

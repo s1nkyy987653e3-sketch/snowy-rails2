@@ -1,0 +1,196 @@
+{
+  "variants": {
+    "facing=north,segment=0,variant=0": {
+      "model": "snowyrails:block/third_station_road_post_base_v1",
+      "y": 0
+    },
+    "facing=east,segment=0,variant=0": {
+      "model": "snowyrails:block/third_station_road_post_base_v1",
+      "y": 90
+    },
+    "facing=south,segment=0,variant=0": {
+      "model": "snowyrails:block/third_station_road_post_base_v1",
+      "y": 180
+    },
+    "facing=west,segment=0,variant=0": {
+      "model": "snowyrails:block/third_station_road_post_base_v1",
+      "y": 270
+    },
+    "facing=north,segment=1,variant=0": {
+      "model": "snowyrails:block/third_station_road_post_shaft_v1",
+      "y": 0
+    },
+    "facing=east,segment=1,variant=0": {
+      "model": "snowyrails:block/third_station_road_post_shaft_v1",
+      "y": 90
+    },
+    "facing=south,segment=1,variant=0": {
+      "model": "snowyrails:block/third_station_road_post_shaft_v1",
+      "y": 180
+    },
+    "facing=west,segment=1,variant=0": {
+      "model": "snowyrails:block/third_station_road_post_shaft_v1",
+      "y": 270
+    },
+    "facing=north,segment=0,variant=1": {
+      "model": "snowyrails:block/third_station_road_post_base_v1",
+      "y": 0
+    },
+    "facing=east,segment=0,variant=1": {
+      "model": "snowyrails:block/third_station_road_post_base_v1",
+      "y": 90
+    },
+    "facing=south,segment=0,variant=1": {
+      "model": "snowyrails:block/third_station_road_post_base_v1",
+      "y": 180
+    },
+    "facing=west,segment=0,variant=1": {
+      "model": "snowyrails:block/third_station_road_post_base_v1",
+      "y": 270
+    },
+    "facing=north,segment=1,variant=1": {
+      "model": "snowyrails:block/third_station_road_post_shaft_v1",
+      "y": 0
+    },
+    "facing=east,segment=1,variant=1": {
+      "model": "snowyrails:block/third_station_road_post_shaft_v1",
+      "y": 90
+    },
+    "facing=south,segment=1,variant=1": {
+      "model": "snowyrails:block/third_station_road_post_shaft_v1",
+      "y": 180
+    },
+    "facing=west,segment=1,variant=1": {
+      "model": "snowyrails:block/third_station_road_post_shaft_v1",
+      "y": 270
+    },
+    "facing=north,segment=0,variant=2": {
+      "model": "snowyrails:block/third_station_road_post_base_v2",
+      "y": 0
+    },
+    "facing=east,segment=0,variant=2": {
+      "model": "snowyrails:block/third_station_road_post_base_v2",
+      "y": 90
+    },
+    "facing=south,segment=0,variant=2": {
+      "model": "snowyrails:block/third_station_road_post_base_v2",
+      "y": 180
+    },
+    "facing=west,segment=0,variant=2": {
+      "model": "snowyrails:block/third_station_road_post_base_v2",
+      "y": 270
+    },
+    "facing=north,segment=1,variant=2": {
+      "model": "snowyrails:block/third_station_road_post_shaft_v2",
+      "y": 0
+    },
+    "facing=east,segment=1,variant=2": {
+      "model": "snowyrails:block/third_station_road_post_shaft_v2",
+      "y": 90
+    },
+    "facing=south,segment=1,variant=2": {
+      "model": "snowyrails:block/third_station_road_post_shaft_v2",
+      "y": 180
+    },
+    "facing=west,segment=1,variant=2": {
+      "model": "snowyrails:block/third_station_road_post_shaft_v2",
+      "y": 270
+    },
+    "facing=north,segment=0,variant=3": {
+      "model": "snowyrails:block/third_station_road_post_base_v3",
+      "y": 0
+    },
+    "facing=east,segment=0,variant=3": {
+      "model": "snowyrails:block/third_station_road_post_base_v3",
+      "y": 90
+    },
+    "facing=south,segment=0,variant=3": {
+      "model": "snowyrails:block/third_station_road_post_base_v3",
+      "y": 180
+    },
+    "facing=west,segment=0,variant=3": {
+      "model": "snowyrails:block/third_station_road_post_base_v3",
+      "y": 270
+    },
+    "facing=north,segment=1,variant=3": {
+      "model": "snowyrails:block/third_station_road_post_shaft_v3",
+      "y": 0
+    },
+    "facing=east,segment=1,variant=3": {
+      "model": "snowyrails:block/third_station_road_post_shaft_v3",
+      "y": 90
+    },
+    "facing=south,segment=1,variant=3": {
+      "model": "snowyrails:block/third_station_road_post_shaft_v3",
+      "y": 180
+    },
+    "facing=west,segment=1,variant=3": {
+      "model": "snowyrails:block/third_station_road_post_shaft_v3",
+      "y": 270
+    },
+    "facing=north,segment=0,variant=4": {
+      "model": "snowyrails:block/third_station_road_post_base_v4",
+      "y": 0
+    },
+    "facing=east,segment=0,variant=4": {
+      "model": "snowyrails:block/third_station_road_post_base_v4",
+      "y": 90
+    },
+    "facing=south,segment=0,variant=4": {
+      "model": "snowyrails:block/third_station_road_post_base_v4",
+      "y": 180
+    },
+    "facing=west,segment=0,variant=4": {
+      "model": "snowyrails:block/third_station_road_post_base_v4",
+      "y": 270
+    },
+    "facing=north,segment=1,variant=4": {
+      "model": "snowyrails:block/third_station_road_post_shaft_v4",
+      "y": 0
+    },
+    "facing=east,segment=1,variant=4": {
+      "model": "snowyrails:block/third_station_road_post_shaft_v4",
+      "y": 90
+    },
+    "facing=south,segment=1,variant=4": {
+      "model": "snowyrails:block/third_station_road_post_shaft_v4",
+      "y": 180
+    },
+    "facing=west,segment=1,variant=4": {
+      "model": "snowyrails:block/third_station_road_post_shaft_v4",
+      "y": 270
+    },
+    "facing=north,segment=0,variant=5": {
+      "model": "snowyrails:block/third_station_road_post_base_v1",
+      "y": 0
+    },
+    "facing=east,segment=0,variant=5": {
+      "model": "snowyrails:block/third_station_road_post_base_v1",
+      "y": 90
+    },
+    "facing=south,segment=0,variant=5": {
+      "model": "snowyrails:block/third_station_road_post_base_v1",
+      "y": 180
+    },
+    "facing=west,segment=0,variant=5": {
+      "model": "snowyrails:block/third_station_road_post_base_v1",
+      "y": 270
+    },
+    "facing=north,segment=1,variant=5": {
+      "model": "snowyrails:block/third_station_road_post_shaft_v1",
+      "y": 0
+    },
+    "facing=east,segment=1,variant=5": {
+      "model": "snowyrails:block/third_station_road_post_shaft_v1",
+      "y": 90
+    },
+    "facing=south,segment=1,variant=5": {
+      "model": "snowyrails:block/third_station_road_post_shaft_v1",
+      "y": 180
+    },
+    "facing=west,segment=1,variant=5": {
+      "model": "snowyrails:block/third_station_road_post_shaft_v1",
+      "y": 270
+    }
+  }
+}

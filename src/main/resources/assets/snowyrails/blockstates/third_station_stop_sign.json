@@ -1,19 +1,195 @@
 {
   "variants": {
-    "facing=north": {
+    "facing=north,mirror=false,variant=0": {
       "model": "snowyrails:block/third_station_stop_sign",
       "y": 0
     },
-    "facing=east": {
+    "facing=east,mirror=false,variant=0": {
       "model": "snowyrails:block/third_station_stop_sign",
       "y": 90
     },
-    "facing=south": {
+    "facing=south,mirror=false,variant=0": {
       "model": "snowyrails:block/third_station_stop_sign",
       "y": 180
     },
-    "facing=west": {
+    "facing=west,mirror=false,variant=0": {
       "model": "snowyrails:block/third_station_stop_sign",
+      "y": 270
+    },
+    "facing=north,mirror=true,variant=0": {
+      "model": "snowyrails:block/third_station_stop_sign",
+      "y": 0
+    },
+    "facing=east,mirror=true,variant=0": {
+      "model": "snowyrails:block/third_station_stop_sign",
+      "y": 90
+    },
+    "facing=south,mirror=true,variant=0": {
+      "model": "snowyrails:block/third_station_stop_sign",
+      "y": 180
+    },
+    "facing=west,mirror=true,variant=0": {
+      "model": "snowyrails:block/third_station_stop_sign",
+      "y": 270
+    },
+    "facing=north,mirror=false,variant=1": {
+      "model": "snowyrails:block/third_station_stop_sign_v1",
+      "y": 0
+    },
+    "facing=east,mirror=false,variant=1": {
+      "model": "snowyrails:block/third_station_stop_sign_v1",
+      "y": 90
+    },
+    "facing=south,mirror=false,variant=1": {
+      "model": "snowyrails:block/third_station_stop_sign_v1",
+      "y": 180
+    },
+    "facing=west,mirror=false,variant=1": {
+      "model": "snowyrails:block/third_station_stop_sign_v1",
+      "y": 270
+    },
+    "facing=north,mirror=true,variant=1": {
+      "model": "snowyrails:block/third_station_stop_sign_v1",
+      "y": 0
+    },
+    "facing=east,mirror=true,variant=1": {
+      "model": "snowyrails:block/third_station_stop_sign_v1",
+      "y": 90
+    },
+    "facing=south,mirror=true,variant=1": {
+      "model": "snowyrails:block/third_station_stop_sign_v1",
+      "y": 180
+    },
+    "facing=west,mirror=true,variant=1": {
+      "model": "snowyrails:block/third_station_stop_sign_v1",
+      "y": 270
+    },
+    "facing=north,mirror=false,variant=2": {
+      "model": "snowyrails:block/third_station_stop_sign_v2",
+      "y": 0
+    },
+    "facing=east,mirror=false,variant=2": {
+      "model": "snowyrails:block/third_station_stop_sign_v2",
+      "y": 90
+    },
+    "facing=south,mirror=false,variant=2": {
+      "model": "snowyrails:block/third_station_stop_sign_v2",
+      "y": 180
+    },
+    "facing=west,mirror=false,variant=2": {
+      "model": "snowyrails:block/third_station_stop_sign_v2",
+      "y": 270
+    },
+    "facing=north,mirror=true,variant=2": {
+      "model": "snowyrails:block/third_station_stop_sign_v2",
+      "y": 0
+    },
+    "facing=east,mirror=true,variant=2": {
+      "model": "snowyrails:block/third_station_stop_sign_v2",
+      "y": 90
+    },
+    "facing=south,mirror=true,variant=2": {
+      "model": "snowyrails:block/third_station_stop_sign_v2",
+      "y": 180
+    },
+    "facing=west,mirror=true,variant=2": {
+      "model": "snowyrails:block/third_station_stop_sign_v2",
+      "y": 270
+    },
+    "facing=north,mirror=false,variant=3": {
+      "model": "snowyrails:block/third_station_stop_sign_v3",
+      "y": 0
+    },
+    "facing=east,mirror=false,variant=3": {
+      "model": "snowyrails:block/third_station_stop_sign_v3",
+      "y": 90
+    },
+    "facing=south,mirror=false,variant=3": {
+      "model": "snowyrails:block/third_station_stop_sign_v3",
+      "y": 180
+    },
+    "facing=west,mirror=false,variant=3": {
+      "model": "snowyrails:block/third_station_stop_sign_v3",
+      "y": 270
+    },
+    "facing=north,mirror=true,variant=3": {
+      "model": "snowyrails:block/third_station_stop_sign_v3",
+      "y": 0
+    },
+    "facing=east,mirror=true,variant=3": {
+      "model": "snowyrails:block/third_station_stop_sign_v3",
+      "y": 90
+    },
+    "facing=south,mirror=true,variant=3": {
+      "model": "snowyrails:block/third_station_stop_sign_v3",
+      "y": 180
+    },
+    "facing=west,mirror=true,variant=3": {
+      "model": "snowyrails:block/third_station_stop_sign_v3",
+      "y": 270
+    },
+    "facing=north,mirror=false,variant=4": {
+      "model": "snowyrails:block/third_station_stop_sign_v4",
+      "y": 0
+    },
+    "facing=east,mirror=false,variant=4": {
+      "model": "snowyrails:block/third_station_stop_sign_v4",
+      "y": 90
+    },
+    "facing=south,mirror=false,variant=4": {
+      "model": "snowyrails:block/third_station_stop_sign_v4",
+      "y": 180
+    },
+    "facing=west,mirror=false,variant=4": {
+      "model": "snowyrails:block/third_station_stop_sign_v4",
+      "y": 270
+    },
+    "facing=north,mirror=true,variant=4": {
+      "model": "snowyrails:block/third_station_stop_sign_v4",
+      "y": 0
+    },
+    "facing=east,mirror=true,variant=4": {
+      "model": "snowyrails:block/third_station_stop_sign_v4",
+      "y": 90
+    },
+    "facing=south,mirror=true,variant=4": {
+      "model": "snowyrails:block/third_station_stop_sign_v4",
+      "y": 180
+    },
+    "facing=west,mirror=true,variant=4": {
+      "model": "snowyrails:block/third_station_stop_sign_v4",
+      "y": 270
+    },
+    "facing=north,mirror=false,variant=5": {
+      "model": "snowyrails:block/third_station_stop_sign_v1",
+      "y": 0
+    },
+    "facing=east,mirror=false,variant=5": {
+      "model": "snowyrails:block/third_station_stop_sign_v1",
+      "y": 90
+    },
+    "facing=south,mirror=false,variant=5": {
+      "model": "snowyrails:block/third_station_stop_sign_v1",
+      "y": 180
+    },
+    "facing=west,mirror=false,variant=5": {
+      "model": "snowyrails:block/third_station_stop_sign_v1",
+      "y": 270
+    },
+    "facing=north,mirror=true,variant=5": {
+      "model": "snowyrails:block/third_station_stop_sign_v1",
+      "y": 0
+    },
+    "facing=east,mirror=true,variant=5": {
+      "model": "snowyrails:block/third_station_stop_sign_v1",
+      "y": 90
+    },
+    "facing=south,mirror=true,variant=5": {
+      "model": "snowyrails:block/third_station_stop_sign_v1",
+      "y": 180
+    },
+    "facing=west,mirror=true,variant=5": {
+      "model": "snowyrails:block/third_station_stop_sign_v1",
       "y": 270
     }
   }

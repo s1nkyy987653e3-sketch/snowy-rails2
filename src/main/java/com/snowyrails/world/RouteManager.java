@@ -153,11 +153,13 @@ public final class RouteManager {
         repairRailsNear(level, route, train, frontZ);
         int beaconBudget = route.isFlatWorld() ? retrofitRoofBeaconsNear(level, route, frontZ, 2) : 0;
         StationOneWallRetrofit.applyNear(level, route, frontZ);
+        StationThreeRoadRetrofit.applyNear(level, route, frontZ);
         for (ServerPlayer sp : level.players()) {
             if (Math.abs(sp.getX() - route.getOriginX()) < 140.0) {
                 repairRailsNear(level, route, train, sp.getZ());
                 if (beaconBudget > 0) beaconBudget = retrofitRoofBeaconsNear(level, route, sp.getZ(), beaconBudget);
                 StationOneWallRetrofit.applyNear(level, route, sp.getZ());
+                StationThreeRoadRetrofit.applyNear(level, route, sp.getZ());
             }
         }
 
@@ -367,6 +369,7 @@ public final class RouteManager {
         route.markStationBuilt(st.number());
         route.markBeaconStationChecked(st.number()); // this builder already placed its roof markers
         if (st.number() == 1) route.markStationOneWallsChecked(); // new walls do not need the legacy upgrade
+        if (st.number() == 3) route.markStationThreeRoadsChecked(); // already built with modelled fixtures
         SnowyRailsMod.LOGGER.info("Built Snowy Rails 0.10.0 Station {} at Z={} (flat={}, warmZones={})",
                 st.number(), sz, route.isFlatWorld(), warm.size());
     }

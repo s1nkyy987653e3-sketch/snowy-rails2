@@ -430,6 +430,54 @@ public final class RouteMathTest {
                 "school must be protected without flattening the rest of the new eastern strip");
     }
 
+    private static void testCityStreetFurniture() {
+        check(CityLayout.CROSS_STREETS.size() * CityLayout.LONGITUDINAL_ROADS.size() == 18,
+                "saved per-intersection upgrade indices changed");
+        var positions = new java.util.HashSet<Cell>();
+        var headings = java.util.EnumSet.noneOf(CityLayout.Heading.class);
+        var styles = new java.util.EnumMap<CityLayout.StreetFixtureKind, java.util.Set<Integer>>(
+                CityLayout.StreetFixtureKind.class);
+        var mirroredSignals = new java.util.HashSet<Boolean>();
+        int fallen = 0;
+        for (var prop : CityLayout.streetFurniture()) {
+            check(positions.add(new Cell(prop.x(), prop.z())), "two road fixtures occupy one cell: " + prop);
+            check(CityLayout.isCitySurface(prop.x(), prop.z()), "fixture left city reservation: " + prop);
+            headings.add(prop.facing());
+            styles.computeIfAbsent(prop.kind(), ignored -> new java.util.HashSet<>()).add(prop.variant());
+            if (prop.kind() == CityLayout.StreetFixtureKind.SIGNAL) mirroredSignals.add(prop.mirrorArm());
+            if (prop.kind() == CityLayout.StreetFixtureKind.FALLEN_SIGNAL) fallen++;
+            for (Building b : CityLayout.buildings()) {
+                check(prop.x() < b.minX() || prop.x() > b.maxX() || prop.z() < b.minZ() || prop.z() > b.maxZ(),
+                        "road fixture overlaps a building: " + prop + " / " + b);
+            }
+            for (int street : CityLayout.CROSS_STREETS) for (int avenue : CityLayout.LONGITUDINAL_ROADS) {
+                int min = CityLayout.roadMinX(avenue), max = CityLayout.roadMaxX(avenue);
+                boolean acrossAvenue = Math.abs(prop.z() - street) == 3
+                        && prop.x() >= Math.max(CityLayout.MIN_X, min - 1) && prop.x() <= max + 1;
+                boolean acrossSideStreet = Math.abs(prop.z() - street) <= 1
+                        && (prop.x() == Math.max(CityLayout.MIN_X, min - 1) || prop.x() == max + 1);
+                check(!acrossAvenue && !acrossSideStreet, "fixture blocks a zebra or its approach: " + prop);
+            }
+            // These pre-existing amenities are laid out independently after the road props.
+            for (int row = 0; row < 7; row++) {
+                int z = -66 + row * 22;
+                check(!(prop.x() == 19 && (prop.z() == z + 6 || prop.z() == z - 6
+                                || prop.z() == z + 5 && row % 2 == 0
+                                || prop.z() == z - 5 && row % 2 == 1 || prop.z() == z + 1)),
+                        "road fixture overlaps a lamp, bench or snow: " + prop);
+                check(!(prop.x() == 45 && row % 2 == 0 && prop.z() == z + 6),
+                        "road fixture overlaps a lamp: " + prop);
+            }
+        }
+        check(headings.containsAll(java.util.Set.of(CityLayout.Heading.NORTH, CityLayout.Heading.SOUTH,
+                        CityLayout.Heading.EAST)), "fixtures do not serve traffic on both street axes");
+        check(styles.get(CityLayout.StreetFixtureKind.CROSSING).containsAll(java.util.Set.of(1, 2, 3)),
+                "pedestrian signs must include weathered, broken and bent variants");
+        check(styles.get(CityLayout.StreetFixtureKind.SIGNAL).containsAll(java.util.Set.of(1, 2, 3, 4))
+                        && mirroredSignals.size() == 2 && fallen == 2,
+                "signals need intact, damaged, both bends, both arm directions and a few fallen examples");
+    }
+
     private static void testWaterTransitions() {
         for (long seed : new long[]{0L, 42L, 123456789L}) {
             for (RiverSpec river : RouteConstants.getFlatRiverCrossings(seed)) {
@@ -505,6 +553,7 @@ public final class RouteMathTest {
         testSmallerTerrainFoundations();
         testVillageLayout();
         testCityLayout();
+        testCityStreetFurniture();
         testApartmentPlans();
         testWaterTransitions();
         testConcurrentCaches();

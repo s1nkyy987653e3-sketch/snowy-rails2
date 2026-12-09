@@ -4,6 +4,8 @@ import com.snowyrails.block.CityShopSignBlock;
 import com.snowyrails.block.CityFittingCurtainBlock;
 import com.snowyrails.block.CityCarWheelBlock;
 import com.snowyrails.block.CityCarWindowBlock;
+import com.snowyrails.block.CityRoadFixtureBlock;
+import com.snowyrails.block.CityRoadPostBlock;
 import com.snowyrails.block.SovietCarpetBlock;
 import com.snowyrails.block.TrainBedBlock;
 import com.snowyrails.block.TrainChairBlock;
@@ -846,23 +848,7 @@ final class StationCityDistrict {
     }
 
     private static void buildStreetFurniture(Canvas c) {
-        for (int street : CityLayout.CROSS_STREETS) {
-            for (int avenue : CityLayout.LONGITUDINAL_ROADS) {
-                // Place poles on kerbs rather than in the ten-block main road.
-                int eastKerb = CityLayout.roadMaxX(avenue) + 1;
-                int westKerb = avenue == CityLayout.MAIN_ROAD_CENTRE_X ? eastKerb : CityLayout.roadMinX(avenue) - 1;
-                roadSign(c, eastKerb, street - 2, Direction.NORTH, ModBlocks.CITY_PEDESTRIAN_SIGN.get());
-                if (Math.floorMod(street + avenue, 3) == 0) {
-                    trafficSignal(c, westKerb, street + 2);
-                } else {
-                    roadSign(c, westKerb, street + 2, Direction.SOUTH, ModBlocks.CITY_STOP_SIGN.get());
-                }
-                if (Math.floorMod(street + avenue, 2) == 0) {
-                    int signZ = avenue == CityLayout.MAIN_ROAD_CENTRE_X ? street + 4 : street + 2;
-                    roadSign(c, eastKerb, signZ, Direction.SOUTH, ModBlocks.CITY_MAIN_ROAD_SIGN.get());
-                }
-            }
-        }
+        for (CityLayout.StreetFixture fixture : CityLayout.streetFurniture()) placeRoadFixture(c, fixture);
         for (int row = 0; row < 7; row++) {
             int z = -66 + row * 22;
             streetLamp(c, 19, z + 6, -1);
@@ -875,7 +861,8 @@ final class StationCityDistrict {
             } else {
                 c.barrel(19, 1, z - 5, Direction.UP);
             }
-            c.snow(19, 1, z + 8, 1 + row % 2);
+            // Do not place even decorative snow on the zebra's pavement approach.
+            c.snow(19, 1, z + 1, 1 + row % 2);
         }
         wideSign(c, 19, 3, -1, Direction.WEST, ModBlocks.CITY_STATION_SIGN.get());
         c.coldCampfire(19, 1, 1, Direction.WEST);
@@ -889,19 +876,38 @@ final class StationCityDistrict {
         c.set(x + arm, 4, z, Blocks.IRON_TRAPDOOR);
     }
 
-    private static void roadSign(Canvas c, int x, int z, Direction facing, Block sign) {
-        c.set(x, 1, z, Blocks.COBBLESTONE_WALL);
-        c.setConn(x, 2, z, Blocks.IRON_BARS);
-        c.set(x, 3, z, Blocks.IRON_BLOCK);
-        c.deco(x + facing.getStepX(), 3, z + facing.getStepZ(), sign, facing);
+    static Block roadFixtureBlock(CityLayout.StreetFixtureKind kind) {
+        return switch (kind) {
+            case CROSSING -> ModBlocks.CITY_PEDESTRIAN_SIGN.get();
+            case STOP -> ModBlocks.CITY_STOP_SIGN.get();
+            case PRIORITY -> ModBlocks.CITY_MAIN_ROAD_SIGN.get();
+            case SIGNAL, FALLEN_SIGNAL -> ModBlocks.CITY_TRAFFIC_LIGHT.get();
+        };
     }
 
-    private static void trafficSignal(Canvas c, int x, int z) {
-        c.set(x, 1, z, Blocks.COBBLESTONE_WALL);
-        for (int y = 2; y <= 3; y++) c.setConn(x, y, z, Blocks.IRON_BARS);
-        c.set(x, 4, z, Blocks.BLACK_CONCRETE);
-        c.slab(x, 5, z, Blocks.POLISHED_BLACKSTONE_SLAB, true);
-        c.deco(x, 4, z + 1, ModBlocks.CITY_TRAFFIC_LIGHT.get(), Direction.SOUTH);
+    /** Modelled metal posts, hardware and heads: no cobblestone, bars or iron-block backings. */
+    static void placeRoadFixture(Canvas c, CityLayout.StreetFixture fixture) {
+        int x = fixture.x(), z = fixture.z();
+        Direction facing = heading(fixture.facing());
+        BlockState head = roadFixtureBlock(fixture.kind()).defaultBlockState()
+                .setValue(TrainDecoBlock.FACING, facing)
+                .setValue(CityRoadFixtureBlock.VARIANT, fixture.variant())
+                .setValue(CityRoadFixtureBlock.MIRROR, fixture.mirrorArm());
+        if (fixture.kind() == CityLayout.StreetFixtureKind.FALLEN_SIGNAL) {
+            c.set(x, 1, z, head);
+            return;
+        }
+        BlockState pole = ModBlocks.CITY_ROAD_POST.get().defaultBlockState()
+                .setValue(TrainDecoBlock.FACING, facing)
+                .setValue(CityRoadFixtureBlock.VARIANT, fixture.variant());
+        c.set(x, 1, z, pole.setValue(CityRoadPostBlock.SEGMENT, CityRoadPostBlock.BASE));
+        c.set(x, 2, z, pole.setValue(CityRoadPostBlock.SEGMENT, CityRoadPostBlock.SHAFT));
+        if (fixture.kind() == CityLayout.StreetFixtureKind.SIGNAL) {
+            c.set(x, 3, z, pole.setValue(CityRoadPostBlock.SEGMENT, CityRoadPostBlock.SHAFT));
+            c.set(x, 4, z, head);
+        } else {
+            c.set(x, 3, z, head);
+        }
     }
 
     private static Block carPaint(int palette) {

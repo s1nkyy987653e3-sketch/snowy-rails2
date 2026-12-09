@@ -7,6 +7,8 @@ import com.snowyrails.block.CityShopSignBlock;
 import com.snowyrails.block.CityCarWheelBlock;
 import com.snowyrails.block.CityCarWindowBlock;
 import com.snowyrails.block.CityFittingCurtainBlock;
+import com.snowyrails.block.CityRoadFixtureBlock;
+import com.snowyrails.block.CityRoadPostBlock;
 import com.snowyrails.block.DistrictBeaconPostBlock;
 import com.snowyrails.block.DistrictTableBlock;
 import com.snowyrails.block.FlickeringLampBlock;
@@ -386,10 +388,12 @@ public final class ModBlocks {
     public static final RegistryObject<Block> CITY_CAR_REAR = cityPlaque("third_station_car_rear");
     public static final RegistryObject<Block> CITY_CAR_DOOR_DETAIL = cityPlaque("third_station_car_door_detail");
     public static final RegistryObject<Block> CITY_AMBULANCE_CROSS = cityPlaque("third_station_ambulance_cross");
-    public static final RegistryObject<Block> CITY_PEDESTRIAN_SIGN = cityPlaque("third_station_pedestrian_sign");
-    public static final RegistryObject<Block> CITY_STOP_SIGN = cityPlaque("third_station_stop_sign");
-    public static final RegistryObject<Block> CITY_MAIN_ROAD_SIGN = cityPlaque("third_station_main_road_sign");
-    public static final RegistryObject<Block> CITY_TRAFFIC_LIGHT = cityPlaque("third_station_traffic_light");
+    public static final RegistryObject<Block> CITY_PEDESTRIAN_SIGN = cityRoadFixture("third_station_pedestrian_sign", false);
+    public static final RegistryObject<Block> CITY_STOP_SIGN = cityRoadFixture("third_station_stop_sign", false);
+    public static final RegistryObject<Block> CITY_MAIN_ROAD_SIGN = cityRoadFixture("third_station_main_road_sign", false);
+    public static final RegistryObject<Block> CITY_TRAFFIC_LIGHT = cityRoadFixture("third_station_traffic_light", true);
+    public static final RegistryObject<Block> CITY_ROAD_POST = BLOCKS.register("third_station_road_post",
+            () -> new CityRoadPostBlock(metalProps(MapColor.METAL, 1.8F).noOcclusion()));
     public static final RegistryObject<Block> CITY_SIX_SIGN = BLOCKS.register("third_station_six_sign",
             () -> new CityShopSignBlock(metalProps(MapColor.COLOR_GREEN, 1.0F).noOcclusion().noCollission()));
     public static final RegistryObject<Block> CITY_YELLOW_BROWN_SIGN = BLOCKS.register("third_station_yellow_brown_sign",
@@ -503,6 +507,11 @@ public final class ModBlocks {
 
     private static RegistryObject<Block> cityPlaque(String id) {
         return deco(id, ShapePreset.WALL_PLAQUE, metalProps(MapColor.METAL, 1.0F).noOcclusion().noCollission());
+    }
+
+    private static RegistryObject<Block> cityRoadFixture(String id, boolean signal) {
+        return BLOCKS.register(id, () -> new CityRoadFixtureBlock(signal,
+                metalProps(MapColor.METAL, 1.0F).noOcclusion()));
     }
 
     // A small visible red lens, not a heat source. Minecraft's propagated block light

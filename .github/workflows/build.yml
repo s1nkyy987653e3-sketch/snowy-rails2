@@ -121,7 +121,8 @@ jobs:
                       stationOneNaturalGroundMatchesRailBed stationOnePreservesNearbyDrifts stationOneBenchSeatsPlayers \
                       stationOneKitchenStorageOpensAndMigrates stationOneWallRetrofitPreservesEdits villagePreservesSnowBetweenBuildings \
                       villageForestFeaturePreservesOccupiedBlocks builtVillageIsNotReplaced \
-                      stationThreeCityIsWalkableAndOneSided fittingCurtainLegacyIsSafe builtCityIsNotReplaced permanentBlizzardRestoresAfterClear \
+                      stationThreeCityIsWalkableAndOneSided stationThreeRoadModelsRotateAndKeepLegacy \
+                      stationThreeRoadRetrofitPreservesEdits fittingCurtainLegacyIsSafe builtCityIsNotReplaced permanentBlizzardRestoresAfterClear \
                       trainTelemetryPacketRoundTrips powerLineDoesNotOverwriteStoredItems \
                       depotApproachPreservesWiresAndTrainClearance bridgeSurvivesTrackStreaming \
                       retrofitOnlyTouchesLoadedChunks legacyRouteStateRoundTrips \

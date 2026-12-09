@@ -2,25 +2,34 @@
   "parent": "minecraft:block/block",
   "render_type": "minecraft:cutout",
   "textures": {
-    "particle": "snowyrails:block/district_rust",
+    "particle": "snowyrails:block/third_station_stop_sign",
     "face": "snowyrails:block/third_station_stop_sign",
-    "frame": "snowyrails:block/district_rust"
+    "metal": "snowyrails:block/third_station_road_post"
   },
   "elements": [
     {
       "from": [
-        1,
-        1,
-        14.5
+        5,
+        1.5,
+        14.8
       ],
       "to": [
-        15,
-        15,
-        16
+        11,
+        3.5,
+        15.6
       ],
       "faces": {
         "north": {
           "texture": "#face",
+          "uv": [
+            4.571,
+            13.714,
+            11.429,
+            16.0
+          ]
+        },
+        "south": {
+          "texture": "#metal",
           "uv": [
             0,
             0,
@@ -28,8 +37,307 @@
             16
           ]
         },
-        "south": {
+        "east": {
+          "texture": "#metal",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#metal",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#metal",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#metal",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        3,
+        3.5,
+        14.8
+      ],
+      "to": [
+        13,
+        5.5,
+        15.6
+      ],
+      "faces": {
+        "north": {
           "texture": "#face",
+          "uv": [
+            2.286,
+            11.429,
+            13.714,
+            13.714
+          ]
+        },
+        "south": {
+          "texture": "#metal",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#metal",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#metal",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#metal",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#metal",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        1,
+        5.5,
+        14.8
+      ],
+      "to": [
+        15,
+        11.5,
+        15.6
+      ],
+      "faces": {
+        "north": {
+          "texture": "#face",
+          "uv": [
+            0.0,
+            4.571,
+            16.0,
+            11.429
+          ]
+        },
+        "south": {
+          "texture": "#metal",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#metal",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#metal",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#metal",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#metal",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        3,
+        11.5,
+        14.8
+      ],
+      "to": [
+        13,
+        13.5,
+        15.6
+      ],
+      "faces": {
+        "north": {
+          "texture": "#face",
+          "uv": [
+            2.286,
+            2.286,
+            13.714,
+            4.571
+          ]
+        },
+        "south": {
+          "texture": "#metal",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#metal",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#metal",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#metal",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#metal",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        5,
+        13.5,
+        14.8
+      ],
+      "to": [
+        11,
+        15.5,
+        15.6
+      ],
+      "faces": {
+        "north": {
+          "texture": "#face",
+          "uv": [
+            4.571,
+            0.0,
+            11.429,
+            2.286
+          ]
+        },
+        "south": {
+          "texture": "#metal",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#metal",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#metal",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#metal",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#metal",
           "uv": [
             0,
             0,

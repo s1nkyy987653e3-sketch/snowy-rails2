@@ -31,7 +31,7 @@ INTERIOR_NAMES = (*DISPLAY_NAMES, 'shop_counter', 'pharmacy_counter', 'pickup_co
                   'school_chair', 'fluorescent_fixture', 'rug_red', 'rug_green', 'rug_blue',
                   'pickup_wall', 'pickup_tile', 'pharmacy_tile')
 NAMES = ('road_line', 'road_zebra', 'car_wheel', 'car_window', 'car_grille', 'car_headlight', 'car_taillight', 'car_rear',
-         'car_door_detail', 'ambulance_cross', 'pedestrian_sign', 'stop_sign', 'main_road_sign', 'traffic_light',
+         'car_door_detail', 'ambulance_cross', 'pedestrian_sign', 'stop_sign', 'main_road_sign', 'traffic_light', 'road_post',
          *WIDE_NAMES, *POSTER_NAMES, *SHELF_NAMES, 'cash_register', *INTERIOR_NAMES)
 
 
@@ -106,14 +106,20 @@ for suffix in NAMES:
     state = load(ASSETS / 'blockstates' / (name + '.json'))['variants']
     is_shop = suffix in WIDE_NAMES
     is_curtain = suffix == 'fitting_curtain'
-    assert len(state) == (28 if suffix == 'car_wheel' else 12 if suffix == 'car_window'
-                          else 16 if is_curtain else 8 if is_shop else 4), name
+    is_road_head = suffix in ('pedestrian_sign', 'stop_sign', 'main_road_sign', 'traffic_light')
+    is_road_post = suffix == 'road_post'
+    assert len(state) == (48 if is_road_head or is_road_post else 28 if suffix == 'car_wheel'
+                          else 12 if suffix == 'car_window' else 16 if is_curtain else 8 if is_shop else 4), name
     for facing, rotation in [('north', 0), ('east', 90), ('south', 180), ('west', 270)]:
         keys = ([f'facing={facing},half={half},open={opened}'
                  for half in ('lower', 'upper') for opened in ('false', 'true')] if is_curtain
                 else [f'facing={facing},right={right}' for right in ('false', 'true')] if is_shop
                 else [f'facing={facing},paint={paint}' for paint in range(7)] if suffix == 'car_wheel'
                 else [f'corner={corner},facing={facing}' for corner in range(3)] if suffix == 'car_window'
+                else [f'facing={facing},mirror={mirror},variant={variant}'
+                      for mirror in ('false', 'true') for variant in range(6)] if is_road_head
+                else [f'facing={facing},segment={segment},variant={variant}'
+                      for segment in range(2) for variant in range(6)] if is_road_post
                 else [f'facing={facing}'])
         for key in keys:
             variant = state[key]
@@ -135,8 +141,83 @@ for suffix in NAMES:
     assert any(entry.get('name') == 'snowyrails:' + name
                for pool in loot['pools'] for entry in pool['entries']), name
 
-traffic = load(ASSETS / 'models/block/third_station_traffic_light.json')
-assert len(traffic['elements']) == 4, 'traffic signal needs three separate lens hoods'
+# The road fixtures are actual metal models, not plaques on vanilla walls/bars.
+# Verify every state, including old saved plates and both directions of a bent
+# post, and check that the damaged sheet has no detached floating fragments.
+road_models = ASSETS / 'models/block'
+road_textures = ASSETS / 'textures/block'
+
+def touches(a, b):
+    return all(a['from'][axis] <= b['to'][axis] and b['from'][axis] <= a['to'][axis]
+               for axis in range(3))
+
+def is_connected(parts):
+    seen, todo = {0}, [0]
+    while todo:
+        i = todo.pop()
+        for j, part in enumerate(parts):
+            if j not in seen and touches(parts[i], part):
+                seen.add(j); todo.append(j)
+    return len(seen) == len(parts)
+
+for name in ('pedestrian_sign', 'stop_sign', 'main_road_sign'):
+    for variant in range(1, 5):
+        model = load(road_models / f'third_station_{name}_v{variant}.json')
+        assert model['render_type'] == 'minecraft:cutout'
+        assert all(t.startswith('snowyrails:') for t in model['textures'].values()), name
+        sheets = [e for e in model['elements'] if e['faces']['north']['texture'] == '#face']
+        assert sheets and is_connected(sheets), f'{name} v{variant}: detached sheet fragment'
+        assert len({json.dumps(e.get('rotation'), sort_keys=True) for e in sheets}) == 1, name
+        assert any(e['faces']['north']['texture'] == '#metal' and e['from'][1] == 0
+                   for e in model['elements']), f'{name}: head must connect to its post'
+        assert model['textures']['face'].endswith('_broken' if variant in (2, 4) else name)
+        if variant >= 3:
+            assert sheets[0]['rotation']['angle'] == (22.5 if variant == 3 else -22.5), name
+    _, _, normal = png(road_textures / f'third_station_{name}.png')
+    _, _, broken = png(road_textures / f'third_station_{name}_broken.png')
+    assert normal != broken, f'{name}: damage must be visible'
+    assert len({p for p in broken if p[3]}) >= 25, f'{name}: missing weathered paint/rust'
+
+for variant in range(1, 5):
+    base = load(road_models / f'third_station_road_post_base_v{variant}.json')
+    shaft = load(road_models / f'third_station_road_post_shaft_v{variant}.json')
+    assert len(base['elements']) >= 7 and len(shaft['elements']) >= 2, 'separate footing/anchors and shaft are required'
+    bend = [e for e in base['elements'] if 'rotation' in e]
+    assert bool(bend) == (variant >= 3), 'post must actually bend, not just change texture'
+    if bend:
+        expected = -3.5 if variant == 3 else 3.5
+        center = (shaft['elements'][0]['from'][0] + shaft['elements'][0]['to'][0]) / 2
+        assert abs(center - (8 + expected)) < 0.01, 'upper shaft must meet the bent footing'
+        assert bend[0]['rotation']['angle'] == (22.5 if variant == 3 else -22.5)
+
+for variant in range(1, 5):
+    for mirrored in ('', '_mirror'):
+        model = load(road_models / f'third_station_traffic_light_v{variant}{mirrored}.json')
+        assert all(t.startswith('snowyrails:') for t in model['textures'].values())
+        lenses = [e for e in model['elements'] if e['faces']['north']['texture'] == '#lenses']
+        assert len(lenses) == 3, 'a hanging traffic light needs three separately hooded lenses'
+        assert [e['faces']['north']['uv'][0] for e in lenses] == \
+                ([0, 4, 12] if variant in (2, 4) else [0, 4, 8]), 'broken lower lens is missing'
+        assert len(model['elements']) >= 19, 'arm, housing, mounts and separate lens hoods are required'
+        assert min(e['from'][1] for e in model['elements']) < 0, 'signal head must hang below the arm'
+        assert min(e['from'][0] for e in model['elements']) < 0 if not mirrored else \
+                max(e['to'][0] for e in model['elements']) > 16
+for mirrored in ('', '_mirror'):
+    fallen = load(road_models / f'third_station_traffic_light_v5{mirrored}.json')
+    assert max(e['to'][1] for e in fallen['elements']) <= 6 and len(fallen['elements']) >= 6
+
+# Vanilla's JSON parser only accepts element coordinates in [-16, 32] and the
+# specified rotation angles. UVs must remain inside the atlas on every face.
+for stem in ('pedestrian_sign', 'stop_sign', 'main_road_sign', 'traffic_light', 'road_post'):
+    for path in road_models.glob(f'third_station_{stem}*.json'):
+        model = load(path)
+        for e in model.get('elements', []):
+            assert all(-16 <= n <= 32 for n in e['from'] + e['to']), path
+            assert all(a <= b for a, b in zip(e['from'], e['to'])), path
+            if 'rotation' in e:
+                assert e['rotation']['angle'] in (-45, -22.5, 0, 22.5, 45), path
+            for face in e['faces'].values():
+                assert 'uv' in face and all(0 <= n <= 16 for n in face['uv']), path
 wheel = load(ASSETS / 'models/block/third_station_car_wheel.json')
 assert wheel['render_type'] == 'minecraft:cutout'
 body = [e for e in wheel['elements'] if e['faces'].get('north', {}).get('texture') == '#body']
