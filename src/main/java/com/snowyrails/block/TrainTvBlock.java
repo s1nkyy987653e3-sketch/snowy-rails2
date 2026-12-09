@@ -107,10 +107,14 @@ public class TrainTvBlock extends HorizontalDirectionalBlock implements EntityBl
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
         // Client-only ticker: it advances the glitch timer and honours the synced LIT state.
-        return level.isClientSide
-                ? createTickerHelper(type, com.snowyrails.registry.ModBlockEntities.TRAIN_TV.get(),
-                TrainTvBlockEntity::clientTick)
-                : null;
+        if (!level.isClientSide || type != com.snowyrails.registry.ModBlockEntities.TRAIN_TV.get()) {
+            return null;
+        }
+        return (tickLevel, tickPos, tickState, entity) -> {
+            if (entity instanceof TrainTvBlockEntity tv) {
+                TrainTvBlockEntity.clientTick(tickLevel, tickPos, tickState, tv);
+            }
+        };
     }
 
     @Override
