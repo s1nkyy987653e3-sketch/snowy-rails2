@@ -20,6 +20,7 @@ import com.snowyrails.entity.TrainSeatEntity;
 import com.snowyrails.blockentity.TrainStorageBlockEntity;
 import com.snowyrails.network.SyncTrainDataS2CPacket;
 import com.snowyrails.registry.ModBlocks;
+import com.snowyrails.registry.ModEntities;
 import com.snowyrails.registry.ModItems;
 import com.snowyrails.entity.BanditEntity;
 import com.snowyrails.train.TrackStreamingTestAccess;
