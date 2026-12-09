@@ -95,7 +95,7 @@ public class SnowyTerrainGameTests {
         int gy = SnowyPlainsChunkGenerator.GROUND_Y;
         // Both an approach house and a seven-storey rear-layer house must have
         // complete roofs: the former hardcoded 19-block draw limit truncated taller homes.
-        for (var house : List.of(houses.get(0), houses.stream().filter(h -> h.floors() == 7).findFirst().orElseThrow())) {
+        for (var house : java.util.List.of(houses.get(0), houses.stream().filter(h -> h.floors() == 7).findFirst().orElseThrow())) {
             for (int cx = Math.floorDiv(house.x(), 16); cx <= Math.floorDiv(house.x() + house.width() - 1, 16); cx++) {
                 for (int cz = house.z() / 16; cz <= (house.z() + house.depth() - 1) / 16; cz++) {
                     ProtoChunk chunk = new ProtoChunk(new ChunkPos(cx, cz), UpgradeData.EMPTY, level,
