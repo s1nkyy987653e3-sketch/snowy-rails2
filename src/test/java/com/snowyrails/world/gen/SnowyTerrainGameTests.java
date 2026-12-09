@@ -1140,11 +1140,11 @@ public class SnowyTerrainGameTests {
                             && state.getValue(TimedCampfireBlock.BURN_STAGE) == 0 && hasVillageApproach(streets, fire),
                     "a reachable, fresh extinguished city campfire is missing: " + fire);
         }
-        BlockPos pedestrian = new BlockPos(ox + 19, bed + 3, sz - 58);
+        BlockPos pedestrian = new BlockPos(ox + 19, bed + 3, sz - 59);
         require(level.getBlockState(pedestrian).is(ModBlocks.CITY_PEDESTRIAN_SIGN.get())
                         && level.getBlockState(pedestrian).getValue(TrainDecoBlock.FACING) == Direction.NORTH,
                 "pedestrian crossing sign disappeared or faces the wrong way");
-        BlockPos signal = new BlockPos(ox + 19, bed + 4, sz - 52);
+        BlockPos signal = new BlockPos(ox + 19, bed + 4, sz - 51);
         require(level.getBlockState(signal).is(ModBlocks.CITY_TRAFFIC_LIGHT.get())
                         && level.getBlockState(signal).getLightEmission() == 0,
                 "unpowered traffic signal is missing or emits light");
