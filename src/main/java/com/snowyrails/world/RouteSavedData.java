@@ -358,6 +358,10 @@ public class RouteSavedData extends SavedData {
         return false;
     }
 
+    public void removeWarmShelter(ShelterBox box) {
+        if(warmShelters.remove(box))setDirty();
+    }
+
     public void addWarmShelter(ShelterBox box) {
         if (!warmShelters.contains(box)) {
             warmShelters.add(box);

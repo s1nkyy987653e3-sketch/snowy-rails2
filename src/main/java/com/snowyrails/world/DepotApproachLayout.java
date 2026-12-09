@@ -45,7 +45,18 @@ public final class DepotApproachLayout {
         double t = Math.max(0.0, Math.min(1.0, (z - START_Z) / (double) (TERMINAL_START_Z - START_Z)));
         return 125 - (int) Math.round(46 * t);
     }
+    private static volatile Plan towerPlan;
     public static List<House> houses(long seed) {
+        Plan p=towerPlan;
+        if(p!=null&&p.seed()==seed)return p.houses();
+        var list=originalHouses(seed).stream().filter(h -> !towerPlaza(h)).toList();
+        towerPlan=new Plan(seed,list);return list;
+    }
+    /** Central left-bank square: remove whole silhouettes, never cut a house in half. */
+    public static boolean towerPlaza(House h) {
+        return h.x()< -160 && h.x()+h.width()>-200 && h.z()<19952 && h.z()+h.depth()>19912;
+    }
+    public static List<House> originalHouses(long seed) {
         Plan plan = cached;
         if (plan != null && plan.seed() == seed) return plan.houses();
         synchronized (DepotApproachLayout.class) {
@@ -82,7 +93,7 @@ public final class DepotApproachLayout {
     }
     /** Before the 15-block setback: only for recognising previously generated facades. */
     public static List<House> previousHouses(long seed) {
-        return houses(seed).stream().map(h -> new House(h.id(),h.x()+(h.x()<0?15:-15),
+        return originalHouses(seed).stream().map(h -> new House(h.id(),h.x()+(h.x()<0?15:-15),
                 h.z(),h.width(),h.depth(),h.floors(),h.palette(),h.lights())).toList();
     }
     /** Full footprint overlap, not just the centre, of any generated ruin near the terminal. */

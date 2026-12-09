@@ -15,7 +15,7 @@ import net.minecraft.world.level.saveddata.SavedData;
 
 /** Ostankino-inspired landmark. Coordinates are relative to route bed, not sea level. */
 public final class TelevisionTower {
-    public static final int X=-53, Z=20000, HEIGHT=170, RADIUS=13, FLOOR=124, CEILING=132;
+    public static final int X=-180, Z=19932, HEIGHT=170, RADIUS=13, FLOOR=124, CEILING=132;
     private static final int SIZE=RADIUS*2+1, COLUMNS=SIZE*SIZE;
     private TelevisionTower() { }
     private static final class Progress extends SavedData {
@@ -36,7 +36,9 @@ public final class TelevisionTower {
         if(!near)return;
         int by=route.isFlatWorld()?63:route.getBedY();
         if(by+HEIGHT>=level.getMaxBuildHeight())return;
-        Progress p=level.getDataStorage().computeIfAbsent(Progress::load,Progress::new,"snowyrails_tv_tower_v1");
+        Progress p=level.getDataStorage().computeIfAbsent(Progress::load,Progress::new,"snowyrails_tv_tower_v2");
+        removeOldTower(level,route,by);
+        if(!clearPlaza(level,route,by))return;
         int budget=4;
         for(int i=p.done.nextClearBit(0);i<COLUMNS&&budget>0;i=p.done.nextClearBit(i+1)) {
             int x=i%SIZE-RADIUS,z=i/SIZE-RADIUS;
@@ -47,10 +49,12 @@ public final class TelevisionTower {
             for(int y=0;y<HEIGHT;y++) {
                 BlockPos pos=new BlockPos(ox+x,by+y,oz+z);
                 BlockState old=level.getBlockState(pos), expected=blockAt(x,y,z);
+                boolean facade=y>0 && old.equals(DepotApproachDistrict.blockAt(
+                        DepotApproachLayout.originalHouses(level.getSeed()),ox+x-route.getOriginX(),y,oz+z-route.getOriginZ()));
                 if(level.getBlockEntity(pos)!=null || !(old.isAir()||old.canBeReplaced()
                         ||old.is(BlockTags.DIRT)||old.is(BlockTags.LOGS)||old.is(BlockTags.LEAVES)
                         ||old.is(Blocks.SNOW_BLOCK)||old.is(Blocks.STONE)||old.is(Blocks.ANDESITE)
-                        ||old.equals(expected))) {safe=false;break;}
+                        ||old.equals(expected)||facade)) {safe=false;break;}
             }
             if(safe)buildColumn(level,ox,by,oz,x,z);
             p.done.set(i);p.setDirty();budget--;
@@ -73,7 +77,104 @@ public final class TelevisionTower {
         BlockState s=block.defaultBlockState();
         return s.hasProperty(HorizontalDirectionalBlock.FACING)?s.setValue(HorizontalDirectionalBlock.FACING,direction):s;
     }
+    private static boolean clearPlaza(ServerLevel level,RouteSavedData route,int by) {
+        Progress p=level.getDataStorage().computeIfAbsent(Progress::load,Progress::new,"snowyrails_tower_square_v1");
+        var removed=DepotApproachLayout.originalHouses(level.getSeed()).stream().filter(DepotApproachLayout::towerPlaza).toList();
+        int i=0,budget=8;boolean complete=true;
+        for(var h:removed)for(int x=h.x();x<h.x()+h.width();x++)for(int z=h.z();z<h.z()+h.depth();z++,i++) {
+            if(p.done.get(i))continue;
+            int wx=route.getOriginX()+x,wz=route.getOriginZ()+z;
+            if(budget==0||!level.hasChunk(Math.floorDiv(wx,16),Math.floorDiv(wz,16))) {complete=false;continue;}
+            for(int y=1;y<=30;y++) {
+                BlockPos pos=new BlockPos(wx,by+y,wz);
+                BlockState facade=DepotApproachDistrict.blockAt(removed,x,y,z);
+                if(!facade.isAir()&&level.getBlockEntity(pos)==null&&level.getBlockState(pos).equals(facade))
+                    level.setBlock(pos,Blocks.AIR.defaultBlockState(),2);
+            }
+            p.done.set(i);p.setDirty();budget--;
+        }
+        return complete;
+    }
+
+    /** Exact V1 matching avoids erasing player changes around the old depot-side site. */
+    private static void removeOldTower(ServerLevel level,RouteSavedData route,int by) {
+        Progress p=level.getDataStorage().computeIfAbsent(Progress::load,Progress::new,"snowyrails_tv_tower_v1_removed");
+        int budget=4;
+        for(int i=p.done.nextClearBit(0);i<COLUMNS&&budget>0;i=p.done.nextClearBit(i+1)) {
+            int x=i%SIZE-RADIUS,z=i/SIZE-RADIUS;
+            if(!level.hasChunk(Math.floorDiv(route.getOriginX()-53+x,16),Math.floorDiv(route.getOriginZ()+20000+z,16)))continue;
+            for(int y=0;y<HEIGHT;y++) {
+                BlockPos pos=new BlockPos(route.getOriginX()-53+x,by+y,route.getOriginZ()+20000+z);
+                BlockState old=legacyBlockAt(x,y,z);
+                if(!old.isAir()&&level.getBlockEntity(pos)==null&&level.getBlockState(pos).equals(old))
+                    level.setBlock(pos,(y==0?Blocks.SNOW_BLOCK:Blocks.AIR).defaultBlockState(),2);
+            }
+            p.done.set(i);p.setDirty();budget--;
+        }
+        route.removeWarmShelter(new RouteConstants.ShelterBox(route.getOriginX()-65,by+FLOOR,route.getOriginZ()+19988,
+                route.getOriginX()-41,by+CEILING,route.getOriginZ()+20012));
+    }
+
     public static BlockState blockAt(int x,int y,int z) {
+        int r=x*x+z*z,dy=y-FLOOR;
+        BlockState base=legacyBlockAt(x,y,z);
+        if(r>169||y<0||y>=HEIGHT)return base;
+        if(dy>=1&&dy<8&&r>144)return Blocks.GLASS.defaultBlockState();
+        if(dy<1||dy>=8)return base;
+        // Retain service core, ladder and exhibition wall; redesign all other furniture.
+        if(Math.abs(x)<=3&&Math.abs(z)<=3)return base;
+        BlockState s=Blocks.AIR.defaultBlockState();
+        if(dy==1) {
+            // Four distinct lounge islands: books, cafe, conversation and viewing chairs.
+            if(z==-7&&x>=-4&&x<=0)s=face(ModBlocks.DISTRICT_SOFA_GREEN.get(),Direction.SOUTH);
+            if(x==-5&&z>=-7&&z<=-5)s=face(ModBlocks.DISTRICT_SOFA_GREEN.get(),Direction.EAST);
+            if(z==7&&x>=-3&&x<=1)s=face(ModBlocks.DISTRICT_SOFA.get(),Direction.NORTH);
+            if(x==2&&z>=5&&z<=7)s=face(ModBlocks.DISTRICT_ARMCHAIR.get(),Direction.WEST);
+            if((z==-5&&x>=-3&&x<=-1)||(z==5&&x>=-2&&x<=0))s=Blocks.DARK_OAK_SLAB.defaultBlockState();
+            if(x>=5&&x<=7&&(z==-5||z==-4))s=face(ModBlocks.DISTRICT_TABLE.get(),Direction.NORTH);
+            if(x>=5&&x<=7&&(z==-6||z==-3))s=face(ModBlocks.DISTRICT_ARMCHAIR.get(),z==-6?Direction.SOUTH:Direction.NORTH);
+            if(x==-7&&z>=1&&z<=4)s=face(ModBlocks.DISTRICT_KITCHEN_CABINET.get(),Direction.EAST);
+            if(x==-6&&(z==1||z==4))s=Blocks.SPRUCE_SLAB.defaultBlockState();
+            if(x==7&&(z==3||z==5||z==7))s=face(ModBlocks.DISTRICT_ARMCHAIR.get(),Direction.EAST);
+            if(x==8&&(z==4||z==6))s=face(ModBlocks.DISTRICT_TABLE.get(),Direction.NORTH);
+            if(x==-4&&z>=-7&&z<=-4)s=Blocks.GREEN_CARPET.defaultBlockState();
+            if(z==6&&x>=-2&&x<=0)s=Blocks.RED_CARPET.defaultBlockState();
+            if((x==-8&&z==-2)||(x==2&&z==-9)||(x==-3&&z==9))s=Blocks.FLOWER_POT.defaultBlockState();
+        }
+        // Bookcases and display partitions remain inside the furniture ring (r<90).
+        if(x==-5&&z>=0&&z<=3&&dy<=3)s=Blocks.BOOKSHELF.defaultBlockState();
+        if(z==-8&&x>=3&&x<=7&&dy<=4)s=Blocks.STRIPPED_DARK_OAK_LOG.defaultBlockState();
+        if(dy==3&&z==-9&&x>=3&&x<=6) {
+            Block[] posters={ModBlocks.TOWER_POSTER_GAGARIN.get(),ModBlocks.TOWER_POSTER_SPUTNIK.get(),
+                    ModBlocks.TOWER_POSTER_MOON.get(),ModBlocks.TOWER_POSTER_COSMOS.get()};
+            s=face(posters[x-3],Direction.NORTH);
+        }
+        if(dy==3&&x==-4&&z>=0&&z<=3)s=face(z%2==0?ModBlocks.TOWER_POSTER_COSMOS.get():ModBlocks.TOWER_POSTER_MOON.get(),Direction.EAST);
+        if(dy==2&&x==-7&&z==1)s=Blocks.POTTED_FERN.defaultBlockState();
+        if(dy==2&&x==-7&&z==3)s=face(ModBlocks.CITY_BOTTLE_SHELF.get(),Direction.EAST);
+        if(dy==4&&x==-4&&z==1)s=face(ModBlocks.DEPOT_CLOCK.get(),Direction.EAST);
+        if(dy==2&&x==6&&z==-4)s=Blocks.POTTED_POPPY.defaultBlockState();
+        if(dy==2&&x==5&&z==-4)s=ModBlocks.COFFEE_MUG.get().defaultBlockState();
+        if(dy==2&&x==7&&z==-5)s=face(ModBlocks.TRAIN_DESK_LAMP.get(),Direction.SOUTH);
+        if(dy==2&&x==-7&&z==2)s=face(ModBlocks.CITY_DISPLAY_CAFE.get(),Direction.EAST);
+        if(dy==2&&x==-6&&z==4)s=ModBlocks.COFFEE_MUG.get().defaultBlockState();
+        if(dy==2&&x==-6&&z==1)s=face(ModBlocks.CITY_DISPLAY_MAGAZINES.get(),Direction.EAST);
+        if(dy==2&&x==8&&z==6)s=ModBlocks.COFFEE_MUG.get().defaultBlockState();
+        if(dy==1&&x==-8&&z==-2)s=ModBlocks.TRAIN_POTTED_PLANT.get().defaultBlockState();
+        if(dy==1&&x==2&&z==-9)s=ModBlocks.TRAIN_POTTED_PLANT.get().defaultBlockState();
+        if(dy==4&&x==5&&z==-7)s=face(ModBlocks.DEPOT_CLOCK.get(),Direction.SOUTH);
+        if(dy==5&&z==-8&&x>=3&&x<=7)s=Blocks.SEA_LANTERN.defaultBlockState();
+
+        if(dy==2&&x==8&&z==4)s=Blocks.POTTED_RED_TULIP.defaultBlockState();
+        if(dy==2&&x==-2&&z==5)s=Blocks.LANTERN.defaultBlockState();
+        if(dy==6&&r>=90&&r<=110&&(x%3==0||z%3==0))s=face(ModBlocks.DEPOT_GARLAND.get(),Direction.NORTH);
+        if(dy==7&&Math.abs(x)==5&&Math.abs(z)==5)s=Blocks.LANTERN.defaultBlockState()
+                .setValue(net.minecraft.world.level.block.LanternBlock.HANGING,true);
+        if(dy==6&&Math.abs(x)==5&&Math.abs(z)==5)s=Blocks.CHAIN.defaultBlockState();
+        return s;
+    }
+
+    public static BlockState legacyBlockAt(int x,int y,int z) {
         int r=x*x+z*z;
         if(y<0||y>=HEIGHT||r>RADIUS*RADIUS)return Blocks.AIR.defaultBlockState();
         // Concrete plinth, tapered legs and narrow service shaft.

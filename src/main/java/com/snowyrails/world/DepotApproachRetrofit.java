@@ -33,7 +33,7 @@ final class DepotApproachRetrofit {
         if (!route.isFlatWorld() || route.getOriginX() != 0 || route.getOriginZ() != 0
                 || anchorZ < DepotApproachLayout.START_Z - 180 || anchorZ > DepotApproachLayout.END_Z + 180) return;
         Progress saved = level.getDataStorage().computeIfAbsent(Progress::load, Progress::new,
-                "snowyrails_depot_skyline_v3");
+                "snowyrails_depot_skyline_v4");
         int centre = Math.floorDiv((int) anchorZ, 16);
         for (int offset = 0; offset <= 10; offset++) {
             for (int sign : new int[]{1, -1}) {
@@ -52,6 +52,7 @@ final class DepotApproachRetrofit {
                     var legacy = new java.util.ArrayList<>(DepotApproachLayout.legacyHouses(level.getSeed()));
                     legacy.addAll(DepotApproachLayout.legacyTerminalHouses(level.getSeed()));
                     legacy.addAll(DepotApproachLayout.previousHouses(level.getSeed()));
+                    legacy.addAll(DepotApproachLayout.originalHouses(level.getSeed()));
                     var oldHouses = DepotApproachLayout.inChunk(legacy, bx, bz);
                     // Only replace terrain or EXACT generated facades at their known old/new coordinates.
                     if (progress == 0 && !untouched(chunk, ground, oldHouses, houses)) {

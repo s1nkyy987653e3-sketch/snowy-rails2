@@ -90,15 +90,26 @@ public class SnowyTerrainGameTests {
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void televisionTowerPanoramaAndAccess(GameTestHelper helper) {
         int floor=com.snowyrails.world.TelevisionTower.FLOOR;
+        helper.assertTrue(com.snowyrails.world.TelevisionTower.X < -150,"tower moved into left city centre");
+        for(var h:com.snowyrails.world.DepotApproachLayout.houses(SEED)) {
+            helper.assertTrue(!com.snowyrails.world.DepotApproachLayout.towerPlaza(h),"plaza must not cut through homes");
+        }
+        int furniture=0;
+        for(int x=-10;x<=10;x++)for(int z=-10;z<=10;z++) {
+            if(!com.snowyrails.world.TelevisionTower.blockAt(x,floor+1,z).isAir())furniture++;
+        }
+        helper.assertTrue(furniture>65,"densely furnished lounge with distinct seating zones");
+
         for(int x=-13;x<=13;x++)for(int z=-13;z<=13;z++) {
             int r=x*x+z*z;
             if(r<=169 && r>144) {
                 helper.assertTrue(com.snowyrails.world.TelevisionTower.blockAt(x,floor+3,z).is(Blocks.GLASS),
                         "continuous 360 degree panorama");
+                helper.assertTrue(com.snowyrails.world.TelevisionTower.blockAt(x,floor+1,z).is(Blocks.GLASS),"floor-to-ceiling glass without parapet");
                 helper.assertTrue(!com.snowyrails.world.TelevisionTower.blockAt(x,floor,z).isAir(),"safe gallery floor");
             }
             if(r>169)helper.assertTrue(com.snowyrails.world.TelevisionTower.blockAt(x,floor,z).isAir(),"circular silhouette");
-            if(r>=49&&r<=121)helper.assertTrue(com.snowyrails.world.TelevisionTower.blockAt(x,floor+2,z).isAir(),
+            if(r>=121&&r<=144)helper.assertTrue(com.snowyrails.world.TelevisionTower.blockAt(x,floor+2,z).isAir(),
                     "panorama promenade has unobstructed headroom");
         }
         for(int y=1;y<=floor+3;y++)helper.assertTrue(
