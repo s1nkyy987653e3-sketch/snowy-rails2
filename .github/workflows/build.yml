@@ -85,7 +85,7 @@ jobs:
           set -o pipefail
           LOG="$(mktemp)"
           if ! ./gradlew build --no-daemon 2>&1 | tee "$LOG"; then
-            grep -E '(:[0-9]+: error:|FAILURE:|What went wrong:|^\* )' "$LOG" | head -n 40 | while IFS= read -r line; do
+            tail -n 100 "$LOG" | while IFS= read -r line; do
               echo "::error::${line}"
             done
             rm -f "$LOG"
