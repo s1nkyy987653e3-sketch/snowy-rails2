@@ -169,6 +169,7 @@ final class NorthernDepot {
             }
             for (int x=7;x<=35;x++) put(c,side*x,7,z,facing(ModBlocks.DEPOT_GARLAND.get(),Direction.NORTH));
             put(c,side*7,6,z,facing(ModBlocks.DEPOT_SIGN.get(),face));
+            put(c,side*37,6,z,facing(ModBlocks.DEPOT_CLOCK.get(),face));
             if (section % 3 == 0) kiosk(c,side,z);
         }
         if (section == 10) tree(c);

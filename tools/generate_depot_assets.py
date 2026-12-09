@@ -62,3 +62,17 @@ for name,color in colors.items():
         e=[box([6,0,6],[10,16,10]),box([0,6,6],[16,10,10]),box([3,3,6],[13,13,10])]
     model(name,e)
 print('Depot assets:',len(colors),'modelled blocks')
+
+# Civilian/staff clothing; preserve each original face, hair and skin tone.
+for variant,coat in enumerate([(33,59,89),(61,91,65),(135,61,47)]):
+    skin=Image.open(ROOT/'textures/entity'/f'survivor_{variant}.png').convert('RGBA')
+    d=ImageDraw.Draw(skin)
+    for rect in [(16,20,39,31),(40,20,55,31),(32,52,47,63)]:d.rectangle(rect,fill=coat+(255,))
+    # Shirt collar, brass buttons and a winter scarf on the front torso.
+    d.rectangle((21,20,26,21),fill=(218,202,158,255))
+    d.rectangle((20,22,27,23),fill=(156,112,49,255))
+    for y in [25,28,30]:d.point((24,y),fill=(225,187,91,255))
+    if variant==0:
+        d.rectangle((20,24,21,24),fill=(223,184,78,255))
+        d.rectangle((44,20,47,20),fill=(223,184,78,255))
+    skin.save(ROOT/'textures/entity'/f'depot_resident_{variant}.png')

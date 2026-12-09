@@ -18,12 +18,19 @@ public class SurvivorRenderer extends HumanoidMobRenderer<SurvivorEntity, Player
             new ResourceLocation(SnowyRailsMod.MOD_ID, "textures/entity/survivor_2.png")
     };
 
+    private static final ResourceLocation[] DEPOT_TEXTURES = {
+            new ResourceLocation(SnowyRailsMod.MOD_ID, "textures/entity/depot_resident_0.png"),
+            new ResourceLocation(SnowyRailsMod.MOD_ID, "textures/entity/depot_resident_1.png"),
+            new ResourceLocation(SnowyRailsMod.MOD_ID, "textures/entity/depot_resident_2.png")
+    };
+
     public SurvivorRenderer(EntityRendererProvider.Context ctx) {
         super(ctx, new PlayerModel<>(ctx.bakeLayer(ModelLayers.PLAYER), false), 0.5F);
     }
 
     @Override
     public ResourceLocation getTextureLocation(SurvivorEntity entity) {
-        return TEXTURES[entity.getVariant() % TEXTURES.length];
+        ResourceLocation[] skins = entity.getRole() == SurvivorEntity.ROLE_DEPOT_RESIDENT ? DEPOT_TEXTURES : TEXTURES;
+        return skins[entity.getVariant() % skins.length];
     }
 }

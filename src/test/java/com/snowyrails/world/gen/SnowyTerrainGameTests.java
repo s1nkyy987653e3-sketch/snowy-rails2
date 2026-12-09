@@ -2537,6 +2537,8 @@ public class SnowyTerrainGameTests {
                 + " cleared=" + obstacles + " first=" + firstObstacle);
         System.out.println("SNOWYRAILS_DEPOT_TEST building station");
         var warmShelters = new ArrayList<RouteConstants.ShelterBox>();
+        BlockPos protectedInventory = new BlockPos(ox + 35, bed + 2, depotZ + 5);
+        putTestChest(level, protectedInventory);
         StationBuilder.buildCampaignStation(level, ox, bed, depotZ, 4, new ArrayList<>(), warmShelters);
         System.out.println("SNOWYRAILS_DEPOT_TEST installing approach");
         SnowyPlainsChunkGenerator.placePowerLineSpan(level, ox, bed, routeOriginZ,
@@ -2590,6 +2592,22 @@ public class SnowyTerrainGameTests {
                 }
             }
         }
+        assertTestChest(level, protectedInventory);
+        for (int centre : new int[]{-20,20}) for (int dz : new int[]{-40,0,40}) {
+            for (int dx : new int[]{-2,2}) {
+                helper.assertTrue(level.getBlockState(new BlockPos(ox+centre+dx,bed+1,depotZ+dz)).is(Blocks.RAIL),
+                        "empty side tracks must have two continuous rails");
+                helper.assertTrue(level.getBlockState(new BlockPos(ox+centre+dx,bed+6,depotZ+dz)).isAir(),
+                        "side track loading gauge must stay clear");
+            }
+        }
+        helper.assertTrue(level.getBlockState(new BlockPos(ox+11,bed+17,depotZ+38)).is(ModBlocks.DEPOT_TREE_STAR.get()),
+                "large decorated tree must be on platform, not rails");
+        helper.assertTrue(level.getBlockState(new BlockPos(ox+38,bed+3,depotZ)).is(ModBlocks.DEPOT_WALL.get()),
+                "giant hall must extend to both outer platforms");
+        helper.assertTrue(level.getEntitiesOfClass(com.snowyrails.entity.SurvivorEntity.class,
+                new net.minecraft.world.phys.AABB(ox-38,bed,depotZ-52,ox+38,bed+28,depotZ+58)).stream()
+                .noneMatch(com.snowyrails.entity.SurvivorEntity::isTrader), "no merchants in new depot");
         if (warmShelters.isEmpty() || !warmShelters.get(0).contains(ox, bed + 2, depotZ)) {
             throw new IllegalStateException("depot interior is not registered as a warm shelter");
         }
