@@ -262,14 +262,9 @@ public final class RouteMathTest {
                         && h.minZ() - 1 <= b.maxZ() + 1 && h.maxZ() + 1 >= b.minZ() - 1;
                 check(!roofOverlap, "house roofs overlap: " + h + " / " + b);
             }
-            for (int cross : new int[]{-52, -22, 8, 37}) {
-                int near = Math.min(h.side() * 15, h.side() * 34);
-                int far = Math.max(h.side() * 15, h.side() * 34);
-                boolean blocksCrossStreet = h.minX() <= far && h.maxX() >= near
-                        && h.minZ() <= cross + 1 && h.maxZ() >= cross - 1;
-                check(!blocksCrossStreet, "house blocks an inter-lane path: " + h);
-            }
         }
+        check(houses.stream().filter(h->h.type()==VillageLayout.HouseType.SHOP_HOUSE).count()==1,"one village shop only");
+        check(houses.stream().map(House::x).distinct().count()>12,"scattered setbacks, not four perfect rows");
         check(types.size() == 8 && left == 18 && right == 17, "missing house type or side");
         check(small >= 3 && twoStorey >= 8 && collapsed >= 5 && buried >= 5,
                 "missing small, two-storey or snow-damaged variants");

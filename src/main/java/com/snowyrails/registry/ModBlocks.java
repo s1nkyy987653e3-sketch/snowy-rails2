@@ -54,6 +54,44 @@ public final class ModBlocks {
     public static final DeferredRegister<Block> BLOCKS =
             DeferredRegister.create(ForgeRegistries.BLOCKS, SnowyRailsMod.MOD_ID);
 
+    // Station two only: weathered rural set. Never shared with city/depot builders.
+    public static final RegistryObject<Block> RURAL_TIMBER = BLOCKS.register("rural_timber", () -> new Block(woodProps(MapColor.WOOD, 1.8F)));
+    public static final RegistryObject<Block> RURAL_PLASTER = BLOCKS.register("rural_plaster", () -> new Block(woodProps(MapColor.WOOD, 1.8F)));
+    public static final RegistryObject<Block> RURAL_BOARDS = BLOCKS.register("rural_boards", () -> new Block(woodProps(MapColor.WOOD, 1.8F)));
+    public static final RegistryObject<Block> RURAL_FLOOR = BLOCKS.register("rural_floor", () -> new Block(woodProps(MapColor.WOOD, 1.8F)));
+    public static final RegistryObject<Block> RURAL_ROOF = BLOCKS.register("rural_roof", () -> new Block(woodProps(MapColor.WOOD, 1.8F)));
+    public static final RegistryObject<Block> RURAL_STONE = BLOCKS.register("rural_stone", () -> new Block(woodProps(MapColor.WOOD, 1.8F)));
+    public static final RegistryObject<Block> RURAL_ROAD = BLOCKS.register("rural_road", () -> new Block(woodProps(MapColor.WOOD, 1.8F)));
+    public static final RegistryObject<Block> RURAL_GRAFFITI_WELL = BLOCKS.register("rural_graffiti_well", () -> new Block(woodProps(MapColor.WOOD, 1.8F)));
+    public static final RegistryObject<Block> RURAL_GRAFFITI_HOME = BLOCKS.register("rural_graffiti_home", () -> new Block(woodProps(MapColor.WOOD, 1.8F)));
+    public static final RegistryObject<Block> RURAL_GRAFFITI_SPRING = BLOCKS.register("rural_graffiti_spring", () -> new Block(woodProps(MapColor.WOOD, 1.8F)));
+    public static final RegistryObject<Block> RURAL_TABLE = BLOCKS.register("rural_table", () -> new com.snowyrails.block.RuralFixtureBlock("table", woodProps(MapColor.WOOD,1.2F).noOcclusion()));
+    public static final RegistryObject<Block> RURAL_STOOL = BLOCKS.register("rural_stool", () -> new TrainChairBlock(woodProps(MapColor.WOOD,1.2F).noOcclusion()));
+    public static final RegistryObject<Block> RURAL_BENCH = BLOCKS.register("rural_bench", () -> new TrainChairBlock(woodProps(MapColor.WOOD,1.2F).noOcclusion()));
+    public static final RegistryObject<Block> RURAL_CUPBOARD = BLOCKS.register("rural_cupboard", () -> new com.snowyrails.block.RuralFixtureBlock("cupboard", woodProps(MapColor.WOOD,1.2F).noOcclusion()));
+    public static final RegistryObject<Block> RURAL_STOVE = BLOCKS.register("rural_stove", () -> new com.snowyrails.block.RuralFixtureBlock("stove", woodProps(MapColor.WOOD,1.2F).noOcclusion()));
+    public static final RegistryObject<Block> RURAL_WASHSTAND = BLOCKS.register("rural_washstand", () -> new com.snowyrails.block.RuralFixtureBlock("washstand", woodProps(MapColor.WOOD,1.2F).noOcclusion()));
+    public static final RegistryObject<Block> RURAL_COAT_PEGS = deco("rural_coat_pegs", ShapePreset.WALL_POSTER, woodProps(MapColor.WOOD, 1.2F).noOcclusion().noCollission());
+    public static final RegistryObject<Block> RURAL_SEWING_DESK = BLOCKS.register("rural_sewing_desk", () -> new com.snowyrails.block.RuralFixtureBlock("sewing_desk", woodProps(MapColor.WOOD,1.2F).noOcclusion()));
+    public static final RegistryObject<Block> RURAL_COUNTER = BLOCKS.register("rural_counter", () -> new com.snowyrails.block.RuralFixtureBlock("counter", woodProps(MapColor.WOOD,1.2F).noOcclusion()));
+    public static final RegistryObject<Block> RURAL_TILL = BLOCKS.register("rural_till", () -> new com.snowyrails.block.RuralFixtureBlock("till", woodProps(MapColor.WOOD,1.2F).noOcclusion()));
+    public static final RegistryObject<Block> RURAL_SHELF_TINS = BLOCKS.register("rural_shelf_tins", () -> new com.snowyrails.block.RuralFixtureBlock("shelf_tins", woodProps(MapColor.WOOD,1.2F).noOcclusion()));
+    public static final RegistryObject<Block> RURAL_SHELF_GRAIN = BLOCKS.register("rural_shelf_grain", () -> new com.snowyrails.block.RuralFixtureBlock("shelf_grain", woodProps(MapColor.WOOD,1.2F).noOcclusion()));
+    public static final RegistryObject<Block> RURAL_SHELF_BREAD = BLOCKS.register("rural_shelf_bread", () -> new com.snowyrails.block.RuralFixtureBlock("shelf_bread", woodProps(MapColor.WOOD,1.2F).noOcclusion()));
+    public static final RegistryObject<Block> RURAL_SHELF_DRINKS = BLOCKS.register("rural_shelf_drinks", () -> new com.snowyrails.block.RuralFixtureBlock("shelf_drinks", woodProps(MapColor.WOOD,1.2F).noOcclusion()));
+    public static final RegistryObject<Block> RURAL_DRINK_FRIDGE = BLOCKS.register("rural_drink_fridge", () -> new com.snowyrails.block.RuralFixtureBlock("drink_fridge", woodProps(MapColor.WOOD,1.2F).noOcclusion()));
+    public static final RegistryObject<Block> RURAL_FREEZER = BLOCKS.register("rural_freezer", () -> new com.snowyrails.block.RuralFixtureBlock("freezer", woodProps(MapColor.WOOD,1.2F).noOcclusion()));
+    public static final RegistryObject<Block> RURAL_STOCK_CHIPS = BLOCKS.register("rural_stock_chips", () -> new com.snowyrails.block.RuralFixtureBlock("stock_chips", woodProps(MapColor.WOOD,1.2F).noOcclusion()));
+    public static final RegistryObject<Block> RURAL_STOCK_DRINKS = BLOCKS.register("rural_stock_drinks", () -> new com.snowyrails.block.RuralFixtureBlock("stock_drinks", woodProps(MapColor.WOOD,1.2F).noOcclusion()));
+    public static final RegistryObject<Block> RURAL_STOCK_GRAIN = BLOCKS.register("rural_stock_grain", () -> new com.snowyrails.block.RuralFixtureBlock("stock_grain", woodProps(MapColor.WOOD,1.2F).noOcclusion()));
+    public static final RegistryObject<Block> RURAL_POSTER_WELL = deco("rural_poster_well", ShapePreset.WALL_POSTER, woodProps(MapColor.WOOD, 1.2F).noOcclusion().noCollission());
+    public static final RegistryObject<Block> RURAL_POSTER_HARVEST = deco("rural_poster_harvest", ShapePreset.WALL_POSTER, woodProps(MapColor.WOOD, 1.2F).noOcclusion().noCollission());
+    public static final RegistryObject<Block> RURAL_POSTER_LETTERS = deco("rural_poster_letters", ShapePreset.WALL_POSTER, woodProps(MapColor.WOOD, 1.2F).noOcclusion().noCollission());
+    public static final RegistryObject<Block> RURAL_POSTER_SHOP = deco("rural_poster_shop", ShapePreset.WALL_POSTER, woodProps(MapColor.WOOD, 1.2F).noOcclusion().noCollission());
+    public static final RegistryObject<Block> RURAL_CHEST = BLOCKS.register("rural_chest", () -> new TrainStorageBlock(false, woodProps(MapColor.WOOD,1.5F).noOcclusion()));
+    public static final RegistryObject<Block> RURAL_BED = BLOCKS.register("rural_bed", () -> new TrainBedBlock(woodProps(MapColor.WOOD,1.5F).noOcclusion()));
+    public static final java.util.List<RegistryObject<Block>> RURAL_ADDRESSES = java.util.stream.IntStream.rangeClosed(1,35).mapToObj(n -> BLOCKS.register("rural_address_"+n, () -> new com.snowyrails.block.RuralFixtureBlock("address_"+n, woodProps(MapColor.WOOD,1.2F).noOcclusion()))).toList();
+
     // ==================== EXISTING INTERACTIVE TRAIN BLOCKS ====================
 
     public static final RegistryObject<Block> THROTTLE_LEVER = BLOCKS.register(

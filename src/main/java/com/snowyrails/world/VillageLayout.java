@@ -58,15 +58,17 @@ public final class VillageLayout {
 
     private static List<House> createHouses() {
         List<House> houses = new ArrayList<>(35);
-        int[] columns = {-43, -23, 23, 43};
+        int[] columns = {-45, -24, 24, 45};
         HouseType[] types = HouseType.values();
         for (int row = 0; row < 9; row++) {
             for (int column = 0; column < columns.length; column++) {
                 // The missing parcel becomes a small village square with a frozen well.
                 if (row == 4 && column == 3) continue;
-                int xJitter = Math.floorMod(row * 5 + column * 2, 3) - 1;
-                int zJitter = Math.floorMod(row + column * 2, 3) - 1;
+                int xJitter = Math.floorMod(row * 13 + column * 3, 7) - 3;
+                int zJitter = new int[]{-2,1,2,-1}[column] + row % 2;
                 HouseType type = types[Math.floorMod(row * 3 + column * 5, types.length)];
+                if(type == HouseType.SHOP_HOUSE)type=HouseType.FARMHOUSE;
+                if(row==3&&column==3)type=HouseType.SHOP_HOUSE;
                 houses.add(new House(houses.size() + 1, columns[column] + xJitter,
                         -60 + row * 15 + zJitter, type, column, row));
             }

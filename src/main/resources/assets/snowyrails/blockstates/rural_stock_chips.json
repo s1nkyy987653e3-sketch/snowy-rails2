@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "snowyrails:block/rural_stock_chips",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "snowyrails:block/rural_stock_chips",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "snowyrails:block/rural_stock_chips",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "snowyrails:block/rural_stock_chips",
+      "y": 270
+    }
+  }
+}

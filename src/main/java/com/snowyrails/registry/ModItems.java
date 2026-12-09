@@ -80,6 +80,9 @@ public final class ModItems {
     public static final RegistryObject<Item> TAILOR_STATION = registerBlockItem("tailor_station", ModBlocks.TAILOR_STATION);
     public static final RegistryObject<Item> TRAIN_CHAIR = registerBlockItem("train_chair", ModBlocks.TRAIN_CHAIR);
     public static final RegistryObject<Item> TRAIN_SOFA = registerBlockItem("train_sofa", ModBlocks.TRAIN_SOFA);
+    public static final java.util.List<RegistryObject<Item>> RURAL_ITEMS = ModBlocks.BLOCKS.getEntries().stream()
+            .filter(block -> block.getId().getPath().startsWith("rural_"))
+            .map(block -> registerBlockItem(block.getId().getPath(), block)).toList();
     public static final RegistryObject<Item> VILLAGE_LOG_WALL = registerBlockItem("second_station_log_wall", ModBlocks.VILLAGE_LOG_WALL);
     public static final RegistryObject<Item> VILLAGE_WALL_CARPET = registerBlockItem("second_station_wall_carpet", ModBlocks.VILLAGE_WALL_CARPET);
     public static final RegistryObject<Item> VILLAGE_BILLIARD_TABLE = registerBlockItem("second_station_billiard_table", ModBlocks.VILLAGE_BILLIARD_TABLE);

@@ -812,20 +812,20 @@ public class SnowyTerrainGameTests {
                 "village builder erased the snow between houses");
         require(level.getBlockState(foundation).is(Blocks.COBBLESTONE)
                         && level.getBlockState(foundation.below()).is(Blocks.COBBLESTONE)
-                        && level.getBlockState(foundation.above()).is(Blocks.SPRUCE_PLANKS),
+                        && level.getBlockState(foundation.above()).is(ModBlocks.RURAL_FLOOR.get()),
                 "village hut lost its floor or supported foundation");
         require(level.getBlockState(powerWire).is(Blocks.CHAIN) && level.getBlockState(crossingWire).is(Blocks.CHAIN),
                 "village cut a power-line conductor");
         for (int x = -15; x <= 15; x++) {
             if (x >= -4 && x <= 4) continue; // rails and their bed are deliberately untouched
             var shoulder = level.getBlockState(new BlockPos(ox + x, bed, sz));
-            require(shoulder.is(Blocks.GRAVEL) || shoulder.is(Blocks.COARSE_DIRT) || shoulder.is(Blocks.COBBLESTONE),
+            require(shoulder.is(Blocks.GRAVEL) || shoulder.is(Blocks.COARSE_DIRT) || shoulder.is(Blocks.COBBLESTONE) || shoulder.is(ModBlocks.RURAL_ROAD.get()),
                     "walking route does not connect both sides of the track at x=" + x);
         }
         var logWall = level.getBlockState(new BlockPos(ox + first.minX(), bed + 1, sz + first.z()));
-        require(logWall.is(ModBlocks.VILLAGE_LOG_WALL.get())
-                        && logWall.getValue(RotatedPillarBlock.AXIS) == Direction.Axis.Z,
-                "stacked small logs are not running along the house wall");
+        require(logWall.is(ModBlocks.RURAL_TIMBER.get())||logWall.is(ModBlocks.RURAL_BOARDS.get())
+                        ||logWall.is(ModBlocks.RURAL_GRAFFITI_WELL.get())||logWall.is(ModBlocks.RURAL_GRAFFITI_HOME.get())
+                        ||logWall.is(ModBlocks.RURAL_GRAFFITI_SPRING.get()),"exclusive solid rural walls missing");
         require(coldRuins.size() == 35, "not all 35 houses were registered as cold ruins");
 
         int tables = 0, upperFloors = 0, collapsed = 0, buried = 0;
@@ -835,21 +835,10 @@ public class SnowyTerrainGameTests {
             BlockPos floor = new BlockPos(x, bed, z);
             require(!level.getBlockState(floor).isAir() && !level.getBlockState(floor).is(Blocks.SNOW_BLOCK),
                     "house floor missing: " + house);
-            BlockPos signPos = new BlockPos(ox + house.frontX() - house.side(), bed + 4, z);
-            require(level.getBlockEntity(signPos) instanceof SignBlockEntity, "house number sign missing: " + house);
-            SignBlockEntity sign = (SignBlockEntity) level.getBlockEntity(signPos);
-            require(sign.getFrontText().getMessage(1, false).getString().equals("дом № " + house.number())
-                            && level.getBlockState(signPos).canSurvive(level, signPos),
-                    "house sign has lost its text or wall support: " + house);
-            for (int row = 0; row < 2; row++) {
-                for (int col = 0; col < 3; col++) {
-                    var carpet = level.getBlockState(new BlockPos(x + col - 1, bed + 2 + row, sz + house.minZ() + 1));
-                    require(carpet.is(ModBlocks.VILLAGE_WALL_CARPET.get())
-                                    && carpet.getValue(SovietCarpetBlock.COL) == col
-                                    && carpet.getValue(SovietCarpetBlock.ROW) == row,
-                            "incomplete Soviet wall carpet: " + house);
-                }
-            }
+            BlockPos signPos = new BlockPos(ox+house.frontX()-house.side(),bed+1,z+3);
+            require(level.getBlockState(signPos).is(ModBlocks.RURAL_ADDRESSES.get(house.number()-1).get()),
+                    "unique freestanding address model missing: "+house);
+            require(!(level.getBlockEntity(signPos) instanceof SignBlockEntity),"address is still an editable hanging sign");
             BlockPos loot = new BlockPos(ox + house.maxX() - 1, bed + 1, sz + house.maxZ() - 1);
             require(level.getBlockEntity(loot) instanceof TrainStorageBlockEntity,
                     "house has no working loot container: " + house);
@@ -857,6 +846,12 @@ public class SnowyTerrainGameTests {
             var lootTable = house.number() % 4 == 0 ? RouteConstants.LOOT_RUINED_HOUSE : RouteConstants.LOOT_STATION_2;
             require(storage.saveWithoutMetadata().getString("LootTable").equals(lootTable.toString()),
                     "house storage lost its loot table: " + house);
+            if(house.type()==VillageLayout.HouseType.SHOP_HOUSE) {
+                require(level.getBlockState(new BlockPos(x,bed+2,z-1)).is(ModBlocks.RURAL_TILL.get()),"shop till missing");
+                require(level.getBlockState(new BlockPos(x+2,bed+1,z+2)).isAir(),"stockroom doorway blocked");
+                require(level.getBlockState(new BlockPos(ox+house.maxX(),bed+1,z+2)).is(Blocks.SPRUCE_DOOR),"shop rear exit missing");
+                continue;
+            }
             BlockPos groundBed = new BlockPos(ox + house.minX() + 1, bed + 1, sz + house.maxZ() - 1);
             assertVillageBed(level, groundBed, house);
             var reachable = villageReachableInterior(level, house, ox, bed, sz);
@@ -864,7 +859,7 @@ public class SnowyTerrainGameTests {
                     "house furniture blocks access to the loot or bed: " + house);
             int peak = house.wallTop() + 1 + (house.gableAlongZ()
                     ? house.type().width() / 2 + 1 : house.type().depth() / 2 + 1);
-            assertRoofBeacon(level, new BlockPos(x, bed + peak + 1, z));
+            require(!level.getBlockState(new BlockPos(x,bed+peak+1,z)).is(ModBlocks.ROOF_BEACON.get()),"red village roof lamp returned");
             BlockPos doorway = new BlockPos(ox + house.frontX(), bed + 1, z);
             require(house.number() % 7 == 0 ? level.getBlockState(doorway).isAir()
                             : level.getBlockState(doorway).is(Blocks.SPRUCE_DOOR),
@@ -901,23 +896,13 @@ public class SnowyTerrainGameTests {
                         "ladder approach or upstairs landing is blocked: " + house);
                 assertVillageBed(level, new BlockPos(ox + house.minX() + 2, bed + 5, sz + house.maxZ() - 1), house);
             }
-            if (house.type() == VillageLayout.HouseType.CLUB_HOUSE) {
+            if(house.type()==VillageLayout.HouseType.CLUB_HOUSE) {
                 tables++;
-                for (int col = 0; col < 3; col++) {
-                    for (int row = 0; row < 2; row++) {
-                        BlockPos tile = new BlockPos(x + col - 1, bed + 1, z + row - 1);
-                        var table = level.getBlockState(tile);
-                        require(table.is(ModBlocks.VILLAGE_BILLIARD_TABLE.get())
-                                        && table.getValue(VillageBilliardTableBlock.COL) == col
-                                        && table.getValue(VillageBilliardTableBlock.ROW) == row,
-                                "broken billiard table: " + house);
-                        if (tablePartToBreak == null && col == 1 && row == 1) tablePartToBreak = tile;
-                    }
-                }
+                require(level.getBlockState(new BlockPos(x-1,bed+1,z-2)).is(ModBlocks.RURAL_SEWING_DESK.get()),"new village sewing room missing");
             }
         }
         require(tables >= 3 && upperFloors >= 8 && collapsed >= 5 && buried >= 5,
-                "village lost billiards, upper floors, collapsed roofs or snowbound houses");
+                "village lost rural workrooms, upper floors, collapsed roofs or snowbound houses");
         var centralEast = VillageLayout.houses().stream().filter(h -> h.row() == 4 && h.column() == 2).findFirst().orElseThrow();
         BlockPos bonus = new BlockPos(ox + centralEast.x() + 1, bed + 1, sz + centralEast.maxZ() - 1);
         require(level.getBlockEntity(bonus) instanceof TrainStorageBlockEntity, "guaranteed tier-two cache missing");
@@ -937,8 +922,7 @@ public class SnowyTerrainGameTests {
         for (int side : new int[]{-1, 1}) {
             BlockPos lamp = new BlockPos(ox + side * 14, bed + 4, sz - 52);
             var lampState = level.getBlockState(lamp);
-            require(lampState.is(Blocks.REDSTONE_LAMP) && !lampState.getValue(BlockStateProperties.LIT)
-                            && lampState.getLightEmission() == 0, "street lamp is not dead");
+            require(!lampState.is(Blocks.REDSTONE_LAMP),"ground street lamp must be removed");
         }
         if (level.getDifficulty() != Difficulty.PEACEFUL) {
             int bandits = level.getEntitiesOfClass(BanditEntity.class,
@@ -956,6 +940,12 @@ public class SnowyTerrainGameTests {
                 }
             }
         }
+        // Legacy billiard furniture remains valid for old saves, but is no longer generated.
+        BlockPos legacyTable=new BlockPos(ox+60,bed+1,sz);
+        var legacyBlock=ModBlocks.VILLAGE_BILLIARD_TABLE.get();
+        level.setBlock(legacyTable,legacyBlock.defaultBlockState(),Block.UPDATE_ALL);
+        legacyBlock.setPlacedBy(level,legacyTable,legacyBlock.defaultBlockState(),null,new ItemStack(ModItems.VILLAGE_BILLIARD_TABLE.get()));
+        tablePartToBreak=legacyTable.offset(1,0,1);
         // Removing any tile must clean up the other five, without leaving orphan pieces.
         require(tablePartToBreak != null, "no billiard table to remove");
         BlockPos tableOrigin = tablePartToBreak.offset(-1, 0, -1);

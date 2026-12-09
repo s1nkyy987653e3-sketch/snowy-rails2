@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "snowyrails:block/rural_shelf_tins",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "snowyrails:block/rural_shelf_tins",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "snowyrails:block/rural_shelf_tins",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "snowyrails:block/rural_shelf_tins",
+      "y": 270
+    }
+  }
+}

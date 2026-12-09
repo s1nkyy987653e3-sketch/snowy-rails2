@@ -62,18 +62,7 @@ final class RoofBeaconRetrofit {
         List<Site> sites = new ArrayList<>();
         switch (station) {
             case 1 -> sites.add(new Site(new BlockPos(ox + 10, by + 17, z - 15), Mount.PANEL));
-            case 2 -> {
-                addVillage(sites, ox, by, z, -17, -46, 8, 9);
-                addDiamond(sites, ox, by, z, -33, -24);
-                addVillage(sites, ox, by, z, -16, -4, 8, 11);
-                addVillage(sites, ox, by, z, -36, 22, 9, 8);
-                addDiamond(sites, ox, by, z, -20, 47);
-                addDiamond(sites, ox, by, z, 20, -49);
-                addVillage(sites, ox, by, z, 35, -21, 9, 9);
-                addVillage(sites, ox, by, z, 17, 6, 8, 10);
-                addDiamond(sites, ox, by, z, 36, 29);
-                addVillage(sites, ox, by, z, 17, 51, 8, 8);
-            }
+            case 2 -> { /* Deliberately unlit village: never restore red roof lamps. */ }
             case 3 -> {
                 addPanel(sites, ox - 24, -1, z - 52, 23, by + 15);
                 addPanel(sites, ox + 24, 1, z - 52, 21, by + 16);

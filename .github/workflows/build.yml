@@ -82,6 +82,9 @@ jobs:
       - name: Check northern depot furniture and announcement
         run: python3 tests/test-depot-assets.py
 
+      - name: Check abandoned rural models and translucent merchandise
+        run: python3 tests/test-rural-assets.py
+
       - name: Build mod JAR
         shell: bash
         run: |

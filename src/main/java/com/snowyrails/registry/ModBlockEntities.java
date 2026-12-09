@@ -31,6 +31,7 @@ public final class ModBlockEntities {
                     () -> BlockEntityType.Builder.of(
                             TrainStorageBlockEntity::new,
                             ModBlocks.TRAIN_CRATE.get(),
+                            ModBlocks.RURAL_CHEST.get(),
                             ModBlocks.TRAIN_LOCKER.get(),
                             ModBlocks.TRAIN_COAL_BIN.get(),
                             ModBlocks.TRAIN_KITCHEN_CABINET.get(),

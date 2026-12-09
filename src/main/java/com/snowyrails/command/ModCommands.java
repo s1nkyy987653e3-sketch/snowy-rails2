@@ -501,6 +501,19 @@ public final class ModCommands {
                                             }
                                             return Command.SINGLE_SUCCESS;
                                         }))
+                                .then(Commands.literal("village_rebuild")
+                                        .requires(src -> src.hasPermission(2))
+                                        .executes(ctx -> {
+                                            ctx.getSource().sendFailure(Component.literal("ВНИМАНИЕ: заменяет застройку станции 2, включая блоки игрока. Сделайте копию мира и выйдите из домов. Контейнеры сохраняются на прежних местах. Подтверждение: /snowyrails station village_rebuild confirm"));
+                                            return 0;
+                                        })
+                                        .then(Commands.literal("confirm").executes(ctx -> {
+                                            ServerLevel world=ctx.getSource().getServer().getLevel(Level.OVERWORLD);
+                                            boolean ok=world!=null&&com.snowyrails.world.VillageRebuild.rebuild(world);
+                                            if(ok)ctx.getSource().sendSuccess(()->Component.literal("Деревня перестроена. Контейнеры и их содержимое сохранены на исходных координатах."),true);
+                                            else ctx.getSource().sendFailure(Component.literal("Станция 2 должна быть построена, а вся деревня загружена. Подойдите к станции и увеличьте дальность загрузки."));
+                                            return ok?1:0;
+                                        })))
                                 .then(Commands.literal("build")
                                         .requires(src -> src.hasPermission(2))
                                         .then(Commands.argument("num", IntegerArgumentType.integer(1, 4))
