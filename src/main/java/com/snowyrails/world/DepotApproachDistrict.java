@@ -18,12 +18,22 @@ public final class DepotApproachDistrict {
         for (int x = bx; x < bx + 16; x++) {
             for (int z = bz; z < bz + 16; z++) {
                 if (!DepotApproachLayout.district(x, z)) continue;
+                DepotLandscape.Tree tree = DepotLandscape.tree(seed,x,z);
                 for (int y = 1; y <= DepotApproachLayout.MAX_FLOORS * 4 + 2; y++) {
                     BlockState state = blockAt(houses, x, y, z);
+                    if (state.isAir()) state = treeBlock(tree,y);
                     if (!state.isAir()) chunk.setBlockState(new BlockPos(x, groundY + y, z), state, false);
                 }
             }
         }
+    }
+
+    public static BlockState treeBlock(DepotLandscape.Tree tree,int y) {
+        return switch (tree.part(y)) {
+            case 1 -> Blocks.SPRUCE_LOG.defaultBlockState();
+            case 2 -> Blocks.SPRUCE_LEAVES.defaultBlockState().setValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT,true);
+            default -> Blocks.AIR.defaultBlockState();
+        };
     }
 
     public static BlockState blockAt(List<DepotApproachLayout.House> houses, int x, int y, int z) {

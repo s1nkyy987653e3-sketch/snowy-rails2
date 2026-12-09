@@ -84,11 +84,27 @@ public final class RouteMathTest {
                     }
                 }
             }
+            int trees=0;
+            for (int z=16000;z<20100;z+=16) for(int x=24;x<280;x+=8) {
+                double h=com.snowyrails.world.DepotLandscape.height(seed,x,z);
+                check(h>=0 && h<3,"only gentle snow relief");
+                var tree=com.snowyrails.world.DepotLandscape.tree(seed,x,z);
+                if(tree.present())trees++;
+            }
+            check(trees>0 && trees<150,"isolated trees, never a continuous forest");
+            for(var h:houses) {
+                check(com.snowyrails.world.DepotLandscape.height(seed,h.x(),h.z())==0,"foundations stay flat");
+                check(!com.snowyrails.world.DepotLandscape.tree(seed,h.x(),h.z()).present(),"no tree intersects building");
+            }
+            check(com.snowyrails.world.DepotLandscape.weight(0,20000)==0,"track protected from landscaping");
+            check(com.snowyrails.world.DepotLandscape.weight(30,20000)==0,"depot protected from landscaping");
+            check(com.snowyrails.world.DepotApproachLayout.ruinOverlaps(70,90,19295,19305),"ruin footprint may not cross safe-city boundary");
+            check(!com.snowyrails.world.DepotApproachLayout.ruinFree(70,15000),"station three ruins retained");
             check(setbacks.size() >= 10, "rows must have depth variation");
             check(heights.size() == 6, "all heights from 2 through 7 floors are used");
             check(leftLayers == 7 && rightLayers == 7, "seven depth layers on each side of terminal");
-            check(com.snowyrails.world.DepotApproachLayout.firstRowX(15900) == 110
-                    && com.snowyrails.world.DepotApproachLayout.firstRowX(19680) == 64, "approach tapers towards depot");
+            check(com.snowyrails.world.DepotApproachLayout.firstRowX(15900) == 125
+                    && com.snowyrails.world.DepotApproachLayout.firstRowX(19680) == 79, "approach tapers towards depot");
             check(!com.snowyrails.world.DepotApproachLayout.district(30,20000), "never terraform depot hall");
             check(!com.snowyrails.world.DepotApproachLayout.noTrees(0,19000), "never alter track corridor");
             check(!com.snowyrails.world.DepotApproachLayout.district(80,15800), "yeti arena stays unchanged");

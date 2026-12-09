@@ -1906,6 +1906,9 @@ public final class StationBuilder {
     public static void buildRandomPoi(ServerLevel level, int ox, int by, int pz, PoiSpec poi,
                                       boolean flatWorld, List<ShelterBox> coldRuins,
                                       List<ShelterBox> warmShelters) {
+        if (DepotApproachLayout.ruinOverlaps(poi.sideX()-poi.depthOutwardX()-8,
+                poi.sideX()+poi.depthOutwardX()+8,poi.zOffset()-poi.clearHalfZ()-8,
+                poi.zOffset()+poi.clearHalfZ()+8)) return;
         Canvas c = new Canvas(level, ox, by, pz, 0x90000L + poi.id() * 7919L);
         int sideSign = poi.sideX() >= 0 ? 1 : -1;
         int baseX = poi.sideX();

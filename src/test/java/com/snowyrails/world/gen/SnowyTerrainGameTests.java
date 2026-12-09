@@ -88,6 +88,23 @@ public class SnowyTerrainGameTests {
     };
 
     @GameTest(template = "empty", timeoutTicks = 200)
+    public static void depotRejectsProceduralRuins(GameTestHelper helper) {
+        var cold=new ArrayList<RouteConstants.ShelterBox>();
+        var warm=new ArrayList<RouteConstants.ShelterBox>();
+        BlockPos sentinel=helper.absolutePos(new BlockPos(1,2,1));
+        helper.getLevel().setBlock(sentinel,Blocks.DIAMOND_BLOCK.defaultBlockState(),2);
+        for(int kind=0;kind<=4;kind++) {
+            var poi=new RouteConstants.PoiSpec(999,20000,70,kind,false,4,0);
+            StationBuilder.buildRandomPoi(helper.getLevel(),sentinel.getX()-70,sentinel.getY()-1,
+                    sentinel.getZ(),poi,true,cold,warm);
+        }
+        helper.assertTrue(helper.getLevel().getBlockState(sentinel).is(Blocks.DIAMOND_BLOCK),
+                "all procedural POI kinds must be rejected before writing terminal terrain");
+        helper.assertTrue(cold.isEmpty()&&warm.isEmpty(),"rejected ruins must not register shelters");
+        succeedAndLog(helper,"depotRejectsProceduralRuins");
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 200)
     public static void depotApproachSkyline(GameTestHelper helper) {
         var level = helper.getLevel();
         var generator = new SnowyPlainsChunkGenerator(level.getChunkSource().getGenerator().getBiomeSource());
@@ -2585,7 +2602,7 @@ public class SnowyTerrainGameTests {
         }
 
         for (int z = front - 14; z <= depotZ + 47; z++) {
-            for (int x = -4; x <= 4; x++) {
+            for (int x = -3; x <= 3; x++) {
                 for (int dy = 1; dy <= 9; dy++) {
                     var state = level.getBlockState(p.set(ox + x, bed + dy, z));
                     boolean rail = Math.abs(x) == 2 && dy == 1;
@@ -2596,6 +2613,21 @@ public class SnowyTerrainGameTests {
             }
         }
         assertTestChest(level, protectedInventory);
+        for(int edge:new int[]{-24,-16,-4,4,16,24}) {
+            helper.assertTrue(level.getBlockState(new BlockPos(ox+edge,bed+2,depotZ)).is(Blocks.YELLOW_TERRACOTTA),
+                    "platform edge must align with train floor at bed+2");
+        }
+        helper.assertTrue(level.getBlockState(new BlockPos(ox+12,bed+3,depotZ-46)).is(ModBlocks.DEPOT_BENCH.get()),
+                "bench must stand on raised platform");
+        int clocks=0;
+        for(int side:new int[]{-1,1})for(int section=0;section<12;section++) {
+            int z=depotZ-46+section*8;
+            if(level.getBlockState(new BlockPos(ox+side*37,bed+8,z)).is(ModBlocks.DEPOT_CLOCK.get()))clocks++;
+            helper.assertTrue(!level.getBlockState(new BlockPos(ox+side*13,bed+5,z)).is(ModBlocks.DEPOT_CLOCK.get()),
+                    "old repeated clock posts removed");
+        }
+        helper.assertTrue(clocks==4,"only four landmark clocks remain");
+
         for (int centre : new int[]{-20,20}) for (int dz : new int[]{-40,0,40}) {
             for (int dx : new int[]{-2,2}) {
                 helper.assertTrue(level.getBlockState(new BlockPos(ox+centre+dx,bed+1,depotZ+dz)).is(Blocks.RAIL),
@@ -2604,7 +2636,7 @@ public class SnowyTerrainGameTests {
                         "side track loading gauge must stay clear");
             }
         }
-        helper.assertTrue(level.getBlockState(new BlockPos(ox+11,bed+17,depotZ+38)).is(ModBlocks.DEPOT_TREE_STAR.get()),
+        helper.assertTrue(level.getBlockState(new BlockPos(ox+11,bed+19,depotZ+38)).is(ModBlocks.DEPOT_TREE_STAR.get()),
                 "large decorated tree must be on platform, not rails");
         helper.assertTrue(level.getBlockState(new BlockPos(ox+38,bed+3,depotZ)).is(ModBlocks.DEPOT_WALL.get()),
                 "giant hall must extend to both outer platforms");

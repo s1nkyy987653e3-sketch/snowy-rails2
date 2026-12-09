@@ -218,13 +218,8 @@ public class SnowyPlainsChunkGenerator extends ChunkGenerator {
                 float hillFade = RouteConstants.reliefFadeForDistance(foundationDistance, 12.0F);
                 float mtnFade = RouteConstants.terrainMountainFade(wx, foundationDistance);
 
-                // A flat snowy platform under the distant inhabited district. No water,
-                // hills or trees may intersect these silhouettes.
-                if (com.snowyrails.world.DepotApproachLayout.district(wx, wz)) {
-                    setSurfaceBlock(chunk, oceanFloor, worldSurface, cursor, lx, GROUND_Y, lz, SNOW_BLOCK);
-                    setSurfaceBlock(chunk, oceanFloor, worldSurface, cursor, lx, GROUND_Y + 1, lz, SNOW_LAYERS[1]);
-                    continue;
-                }
+                double cityBlend = com.snowyrails.world.DepotLandscape.weight(wx,wz);
+                riverD *= (float)(1-cityBlend);
 
                 // 1) Frozen River channel (carves straight underneath railway bridges too!)
                 if (riverD > 0.01F) {
@@ -268,13 +263,13 @@ public class SnowyPlainsChunkGenerator extends ChunkGenerator {
                 }
 
                 // The actual floor/rail/power footprint stays exact Y = 63, not its entire apron.
-                if (driftFade <= 0.005F) {
+                if (driftFade <= 0.005F && cityBlend <= 0) {
                     continue;
                 }
 
                 // Lakes still use the larger safety reservation, independent of the smaller
                 // relief footprint, so a naturally hilly apron never floods a building.
-                float lakeD = RouteConstants.lakeTerrainDepth(seed, wx, wz) * waterFade;
+                float lakeD = RouteConstants.lakeTerrainDepth(seed, wx, wz) * waterFade * (float)(1-cityBlend);
                 if (lakeD > 0.04F) {
                     float nDetail = RouteConstants.smoothValueNoise(seed ^ 0x44A10CL, wx / 8.0F, wz / 8.0F);
                     int bedY = Math.max(56, GROUND_Y - Math.round(lakeD * 7.2F));
@@ -361,12 +356,14 @@ public class SnowyPlainsChunkGenerator extends ChunkGenerator {
                 }
 
                 // Subtle frost/gravel windswept rim next to east shoulder
-                if (wx >= 9 && wx <= 11 && detail > 0.82F && broad < 0.34F && hillH < 0.3F) {
+                if (cityBlend <= 0 && wx >= 9 && wx <= 11 && detail > 0.82F && broad < 0.34F && hillH < 0.3F) {
                     setSurfaceBlock(chunk, oceanFloor, worldSurface, cursor, lx, GROUND_Y, lz, wx == 9 ? GRAVEL : PACKED_ICE);
                     continue;
                 }
 
                 float totalH = ((drift + ridge) * driftFade + apronDrift) * waterSuppress + hillH + mtnH;
+                if (cityBlend > 0) totalH = (float)(totalH*(1-cityBlend)
+                        + com.snowyrails.world.DepotLandscape.height(seed,wx,wz)*cityBlend);
                 int fullBlocks = (int) Math.floor(totalH);
                 int snowLayers = Math.round((totalH - fullBlocks) * 8.0F);
                 if (snowLayers >= 8) {
@@ -528,7 +525,8 @@ public class SnowyPlainsChunkGenerator extends ChunkGenerator {
         // 4. Refined Plains detailing: REDUCED stones & dried trees, varied lone snowy spruces, scenic lake/bank accents
         int cx = baseX + 8;
         int cz = baseZ + 8;
-        if (com.snowyrails.world.DepotApproachLayout.distance(cx, cz) > 24
+        if (!com.snowyrails.world.DepotApproachLayout.ruinOverlaps(baseX-16,baseX+31,baseZ-16,baseZ+31)
+                && com.snowyrails.world.DepotApproachLayout.distance(cx, cz) > 24
                 && (cx < -13 || cx > 9) && RouteConstants.sampleFlatTreeDensityAt(seed, cx, cz) <= 0.04F
                 && VillageLayout.surroundingForestDensity(cx, cz - VillageLayout.STATION_Z) <= 0.04F) {
             // 4a. Sparse, expressive glacial boulders (~4x rarer than 0.9.0 — no rocky spam!)

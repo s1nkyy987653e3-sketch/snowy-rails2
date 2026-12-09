@@ -8,7 +8,7 @@ import java.util.Random;
 public final class DepotApproachLayout {
     public static final int START_Z = 15900, END_Z = 20180;
     public static final int TERMINAL_START_Z = 19680;
-    public static final int MIN_X = 12, MAX_X = 280;
+    public static final int MIN_X = 12, MAX_X = 295;
     public static final int MAX_FLOORS = 7;
     private record Plan(long seed, List<House> houses) { }
     private static volatile Plan cached;
@@ -33,8 +33,9 @@ public final class DepotApproachLayout {
                 && Math.abs(x) <= MAX_X + 12;
     }
     public static int distance(int x, int z) {
-        int sx = z >= TERMINAL_START_Z ? Math.abs(x) : x;
-        return Math.max(Math.max(MIN_X - sx, sx - MAX_X), Math.max(START_Z - z, z - END_Z));
+        int east = Math.max(Math.max(MIN_X-x,x-MAX_X),Math.max(START_Z-z,z-END_Z));
+        int west = Math.max(Math.max(MIN_X+x,-x-MAX_X),Math.max(TERMINAL_START_Z-z,z-END_Z));
+        return Math.min(east,west);
     }
     public static boolean forestSide(int x, int z) {
         return x >= -160 && x <= -24 && z >= START_Z - 32 && z < TERMINAL_START_Z - 32;
@@ -42,7 +43,7 @@ public final class DepotApproachLayout {
     /** Gradual approach: roughly 110 blocks from rails after the yeti, 64 near town. */
     public static int firstRowX(int z) {
         double t = Math.max(0.0, Math.min(1.0, (z - START_Z) / (double) (TERMINAL_START_Z - START_Z)));
-        return 110 - (int) Math.round(46 * t);
+        return 125 - (int) Math.round(46 * t);
     }
     public static List<House> houses(long seed) {
         Plan plan = cached;
@@ -64,7 +65,7 @@ public final class DepotApproachLayout {
             // Seven genuinely separate depth layers on EACH side of the terminal.
             // Rear layers are a little taller so the skyline remains visible behind the front.
             for (int z = TERMINAL_START_Z; z < END_Z - 36; z += 42) {
-                int front = 64 - Math.min(12, Math.max(0, z - TERMINAL_START_Z) / 26);
+                int front = 79 - Math.min(12, Math.max(0, z - TERMINAL_START_Z) / 26);
                 for (int side : new int[]{-1, 1}) for (int row = 0; row < 7; row++) {
                     int width = 12 + random.nextInt(7);
                     int setback = front + row * 30 + random.nextInt(9);
@@ -78,6 +79,18 @@ public final class DepotApproachLayout {
             cached = new Plan(seed, immutable);
             return immutable;
         }
+    }
+    /** Before the 15-block setback: only for recognising previously generated facades. */
+    public static List<House> previousHouses(long seed) {
+        return houses(seed).stream().map(h -> new House(h.id(),h.x()+(h.x()<0?15:-15),
+                h.z(),h.width(),h.depth(),h.floors(),h.palette(),h.lights())).toList();
+    }
+    /** Full footprint overlap, not just the centre, of any generated ruin near the terminal. */
+    public static boolean ruinFree(int x, int z) {
+        return Math.abs(x) <= 400 && z >= 19300 && z <= 20500;
+    }
+    public static boolean ruinOverlaps(int minX,int maxX,int minZ,int maxZ) {
+        return minX<=400 && maxX>=-400 && minZ<=20500 && maxZ>=19300;
     }
     public static List<House> inChunk(List<House> houses, int bx, int bz) {
         return houses.stream().filter(h -> h.x() <= bx + 15 && h.x() + h.width() > bx

@@ -206,6 +206,7 @@ public final class RouteManager {
         }
         for (PoiSpec poi : route.getPois()) {
             if (budget <= 0) break;
+            if (DepotApproachLayout.ruinFree(poi.sideX(), poi.zOffset())) continue;
             if (!route.isPoiBuilt(poi.id()) || route.isBeaconPoiChecked(poi.id())
                     || Math.abs(poi.worldZ(route.getOriginZ()) - anchorZ) > 160.0) continue;
             if (RoofBeaconRetrofit.restorePoiIfLoaded(level, route, poi)) {
@@ -395,6 +396,15 @@ public final class RouteManager {
 
     private static void buildPoiNow(ServerLevel level, RouteSavedData route, PoiSpec poi) {
         if (route.isPoiBuilt(poi.id())) {
+            return;
+        }
+        // Keep the lived-in terminal and its approaches free of ALL procedural POIs.
+        // IDs remain stable for old saves; suppressed entries are simply marked handled.
+        if (DepotApproachLayout.ruinOverlaps(poi.sideX()-poi.depthOutwardX()-8,
+                poi.sideX()+poi.depthOutwardX()+8,poi.zOffset()-poi.clearHalfZ()-8,
+                poi.zOffset()+poi.clearHalfZ()+8)) {
+            route.markPoiBuilt(poi.id());
+            route.markBeaconPoiChecked(poi.id());
             return;
         }
         int ox = route.getOriginX();
@@ -593,7 +603,7 @@ public final class RouteManager {
         // or the ground of a station built by an older version.
         int landY = stationNum == 1
                 ? level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, landX, landZ)
-                : route.getBedY() + 1;
+                : route.getBedY() + (stationNum == 4 ? 3 : 1);
         return new BlockPos(landX, landY, landZ);
     }
 
@@ -610,6 +620,9 @@ public final class RouteManager {
             return null;
         }
         PoiSpec poi = pois.get(poiId);
+        if (DepotApproachLayout.ruinOverlaps(poi.sideX()-poi.depthOutwardX()-8,
+                poi.sideX()+poi.depthOutwardX()+8,poi.zOffset()-poi.clearHalfZ()-8,
+                poi.zOffset()+poi.clearHalfZ()+8)) return null;
         int ox = route.getOriginX();
         int by = route.isFlatWorld() ? SnowyPlainsChunkGenerator.GROUND_Y : route.getBedY();
         int pz = poi.worldZ(route.getOriginZ());

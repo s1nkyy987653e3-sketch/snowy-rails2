@@ -45,7 +45,7 @@ final class NorthernDepot {
         }
     }
     private static Upgrade progress(ServerLevel level) {
-        return level.getDataStorage().computeIfAbsent(Upgrade::load, Upgrade::new, "snowyrails_northern_depot_v1");
+        return level.getDataStorage().computeIfAbsent(Upgrade::load, Upgrade::new, "snowyrails_northern_depot_v2");
     }
 
     static void build(ServerLevel level, int ox, int by, int sz, List<RouteConstants.ShelterBox> warm) {
@@ -77,6 +77,12 @@ final class NorthernDepot {
             if (p.row <= BACK) {
                 // Require the whole row to be loaded; no giant synchronous chunk request.
                 for (int x = -38; x <= 38; x++) if (!loaded(level, c.ox + x, sz + p.row)) return;
+                if (p.row == FRONT) {
+                    for (var resident : level.getEntitiesOfClass(SurvivorEntity.class,
+                            new AABB(c.ox-38,by,sz+FRONT,c.ox+38,by+29,sz+BACK))) {
+                        if (resident.getRole() == SurvivorEntity.ROLE_DEPOT_RESIDENT) resident.discard();
+                    }
+                }
                 buildRow(c, p.row++);
             } else if (p.decoration < 12) {
                 for (int x = -38; x <= 38; x += 8) for (int z = FRONT; z <= BACK; z += 8)
@@ -124,14 +130,16 @@ final class NorthernDepot {
     static void buildRow(Canvas c, int z) {
         BlockState rail = Blocks.RAIL.defaultBlockState().setValue(RailBlock.SHAPE, RailShape.NORTH_SOUTH);
         for (int x = -38; x <= 38; x++) {
-            int lane = Math.abs(x) <= 4 ? 0 : Math.abs(x + 20) <= 3 ? -20 : Math.abs(x - 20) <= 3 ? 20 : 999;
+            int lane = Math.abs(x) <= 3 ? 0 : Math.abs(x + 20) <= 3 ? -20 : Math.abs(x - 20) <= 3 ? 20 : 999;
             int roof = 23 + (38 - Math.abs(x)) / 10;
             for (int y = -4; y <= 29; y++) {
                 // Shipyard train is elsewhere; this also protects a static train in the centre bay.
-                if (Math.abs(x) <= 4 && y >= 1 && y <= 10 && z < 48) continue;
+                if (Math.abs(x) <= 3 && y >= 1 && y <= 10 && z < 48) continue;
                 BlockState state = Blocks.AIR.defaultBlockState();
                 if (y < 0) state = Blocks.STONE_BRICKS.defaultBlockState();
                 else if (y == 0) state = lane != 999 ? Blocks.GRAVEL.defaultBlockState() : ModBlocks.DEPOT_FLOOR.get().defaultBlockState();
+                else if (lane == 999 && y <= 2) state = y == 2
+                        ? ModBlocks.DEPOT_FLOOR.get().defaultBlockState() : Blocks.STONE_BRICKS.defaultBlockState();
                 else if (y == roof) state = ModBlocks.DEPOT_WALL.get().defaultBlockState();
                 else if (y == roof + 1) state = Blocks.SNOW_BLOCK.defaultBlockState();
                 else if ((Math.abs(x) == 38 || z == BACK || z == FRONT) && y < roof) {
@@ -142,12 +150,18 @@ final class NorthernDepot {
                 }
                 put(c,x,y,z,state);
             }
+            if (z == FRONT && lane == 999 && Math.abs(x)<38 && loaded(c.level,c.ox+x,c.oz+z-2)) {
+                BlockState stair=Blocks.STONE_BRICK_STAIRS.defaultBlockState()
+                        .setValue(net.minecraft.world.level.block.StairBlock.FACING,Direction.SOUTH);
+                put(c,x,1,z-2,stair);
+                put(c,x,2,z-1,stair);
+            }
             if (lane != 999 && z <= 47) {
                 if (Math.abs(x - lane) == 2) put(c,x,1,z,rail);
                 if (Math.floorMod(z,2) == 0) put(c,x,0,z,Blocks.DARK_OAK_PLANKS);
             }
-            if (Math.abs(x) == 5 || Math.abs(x) == 16 || Math.abs(x) == 24)
-                put(c,x,0,z,Blocks.YELLOW_TERRACOTTA);
+            if (Math.abs(x) == 4 || Math.abs(x) == 16 || Math.abs(x) == 24)
+                put(c,x,2,z,Blocks.YELLOW_TERRACOTTA);
             if (Math.floorMod(z + 46, 12) == 0 && (Math.abs(x) == 8 || Math.abs(x) == 30)) {
                 for (int y=1;y<roof;y++) put(c,x,y,z,ModBlocks.DEPOT_COLUMN.get());
             }
@@ -158,21 +172,24 @@ final class NorthernDepot {
         }
     }
 
+    private static void putDecor(Canvas c,int x,int y,int z,Block block) { put(c,x,y+2,z,block); }
+    private static void putDecor(Canvas c,int x,int y,int z,BlockState state) { put(c,x,y+2,z,state); }
+
     private static void decorate(Canvas c, int section) {
         int z = -46 + section * 8;
         for (int side : new int[]{-1,1}) {
             Direction face = side < 0 ? Direction.EAST : Direction.WEST;
             // Every platform has benches, clocks and a timetable. Keep all three track envelopes empty.
             for (int x : new int[]{12,33}) {
-                for (int dz=0;dz<3;dz++) put(c,side*x,1,z+dz,
+                for (int dz=0;dz<3;dz++) putDecor(c,side*x,1,z+dz,
                         ModBlocks.DEPOT_BENCH.get().defaultBlockState().setValue(TrainChairBlock.FACING,face));
-                for (int y=1;y<=5;y++) put(c,side*(x+1),y,z,ModBlocks.DEPOT_COLUMN.get());
-                put(c,side*(x+1),3,z,facing(ModBlocks.DEPOT_TIMETABLE.get(),face));
-                put(c,side*(x+1),5,z,facing(ModBlocks.DEPOT_CLOCK.get(),face));
+                for (int y=1;y<=3;y++) putDecor(c,side*(x+1),y,z,ModBlocks.DEPOT_COLUMN.get());
+                putDecor(c,side*(x+1),3,z,facing(ModBlocks.DEPOT_TIMETABLE.get(),face));
             }
-            for (int x=7;x<=35;x++) put(c,side*x,7,z,facing(ModBlocks.DEPOT_GARLAND.get(),Direction.NORTH));
-            put(c,side*7,6,z,facing(ModBlocks.DEPOT_SIGN.get(),face));
-            put(c,side*37,6,z,facing(ModBlocks.DEPOT_CLOCK.get(),face));
+            for (int x=7;x<=35;x++) putDecor(c,side*x,7,z,facing(ModBlocks.DEPOT_GARLAND.get(),Direction.NORTH));
+            putDecor(c,side*7,6,z,facing(ModBlocks.DEPOT_SIGN.get(),face));
+            if (section == 2 || section == 8)
+                putDecor(c,side*37,6,z,facing(ModBlocks.DEPOT_CLOCK.get(),face));
             if (section % 3 == 0) kiosk(c,side,z);
         }
         if (section == 10) tree(c);
@@ -180,31 +197,31 @@ final class NorthernDepot {
 
     private static void kiosk(Canvas c, int side, int z) {
         for (int dx=29;dx<=36;dx++) for (int dz=z;dz<=z+4;dz++) {
-            put(c,side*dx,1,dz,Blocks.SPRUCE_PLANKS);
-            put(c,side*dx,5,dz,Blocks.DARK_OAK_SLAB);
-            if (dx == 36 || dz == z || dz == z+4) for (int y=2;y<=4;y++) put(c,side*dx,y,dz,Blocks.SPRUCE_PLANKS);
-            if (dx==29) { put(c,side*dx,2,dz,Blocks.DARK_OAK_PLANKS);put(c,side*dx,3,dz,Blocks.GLASS); }
+            putDecor(c,side*dx,1,dz,Blocks.SPRUCE_PLANKS);
+            putDecor(c,side*dx,5,dz,Blocks.DARK_OAK_SLAB);
+            if (dx == 36 || dz == z || dz == z+4) for (int y=2;y<=4;y++) putDecor(c,side*dx,y,dz,Blocks.SPRUCE_PLANKS);
+            if (dx==29) { putDecor(c,side*dx,2,dz,Blocks.DARK_OAK_PLANKS);putDecor(c,side*dx,3,dz,Blocks.GLASS); }
         }
-        put(c,side*29,4,z+2,facing(z<0 ? ModBlocks.DEPOT_KIOSK_FOOD.get():ModBlocks.DEPOT_KIOSK_NEWS.get(),side<0?Direction.EAST:Direction.WEST));
-        put(c,side*32,2,z+1,ModBlocks.TRAIN_SAMOVAR.get());
-        put(c,side*32,2,z+3,ModBlocks.TRAIN_BOOKSHELF.get());
-        put(c,side*33,4,z+2,Blocks.LANTERN);
+        putDecor(c,side*29,4,z+2,facing(z<0 ? ModBlocks.DEPOT_KIOSK_FOOD.get():ModBlocks.DEPOT_KIOSK_NEWS.get(),side<0?Direction.EAST:Direction.WEST));
+        putDecor(c,side*32,2,z+1,ModBlocks.TRAIN_SAMOVAR.get());
+        putDecor(c,side*32,2,z+3,ModBlocks.TRAIN_BOOKSHELF.get());
+        putDecor(c,side*33,4,z+2,Blocks.LANTERN);
     }
     private static void tree(Canvas c) {
         int tx=11,tz=38;
-        for(int y=1;y<=16;y++) put(c,tx,y,tz,Blocks.SPRUCE_LOG);
+        for(int y=1;y<=16;y++) putDecor(c,tx,y,tz,Blocks.SPRUCE_LOG);
         for(int y=3;y<=15;y++) {
             int r=Math.max(1,(17-y)/3);
             if(y%3==0)r++;
             for(int dx=-r;dx<=r;dx++) for(int dz=-r;dz<=r;dz++) {
                 if(Math.abs(dx)+Math.abs(dz)>r+1 || dx==0&&dz==0) continue;
-                put(c,tx+dx,y,tz+dz,Blocks.SPRUCE_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT,true));
+                putDecor(c,tx+dx,y,tz+dz,Blocks.SPRUCE_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT,true));
                 if ((Math.abs(dx)==r || Math.abs(dz)==r) && Math.floorMod(dx*7+dz*11+y,5)==0)
-                    put(c,tx+dx,y,tz+dz,(y+dx)%2==0?ModBlocks.DEPOT_ORNAMENT_RED.get():ModBlocks.DEPOT_ORNAMENT_GOLD.get());
+                    putDecor(c,tx+dx,y,tz+dz,(y+dx)%2==0?ModBlocks.DEPOT_ORNAMENT_RED.get():ModBlocks.DEPOT_ORNAMENT_GOLD.get());
             }
         }
-        put(c,tx,17,tz,ModBlocks.DEPOT_TREE_STAR.get());
-        for(int dx=-3;dx<=3;dx++) if(dx!=0)put(c,tx+dx,1,tz-3,dx%2==0?Blocks.RED_WOOL:Blocks.GREEN_WOOL);
+        putDecor(c,tx,17,tz,ModBlocks.DEPOT_TREE_STAR.get());
+        for(int dx=-3;dx<=3;dx++) if(dx!=0)putDecor(c,tx+dx,1,tz-3,dx%2==0?Blocks.RED_WOOL:Blocks.GREEN_WOOL);
     }
 
     private static int[] citySite(int n) {
@@ -232,7 +249,7 @@ final class NorthernDepot {
         String[] names={"Дежурная по станции","Пассажир","Проводник","Встречающий"};
         for(int side:new int[]{-1,1})for(int n=0;n<6;n++) {
             int x=side*(n%2==0?11:27),z=-32+n*14;
-            c.spawnDepotResident(x,1,z,x,1,z,3,n%3);
+            c.spawnDepotResident(x,3,z,x,3,z,3,n%3);
         }
         for(var resident:c.level.getEntitiesOfClass(SurvivorEntity.class,new AABB(c.ox-38,c.by,c.oz-52,c.ox+38,c.by+25,c.oz+58))) {
             if(resident.getRole()==SurvivorEntity.ROLE_DEPOT_RESIDENT) {
