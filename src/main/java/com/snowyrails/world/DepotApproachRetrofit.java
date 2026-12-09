@@ -10,12 +10,30 @@ import net.minecraft.world.level.chunk.LevelChunk;
 
 /** Budgeted migration of untouched, already explored scenery. Never requests chunks. */
 final class DepotApproachRetrofit {
-    private static final String KEY = "SnowyRailsDepotSkylineV1";
+    private static final class Progress extends net.minecraft.world.level.saveddata.SavedData {
+        private final net.minecraft.nbt.CompoundTag chunks = new net.minecraft.nbt.CompoundTag();
+        static Progress load(net.minecraft.nbt.CompoundTag tag) {
+            Progress p = new Progress();
+            p.chunks.merge(tag.getCompound("Chunks"));
+            return p;
+        }
+        @Override
+        public net.minecraft.nbt.CompoundTag save(net.minecraft.nbt.CompoundTag tag) {
+            tag.put("Chunks", chunks.copy());
+            return tag;
+        }
+        void mark(String key, int value) {
+            chunks.putInt(key, value);
+            setDirty();
+        }
+    }
     private DepotApproachRetrofit() { }
 
     static void applyNear(ServerLevel level, RouteSavedData route, double anchorZ) {
         if (!route.isFlatWorld() || route.getOriginX() != 0 || route.getOriginZ() != 0
                 || anchorZ < DepotApproachLayout.START_Z - 180 || anchorZ > DepotApproachLayout.END_Z + 180) return;
+        Progress saved = level.getDataStorage().computeIfAbsent(Progress::load, Progress::new,
+                "snowyrails_depot_skyline_v1");
         int centre = Math.floorDiv((int) anchorZ, 16);
         for (int offset = 0; offset <= 10; offset++) {
             for (int sign : new int[]{1, -1}) {
@@ -24,14 +42,14 @@ final class DepotApproachRetrofit {
                 for (int cx = 3; cx <= 8; cx++) {
                     LevelChunk chunk = level.getChunkSource().getChunkNow(cx, cz);
                     if (chunk == null) continue;
-                    int progress = chunk.getPersistentData().getInt(KEY);
+                    String key = cx + "," + cz;
+                    int progress = saved.chunks.getInt(key);
                     if (progress >= 256) continue;
                     int ground = SnowyPlainsChunkGenerator.GROUND_Y;
                     // Preserve player structures and existing POIs, including containers.
                     if (progress == 0 && !untouched(chunk, ground)) {
-                        chunk.getPersistentData().putInt(KEY, 256);
-                        chunk.setUnsaved(true);
-                        continue;
+                        saved.mark(key, 256);
+                        return;
                     }
                     var houses = DepotApproachLayout.houses(level.getSeed());
                     int end = Math.min(256, progress + 32);
@@ -47,8 +65,7 @@ final class DepotApproachRetrofit {
                             if (!level.getBlockState(pos).equals(state)) level.setBlock(pos, state, 2);
                         }
                     }
-                    chunk.getPersistentData().putInt(KEY, end);
-                    chunk.setUnsaved(true);
+                    saved.mark(key, end);
                     return;
                 }
             }
