@@ -671,5 +671,10 @@
   "block.snowyrails.rural_message_6": "Заброшенная деревня: message 6",
   "block.snowyrails.rural_message_7": "Заброшенная деревня: message 7",
   "block.snowyrails.rural_message_8": "Заброшенная деревня: message 8",
-  "block.snowyrails.rural_message_9": "Заброшенная деревня: message 9"
+  "block.snowyrails.rural_message_9": "Заброшенная деревня: message 9",
+  "item.snowyrails.dubles_100": "100 дублей",
+  "item.snowyrails.dubles_500": "500 дублей",
+  "item.snowyrails.dubles_1000": "1000 дублей",
+  "item.snowyrails.dubles_5000": "5000 дублей",
+  "entity.snowyrails.survivor.station_trader": "Торговец"
 }

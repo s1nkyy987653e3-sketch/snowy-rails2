@@ -671,5 +671,10 @@
   "block.snowyrails.rural_message_6": "Abandoned village: message 6",
   "block.snowyrails.rural_message_7": "Abandoned village: message 7",
   "block.snowyrails.rural_message_8": "Abandoned village: message 8",
-  "block.snowyrails.rural_message_9": "Abandoned village: message 9"
+  "block.snowyrails.rural_message_9": "Abandoned village: message 9",
+  "item.snowyrails.dubles_100": "100 Dubles",
+  "item.snowyrails.dubles_500": "500 Dubles",
+  "item.snowyrails.dubles_1000": "1000 Dubles",
+  "item.snowyrails.dubles_5000": "5000 Dubles",
+  "entity.snowyrails.survivor.station_trader": "Station trader"
 }

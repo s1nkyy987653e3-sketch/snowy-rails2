@@ -148,6 +148,7 @@ public final class RouteManager {
         YetiEncounter.ensureEncounter(level, route);
         YetiEncounter.tick(level, route);
         NorthernDepot.tick(level, route, shipWorldZ);
+        StationTraders.tick(level,route);
         StationTwoVillage.tick(level,route);
         TelevisionTower.tick(level, route);
         if (route.needsPowerLineRetrofit() && !level.players().isEmpty()) {
@@ -387,6 +388,7 @@ public final class RouteManager {
                 : sz + st.halfLengthZ() + 2;
         TrainBuilder.layRailsOnly(level, ox, by, railStart, railEnd);
         route.markStationBuilt(st.number());
+        StationTraders.ensure(level,route,st.number());
         route.markBeaconStationChecked(st.number()); // this builder already placed its roof markers
         if (st.number() == 1) route.markStationOneWallsChecked(); // new walls do not need the legacy upgrade
         if (st.number() == 3) {

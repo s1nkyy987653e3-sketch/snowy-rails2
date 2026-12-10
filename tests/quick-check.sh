@@ -42,6 +42,7 @@ run "radio distance and filtering"     bash tests/test-radio-acoustics.sh
 run "tv effects and speaker filter"    bash tests/test-tv-effects.sh
 run "tv models, sounds and lang"       python3 tests/test-tv-assets.py
 run "northern depot furniture and audio" python3 tests/test-depot-assets.py
+run "Dubles notes and currency loot" python3 tests/test-currency-assets.py
 
 echo
 if [ "$skip" -ne 0 ]; then

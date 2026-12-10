@@ -85,6 +85,9 @@ jobs:
       - name: Check abandoned rural models and translucent merchandise
         run: python3 tests/test-rural-assets.py
 
+      - name: Check Dubles currency assets and loot
+        run: python3 tests/test-currency-assets.py
+
       - name: Build mod JAR
         shell: bash
         run: |

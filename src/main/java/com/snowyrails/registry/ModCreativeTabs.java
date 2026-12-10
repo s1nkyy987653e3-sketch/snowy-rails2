@@ -19,6 +19,10 @@ public final class ModCreativeTabs {
                     .title(Component.translatable("itemGroup.snowyrails.main"))
                     .icon(() -> new ItemStack(ModItems.TEST_TICKET.get()))
                     .displayItems((parameters, output) -> {
+                        output.accept(ModItems.DUBLES_100.get());
+                        output.accept(ModItems.DUBLES_500.get());
+                        output.accept(ModItems.DUBLES_1000.get());
+                        output.accept(ModItems.DUBLES_5000.get());
                         // Train tools & interactive blocks (Stage 4)
                         output.accept(ModItems.TRAIN_DEPLOYER.get());
                         output.accept(ModItems.THROTTLE_LEVER.get());

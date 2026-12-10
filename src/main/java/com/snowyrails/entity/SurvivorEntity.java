@@ -58,6 +58,7 @@ public class SurvivorEntity extends PathfinderMob implements Merchant {
     public static final int ROLE_TRADER_FUEL = 2;
     public static final int ROLE_TRADER_MEDIC = 3;
     public static final int ROLE_TRADER_GEAR = 4;
+    public static final int ROLE_STATION_TRADER = 5;
 
     private static final EntityDataAccessor<Integer> DATA_VARIANT =
             SynchedEntityData.defineId(SurvivorEntity.class, EntityDataSerializers.INT);
@@ -116,13 +117,13 @@ public class SurvivorEntity extends PathfinderMob implements Merchant {
     }
 
     public int getRole() {
-        return Mth.clamp(this.entityData.get(DATA_ROLE), ROLE_HOUSE_RESIDENT, ROLE_TRADER_GEAR);
+        return Mth.clamp(this.entityData.get(DATA_ROLE), ROLE_HOUSE_RESIDENT, ROLE_STATION_TRADER);
     }
 
     public void setRole(int role) {
-        int clamped = Mth.clamp(role, ROLE_HOUSE_RESIDENT, ROLE_TRADER_GEAR);
+        int clamped = Mth.clamp(role, ROLE_HOUSE_RESIDENT, ROLE_STATION_TRADER);
         // Legacy depot merchants become ordinary residents; the terminal has no trading.
-        if (clamped >= ROLE_TRADER_FUEL) clamped = ROLE_DEPOT_RESIDENT;
+        if (clamped >= ROLE_TRADER_FUEL && clamped <= ROLE_TRADER_GEAR) clamped = ROLE_DEPOT_RESIDENT;
         this.entityData.set(DATA_ROLE, clamped);
         if (clamped == ROLE_DEPOT_RESIDENT) {
             this.setCustomName(Component.literal("Житель Северной"));
@@ -131,6 +132,7 @@ public class SurvivorEntity extends PathfinderMob implements Merchant {
         this.offers = null;
         if (clamped >= ROLE_TRADER_FUEL) {
             String nameKey = switch (clamped) {
+                case ROLE_STATION_TRADER -> "entity.snowyrails.survivor.station_trader";
                 case ROLE_TRADER_FUEL -> "entity.snowyrails.survivor.trader_fuel";
                 case ROLE_TRADER_MEDIC -> "entity.snowyrails.survivor.trader_medic";
                 default -> "entity.snowyrails.survivor.trader_gear";
@@ -253,6 +255,9 @@ public class SurvivorEntity extends PathfinderMob implements Merchant {
         super.addAdditionalSaveData(tag);
         tag.putInt("Variant", getVariant());
         tag.putInt("Role", getRole());
+        if(getRole()==ROLE_STATION_TRADER && offers!=null) {
+            tag.put("MoneyOffers",offers.createTag());tag.putLong("MoneyRestock",lastRestockTick);
+        }
         tag.putInt("HomeRadius", homeRadius);
         if (homePos != null) {
             tag.putInt("HomeX", homePos.getX());
@@ -267,6 +272,9 @@ public class SurvivorEntity extends PathfinderMob implements Merchant {
         setVariant(tag.getInt("Variant"));
         if (tag.contains("Role")) {
             setRole(tag.getInt("Role"));
+        }
+        if(getRole()==ROLE_STATION_TRADER && tag.contains("MoneyOffers")) {
+            offers=new MerchantOffers(tag.getCompound("MoneyOffers"));lastRestockTick=tag.getLong("MoneyRestock");
         }
         homeRadius = Mth.clamp(tag.contains("HomeRadius") ? tag.getInt("HomeRadius") : 4, 1, 14);
         if (tag.contains("HomeX")) {
@@ -310,6 +318,7 @@ public class SurvivorEntity extends PathfinderMob implements Merchant {
     private MerchantOffers buildOffersForRole(int role) {
         MerchantOffers list = new MerchantOffers();
         switch (role) {
+            case ROLE_STATION_TRADER -> { return com.snowyrails.economy.DublesEconomy.offers(); }
             case ROLE_TRADER_FUEL -> {
                 list.add(new MerchantOffer(new ItemStack(ModItems.SCRAP_METAL.get(), 2),
                         new ItemStack(Items.COAL, 6), 64, 0, 0.0F));

@@ -35,6 +35,11 @@ public final class ModItems {
             () -> new Item(new Item.Properties().stacksTo(1))
     );
 
+    public static final RegistryObject<Item> DUBLES_100 = ITEMS.register("dubles_100",()->new Item(new Item.Properties()));
+    public static final RegistryObject<Item> DUBLES_500 = ITEMS.register("dubles_500",()->new Item(new Item.Properties()));
+    public static final RegistryObject<Item> DUBLES_1000 = ITEMS.register("dubles_1000",()->new Item(new Item.Properties()));
+    public static final RegistryObject<Item> DUBLES_5000 = ITEMS.register("dubles_5000",()->new Item(new Item.Properties()));
+
     // Stage 2: Tier 1 — Starter Winter Clothing (Full set: 30s)
     public static final RegistryObject<Item> STARTER_HAT = registerArmor("starter_hat", ModArmorMaterials.STARTER, ArmorItem.Type.HELMET);
     public static final RegistryObject<Item> STARTER_COAT = registerArmor("starter_coat", ModArmorMaterials.STARTER, ArmorItem.Type.CHESTPLATE);

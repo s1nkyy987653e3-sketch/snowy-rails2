@@ -87,6 +87,40 @@ public class SnowyTerrainGameTests {
             Heightmap.Types.WORLD_SURFACE_WG, Heightmap.Types.OCEAN_FLOOR_WG
     };
 
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void dublesMerchantsPersistAndExchange(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var notes=new net.minecraft.world.item.Item[]{ModItems.DUBLES_100.get(),ModItems.DUBLES_500.get(),ModItems.DUBLES_1000.get(),ModItems.DUBLES_5000.get()};
+        int[] values={100,500,1000,5000};
+        for(int n=0;n<4;n++)require(com.snowyrails.economy.DublesEconomy.value(new ItemStack(notes[n],3))==values[n]*3,"currency nominal incorrect");
+        var offers=com.snowyrails.economy.DublesEconomy.offers();int exchanges=0;
+        for(var offer:offers) {
+            int paid=com.snowyrails.economy.DublesEconomy.value(offer.getBaseCostA());
+            int received=com.snowyrails.economy.DublesEconomy.value(offer.getResult());
+            if(paid>0&&received>0){require(paid==received,"exchange creates/destroys money");exchanges++;}
+        }
+        require(exchanges==6,"each denomination must support both directions of exchange");
+        int ox=14592,by=210,oz=9600;
+        var route=new RouteSavedData();route.reset(ox,by,oz,level.getSeed(),false);
+        for(int station=1;station<=4;station++) {
+            int x=14,z=station*5000+2,dy=station==4?3:1;
+            if(station==2){var shop=VillageLayout.houses().stream().filter(h->h.type()==VillageLayout.HouseType.SHOP_HOUSE).findFirst().orElseThrow();x=shop.x()+1;z=10000+shop.z()+2;}
+            if(station==3)z=15000-25;
+            if(station==4){x=12;z=20000-10;}
+            makeFixtureGround(level,ox+x-2,oz+z-2,ox+x+2,oz+z+2,by+dy-1);
+            route.markStationBuilt(station);
+            var trader=com.snowyrails.world.StationTraders.ensure(level,route,station);
+            require(trader!=null&&trader.isTrader()&&trader.getRole()==com.snowyrails.entity.SurvivorEntity.ROLE_STATION_TRADER,"station merchant not created");
+            require(com.snowyrails.world.StationTraders.ensure(level,route,station)==trader,"duplicate merchant created");
+            require(trader.getOffers().size()==offers.size(),"merchant has wrong catalogue");
+            trader.getOffers().get(0).increaseUses();
+            CompoundTag tag=new CompoundTag();trader.addAdditionalSaveData(tag);
+            var loaded=ModEntities.SURVIVOR.get().create(level);loaded.readAdditionalSaveData(tag);
+            require(loaded.isTrader()&&loaded.getOffers().get(0).getUses()==1,"merchant role/stock lost on reload");
+        }
+        succeedAndLog(helper,"dublesMerchantsPersistAndExchange");
+    }
+
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void towerCompletesInOnePass(GameTestHelper helper) {
         var level=helper.getLevel();int ox=12288,by=80,oz=-7712;
