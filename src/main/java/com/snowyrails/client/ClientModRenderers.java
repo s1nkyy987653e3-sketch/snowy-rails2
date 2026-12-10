@@ -54,7 +54,6 @@ public final class ClientModRenderers {
     public static void onClientSetup(FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
             MenuScreens.register(ModMenus.TRAIN_WORKBENCH.get(), TrainWorkbenchScreen::new);
-            MenuScreens.register(net.minecraft.world.inventory.MenuType.MERCHANT,com.snowyrails.client.screen.StationMerchantScreen::new);
             ClientRadioManager.ensureFolderExists();
             ClientTvManager.ensureFolderExists();
         });
