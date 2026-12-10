@@ -18,7 +18,7 @@ for p in states:
  assert (Path('src/main/resources/data/snowyrails/loot_tables/blocks')/p.name).exists()
  for lang in ['ru_ru','en_us']:assert 'block.snowyrails.'+p.stem in json.loads((r/f'lang/{lang}.json').read_text())
 src=Path('src/main/java/com/snowyrails/world/StartingMansion.java').read_text()
-assert 'furnish(' not in src and 'christmasTree' not in src
+assert 'ReferenceHouseInterior.build' in src
 assert 'ReferenceVersion' in src and 'replaceConfirmed' in src
 assert 'MIN_X=-69' in src
-print('Reference exterior: 15 architectural assets, two complete stair state sets, empty interior and confirmed-replacement guards OK')
+print('Reference exterior: 15 architectural assets, two complete stair state sets, one-time interior and confirmed-replacement guards OK')

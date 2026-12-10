@@ -733,5 +733,17 @@
   "block.snowyrails.reference_rooflight": "Дом: мансардное окно",
   "block.snowyrails.reference_flue": "Дом: дымовая труба",
   "block.snowyrails.reference_flue_cap": "Дом: колпак трубы",
-  "block.snowyrails.reference_wall_light": "Дом: фасадный светильник"
+  "block.snowyrails.reference_wall_light": "Дом: фасадный светильник",
+  "block.snowyrails.holiday_rug_red": "Красный новогодний ковёр — снежинки",
+  "block.snowyrails.holiday_rug_green": "Зелёный новогодний ковёр — снежинки",
+  "block.snowyrails.holiday_fir_bough": "Объёмная хвойная ветвь с огнями",
+  "block.snowyrails.holiday_garland": "Хвойная гирлянда с огнями",
+  "block.snowyrails.holiday_wreath": "Новогодний венок",
+  "block.snowyrails.holiday_stocking": "Праздничный носок",
+  "block.snowyrails.holiday_place_setting": "Сервировка с праздничной салфеткой",
+  "block.snowyrails.holiday_car_front": "Современный автомобиль: front",
+  "block.snowyrails.holiday_car_hood": "Современный автомобиль: hood",
+  "block.snowyrails.holiday_car_cabin": "Современный автомобиль: cabin",
+  "block.snowyrails.holiday_car_seats": "Современный автомобиль: seats",
+  "block.snowyrails.holiday_car_rear": "Современный автомобиль: rear"
 }

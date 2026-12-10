@@ -161,7 +161,7 @@ public class SnowyTerrainGameTests {
     }
 
     @GameTest(template="empty",timeoutTicks=200)
-    public static void modernMansionHasEmptyReferenceExterior(GameTestHelper helper) {
+    public static void modernMansionHasPlannedFestiveInterior(GameTestHelper helper) {
         var level=helper.getLevel();int ox=26016,by=220,oz=25120;
         var route=new RouteSavedData();route.reset(ox,by,oz,level.getSeed(),false);
         clearFixtureBox(level,ox-69,by-3,oz-17,ox-35,by+23,oz+17);
@@ -172,15 +172,53 @@ public class SnowyTerrainGameTests {
         int roofs=0,white=0,slate=0;
         for(int x=-69;x<=-35;x++)for(int z=-17;z<=17;z++)for(int y=1;y<=23;y++) {
             var pos=new BlockPos(ox+x,by+y,oz+z);var state=level.getBlockState(pos);
-            require(level.getBlockEntity(pos)==null,"empty reference house contains storage or furniture BE");
-            require(!state.is(Blocks.SPRUCE_LEAVES)&&!state.is(Blocks.WHITE_BED),"old tree or furniture returned");
             if(state.is(ModBlocks.REFERENCE_ROOF_STAIRS.get()))roofs++;
             if(state.is(ModBlocks.REFERENCE_STUCCO.get()))white++;
             if(state.is(ModBlocks.REFERENCE_SLATE.get()))slate++;
         }
         require(roofs>300&&white>200&&slate>80,"missing pitched tile roofs or reference materials");
-        for(int[] p:new int[][]{{35,2,8},{44,2,10},{45,2,-8},{49,7,9}})
-            require(level.getBlockState(new BlockPos(ox-10-p[0],by+p[1],oz+p[2])).isAir(),"interior must stay empty");
+        java.util.function.Function<int[],net.minecraft.world.level.block.state.BlockState> sample=p->
+                level.getBlockState(new BlockPos(ox-35-p[2],by+p[1],oz+p[0]-17));
+        for(int u=24;u<=31;u++)for(int y=6;y<=8;y++)
+            require(sample.apply(new int[]{u,y,11}).isAir(),"great room lost its double-height void");
+        require(sample.apply(new int[]{27,14,7}).is(ModBlocks.MANSION_FIXTURES.get("star").get()),"ceiling-height tree topper missing");
+        require(sample.apply(new int[]{24,1,4}).is(ModBlocks.HOUSE_DETAILS.get("rug_red").get()),"red festive rug missing");
+        require(sample.apply(new int[]{24,1,18}).is(ModBlocks.HOUSE_DETAILS.get("rug_green").get()),"green festive rug missing");
+        for(int u=2;u<=10;u++)require(sample.apply(new int[]{u,7,28}).is(ModBlocks.MANSION_FIXTURES.get("wardrobe").get()),"full-wall wardrobe missing");
+        for(int u=5;u<=6;u++)for(int v=22;v<=23;v++)require(sample.apply(new int[]{u,7,v}).is(Blocks.RED_BED),"double bed missing half");
+        for(String name:new String[]{"fridge","oven","hob","sink","hood"}) {
+            int v=switch(name){case "fridge"->15;case "sink"->20;default->18;};
+            int y=switch(name){case "hob","sink"->2;case "hood"->4;default->1;};
+            require(sample.apply(new int[]{2,y,v}).is(ModBlocks.MANSION_FIXTURES.get(name).get()),"kitchen missing "+name);
+        }
+        require(sample.apply(new int[]{3,1,24}).is(ModBlocks.MANSION_FIXTURES.get("toilet").get()),"bathroom toilet missing");
+        require(sample.apply(new int[]{3,1,29}).is(ModBlocks.MANSION_FIXTURES.get("shower").get()),"walk-in shower missing");
+        require(sample.apply(new int[]{22,1,14}).is(Blocks.CAMPFIRE)&&sample.apply(new int[]{21,4,14}).is(Blocks.BRICKS),"brick fireplace missing");
+        for(int i=0;i<5;i++)require(sample.apply(new int[]{5+i,1,4}).is(ModBlocks.HOUSE_DETAILS.get(new String[]{"car_front","car_hood","car_cabin","car_seats","car_rear"}[i]).get()),"parked car section missing");
+        // Ground circulation to every room, treating closed internal doors as openable.
+        var walkQueue=new java.util.ArrayDeque<BlockPos>();var walkSeen=new java.util.HashSet<BlockPos>();
+        walkQueue.add(new BlockPos(ox-41,by+1,oz-1));
+        while(!walkQueue.isEmpty()) {
+            var p=walkQueue.removeFirst();if(!walkSeen.add(p))continue;
+            if(walkSeen.size()>3000)throw new AssertionError("ground circulation escaped house");
+            for(var d:net.minecraft.core.Direction.Plane.HORIZONTAL) {
+                var q=p.relative(d);
+                if(q.getX()<ox-69||q.getX()>ox-35||q.getZ()<oz-17||q.getZ()>oz+17)continue;
+                boolean clear=true;
+                for(int head=0;head<=1;head++) {
+                    var pos=q.above(head);var bs=level.getBlockState(pos);
+                    if(bs.getBlock() instanceof net.minecraft.world.level.block.DoorBlock)continue;
+                    if(!bs.getCollisionShape(level,pos).isEmpty())clear=false;
+                }
+                if(clear&&!walkSeen.contains(q))walkQueue.add(q);
+            }
+        }
+        for(int[] uv:new int[][]{{25,11},{6,17},{8,26},{13,14}})
+            require(walkSeen.contains(new BlockPos(ox-35-uv[1],by+1,oz+uv[0]-17)),"unreachable ground room "+java.util.Arrays.toString(uv));
+        for(int step=0;step<6;step++)for(int u=13;u<=14;u++) {
+            require(sample.apply(new int[]{u,1+step,15+step}).is(Blocks.OAK_STAIRS),"broken staircase");
+            for(int head=1;head<=2;head++)require(sample.apply(new int[]{u,1+step+head,15+step}).isAir(),"stair headroom obstructed");
+        }
         require(level.getBlockState(new BlockPos(ox-36,by+10,oz+9)).is(ModBlocks.REFERENCE_GLASS.get()),"upper front gable window missing");
         require(level.getBlockState(new BlockPos(ox-43,by+3,oz-9)).is(ModBlocks.REFERENCE_GARAGE.get()),"set-back garage door missing");
         require(level.getBlockState(new BlockPos(ox-40,by+1,oz-1)).is(Blocks.DARK_OAK_DOOR),"accessible glazed-link entrance missing");
@@ -207,7 +245,7 @@ public class SnowyTerrainGameTests {
         clearFixtureBox(level,ox+59,by-3,oz-17,ox+93,by+23,oz+17);
         var chest=new BlockPos(ox+59,by+1,oz);level.setBlock(chest,Blocks.CHEST.defaultBlockState(),2);
         require(!com.snowyrails.world.StartingMansion.buildStep(level,occupied,128)&&level.getBlockState(chest).is(Blocks.CHEST),"automatic placement bulldozed occupied plot");
-        succeedAndLog(helper,"modernMansionHasEmptyReferenceExterior");
+        succeedAndLog(helper,"modernMansionHasPlannedFestiveInterior");
     }
 
     @GameTest(template="empty",timeoutTicks=100)

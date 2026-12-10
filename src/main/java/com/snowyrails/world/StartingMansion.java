@@ -9,7 +9,7 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.saveddata.SavedData;
 
-/** Budgeted reference-photo exterior. Old furnished mansions are replaced only by explicit command. */
+/** Budgeted photo-house shell and planned festive interior; existing completed sites remain protected. */
 public final class StartingMansion {
     public static final int MIN_X=-69,MAX_X=-35,MIN_Z=-17,MAX_Z=17,MAX_Y=23;
     private static final int WIDTH=35,COLUMNS=1225;
@@ -81,7 +81,7 @@ public final class StartingMansion {
         }
         state.putInt("Column",column);
         if(column==COLUMNS) {
-            finish(level,ox,by,oz);state.putBoolean("Complete",true);
+            finish(level,ox,by,oz);ReferenceHouseInterior.build(level,ox,by,oz);state.putInt("InteriorVersion",1);state.putBoolean("Complete",true);
         }
         progress.sites.put(key(route),state);progress.setDirty();return state.getBoolean("Complete");
     }
@@ -111,6 +111,6 @@ public final class StartingMansion {
         c.deco(-10-(32),3,-4,ModBlocks.REFERENCE_DETAILS.get("wall_light").get(),Direction.EAST);
         c.deco(-10-(29),3,-3,ModBlocks.REFERENCE_DETAILS.get("wall_light").get(),Direction.EAST);
         for(int v=0;v<8;v++)for(int u:new int[]{6,10})c.set(-10-(25+v),0,u-17,Blocks.POLISHED_ANDESITE);
-        // No furniture, tree, presents, lighting fixtures or partitions inside the shell.
+        // Interior is installed once, after the complete exterior and entrance.
     }
 }

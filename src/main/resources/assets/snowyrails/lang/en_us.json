@@ -733,5 +733,17 @@
   "block.snowyrails.reference_rooflight": "Reference house: rooflight",
   "block.snowyrails.reference_flue": "Reference house: flue",
   "block.snowyrails.reference_flue_cap": "Reference house: flue cap",
-  "block.snowyrails.reference_wall_light": "Reference house: wall light"
+  "block.snowyrails.reference_wall_light": "Reference house: wall light",
+  "block.snowyrails.holiday_rug_red": "Holiday home: rug red",
+  "block.snowyrails.holiday_rug_green": "Holiday home: rug green",
+  "block.snowyrails.holiday_fir_bough": "Holiday home: fir bough",
+  "block.snowyrails.holiday_garland": "Holiday home: garland",
+  "block.snowyrails.holiday_wreath": "Holiday home: wreath",
+  "block.snowyrails.holiday_stocking": "Holiday home: stocking",
+  "block.snowyrails.holiday_place_setting": "Holiday home: place setting",
+  "block.snowyrails.holiday_car_front": "Holiday home: car front",
+  "block.snowyrails.holiday_car_hood": "Holiday home: car hood",
+  "block.snowyrails.holiday_car_cabin": "Holiday home: car cabin",
+  "block.snowyrails.holiday_car_seats": "Holiday home: car seats",
+  "block.snowyrails.holiday_car_rear": "Holiday home: car rear"
 }

@@ -103,6 +103,9 @@ jobs:
       - name: Check reference-photo house exterior
         run: python3 tests/test-reference-house-assets.py
 
+      - name: Check festive house interior assets
+        run: python3 tests/test-holiday-interior.py
+
       - name: Build mod JAR
         shell: bash
         run: |

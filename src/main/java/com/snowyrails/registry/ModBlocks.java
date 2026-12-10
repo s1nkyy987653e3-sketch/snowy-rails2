@@ -90,6 +90,18 @@ public final class ModBlocks {
         }
         return java.util.Collections.unmodifiableMap(result);
     }
+    public static final java.util.Map<String,RegistryObject<Block>> HOUSE_DETAILS=registerHouseDetails();
+    private static java.util.Map<String,RegistryObject<Block>> registerHouseDetails() {
+        var result=new java.util.LinkedHashMap<String,RegistryObject<Block>>();
+        for(String name:new String[]{"rug_red","rug_green","garland","wreath","stocking","place_setting","fir_bough","car_front","car_hood","car_cabin","car_seats","car_rear"}) {
+            var props=BlockBehaviour.Properties.copy(Blocks.OAK_PLANKS).noOcclusion();
+            if(!name.startsWith("car_"))props.noCollission();
+            if(name.equals("garland")||name.equals("fir_bough"))props.lightLevel(state->7);
+            final var properties=props;
+            result.put(name,BLOCKS.register("holiday_"+name,()->new com.snowyrails.block.HouseDetailBlock(name,properties)));
+        }
+        return java.util.Collections.unmodifiableMap(result);
+    }
     public static final java.util.Map<String,RegistryObject<Block>> MANSION_FIXTURES=registerMansionFixtures();
     private static java.util.Map<String,RegistryObject<Block>> registerMansionFixtures() {
         var result=new java.util.LinkedHashMap<String,RegistryObject<Block>>();
