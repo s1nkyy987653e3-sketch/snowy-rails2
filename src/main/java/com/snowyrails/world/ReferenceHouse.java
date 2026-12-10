@@ -78,6 +78,11 @@ public final class ReferenceHouse {
         // Continuous full-block roof backing closes stair half-voxel gaps and roof valleys.
         if(envelope>0&&y==envelope-1)
             result=ModBlocks.REFERENCE_TILE.get().defaultBlockState();
+        // Vertical valley/overhang closures where one roof ends above the other.
+        int adjacent=Math.min(Math.min(envelope(u-1,v),envelope(u+1,v)),
+                Math.min(envelope(u,v-1),envelope(u,v+1)));
+        if(envelope>0&&adjacent>0&&y>=adjacent&&y<envelope)
+            result=ModBlocks.REFERENCE_TILE.get().defaultBlockState();
         // Full gable boundary to the underside of the roof, including wing junctions.
         boolean boundaryRight=right&&(u==20||u==33||v==1||v==28);
         boolean boundaryLeft=left&&(u==1||u==24||v==13||v==31);
@@ -91,6 +96,13 @@ public final class ReferenceHouse {
             result=ModBlocks.REFERENCE_STUCCO.get().defaultBlockState();
         // Exposed interior eave/ceiling uses matching inverted stair courses, not a flat lid.
         return result;
+    }
+    private static int envelope(int u,int v) {
+        int right=u>=19&&u<=34&&v>=0&&v<=29?10+Math.min(u-20,33-u):1000;
+        int left=v>=12&&v<=32&&u>=0&&u<=25?8+Math.min(v-13,31-v):1000;
+        if(right==1000)return left;
+        if(left==1000)return right;
+        return Math.max(right,left);
     }
     public static BlockState stairs(Block block,Direction facing,Half half) {
         return block.defaultBlockState().setValue(StairBlock.FACING,facing).setValue(StairBlock.HALF,half).setValue(StairBlock.SHAPE,StairsShape.STRAIGHT);

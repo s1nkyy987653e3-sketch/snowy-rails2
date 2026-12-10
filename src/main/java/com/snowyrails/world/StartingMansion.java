@@ -104,7 +104,7 @@ public final class StartingMansion {
         }
         c.deco(-10-(35),13,5,ModBlocks.REFERENCE_DETAILS.get("rooflight").get(),Direction.NORTH);
         // Twin chimney/extractor silhouettes above the rear ridge.
-        for(int y=16;y<=20;y++)c.deco(-10-(47),y,-7,ModBlocks.REFERENCE_DETAILS.get("flue").get(),Direction.NORTH);
+        for(int y=18;y<=20;y++)c.deco(-10-(47),y,-7,ModBlocks.REFERENCE_DETAILS.get("flue").get(),Direction.NORTH);
         c.deco(-10-(47),21,-7,ModBlocks.REFERENCE_DETAILS.get("flue_cap").get(),Direction.NORTH);
         for(int y=16;y<=19;y++)c.set(-10-(46),y,-10,ModBlocks.REFERENCE_FRAME.get());
         // Garage control, entry wall lights and paving/tire-track detailing.
