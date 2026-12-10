@@ -342,7 +342,7 @@ public class SnowyTerrainGameTests {
         var forced=new java.util.ArrayList<net.minecraft.world.level.ChunkPos>();
         var route=new RouteSavedData();route.reset(ox,by,oz,level.getSeed(),false);
         for(int station=1;station<=4;station++) {
-            if(station<=3){route.markStationBuilt(station);require(com.snowyrails.world.StationTraders.ensure(level,route,station)==null,"early-station trader must be absent");ids.add(null);continue;}
+            if(station==3){route.markStationBuilt(station);require(com.snowyrails.world.StationTraders.ensure(level,route,station)==null,"city trader must remain absent");ids.add(null);continue;}
             int x=14,z=station*5000+2,dy=station==4?3:1;
             if(station==2){var shop=VillageLayout.houses().stream().filter(h->h.type()==VillageLayout.HouseType.SHOP_HOUSE).findFirst().orElseThrow();x=shop.x()+1;z=10000+shop.z()+2;}
             if(station==3)z=15000-25;
@@ -357,6 +357,8 @@ public class SnowyTerrainGameTests {
             require(repeated==null||repeated==trader,"duplicate merchant created while entity insertion is pending");
             ids.add(trader.getUUID());
             require(trader.getOffers().size()==offers.size(),"merchant has wrong catalogue");
+            require(trader.getPersistentData().getInt("DoublesStationRevision")==1,"restored trader migration revision missing");
+
             trader.getOffers().get(0).increaseUses();
             CompoundTag tag=new CompoundTag();trader.addAdditionalSaveData(tag);
             var loaded=ModEntities.SURVIVOR.get().create(level);loaded.readAdditionalSaveData(tag);
@@ -367,7 +369,7 @@ public class SnowyTerrainGameTests {
         helper.runAfterDelay(20,()-> {
             try {
                 for(int station=1;station<=4;station++) {
-                    if(station<=3)continue;
+                    if(station==3)continue;
                     var loaded=level.getEntity(ids.get(station-1));
                     require(loaded!=null&&com.snowyrails.world.StationTraders.ensure(level,route,station)==loaded,
                             "merchant UUID not retained in visible entity chunk, station "+station);

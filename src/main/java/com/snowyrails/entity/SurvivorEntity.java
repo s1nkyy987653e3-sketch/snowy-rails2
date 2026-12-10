@@ -317,11 +317,17 @@ public class SurvivorEntity extends PathfinderMob implements Merchant {
 
     @Override public void aiStep() {
         super.aiStep();
+        if(!level().isClientSide&&getRole()==ROLE_STATION_TRADER) {
+            int station=getPersistentData().getInt("DoublesStation");
+            // Old frozen UUID slots were retired in 0.23.0. The restored generation
+            // has independent saved slots; late-loading old copies must not survive.
+            if((station==1||station==2)&&getPersistentData().getInt("DoublesStationRevision")<1){discard();return;}
+        }
         if(level() instanceof net.minecraft.server.level.ServerLevel server) {
             var route=com.snowyrails.world.RouteSavedData.get(server);
             if(route.isInitialized())for(int station=1;station<=3;station++) {
                 double x=homePos==null?getX():homePos.getX(),z=homePos==null?getZ():homePos.getZ();
-                if(Math.abs(x-route.getOriginX())<=150&&Math.abs(z-route.getOriginZ()-station*5000)<=140) {
+                if((station==3||getRole()!=ROLE_STATION_TRADER)&&Math.abs(x-route.getOriginX())<=150&&Math.abs(z-route.getOriginZ()-station*5000)<=140) {
                     discard();return;
                 }
             }

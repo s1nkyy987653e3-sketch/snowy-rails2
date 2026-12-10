@@ -26,9 +26,9 @@ public final class StationTraders {
         }
     }
     public static SurvivorEntity ensure(ServerLevel level,RouteSavedData route,int station) {
-        if(station<1||station>4||!route.isStationBuilt(station)||station==1||station==2)return null;
+        if(station<1||station>4||!route.isStationBuilt(station))return null;
         Progress p=level.getDataStorage().computeIfAbsent(Progress::load,Progress::new,"snowyrails_station_traders_v1");
-        String key=route.getOriginX()+","+route.getOriginZ()+","+station;
+        String key=route.getOriginX()+","+route.getOriginZ()+","+station+((station==1||station==2)?",restored-v1":"");
         if(station==3) {
             if(p.traders.hasUUID(key)) {
                 var old=level.getEntity(p.traders.getUUID(key));if(old instanceof SurvivorEntity)old.discard();
@@ -63,6 +63,7 @@ public final class StationTraders {
         trader.setNoAi(true);trader.setInvulnerable(true);trader.setPersistenceRequired();
         trader.moveTo(spot.getX()+0.5,spot.getY(),spot.getZ()+0.5,90,0);trader.setYHeadRot(90);
         trader.getPersistentData().putInt("DoublesStation",station);
+        trader.getPersistentData().putInt("DoublesStationRevision",1);
         if(!level.addFreshEntity(trader))return null;
         p.traders.putUUID(key,trader.getUUID());p.setDirty();return trader;
     }
