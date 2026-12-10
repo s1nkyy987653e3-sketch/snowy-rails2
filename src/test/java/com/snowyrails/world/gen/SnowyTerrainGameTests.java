@@ -88,6 +88,38 @@ public class SnowyTerrainGameTests {
     };
 
     @GameTest(template="empty",timeoutTicks=100)
+    public static void yetiMobilitySnowSizeAndSlowness(GameTestHelper helper) {
+        var level=helper.getLevel();var yeti=com.snowyrails.registry.ModEntities.YETI.get().create(level);
+        Player player=helper.makeMockPlayer();
+        require(!com.snowyrails.entity.YetiBossEntity.isLeapProtected(player),"healthy player unexpectedly leap protected");
+        try {
+            var begin=com.snowyrails.entity.YetiBossEntity.class.getDeclaredMethod("beginLeap",net.minecraft.world.entity.LivingEntity.class);
+            begin.setAccessible(true);
+            player.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN,100,0));
+            require(com.snowyrails.entity.YetiBossEntity.isLeapProtected(player),"slowness I must prevent leap");
+            begin.invoke(yeti,player);
+            require(yeti.getAnimation()!=com.snowyrails.entity.YetiBossEntity.ANIM_LEAP,"leap began against slowed player");
+            player.removeEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN);
+            begin.invoke(yeti,player);
+            require(yeti.getAnimation()==com.snowyrails.entity.YetiBossEntity.ANIM_LEAP,"healthy target leap did not begin");
+            player.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN,100,1));
+            var step=com.snowyrails.entity.YetiBossEntity.class.getDeclaredMethod("customServerAiStep");step.setAccessible(true);step.invoke(yeti);
+            require(yeti.getAnimation()!=com.snowyrails.entity.YetiBossEntity.ANIM_LEAP,"slowness during windup must cancel jump");
+            player.removeEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN);
+            player.addEffect(com.snowyrails.cold.YetiFreezeMobEffect.instance(60));
+            require(com.snowyrails.entity.YetiBossEntity.isLeapProtected(player),"ice grip must prevent leap");
+        }catch(ReflectiveOperationException e){throw new IllegalStateException(e);}
+        require(yeti.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED)>=0.22,"yeti still walks too slowly");
+        var tag=new net.minecraft.nbt.CompoundTag();yeti.addAdditionalSaveData(tag);
+        yeti.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED).setBaseValue(0.13);
+        yeti.readAdditionalSaveData(tag);
+        require(yeti.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED)>=0.22,"saved yeti did not receive movement upgrade");
+        var snow=com.snowyrails.registry.ModEntities.YETI_SNOWBALL.get().create(level);
+        require(Math.abs(snow.getBbWidth()-1.0)<0.001&&Math.abs(snow.getBbHeight()-1.0)<0.001,"snow boulder must be one block");
+        succeedAndLog(helper,"yetiMobilitySnowSizeAndSlowness");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
     public static void pistolBanditsRespectCoverAndSave(GameTestHelper helper) {
         var level=helper.getLevel();var origin=helper.absolutePos(new BlockPos(0,3,0));
         for(int x=0;x<=12;x++)for(int y=0;y<=4;y++)for(int z=0;z<=4;z++)

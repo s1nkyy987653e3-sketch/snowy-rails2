@@ -74,7 +74,7 @@ public final class ClientModRenderers {
         event.registerEntityRenderer(ModEntities.BANDIT.get(), BanditRenderer::new);
         event.registerEntityRenderer(ModEntities.SURVIVOR.get(), SurvivorRenderer::new);
         event.registerEntityRenderer(ModEntities.YETI.get(), YetiRenderer::new);
-        event.registerEntityRenderer(ModEntities.YETI_SNOWBALL.get(), ThrownItemRenderer::new);
+        event.registerEntityRenderer(ModEntities.YETI_SNOWBALL.get(), com.snowyrails.client.render.YetiSnowballRenderer::new);
     }
 
     @SubscribeEvent

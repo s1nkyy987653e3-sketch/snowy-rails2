@@ -75,7 +75,7 @@ public final class ModEntities {
     public static final RegistryObject<EntityType<YetiSnowball>> YETI_SNOWBALL = ENTITIES.register(
             "yeti_snowball",
             () -> EntityType.Builder.<YetiSnowball>of(YetiSnowball::new, MobCategory.MISC)
-                    .sized(1.1F, 1.1F)
+                    .sized(1.0F, 1.0F)
                     .clientTrackingRange(10)
                     .updateInterval(2)
                     .build(new ResourceLocation(SnowyRailsMod.MOD_ID, "yeti_snowball").toString())

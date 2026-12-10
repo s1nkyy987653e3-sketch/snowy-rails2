@@ -85,7 +85,7 @@ public class YetiBossEntity extends Monster {
             SynchedEntityData.defineId(YetiBossEntity.class, EntityDataSerializers.BOOLEAN);
 
     /** Lumbering walk: slow, heavy, always looking for the players. */
-    public static final double WALK_SPEED = 0.13;
+    public static final double WALK_SPEED = 0.22;
     /** Straight-line charge speed. */
     public static final double CHARGE_SPEED = 0.44;
 
@@ -128,6 +128,7 @@ public class YetiBossEntity extends Monster {
     private boolean leapLaunched = false;
     private boolean leapImpactSent = false;
     private int leapAirTicks = 0;
+    @Nullable private LivingEntity leapVictim;
     private Vec3 leapStart = Vec3.ZERO;
     private Vec3 leapTarget = Vec3.ZERO;
 
@@ -250,6 +251,8 @@ public class YetiBossEntity extends Monster {
         routeGuardian = tag.getBoolean("RouteGuardian");
         chargeCooldown = Math.max(40, tag.getInt("ChargeCooldown"));
         leapCooldown = Math.max(40, tag.getInt("LeapCooldown"));
+        var movement=getAttribute(Attributes.MOVEMENT_SPEED);
+        if(movement!=null)movement.setBaseValue(WALK_SPEED);
         setHealth(getHealth());
     }
 
@@ -430,6 +433,14 @@ public class YetiBossEntity extends Monster {
         if (getAnimation() == ANIM_LEAP) {
             // Wind-up finished: take off towards the stored spot.
             if (!leapLaunched) {
+                if(leapVictim==null||!leapVictim.isAlive()||isLeapProtected(leapVictim)) {
+                    leapVictim=null;setAnimation(ANIM_IDLE,0);leapCooldown=Math.max(leapCooldown,40);
+                    return;
+                }
+                if(getAnimationTicks()>LEAP_AIR_TICKS+4) {
+                    setAnimation(ANIM_LEAP,getAnimationTicks()-1);
+                    return;
+                }
                 launchLeap();
             }
             return;
@@ -451,7 +462,7 @@ public class YetiBossEntity extends Monster {
 
         // 1. A leap has the highest priority: a loud roar and a visible landing circle first.
         if (leapCooldown <= 0 && distSqr > 12.0 && distSqr < 34.0 * 34.0 && this.onGround()
-                && this.level().getGameTime() > leapQuietUntil) {
+                && this.level().getGameTime() > leapQuietUntil && !isLeapProtected(playerTarget)) {
             beginLeap(playerTarget);
             return;
         }
@@ -537,7 +548,15 @@ public class YetiBossEntity extends Monster {
         }
     }
 
+    public static boolean isLeapProtected(LivingEntity target) {
+        return target.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN)
+                ||target.hasEffect(com.snowyrails.registry.ModEffects.YETI_FREEZE.get())
+                ||(target instanceof ServerPlayer sp&&YetiFreeze.isFrozen(sp));
+    }
+
     private void beginLeap(LivingEntity target) {
+        if(isLeapProtected(target))return;
+        leapVictim=target;
         this.getNavigation().stop();
         setAnimation(ANIM_LEAP, LEAP_WINDUP_TICKS + LEAP_AIR_TICKS + 4);
         leapLaunched = false;
@@ -702,12 +721,13 @@ public class YetiBossEntity extends Monster {
                     SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 1.8F, 0.5F);
         }
         for (Player player : playersInCircle(LEAP_RADIUS)) {
+            if(isLeapProtected(player))continue;
             hurtFromBoss(player, LEAP_DAMAGE, 1.5);
         }
         if (this.random.nextFloat() < 0.35F) {
             // "Кувырок" — a small chance the landing also kicks up freezing debris.
             for (Player player : playersInCircle(LEAP_RADIUS * 0.55)) {
-                if (player instanceof ServerPlayer sp) {
+                if (player instanceof ServerPlayer sp&&!isLeapProtected(player)) {
                     YetiFreeze.freeze(sp, 40);
                 }
             }
@@ -807,6 +827,7 @@ public class YetiBossEntity extends Monster {
     /** Slow, relentless pursuit that keeps the yeti walking instead of standing around. */
     private static final class YetiLumberGoal extends net.minecraft.world.entity.ai.goal.Goal {
         private final YetiBossEntity yeti;
+        private int repath;
 
         YetiLumberGoal(YetiBossEntity yeti) {
             this.yeti = yeti;
@@ -824,11 +845,13 @@ public class YetiBossEntity extends Monster {
             return canUse();
         }
 
+        @Override public boolean requiresUpdateEveryTick(){return true;}
         @Override
         public void tick() {
             LivingEntity target = yeti.getTarget();
-            if (target != null && yeti.getNavigation().isDone()) {
-                yeti.getNavigation().moveTo(target, 1.0);
+            if(target!=null&&(--repath<=0||yeti.getNavigation().isDone())) {
+                repath=10;
+                yeti.getNavigation().moveTo(target,1.0);
             }
             if (yeti.getAnimation() != ANIM_WALK) {
                 yeti.setAnimation(ANIM_WALK, 0);
