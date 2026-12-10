@@ -22,7 +22,8 @@ public final class RuralFixtureBlock extends HorizontalDirectionalBlock {
     @Override public BlockState getStateForPlacement(BlockPlaceContext context){return defaultBlockState().setValue(FACING,context.getHorizontalDirection().getOpposite());}
     @Override public VoxelShape getShape(BlockState state,BlockGetter level,BlockPos pos,CollisionContext context) {
         VoxelShape shape;
-        if(kind.equals("flue"))shape=Shapes.or(Block.box(10,0,11,14,16,15),Block.box(9,0,10,15,2,16));
+        if(kind.equals("flue_sleeve"))shape=Shapes.block();
+        else if(kind.equals("flue"))shape=Shapes.or(Block.box(10,0,11,14,16,15),Block.box(9,0,10,15,2,16));
         else if(kind.equals("shop_sign"))shape=Block.box(-16,0,14,32,14,16);
         else if(kind.startsWith("address"))shape=Shapes.or(Block.box(6,0,8,10,30,12),Block.box(-5,14,4,23,31,9));
         else if(kind.equals("till"))shape=Block.box(2,0,3,14,11,14);

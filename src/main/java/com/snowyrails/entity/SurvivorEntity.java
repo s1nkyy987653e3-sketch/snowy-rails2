@@ -315,6 +315,11 @@ public class SurvivorEntity extends PathfinderMob implements Merchant {
         }
     }
 
+    @Override public void aiStep() {
+        super.aiStep();
+        if(!level().isClientSide&&getRole()==ROLE_STATION_TRADER&&getPersistentData().getInt("DoublesStation")==3)discard();
+    }
+
     private MerchantOffers buildOffersForRole(int role) {
         MerchantOffers list = new MerchantOffers();
         switch (role) {

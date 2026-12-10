@@ -36,7 +36,7 @@ box([7.1,10.6,12.5],[8.9,11.3,14],2)
 for z in [5,10,14]:
  box([6.1,7.2,z],[6.3,7.8,z+0.6],3);box([9.7,7.2,z],[9.9,7.8,z+0.6],3)
 display=json.loads((r/'models/item/hunting_rifle.json').read_text())['display']
-model={'parent':'minecraft:item/handheld','textures':{'main':'snowyrails:item/automatic_rifle_atlas','particle':'snowyrails:item/automatic_rifle_atlas'},'elements':e,'display':display}
+model={'parent':'minecraft:block/block','textures':{'main':'snowyrails:item/automatic_rifle_atlas','particle':'snowyrails:item/automatic_rifle_atlas'},'elements':e,'display':display}
 (r/'models/item/automatic_rifle.json').write_text(json.dumps(model,indent=2)+'\n')
 for lang in ['ru_ru','en_us']:
  p=r/f'lang/{lang}.json';data=json.loads(p.read_text())

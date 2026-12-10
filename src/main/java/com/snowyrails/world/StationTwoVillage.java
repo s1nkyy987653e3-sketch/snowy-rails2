@@ -85,6 +85,16 @@ final class StationTwoVillage {
         if(!route.isStationBuilt(2)||level.getGameTime()%40!=0)return;
         int ox=route.getOriginX(),by=route.getBedY(),sz=route.getOriginZ()+10000;
         if(level.players().stream().noneMatch(p->Math.abs(p.getX()-ox)<100&&Math.abs(p.getZ()-sz)<110))return;
+        // Remove only weather snow beneath an intact roof; never clear containers/furniture.
+        for(House h:VillageLayout.houses())for(int x=h.minX()+1;x<h.maxX();x++)for(int z=h.minZ()+1;z<h.maxZ();z++) {
+            boolean covered=false;
+            for(int y=h.wallTop()+10;y>=1;y--) {
+                BlockPos p=new BlockPos(ox+x,by+y,sz+z);if(!level.hasChunkAt(p))continue;
+                var state=level.getBlockState(p);
+                if(state.is(ModBlocks.RURAL_ROOF.get())||state.is(ModBlocks.RURAL_FLUE_ROOF.get()))covered=true;
+                else if(covered&&(state.is(Blocks.SNOW)||state.is(Blocks.POWDER_SNOW)))level.setBlock(p,Blocks.AIR.defaultBlockState(),2);
+            }
+        }
         for(var bandit:level.getEntitiesOfClass(com.snowyrails.entity.BanditEntity.class,
                 new net.minecraft.world.phys.AABB(ox-55,by-2,sz-70,ox+55,by+25,sz+70))) {
             BlockPos feet=bandit.blockPosition();
@@ -176,7 +186,11 @@ final class StationTwoVillage {
                     boolean windowHeight = y == 2 || y == 3 || h.type().twoStorey() && (y == 6 || y == 7);
                     if (window && windowHeight) {
                         // Some panes remain, others are broken or boarded.
-                        if (y % 4 == 2 && random.nextInt(4) == 0) c.setConn(x, y, z, Blocks.GLASS_PANE);
+                        if (y % 4 == 2 && random.nextInt(4) == 0) c.set(x,y,z,Blocks.GLASS_PANE.defaultBlockState()
+                                .setValue(net.minecraft.world.level.block.IronBarsBlock.NORTH,x==x0||x==x1)
+                                .setValue(net.minecraft.world.level.block.IronBarsBlock.SOUTH,x==x0||x==x1)
+                                .setValue(net.minecraft.world.level.block.IronBarsBlock.EAST,z==z0||z==z1)
+                                .setValue(net.minecraft.world.level.block.IronBarsBlock.WEST,z==z0||z==z1));
                         else if (random.nextInt(9) == 0) c.set(x, y, z, ModBlocks.RURAL_BOARDS.get());
                         continue;
                     }
@@ -325,8 +339,22 @@ final class StationTwoVillage {
         c.set(h.x(), 1, chairZ, ModBlocks.RURAL_STOOL.get().defaultBlockState()
                 .setValue(TrainChairBlock.FACING, Direction.WEST));
         if(h.number()%3==0)c.set(h.x()-1,1,z0+2,Blocks.BROWN_CARPET);
+        // Optional household identities; the bed/table/seat/stove/storage remain universal.
+        if(h.number()%4==0)c.deco(x0+1,1,h.z()+1,ModBlocks.RURAL_EXTRAS.get(0).get(),Direction.EAST);
+        if(h.number()%4==1)c.deco(x0+1,1,h.z()+1,ModBlocks.RURAL_EXTRAS.get(1).get(),Direction.EAST);
+        if(h.number()%5==2)c.deco(x0+1,1,h.z()-1,ModBlocks.RURAL_EXTRAS.get(2).get(),Direction.EAST);
+        if(h.number()%5==3)c.deco(x0+1,1,h.z()+1,ModBlocks.RURAL_EXTRAS.get(3).get(),Direction.EAST);
+        if(h.number()%6==0)c.deco(x1-2,1,z1-1,ModBlocks.RURAL_EXTRAS.get(4).get(),Direction.NORTH);
+        if(h.number()%6==1)c.deco(x0+1,2,h.z()+1,ModBlocks.RURAL_EXTRAS.get(5).get(),Direction.EAST);
+
         c.deco(x1-1,1,z0+1,ModBlocks.RURAL_STOVE.get(),Direction.WEST);
-        for (int y = 2; y <= h.wallTop() + 5; y++) c.deco(x1-1,y,z0+1,ModBlocks.RURAL_FLUE.get(),Direction.WEST);
+        for(int y=2;y<=h.wallTop()+5;y++) {
+            var old=c.level.getBlockState(new BlockPos(c.ox+x1-1,c.by+y,c.oz+z0+1));
+            Block flue=old.is(ModBlocks.RURAL_FLOOR.get())?ModBlocks.RURAL_FLUE_FLOOR.get():
+                    old.is(ModBlocks.RURAL_ROOF.get())?ModBlocks.RURAL_FLUE_ROOF.get():ModBlocks.RURAL_FLUE.get();
+            if(old.isAir()||old.is(ModBlocks.RURAL_FLOOR.get())||old.is(ModBlocks.RURAL_ROOF.get())||old.is(Blocks.SNOW))
+                c.deco(x1-1,y,z0+1,flue,Direction.WEST);
+        }
 
         // The iron stove has its own closed firebox; no extra campfire in the aisle.
 
@@ -378,7 +406,7 @@ final class StationTwoVillage {
             c.set(h.x(),5,z0+2,ModBlocks.RURAL_BENCH.get().defaultBlockState()
                     .setValue(TrainChairBlock.FACING, Direction.WEST));
             c.deco(h.x(),6,z1-1,ModBlocks.RURAL_NOTICES.get((h.number()+5)%ModBlocks.RURAL_NOTICES.size()).get(),Direction.NORTH);
-            if (random.nextBoolean()) c.snow(x1 - 2, 5, z0 + 2, 1);
+            if (h.collapsedRoof()&&random.nextBoolean()) c.snow(x1 - 2, 5, z0 + 2, 1);
         }
     }
 
@@ -387,7 +415,7 @@ final class StationTwoVillage {
         c.clearAir(h.minX()+1,1,h.minZ()+1,h.maxX()-1,3,h.maxZ()-1);
         // Counter faces the entrance. A full aisle remains on BOTH sides of it.
         for(int dz=-3;dz<=0;dz++)c.deco(x,1,z+dz,ModBlocks.RURAL_COUNTER.get(),Direction.WEST);
-        c.deco(x,2,z-1,ModBlocks.RURAL_TILL.get(),Direction.WEST);
+        c.deco(x,2,z-1,ModBlocks.RURAL_TILL.get(),Direction.EAST);
         // Partition with staff doorway, aligned with rear exit; not behind a fridge.
         for(int dz=-4;dz<=4;dz++)for(int y=1;y<=4;y++) {
             if(dz==2&&y<=2)continue;

@@ -679,5 +679,14 @@
   "entity.snowyrails.survivor.station_trader": "Station trader",
   "item.snowyrails.automatic_rifle": "Sever automatic rifle",
   "tooltip.snowyrails.weapon.automatic_rifle": "Rapid automatic fire, moderate recoil. Feeds ammunition from your inventory.",
-  "tooltip.snowyrails.gun.full_auto": "Hold right-click: full auto · 600 rounds/min"
+  "tooltip.snowyrails.gun.full_auto": "Hold right-click: full auto · 600 rounds/min",
+  "block.snowyrails.rural_bookcase": "Village: bookcase",
+  "block.snowyrails.rural_writing_desk": "Village: writing desk",
+  "block.snowyrails.rural_sideboard": "Village: sideboard",
+  "block.snowyrails.rural_rocking_chair": "Village: rocking chair",
+  "block.snowyrails.rural_wood_basket": "Village: wood basket",
+  "block.snowyrails.rural_wall_clock": "Village: wall clock",
+  "block.snowyrails.rural_flue_floor": "Village: flue floor",
+  "block.snowyrails.rural_flue_roof": "Village: flue roof",
+  "block.snowyrails.city_trader_notice": "Seller went to Shesterochka"
 }

@@ -1,20 +1,60 @@
 {
   "variants": {
-    "facing=north": {
-      "model": "snowyrails:block/rural_drink_fridge",
-      "y": 0
-    },
-    "facing=east": {
-      "model": "snowyrails:block/rural_drink_fridge",
-      "y": 90
-    },
-    "facing=south": {
-      "model": "snowyrails:block/rural_drink_fridge",
-      "y": 180
-    },
-    "facing=west": {
-      "model": "snowyrails:block/rural_drink_fridge",
-      "y": 270
-    }
+    "facing=north": [
+      {
+        "model": "snowyrails:block/rural_drink_fridge",
+        "y": 0
+      },
+      {
+        "model": "snowyrails:block/rural_drink_fridge_v1",
+        "y": 0
+      },
+      {
+        "model": "snowyrails:block/rural_drink_fridge_v2",
+        "y": 0
+      }
+    ],
+    "facing=east": [
+      {
+        "model": "snowyrails:block/rural_drink_fridge",
+        "y": 90
+      },
+      {
+        "model": "snowyrails:block/rural_drink_fridge_v1",
+        "y": 90
+      },
+      {
+        "model": "snowyrails:block/rural_drink_fridge_v2",
+        "y": 90
+      }
+    ],
+    "facing=south": [
+      {
+        "model": "snowyrails:block/rural_drink_fridge",
+        "y": 180
+      },
+      {
+        "model": "snowyrails:block/rural_drink_fridge_v1",
+        "y": 180
+      },
+      {
+        "model": "snowyrails:block/rural_drink_fridge_v2",
+        "y": 180
+      }
+    ],
+    "facing=west": [
+      {
+        "model": "snowyrails:block/rural_drink_fridge",
+        "y": 270
+      },
+      {
+        "model": "snowyrails:block/rural_drink_fridge_v1",
+        "y": 270
+      },
+      {
+        "model": "snowyrails:block/rural_drink_fridge_v2",
+        "y": 270
+      }
+    ]
   }
 }

@@ -679,5 +679,14 @@
   "entity.snowyrails.survivor.station_trader": "Торговец",
   "item.snowyrails.automatic_rifle": "Автомат «Север»",
   "tooltip.snowyrails.weapon.automatic_rifle": "Быстрая очередь, умеренная отдача. Патроны подаются из инвентаря.",
-  "tooltip.snowyrails.gun.full_auto": "Удерживай ПКМ: автоматический огонь · 600 выстр./мин"
+  "tooltip.snowyrails.gun.full_auto": "Удерживай ПКМ: автоматический огонь · 600 выстр./мин",
+  "block.snowyrails.rural_bookcase": "Деревня: книжный шкаф",
+  "block.snowyrails.rural_writing_desk": "Деревня: письменный стол",
+  "block.snowyrails.rural_sideboard": "Деревня: буфет с посудой",
+  "block.snowyrails.rural_rocking_chair": "Деревня: кресло на полозьях",
+  "block.snowyrails.rural_wood_basket": "Деревня: дровница",
+  "block.snowyrails.rural_wall_clock": "Деревня: настенные часы",
+  "block.snowyrails.rural_flue_floor": "Деревня: перекрытие с печной трубой",
+  "block.snowyrails.rural_flue_roof": "Деревня: кровля с печной трубой",
+  "block.snowyrails.city_trader_notice": "Продавец ушёл в Шестёрочку"
 }

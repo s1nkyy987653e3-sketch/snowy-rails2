@@ -70,6 +70,10 @@ public final class ModBlocks {
     public static final RegistryObject<Block> RURAL_GRAFFITI_WELL = BLOCKS.register("rural_graffiti_well", () -> new Block(woodProps(MapColor.WOOD, 1.8F)));
     public static final RegistryObject<Block> RURAL_GRAFFITI_HOME = BLOCKS.register("rural_graffiti_home", () -> new Block(woodProps(MapColor.WOOD, 1.8F)));
     public static final RegistryObject<Block> RURAL_GRAFFITI_SPRING = BLOCKS.register("rural_graffiti_spring", () -> new Block(woodProps(MapColor.WOOD, 1.8F)));
+    public static final RegistryObject<Block> RURAL_FLUE_FLOOR=BLOCKS.register("rural_flue_floor",()->new com.snowyrails.block.RuralFixtureBlock("flue_sleeve",woodProps(MapColor.WOOD,1.8F)));
+    public static final RegistryObject<Block> RURAL_FLUE_ROOF=BLOCKS.register("rural_flue_roof",()->new com.snowyrails.block.RuralFixtureBlock("flue_sleeve",woodProps(MapColor.WOOD,1.8F)));
+    public static final java.util.List<RegistryObject<Block>> RURAL_EXTRAS=java.util.stream.Stream.of("bookcase","writing_desk","sideboard","rocking_chair","wood_basket","wall_clock").map(n->BLOCKS.register("rural_"+n,()->new com.snowyrails.block.RuralFixtureBlock(n,woodProps(MapColor.WOOD,1.2F).noOcclusion()))).toList();
+    public static final RegistryObject<Block> CITY_TRADER_NOTICE=BLOCKS.register("city_trader_notice",()->new com.snowyrails.block.RuralFixtureBlock("shop_sign",woodProps(MapColor.WOOD,1.2F).noOcclusion()));
     public static final RegistryObject<Block> RURAL_TABLE = BLOCKS.register("rural_table", () -> new com.snowyrails.block.RuralFixtureBlock("table", woodProps(MapColor.WOOD,1.2F).noOcclusion()));
     public static final RegistryObject<Block> RURAL_STOOL = BLOCKS.register("rural_stool", () -> new TrainChairBlock(woodProps(MapColor.WOOD,1.2F).noOcclusion()));
     public static final RegistryObject<Block> RURAL_BENCH = BLOCKS.register("rural_bench", () -> new TrainChairBlock(woodProps(MapColor.WOOD,1.2F).noOcclusion()));

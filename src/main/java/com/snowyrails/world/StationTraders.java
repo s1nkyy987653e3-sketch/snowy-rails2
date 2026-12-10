@@ -29,6 +29,22 @@ public final class StationTraders {
         if(station<1||station>4||!route.isStationBuilt(station))return null;
         Progress p=level.getDataStorage().computeIfAbsent(Progress::load,Progress::new,"snowyrails_station_traders_v1");
         String key=route.getOriginX()+","+route.getOriginZ()+","+station;
+        if(station==3) {
+            if(p.traders.hasUUID(key)) {
+                var old=level.getEntity(p.traders.getUUID(key));if(old instanceof SurvivorEntity)old.discard();
+            }
+            var sign=new BlockPos(route.getOriginX()+14,route.getBedY()+2,route.getOriginZ()+14965);
+            String notice=key+",notice";
+            if(!p.traders.getBoolean(notice)&&level.hasChunkAt(sign)) {
+                var state=level.getBlockState(sign);
+                if(state.isAir()||state.is(Blocks.SNOW)) {
+                    level.setBlock(sign,com.snowyrails.registry.ModBlocks.CITY_TRADER_NOTICE.get().defaultBlockState()
+                            .setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING,Direction.NORTH),3);
+                    p.traders.putBoolean(notice,true);p.setDirty();
+                }
+            }
+            return null;
+        }
         if(p.traders.hasUUID(key)) {
             var existing=level.getEntity(p.traders.getUUID(key));
             // An unloaded merchant is not a missing merchant. Never spawn a second copy.

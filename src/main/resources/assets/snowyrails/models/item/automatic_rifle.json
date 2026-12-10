@@ -1,5 +1,5 @@
 {
-  "parent": "minecraft:item/handheld",
+  "parent": "minecraft:block/block",
   "textures": {
     "main": "snowyrails:item/automatic_rifle_atlas",
     "particle": "snowyrails:item/automatic_rifle_atlas"

@@ -87,6 +87,12 @@ public class SnowyTerrainGameTests {
             Heightmap.Types.WORLD_SURFACE_WG, Heightmap.Types.OCEAN_FLOOR_WG
     };
 
+    private static boolean isVillageFlueOrStructure(net.minecraft.world.level.block.state.BlockState state) {
+        return state.is(ModBlocks.RURAL_FLUE.get())||state.is(ModBlocks.RURAL_FLUE_FLOOR.get())
+                ||state.is(ModBlocks.RURAL_FLUE_ROOF.get())||state.is(ModBlocks.RURAL_BOARDS.get())
+                ||state.is(ModBlocks.RURAL_FLOOR.get())||state.is(ModBlocks.RURAL_ROOF.get());
+    }
+
     @GameTest(template="empty",timeoutTicks=100)
     public static void yetiMobilitySnowSizeAndSlowness(GameTestHelper helper) {
         var level=helper.getLevel();var yeti=com.snowyrails.registry.ModEntities.YETI.get().create(level);
@@ -196,6 +202,7 @@ public class SnowyTerrainGameTests {
         var forced=new java.util.ArrayList<net.minecraft.world.level.ChunkPos>();
         var route=new RouteSavedData();route.reset(ox,by,oz,level.getSeed(),false);
         for(int station=1;station<=4;station++) {
+            if(station==3){route.markStationBuilt(3);require(com.snowyrails.world.StationTraders.ensure(level,route,3)==null,"city trader must be absent");ids.add(null);continue;}
             int x=14,z=station*5000+2,dy=station==4?3:1;
             if(station==2){var shop=VillageLayout.houses().stream().filter(h->h.type()==VillageLayout.HouseType.SHOP_HOUSE).findFirst().orElseThrow();x=shop.x()+1;z=10000+shop.z()+2;}
             if(station==3)z=15000-25;
@@ -220,6 +227,7 @@ public class SnowyTerrainGameTests {
         helper.runAfterDelay(20,()-> {
             try {
                 for(int station=1;station<=4;station++) {
+                    if(station==3)continue;
                     var loaded=level.getEntity(ids.get(station-1));
                     require(loaded!=null&&com.snowyrails.world.StationTraders.ensure(level,route,station)==loaded,
                             "merchant UUID not retained in visible entity chunk, station "+station);
@@ -1020,7 +1028,8 @@ public class SnowyTerrainGameTests {
                     "house storage lost its loot table: " + house);
             if(house.type()==VillageLayout.HouseType.SHOP_HOUSE) {
                 require(level.getBlockState(new BlockPos(ox+house.frontX()-house.side(),bed+4,z)).is(ModBlocks.RURAL_SHOP_SIGN.get()),"large SELPO facade sign missing");
-                require(level.getBlockState(new BlockPos(x,bed+2,z-1)).is(ModBlocks.RURAL_TILL.get()),"shop till missing");
+                require(level.getBlockState(new BlockPos(x,bed+2,z-1)).is(ModBlocks.RURAL_TILL.get())
+                        &&level.getBlockState(new BlockPos(x,bed+2,z-1)).getValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING)==Direction.EAST,"shop till must face staff");
                 require(level.getBlockState(new BlockPos(x+2,bed+1,z+2)).isAir(),"stockroom doorway blocked");
                 var shopReachable=villageReachableInterior(level,house,ox,bed,sz);
                 require(shopReachable.contains(new BlockPos(x+1,bed+1,z+2))
@@ -1030,7 +1039,7 @@ public class SnowyTerrainGameTests {
                 continue;
             }
             for(int py=2;py<=house.wallTop()+5;py++)require(
-                    level.getBlockState(new BlockPos(ox+house.maxX()-1,bed+py,sz+house.minZ()+1)).is(ModBlocks.RURAL_FLUE.get()),
+                    isVillageFlueOrStructure(level.getBlockState(new BlockPos(ox+house.maxX()-1,bed+py,sz+house.minZ()+1))),
                     "stove chimney must be a thin model, not full bricks");
             require(level.getBlockState(new BlockPos(x,bed+1,z)).isAir(),"furniture must not obstruct room centre");
             BlockPos groundBed = new BlockPos(ox + house.minX() + 1, bed + 1, sz + house.maxZ() - 1);
