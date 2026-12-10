@@ -106,6 +106,9 @@ jobs:
       - name: Check festive house interior assets
         run: python3 tests/test-holiday-interior.py
 
+      - name: Check exact player-authored house export
+        run: python3 tests/test-player-house.py
+
       - name: Build mod JAR
         shell: bash
         run: |
@@ -184,7 +187,7 @@ jobs:
                       workshopRearIciclesHaveRoofSupport panelExitsPostersAndLootStayIntact \
                       campfireBurnoutPersistsAndCannotRelight poiConstructionPreservesBothRails \
                       oldRailGapsRepairWithoutOverwritingOrLoading redBeaconsMarkOnlyDarkHouseRoofs \
-                      roofBeaconRetrofitIsLoadedSafeAndOnceOnly; do
+                      roofBeaconRetrofitIsLoadedSafeAndOnceOnly playerHouseTemplateCopiesEveryExportedBlock; do
             if ! grep -Fq "SNOWYRAILS_GAME_TEST_PASS $test" "$LOG"; then
               echo "::error::Missing successful GameTest: $test"
               exit 1

@@ -53,13 +53,13 @@ public final class ModCommands {
                         .then(Commands.literal("mansion")
                                 .requires(src->src.hasPermission(2))
                                 .then(Commands.literal("replace")
-                                        .executes(ctx->{ctx.getSource().sendFailure(Component.literal("ВНИМАНИЕ: перестроит дом на ЛЕВОМ участке 35x35 у старта, удалит его мебель, содержимое контейнеров и изменения игрока. Сделайте копию мира, выйдите с участка. Подтверждение: /snowyrails mansion replace confirm"));return 0;})
+                                        .executes(ctx->{ctx.getSource().sendFailure(Component.literal("ВНИМАНИЕ: перестроит дом на ЛЕВОМ участке 35x37 у старта, удалит его мебель, содержимое контейнеров и изменения игрока. Сделайте копию мира, выйдите с участка. Подтверждение: /snowyrails mansion replace confirm"));return 0;})
                                         .then(Commands.literal("confirm").executes(ctx->{
                                             var level=ctx.getSource().getLevel();var route=RouteSavedData.get(level);
                                             if(!com.snowyrails.world.StartingMansion.replaceConfirmed(level,route)) {
                                                 ctx.getSource().sendFailure(Component.literal("Замена не начата: нужен созданный маршрут, загруженный участок у старта и все игроки вне участка."));return 0;
                                             }
-                                            ctx.getSource().sendSuccess(()->Component.literal("Замена особняка запущена. Оставайтесь рядом, но вне участка; будет создан новый интерьер с мебелью."),true);return 1;
+                                            ctx.getSource().sendSuccess(()->Component.literal("Замена особняка запущена. Оставайтесь рядом, но вне участка; будет установлена авторская постройка из snowy_house.schem."),true);return 1;
                                         }))))
                         .then(Commands.literal("cold")
                                 .then(Commands.literal("status")
