@@ -3220,6 +3220,10 @@ public class SnowyTerrainGameTests {
     public static void radioWallsAndDoorsUseCollisionShapes(GameTestHelper helper) {
         var level = helper.getLevel();
         BlockPos wall = helper.absolutePos(new BlockPos(4, 3, 4));
+        // The ray extends outside the tiny empty template: exclude ambient terrain
+        // before testing air, then install only the deliberate wall/door below.
+        clearFixtureBox(level,wall.getX()-3,wall.getY(),wall.getZ()-1,
+                wall.getX()+3,wall.getY()+2,wall.getZ()+1);
         for (int dx = -2; dx <= 2; dx++) {
             level.setBlock(wall.offset(dx, -1, 0), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
         }
