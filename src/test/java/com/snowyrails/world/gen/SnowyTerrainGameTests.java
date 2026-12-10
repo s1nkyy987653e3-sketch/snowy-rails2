@@ -101,6 +101,7 @@ public class SnowyTerrainGameTests {
         }
         require(exchanges==6,"each denomination must support both directions of exchange");
         int ox=14592,by=210,oz=9600;
+        var ids=new java.util.ArrayList<java.util.UUID>();
         var route=new RouteSavedData();route.reset(ox,by,oz,level.getSeed(),false);
         for(int station=1;station<=4;station++) {
             int x=14,z=station*5000+2,dy=station==4?3:1;
@@ -111,14 +112,24 @@ public class SnowyTerrainGameTests {
             route.markStationBuilt(station);
             var trader=com.snowyrails.world.StationTraders.ensure(level,route,station);
             require(trader!=null&&trader.isTrader()&&trader.getRole()==com.snowyrails.entity.SurvivorEntity.ROLE_STATION_TRADER,"station merchant not created");
-            require(com.snowyrails.world.StationTraders.ensure(level,route,station)==trader,"duplicate merchant created");
+            var repeated=com.snowyrails.world.StationTraders.ensure(level,route,station);
+            require(repeated==null||repeated==trader,"duplicate merchant created while entity insertion is pending");
+            ids.add(trader.getUUID());
             require(trader.getOffers().size()==offers.size(),"merchant has wrong catalogue");
             trader.getOffers().get(0).increaseUses();
             CompoundTag tag=new CompoundTag();trader.addAdditionalSaveData(tag);
             var loaded=ModEntities.SURVIVOR.get().create(level);loaded.readAdditionalSaveData(tag);
             require(loaded.isTrader()&&loaded.getOffers().get(0).getUses()==1,"merchant role/stock lost on reload");
         }
-        succeedAndLog(helper,"dublesMerchantsPersistAndExchange");
+        // ServerLevel may queue additions while the GameTest server is ticking.
+        helper.runAfterDelay(2,()-> {
+            for(int station=1;station<=4;station++) {
+                var loaded=level.getEntity(ids.get(station-1));
+                require(loaded!=null&&com.snowyrails.world.StationTraders.ensure(level,route,station)==loaded,
+                        "merchant UUID not retained after queued entity insertion");
+            }
+            succeedAndLog(helper,"dublesMerchantsPersistAndExchange");
+        });
     }
 
     @GameTest(template = "empty", timeoutTicks = 400)
