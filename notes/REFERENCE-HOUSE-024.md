@@ -45,3 +45,16 @@ Forge regression checks roof/material counts, actual empty interiors, glazing,
 garage and entry, preservation on subsequent ticks, confirmed replacement and
 refusal to automatically overwrite a player chest. Appearance is not manually
 verified in a running client or the user's shader pack.
+
+## 0.24.1 — sealed shell, centered windows, left-side arrival
+New plot x=-69..-35 relative to route origin: nearest roof edge35 blocks left
+(west) of railway centerline. Model is mirrored, so the front still faces the train.
+Saved progress uses a separate key; existing right-side houses/player edits are not
+automatically deleted. Explicit replacement now targets only the new left plot.
+Full structural backing below all roof stairs seals slopes and valleys. Gable
+boundaries, link rear wall and recessed garage shell are closed; rooflights sit
+above the structural skin instead of punching it. Upper gable window is centered
+on the half-block ridge; lower glazing is centered too. Empty interior retained.
+First-time players in the winter preset get the local plot prepared before arrival
+in front of the entrance; persisted arrival flag and play-time guard prevent
+teleporting returning travellers. World spawn is also in front of the house.

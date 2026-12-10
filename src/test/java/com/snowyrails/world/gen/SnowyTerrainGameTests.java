@@ -164,13 +164,13 @@ public class SnowyTerrainGameTests {
     public static void modernMansionHasEmptyReferenceExterior(GameTestHelper helper) {
         var level=helper.getLevel();int ox=26016,by=220,oz=25120;
         var route=new RouteSavedData();route.reset(ox,by,oz,level.getSeed(),false);
-        clearFixtureBox(level,ox+25,by-3,oz-17,ox+59,by+23,oz+17);
-        makeFixtureGround(level,ox+25,oz-17,ox+59,oz+17,by);
+        clearFixtureBox(level,ox-69,by-3,oz-17,ox-35,by+23,oz+17);
+        makeFixtureGround(level,ox-69,oz-17,ox-35,oz+17,by);
         require(!com.snowyrails.world.StartingMansion.buildStep(level,route,64),"house must be budgeted");
         boolean complete=false;for(int n=0;n<20&&!complete;n++)complete=com.snowyrails.world.StartingMansion.buildStep(level,route,128);
         require(complete,"reference exterior did not finish");
         int roofs=0,white=0,slate=0;
-        for(int x=25;x<=59;x++)for(int z=-17;z<=17;z++)for(int y=1;y<=23;y++) {
+        for(int x=-69;x<=-35;x++)for(int z=-17;z<=17;z++)for(int y=1;y<=23;y++) {
             var pos=new BlockPos(ox+x,by+y,oz+z);var state=level.getBlockState(pos);
             require(level.getBlockEntity(pos)==null,"empty reference house contains storage or furniture BE");
             require(!state.is(Blocks.SPRUCE_LEAVES)&&!state.is(Blocks.WHITE_BED),"old tree or furniture returned");
@@ -180,18 +180,31 @@ public class SnowyTerrainGameTests {
         }
         require(roofs>300&&white>200&&slate>80,"missing pitched tile roofs or reference materials");
         for(int[] p:new int[][]{{35,2,8},{44,2,10},{45,2,-8},{49,7,9}})
-            require(level.getBlockState(new BlockPos(ox+p[0],by+p[1],oz+p[2])).isAir(),"interior must stay empty");
-        require(level.getBlockState(new BlockPos(ox+26,by+10,oz+11)).is(ModBlocks.REFERENCE_GLASS.get()),"upper front gable window missing");
-        require(level.getBlockState(new BlockPos(ox+33,by+3,oz-9)).is(ModBlocks.REFERENCE_GARAGE.get()),"set-back garage door missing");
-        require(level.getBlockState(new BlockPos(ox+30,by+1,oz-1)).is(Blocks.DARK_OAK_DOOR),"accessible glazed-link entrance missing");
-        var edit=new BlockPos(ox+40,by+2,oz);level.setBlock(edit,Blocks.DIAMOND_BLOCK.defaultBlockState(),2);
+            require(level.getBlockState(new BlockPos(ox-10-p[0],by+p[1],oz+p[2])).isAir(),"interior must stay empty");
+        require(level.getBlockState(new BlockPos(ox-36,by+10,oz+9)).is(ModBlocks.REFERENCE_GLASS.get()),"upper front gable window missing");
+        require(level.getBlockState(new BlockPos(ox-43,by+3,oz-9)).is(ModBlocks.REFERENCE_GARAGE.get()),"set-back garage door missing");
+        require(level.getBlockState(new BlockPos(ox-40,by+1,oz-1)).is(Blocks.DARK_OAK_DOOR),"accessible glazed-link entrance missing");
+        // Flood empty cells from the house interior: no route may escape through walls/roof.
+        var queue=new java.util.ArrayDeque<BlockPos>();
+        var seen=new java.util.HashSet<BlockPos>();
+        queue.add(new BlockPos(ox-45,by+2,oz+8));
+        while(!queue.isEmpty()) {
+            var p=queue.removeFirst();if(!seen.add(p))continue;
+            require(p.getX()>ox-70&&p.getX()<ox-34&&p.getZ()>oz-18&&p.getZ()<oz+18&&p.getY()>by&&p.getY()<by+23,
+                    "unsealed house envelope at "+p);
+            for(var d:net.minecraft.core.Direction.values()) {
+                var q=p.relative(d);var bs=level.getBlockState(q);
+                if(bs.isAir())queue.add(q);
+            }
+        }
+        var edit=new BlockPos(ox-50,by+2,oz);level.setBlock(edit,Blocks.DIAMOND_BLOCK.defaultBlockState(),2);
         require(com.snowyrails.world.StartingMansion.buildStep(level,route,128)&&level.getBlockState(edit).is(Blocks.DIAMOND_BLOCK),"completed shell overwrote player edit");
         require(com.snowyrails.world.StartingMansion.replaceConfirmed(level,route),"explicit loaded replacement refused");
         complete=false;for(int n=0;n<12&&!complete;n++)complete=com.snowyrails.world.StartingMansion.buildStep(level,route,128);
         require(complete&&!level.getBlockState(edit).is(Blocks.DIAMOND_BLOCK),"confirmed replacement did not clear old footprint");
         var occupied=new RouteSavedData();occupied.reset(ox+128,by,oz,level.getSeed(),false);
-        clearFixtureBox(level,ox+153,by-3,oz-17,ox+187,by+23,oz+17);
-        var chest=new BlockPos(ox+153,by+1,oz);level.setBlock(chest,Blocks.CHEST.defaultBlockState(),2);
+        clearFixtureBox(level,ox+59,by-3,oz-17,ox+93,by+23,oz+17);
+        var chest=new BlockPos(ox+59,by+1,oz);level.setBlock(chest,Blocks.CHEST.defaultBlockState(),2);
         require(!com.snowyrails.world.StartingMansion.buildStep(level,occupied,128)&&level.getBlockState(chest).is(Blocks.CHEST),"automatic placement bulldozed occupied plot");
         succeedAndLog(helper,"modernMansionHasEmptyReferenceExterior");
     }

@@ -20,5 +20,5 @@ for p in states:
 src=Path('src/main/java/com/snowyrails/world/StartingMansion.java').read_text()
 assert 'furnish(' not in src and 'christmasTree' not in src
 assert 'ReferenceVersion' in src and 'replaceConfirmed' in src
-assert 'MIN_X=25' in src
+assert 'MIN_X=-69' in src
 print('Reference exterior: 15 architectural assets, two complete stair state sets, empty interior and confirmed-replacement guards OK')

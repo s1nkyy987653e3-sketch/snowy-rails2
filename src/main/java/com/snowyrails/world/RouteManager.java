@@ -68,7 +68,7 @@ public final class RouteManager {
         // Do not reset the world clock on creation or reload.
 
         int groundY = SnowyPlainsChunkGenerator.GROUND_Y;
-        level.setDefaultSpawnPos(new BlockPos(7, groundY + 1, 19), 90.0F);
+        level.setDefaultSpawnPos(new BlockPos(-37, groundY + 1, -1), 90.0F);
 
         TrainSavedData train = TrainSavedData.get(level);
         if (!train.hasTrain()) {

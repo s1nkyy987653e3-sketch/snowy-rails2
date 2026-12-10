@@ -29,12 +29,12 @@ public final class ReferenceHouse {
             if((front||back||side)&&y<roof) {
                 result=(front||y<7?ModBlocks.REFERENCE_STUCCO.get():ModBlocks.REFERENCE_SLATE.get()).defaultBlockState();
                 boolean frontLower=front&&u>=22&&u<=31&&y<=5;
-                boolean frontTall=front&&u==22&&y>=6&&y<=12;
-                boolean frontUpper=front&&u>=27&&u<=29&&y>=9&&y<=12;
-                boolean sideCorner=u==33&&v>=2&&v<=10&&y<=5;
-                boolean sideWindows=u==33&&(v>=17&&v<=20)&&y>=2&&y<=5;
+                boolean frontTall=front&&u>=25&&u<=28&&y>=7&&y<=12;
+                boolean frontUpper=front&&false;
+                boolean sideCorner=u==33&&v>=3&&v<=9&&y<=5;
+                boolean sideWindows=u==33&&(v>=18&&v<=22)&&y>=2&&y<=5;
                 if(frontLower||frontTall||frontUpper||sideCorner||sideWindows)result=ModBlocks.REFERENCE_GLASS.get().defaultBlockState();
-                if(front&&u==24&&y<=5)result=ModBlocks.REFERENCE_FRAME.get().defaultBlockState();
+                if(front&&false)result=ModBlocks.REFERENCE_FRAME.get().defaultBlockState();
             }
         }
         // Perpendicular rear wing: dark tile facing above a clean white plinth.
@@ -48,7 +48,7 @@ public final class ReferenceHouse {
         }
         // Double-height glazed link between the carport and the projecting gable.
         if(u>=14&&u<=19&&v>=5&&v<=13) {
-            if((v==5||u==14||u==19)&&y<=10)result=ModBlocks.REFERENCE_GLASS.get().defaultBlockState();
+            if((v==5||v==13||u==14||u==19)&&y<=10)result=ModBlocks.REFERENCE_GLASS.get().defaultBlockState();
             if(y==11)result=ModBlocks.REFERENCE_FRAME.get().defaultBlockState();
             if((u==14||u==19)&&v==5&&y<=10)result=ModBlocks.REFERENCE_FRAME.get().defaultBlockState();
             if(v==5&&u==16&&y<=2)result=air; // actual entrance fitted after construction
@@ -61,7 +61,7 @@ public final class ReferenceHouse {
             if(v==8&&u>=5&&u<=12&&y<=4)result=ModBlocks.REFERENCE_GARAGE.get().defaultBlockState();
             if((v==8&&u==4||u==12&&v>=9)&&y<=5)result=ModBlocks.REFERENCE_FRAME.get().defaultBlockState();
         }
-        if(right&&left)result=air; // no partition or buried wall at the wing intersection
+        if(right&&left&&u>20&&u<24&&v>13&&v<28)result=air; // no partition or buried wall at the wing intersection
         // Roof unions are evaluated last, suppressing internal roof/wall fragments.
         int rightHeight=u>=19&&u<=34?10+Math.min(u-20,33-u):-100;
         int leftHeight=v>=12&&v<=32?8+Math.min(v-13,31-v):-100;
@@ -75,9 +75,21 @@ public final class ReferenceHouse {
         }
         if(lr&&y==leftHeight&&(!rr||leftHeight>rightHeight))
             result=stairs((u==0||u==25)?ModBlocks.REFERENCE_WHITE_STAIRS.get():ModBlocks.REFERENCE_ROOF_STAIRS.get(),v<=22?Direction.EAST:Direction.WEST,Half.BOTTOM);
+        // Continuous full-block roof backing closes stair half-voxel gaps and roof valleys.
+        if(envelope>0&&y==envelope-1)
+            result=ModBlocks.REFERENCE_TILE.get().defaultBlockState();
+        // Full gable boundary to the underside of the roof, including wing junctions.
+        boolean boundaryRight=right&&(u==20||u==33||v==1||v==28);
+        boolean boundaryLeft=left&&(u==1||u==24||v==13||v==31);
+        boolean insideRight=u>20&&u<33&&v>1&&v<28;
+        boolean insideLeft=u>1&&u<24&&v>13&&v<31;
+        if(y<envelope-1&&result.isAir()&&((boundaryRight&&!insideLeft)||(boundaryLeft&&!insideRight)))
+            result=ModBlocks.REFERENCE_STUCCO.get().defaultBlockState();
+        // Enclose the recessed garage behind the open carport.
+        if(u>=0&&u<=13&&v>=8&&v<=12&&y<=5&&
+                (u==0||u==13||v==12||(v==8&&(u<5||u>12))))
+            result=ModBlocks.REFERENCE_STUCCO.get().defaultBlockState();
         // Exposed interior eave/ceiling uses matching inverted stair courses, not a flat lid.
-        if(rr&&y==rightHeight-1&&(u==20||u==33)&&v>1&&v<28)
-            result=stairs(ModBlocks.REFERENCE_WHITE_STAIRS.get(),u==20?Direction.SOUTH:Direction.NORTH,Half.TOP);
         return result;
     }
     public static BlockState stairs(Block block,Direction facing,Half half) {

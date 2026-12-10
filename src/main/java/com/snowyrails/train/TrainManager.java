@@ -100,15 +100,17 @@ public final class TrainManager {
                 boolean freshFlat = RouteManager.bootstrapFlatWorldIfNeeded(overworld);
                 TrainSavedData data = TrainSavedData.get(overworld);
                 RouteManager.ensureInitialized(overworld, data);
-                if (freshFlat || (SnowyPlainsChunkGenerator.isSnowyRailsWorld(overworld)
-                        && player.level().dimension() == Level.OVERWORLD
-                        && Math.abs(player.getX()) < 4.2
-                        && Math.abs(player.getZ()) < 31.0
-                        && player.getY() >= SnowyPlainsChunkGenerator.GROUND_Y
-                        && player.getY() <= SnowyPlainsChunkGenerator.GROUND_Y + 2.0
-                        && !isPlayerInsideTrain(player, overworld))) {
-                    double sy = SnowyPlainsChunkGenerator.GROUND_Y + 1.1;
-                    player.teleportTo(overworld, 6.5, sy, 19.5, 90.0F, 0.0F);
+                // Persist under Forge's player-persistent compound: reconnects/deaths never reset travel.
+                var persistent=player.getPersistentData().getCompound(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG);
+                if(SnowyPlainsChunkGenerator.isSnowyRailsWorld(overworld)&&!persistent.getBoolean("SnowyHouseArrivalV2")
+                        &&!player.getPersistentData().getBoolean("SnowyHouseArrivalV2")) {
+                    var route=RouteSavedData.get(overworld);
+                    // Existing travellers remain where they saved; only first-time players arrive here.
+                    if(!player.getTags().contains("snowyrails_seen")&&player.getStats().getValue(net.minecraft.stats.Stats.CUSTOM.get(net.minecraft.stats.Stats.PLAY_TIME))<100
+                            &&com.snowyrails.world.StartingMansion.prepareArrival(overworld,route))
+                        player.teleportTo(overworld,route.getOriginX()-36.5,route.getBedY()+1.1,route.getOriginZ()-0.5,90F,0F);
+                    persistent.putBoolean("SnowyHouseArrivalV2",true);
+                    player.getPersistentData().put(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG,persistent);
                 }
                 ModNetwork.sendToPlayer(player, SyncTrainDataS2CPacket.from(overworld, data));
             }
