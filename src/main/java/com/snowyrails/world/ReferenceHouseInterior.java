@@ -37,6 +37,12 @@ public final class ReferenceHouseInterior {
         for(int u=u0;u<=u1;u++)for(int v=v0;v<=v1;v++)detail(u,1,v,"rug_"+color,Direction.NORTH);
     }
     private void architecture(){
+        // Remove only buried shared wing faces, never the union roof backing/exterior.
+        // Keeping these old shell faces would split the living room with an accidental wall.
+        for(int u=20;u<=24;u++)for(int v=13;v<=28;v++) {
+            int roof=Math.max(10+Math.min(u-20,33-u),8+Math.min(v-13,31-v));
+            for(int y=1;y<roof-1;y++)set(u,y,v,Blocks.AIR);
+        }
         // Warm timber with a darker perimeter. Floor finish does not touch the exterior wall.
         for(int u=21;u<=32;u++)for(int v=2;v<=27;v++)set(u,0,v,
                 u==21||u==32||v==2||v==27?Blocks.DARK_OAK_PLANKS:Blocks.OAK_PLANKS);
@@ -95,7 +101,7 @@ public final class ReferenceHouseInterior {
             detail(u,2,19,"place_setting",Direction.EAST);
         }
         for(int u=4;u<=8;u++)detail(u,4,22,"garland",Direction.EAST);
-        detail(4,2,21,"wreath",Direction.SOUTH);
+        detail(4,3,22,"wreath",Direction.EAST);
         fixture(10,1,15,"planter",Direction.NORTH);
         fixture(17,1,28,"cabinet",Direction.EAST);
         fixture(18,1,28,"cabinet",Direction.EAST);
@@ -157,7 +163,7 @@ public final class ReferenceHouseInterior {
         set(22,1,14,Blocks.CAMPFIRE.defaultBlockState().setValue(CampfireBlock.LIT,true).setValue(CampfireBlock.FACING,Direction.SOUTH));
         for(int v=13;v<=15;v++)c.setConn(-35-v,1,23-17,Blocks.IRON_BARS);
         for(int v:new int[]{13,15})detail(23,3,v,"stocking",Direction.SOUTH);
-        for(int v=12;v<=16;v++)detail(22,5,v,"garland",Direction.SOUTH);
+        for(int v=13;v<=15;v++)detail(22,5,v,"garland",Direction.SOUTH);
         // L-shaped seating, paired book/coffee tables, reading lights and library wall.
         for(int u=26;u<=30;u++)fixture(u,1,16,"sofa",Direction.EAST);
         for(int v=13;v<=15;v++)fixture(30,1,v,"sofa",Direction.NORTH);
