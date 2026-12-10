@@ -55,6 +55,11 @@ public final class ModBlocks {
             DeferredRegister.create(ForgeRegistries.BLOCKS, SnowyRailsMod.MOD_ID);
 
     // Station two only: weathered rural set. Never shared with city/depot builders.
+    public static final RegistryObject<Block> RURAL_FLUE = BLOCKS.register("rural_flue", () -> new com.snowyrails.block.RuralFixtureBlock("flue",metalProps(MapColor.METAL,1.5F).noOcclusion()));
+    public static final RegistryObject<Block> RURAL_SHOP_SIGN = BLOCKS.register("rural_shop_sign", () -> new com.snowyrails.block.RuralFixtureBlock("shop_sign",woodProps(MapColor.WOOD,1.2F).noOcclusion()));
+    public static final java.util.List<RegistryObject<Block>> RURAL_NOTICES = java.util.stream.IntStream.range(0,12).<RegistryObject<Block>>mapToObj(n->deco("rural_notice_"+n,ShapePreset.WALL_POSTER,woodProps(MapColor.WOOD,0.5F).noOcclusion().noCollission())).toList();
+    public static final java.util.List<RegistryObject<Block>> RURAL_MARKINGS = java.util.stream.IntStream.range(0,10).<RegistryObject<Block>>mapToObj(n->BLOCKS.register("rural_message_"+n,()->new Block(woodProps(MapColor.WOOD,1.8F)))).toList();
+    public static final java.util.List<RegistryObject<Block>> RURAL_PALETTES = java.util.stream.IntStream.range(0,3).<RegistryObject<Block>>mapToObj(n->BLOCKS.register("rural_finish_"+n,()->new Block(woodProps(MapColor.WOOD,1.8F)))).toList();
     public static final RegistryObject<Block> RURAL_TIMBER = BLOCKS.register("rural_timber", () -> new Block(woodProps(MapColor.WOOD, 1.8F)));
     public static final RegistryObject<Block> RURAL_PLASTER = BLOCKS.register("rural_plaster", () -> new Block(woodProps(MapColor.WOOD, 1.8F)));
     public static final RegistryObject<Block> RURAL_BOARDS = BLOCKS.register("rural_boards", () -> new Block(woodProps(MapColor.WOOD, 1.8F)));

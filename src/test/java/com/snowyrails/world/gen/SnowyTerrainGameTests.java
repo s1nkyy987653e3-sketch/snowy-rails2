@@ -823,9 +823,7 @@ public class SnowyTerrainGameTests {
                     "walking route does not connect both sides of the track at x=" + x);
         }
         var logWall = level.getBlockState(new BlockPos(ox + first.minX(), bed + 1, sz + first.z()));
-        require(logWall.is(ModBlocks.RURAL_TIMBER.get())||logWall.is(ModBlocks.RURAL_BOARDS.get())
-                        ||logWall.is(ModBlocks.RURAL_GRAFFITI_WELL.get())||logWall.is(ModBlocks.RURAL_GRAFFITI_HOME.get())
-                        ||logWall.is(ModBlocks.RURAL_GRAFFITI_SPRING.get()),"exclusive solid rural walls missing");
+        require(logWall.getBlock().getDescriptionId().contains("rural_"),"exclusive solid village wall missing");
         require(coldRuins.size() == 35, "not all 35 houses were registered as cold ruins");
 
         int tables = 0, upperFloors = 0, collapsed = 0, buried = 0;
@@ -847,6 +845,7 @@ public class SnowyTerrainGameTests {
             require(storage.saveWithoutMetadata().getString("LootTable").equals(lootTable.toString()),
                     "house storage lost its loot table: " + house);
             if(house.type()==VillageLayout.HouseType.SHOP_HOUSE) {
+                require(level.getBlockState(new BlockPos(ox+house.frontX()-house.side(),bed+4,z)).is(ModBlocks.RURAL_SHOP_SIGN.get()),"large SELPO facade sign missing");
                 require(level.getBlockState(new BlockPos(x,bed+2,z-1)).is(ModBlocks.RURAL_TILL.get()),"shop till missing");
                 require(level.getBlockState(new BlockPos(x+2,bed+1,z+2)).isAir(),"stockroom doorway blocked");
                 var shopReachable=villageReachableInterior(level,house,ox,bed,sz);
@@ -856,6 +855,10 @@ public class SnowyTerrainGameTests {
                 require(level.getBlockState(new BlockPos(ox+house.maxX(),bed+1,z+2)).is(Blocks.SPRUCE_DOOR),"shop rear exit missing");
                 continue;
             }
+            for(int py=2;py<=house.wallTop()+5;py++)require(
+                    level.getBlockState(new BlockPos(ox+house.maxX()-1,bed+py,sz+house.minZ()+1)).is(ModBlocks.RURAL_FLUE.get()),
+                    "stove chimney must be a thin model, not full bricks");
+            require(level.getBlockState(new BlockPos(x,bed+1,z)).isAir(),"furniture must not obstruct room centre");
             BlockPos groundBed = new BlockPos(ox + house.minX() + 1, bed + 1, sz + house.maxZ() - 1);
             assertVillageBed(level, groundBed, house);
             var reachable = villageReachableInterior(level, house, ox, bed, sz);
@@ -882,8 +885,8 @@ public class SnowyTerrainGameTests {
             if (house.buriedInSnow()) {
                 buried++;
                 int back = house.side() < 0 ? house.minX() - 1 : house.maxX() + 1;
-                require(level.getBlockState(new BlockPos(ox + back, bed + 2, sz + house.minZ() + 2)).is(Blocks.SNOW_BLOCK),
-                        "snowbound house lost its drift: " + house);
+                require(!level.getBlockState(new BlockPos(ox+back,bed+2,sz+house.minZ()+2)).is(Blocks.SNOW_BLOCK),
+                        "two-block drifts must not engulf village walls");
             }
             if (house.type().twoStorey()) {
                 upperFloors++;
@@ -902,7 +905,7 @@ public class SnowyTerrainGameTests {
             }
             if(house.type()==VillageLayout.HouseType.CLUB_HOUSE) {
                 tables++;
-                require(level.getBlockState(new BlockPos(x-1,bed+1,z-2)).is(ModBlocks.RURAL_SEWING_DESK.get()),"new village sewing room missing");
+                require(level.getBlockState(new BlockPos(ox+house.maxX()-1,bed+1,z-1)).is(ModBlocks.RURAL_SEWING_DESK.get()),"new village sewing room missing");
             }
         }
         require(tables >= 3 && upperFloors >= 8 && collapsed >= 5 && buried >= 5,

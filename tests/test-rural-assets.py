@@ -6,7 +6,7 @@ spec=importlib.util.spec_from_file_location("png",Path(__file__).with_name("test
 png=importlib.util.module_from_spec(spec);spec.loader.exec_module(png)
 r=Path('src/main/resources/assets/snowyrails')
 states=list((r/'blockstates').glob('rural_*.json'))
-assert len(states)==70,len(states)
+assert len(states)==97,len(states)
 assert len(list((r/'blockstates').glob('rural_address_*.json')))==35
 for f in states:
  state=json.loads(f.read_text())
@@ -17,6 +17,8 @@ for f in states:
     assert t.startswith('snowyrails:block/rural_'),(f,t)
     assert (r/'textures'/ (t.split(':')[1]+'.png')).exists(),t
   for e in m.get('elements',[]):
+   for face in e['faces'].values():
+    assert 'uv' in face and all(0<=uv<=16 for uv in face['uv']),(f,face)
    assert all(a<b for a,b in zip(e['from'],e['to'])),(f,e)
  assert (r/'models/item'/f.name).exists()
  assert (Path('src/main/resources/data/snowyrails/loot_tables/blocks')/f.name).exists()
@@ -34,4 +36,4 @@ src=Path('src/main/java/com/snowyrails/world/StationTwoVillage.java').read_text(
 assert 'c.roofBeacon(' not in src and 'deadStreetLamp(' not in src
 assert 'ModBlocks.DISTRICT_' not in src and 'ModBlocks.CITY_' not in src
 assert 'wallSign(' not in src and 'ГАСИТЬ ОГОНЬ' not in src
-print('70 independent rural assets; 35 addresses; solid walls and translucent stock validated')
+print('97 independent rural assets; 35 addresses; solid walls and translucent stock validated')

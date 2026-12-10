@@ -46,22 +46,7 @@ final class StationTwoVillage {
         // Paths are prepared before the houses, locally rather than by levelling the
         // entire village. No path or parcel enters the rails/power-line envelope.
         Set<Long> prepared = new HashSet<>();
-        for (int lane : new int[]{-34,-15,15,34}) {
-            for(int z=-68;z<=68;z++) {
-                int bend=(int)Math.round(1.6*Math.sin(z/12.0+lane));
-                int width=lane==34?2:0;
-                for(int dx=-width;dx<=width;dx++)pathColumn(c,prepared,lane+bend+dx,z);
-            }
-        }
-        for(House h:VillageLayout.houses()) {
-            int outside=h.frontX()-h.side();
-            int target=h.laneX()+(int)Math.round(1.6*Math.sin(h.z()/12.0+h.laneX()));
-            int min=Math.min(outside,target),max=Math.max(outside,target);
-            for(int x=min;x<=max;x++) {
-                int bend=(x==outside||x==target)?0:(int)Math.round(Math.sin((x-outside)*0.65));
-                pathColumn(c,prepared,x,h.z()+bend);
-            }
-        }
+        for(long path:VillageLayout.paths())pathColumn(c,prepared,(int)(path>>32),(int)path);
         // Join the two halves on foot at the track bed. Leave the actual railway
         // untouched and only clear natural snow at the low power-line shoulder;
         // this crossway is midway between the 32-block-spaced pylons.
@@ -78,18 +63,59 @@ final class StationTwoVillage {
         }
 
         for (House house : VillageLayout.houses()) buildHouse(c, house, coldRuins);
+        trimVillageSnow(c);
         // The winter preset grows its forest ring in biome decoration. Other
         // generators use the vanilla spruce feature at this route-relative site.
         VillageForest.plantInClassicWorld(c);
         buildWell(c, 42, 0);
         c.coldCampfire(38, 1, 3, Direction.WEST);
         // Existing Tier-2 bandits patrol the lanes; no new entity or zombie replacement.
-        for (int[] patrol : new int[][]{
-                {-15, -52}, {-34, -38}, {-15, -22}, {-34, 8}, {-15, 37},
-                {15, -52}, {34, -38}, {15, -22}, {34, 8}, {15, 37}, {34, 54}}) {
-            c.spawnBandit(patrol[0], 1, patrol[1], patrol[0], 1, patrol[1], 14, 2);
+        var patrols=new java.util.ArrayList<>(VillageLayout.paths());
+        for(int n=0;n<11;n++) {
+            long key=patrols.get(n*patrols.size()/11);
+            int x=(int)(key>>32),z=(int)key;
+            c.set(x,1,z,Blocks.AIR);c.set(x,2,z,Blocks.AIR);
+            c.spawnBandit(x,1,z,x,1,z,5,2);
         }
         c.ensureTrackCorridorClear(-70, 70);
+    }
+
+    /** Rescue already saved village bandits from old full-block drifts, loaded chunks only. */
+    static void tick(ServerLevel level,RouteSavedData route) {
+        if(!route.isStationBuilt(2)||level.getGameTime()%40!=0)return;
+        int ox=route.getOriginX(),by=route.getBedY(),sz=route.getOriginZ()+10000;
+        if(level.players().stream().noneMatch(p->Math.abs(p.getX()-ox)<100&&Math.abs(p.getZ()-sz)<110))return;
+        for(var bandit:level.getEntitiesOfClass(com.snowyrails.entity.BanditEntity.class,
+                new net.minecraft.world.phys.AABB(ox-55,by-2,sz-70,ox+55,by+25,sz+70))) {
+            BlockPos feet=bandit.blockPosition();
+            if(!isSnow(level.getBlockState(feet))&&!isSnow(level.getBlockState(feet.above())))continue;
+            BlockPos best=null;double distance=Double.MAX_VALUE;
+            for(long key:VillageLayout.paths()) {
+                BlockPos target=new BlockPos(ox+(int)(key>>32),by+1,sz+(int)key);
+                if(!level.hasChunkAt(target)||!level.getBlockState(target).isAir()||!level.getBlockState(target.above()).isAir()
+                        ||!level.getBlockState(target.below()).isFaceSturdy(level,target.below(),Direction.UP))continue;
+                double d=target.distSqr(feet);if(d<distance){distance=d;best=target;}
+            }
+            if(best!=null){bandit.getNavigation().stop();bandit.moveTo(best.getX()+0.5,best.getY()+0.05,best.getZ()+0.5,bandit.getYRot(),0);}
+        }
+    }
+    private static boolean isSnow(BlockState s){return s.is(Blocks.SNOW)||s.is(Blocks.SNOW_BLOCK)||s.is(Blocks.POWDER_SNOW);}
+
+    private static void trimVillageSnow(Canvas c) {
+        for(House h:VillageLayout.houses())for(int x=h.minX()-3;x<=h.maxX()+3;x++)for(int z=h.minZ()-3;z<=h.maxZ()+3;z++) {
+            if(x>=-12&&x<=8)continue;
+            boolean inside=false;
+            for(House b:VillageLayout.houses())if(x>=b.minX()&&x<=b.maxX()&&z>=b.minZ()&&z<=b.maxZ()){inside=true;break;}
+            if(inside)continue;
+            for(int y=1;y<=12;y++) {
+                BlockPos p=new BlockPos(c.ox+x,c.by+y,c.oz+z);
+                BlockState old=c.level.getBlockState(p);
+                if(old.is(Blocks.SNOW_BLOCK)||old.is(Blocks.SNOW)||old.is(Blocks.POWDER_SNOW))
+                    c.set(x,y,z,Blocks.AIR);
+            }
+            if(c.level.getBlockState(new BlockPos(c.ox+x,c.by+1,c.oz+z)).isAir()
+                    &&!VillageLayout.paths().contains(VillageLayout.key(x,z)))c.snow(x,1,z,1+Math.floorMod(x+z,3));
+        }
     }
 
     private static void pathColumn(Canvas c, Set<Long> prepared, int x, int z) {
@@ -201,9 +227,8 @@ final class StationTwoVillage {
     private static BlockState wallState(House h,int x,int z,int y,boolean corner) {
         if(corner)return ModBlocks.RURAL_TIMBER.get().defaultBlockState();
         int mark=Math.floorMod(x*31+z*17+h.number(),19);
-        if(y==2&&mark==0)return ModBlocks.RURAL_GRAFFITI_WELL.get().defaultBlockState();
-        if(y==2&&mark==1)return ModBlocks.RURAL_GRAFFITI_HOME.get().defaultBlockState();
-        if(y==2&&mark==2)return ModBlocks.RURAL_GRAFFITI_SPRING.get().defaultBlockState();
+        if(y==2&&mark==0)return ModBlocks.RURAL_MARKINGS.get((h.number()+x+z&Integer.MAX_VALUE)%10).get().defaultBlockState();
+        if(h.number()%5>=2)return ModBlocks.RURAL_PALETTES.get(h.number()%3).get().defaultBlockState();
         return (h.type()==HouseType.TWO_STOREY_PLASTER||h.type()==HouseType.FARMHOUSE
                 ?ModBlocks.RURAL_PLASTER.get():h.number()%2==0?ModBlocks.RURAL_BOARDS.get():ModBlocks.RURAL_TIMBER.get()).defaultBlockState();
     }
@@ -213,8 +238,10 @@ final class StationTwoVillage {
         c.supportDown(porchX, h.z() - 1, porchX, h.z() + 1, -1, 18, Blocks.COBBLESTONE.defaultBlockState());
         for (int dz = -1; dz <= 1; dz++) {
             c.set(porchX, 0, h.z() + dz, ModBlocks.RURAL_FLOOR.get());
-            c.set(porchX, 3, h.z() + dz, Blocks.SPRUCE_SLAB);
-            c.snow(porchX, 4, h.z() + dz, 1);
+            if(h.number()%4!=1) {
+                c.set(porchX,3,h.z()+dz,Blocks.SPRUCE_SLAB);
+                c.snow(porchX,4,h.z()+dz,1);
+            }
         }
         for (int dz : new int[]{-1, 1}) {
             c.set(porchX, 1, h.z() + dz, Blocks.SPRUCE_FENCE);
@@ -230,6 +257,7 @@ final class StationTwoVillage {
             if (h.type().twoStorey()) c.set(h.frontX(), 8, h.z() + dz, trim);
         }
         if (h.type() == HouseType.SHOP_HOUSE) {
+            c.deco(porchX,4,h.z(),ModBlocks.RURAL_SHOP_SIGN.get(),outward);
             // Faded striped shop awning, with a taller open space at the door.
             for (int dz : new int[]{-3, -2, 2, 3}) {
                 c.set(porchX, 3, h.z() + dz, Math.abs(dz) == 2 ? Blocks.RED_WOOL : Blocks.WHITE_WOOL);
@@ -290,14 +318,16 @@ final class StationTwoVillage {
         // The two-part bed, usable table/chair, stocked dresser and a cold brick stove.
         bed(c, ModBlocks.RURAL_BED.get(),
                 x0 + 1, 1, z1 - 1, Direction.EAST);
-        c.set(h.x(), 1, h.z() + 1, ModBlocks.RURAL_TABLE.get());
-        c.set(h.x() + 1, 1, h.z() + 1, ModBlocks.RURAL_STOOL.get().defaultBlockState()
+        int tableZ=h.number()%2==0?z0+1:z1-1;
+        int chairZ=h.number()%2==0?z0+2:z1-2;
+        c.deco(h.x(),1,tableZ,ModBlocks.RURAL_TABLE.get(),Direction.SOUTH);
+        c.set(h.x(), 1, chairZ, ModBlocks.RURAL_STOOL.get().defaultBlockState()
                 .setValue(TrainChairBlock.FACING, Direction.WEST));
-        c.set(h.x() - 1, 1, h.z() + 1, h.number() % 2 == 0 ? Blocks.RED_CARPET : Blocks.BROWN_CARPET);
+        if(h.number()%3==0)c.set(h.x()-1,1,z0+2,Blocks.BROWN_CARPET);
         c.deco(x1-1,1,z0+1,ModBlocks.RURAL_STOVE.get(),Direction.WEST);
-        for (int y = 2; y <= h.wallTop() + 5; y++) c.set(x1 - 1, y, z0 + 1, Blocks.BRICKS);
-        c.snow(x1 - 1, h.wallTop() + 6, z0 + 1, 1);
-        if (!h.type().twoStorey()) c.coldCampfire(x1 - 2, 1, z0 + 1, Direction.WEST);
+        for (int y = 2; y <= h.wallTop() + 5; y++) c.deco(x1-1,y,z0+1,ModBlocks.RURAL_FLUE.get(),Direction.WEST);
+
+        // The iron stove has its own closed firebox; no extra campfire in the aisle.
 
         ResourceLocation loot = h.number() % 4 == 0 ? RouteConstants.LOOT_RUINED_HOUSE : RouteConstants.LOOT_STATION_2;
         Block storage = ModBlocks.RURAL_CHEST.get();
@@ -314,40 +344,39 @@ final class StationTwoVillage {
             c.bonusCrate(h.x() + 1, 1, z1 - 1, ModBlocks.RURAL_CHEST.get(), Direction.WEST,
                     StationBuilder.buildBonusCacheForTier(2, true));
         }
-        c.deco(h.x(),2,z1-1, h.number()%3==0?ModBlocks.RURAL_POSTER_WELL.get():
-                h.number()%3==1?ModBlocks.RURAL_POSTER_HARVEST.get():ModBlocks.RURAL_POSTER_LETTERS.get(),Direction.NORTH);
+        c.deco(h.x(),2,z1-1, ModBlocks.RURAL_NOTICES.get((h.number()-1)%ModBlocks.RURAL_NOTICES.size()).get(),Direction.NORTH);
         c.deco(x1-1,3,h.z()+1,ModBlocks.RURAL_COAT_PEGS.get(),Direction.WEST);
         c.set(x0+1,3,z1-1,Blocks.COBWEB);
-        if(h.number()%3==0)c.deco(h.x()-1,1,h.z()-2,ModBlocks.RURAL_SEWING_DESK.get(),Direction.SOUTH);
+        if(h.number()%3==0)c.deco(x1-1,1,h.z()-1,ModBlocks.RURAL_SEWING_DESK.get(),Direction.WEST);
         switch (h.type()) {
             case WORKSHOP -> {
-                c.set(h.x() - 1, 1, h.z() - 2, Blocks.CRAFTING_TABLE);
-                c.set(h.x(), 1, h.z() - 2, Blocks.FURNACE);
+                c.set(x0+1,1,h.z()-1,Blocks.CRAFTING_TABLE);
+                c.set(x0+1,1,h.z()-2,Blocks.FURNACE);
                 c.deco(h.x() + 1, 2, z1 - 1, ModBlocks.RURAL_COAT_PEGS.get(), Direction.NORTH);
             }
             case FARMHOUSE -> {
-                c.set(h.x() - 1, 1, h.z() - 2, ModBlocks.RURAL_CHEST.get()
+                c.set(x1-1,1,h.z()-1,ModBlocks.RURAL_CHEST.get()
                         .defaultBlockState().setValue(TrainStorageBlock.FACING, Direction.SOUTH));
-                c.set(h.x(), 1, h.z() - 2, ModBlocks.RURAL_WASHSTAND.get());
+                c.deco(x1-1,1,h.z()+1,ModBlocks.RURAL_WASHSTAND.get(),Direction.WEST);
             }
             case SHOP_HOUSE -> { /* dedicated shop is furnished below */ }
             case CLUB_HOUSE -> {
-                c.deco(h.x()-1,1,h.z()-2,ModBlocks.RURAL_SEWING_DESK.get(),Direction.SOUTH);
-                c.deco(h.x()+1,1,h.z()-2,ModBlocks.RURAL_CUPBOARD.get(),Direction.SOUTH);
-                c.deco(h.x(),1,h.z()-1,ModBlocks.RURAL_STOOL.get(),Direction.NORTH);
+                c.deco(x1-1,1,h.z()-1,ModBlocks.RURAL_SEWING_DESK.get(),Direction.WEST);
+                c.deco(x1-1,1,h.z()+1,ModBlocks.RURAL_CUPBOARD.get(),Direction.WEST);
+                c.deco(x1-2,1,h.z()-1,ModBlocks.RURAL_STOOL.get(),Direction.EAST);
             }
             default -> {
-                if (h.number() % 2 == 0) c.deco(h.x(), 1, h.z() - 2, ModBlocks.RURAL_CUPBOARD.get(), Direction.SOUTH);
+                if (h.number() % 2 == 0) c.deco(x1-1,1,h.z()-1,ModBlocks.RURAL_CUPBOARD.get(),Direction.WEST);
             }
         }
         if (h.type().twoStorey()) {
             bed(c, ModBlocks.RURAL_BED.get(), x0 + 2, 5, z1 - 1, Direction.EAST);
             c.set(x1 - 1, 5, z1 - 1, ModBlocks.RURAL_BENCH.get().defaultBlockState()
                     .setValue(com.snowyrails.block.TrainSofaBlock.FACING, Direction.WEST));
-            c.set(h.x(), 5, h.z() + 1, ModBlocks.RURAL_TABLE.get());
-            c.set(h.x() + 1, 5, h.z() + 1, ModBlocks.RURAL_BENCH.get().defaultBlockState()
+            c.deco(h.x(),5,z0+1,ModBlocks.RURAL_TABLE.get(),Direction.SOUTH);
+            c.set(h.x(),5,z0+2,ModBlocks.RURAL_BENCH.get().defaultBlockState()
                     .setValue(TrainChairBlock.FACING, Direction.WEST));
-            c.deco(h.x(),6,z1-1,ModBlocks.RURAL_POSTER_LETTERS.get(),Direction.NORTH);
+            c.deco(h.x(),6,z1-1,ModBlocks.RURAL_NOTICES.get((h.number()+5)%ModBlocks.RURAL_NOTICES.size()).get(),Direction.NORTH);
             if (random.nextBoolean()) c.snow(x1 - 2, 5, z0 + 2, 1);
         }
     }
@@ -388,13 +417,9 @@ final class StationTwoVillage {
         c.set(x + facing.getStepX(), y, z + facing.getStepZ(), foot.setValue(TrainBedBlock.PART, BedPart.HEAD));
     }
 
-    private static void snowAgainstHouse(Canvas c, House h) {
-        int back = h.side() < 0 ? h.minX() - 1 : h.maxX() + 1;
-        for (int z = h.minZ() + 1; z <= h.minZ() + 3; z++) {
-            c.set(back, 1, z, Blocks.SNOW_BLOCK);
-            c.set(back, 2, z, Blocks.SNOW_BLOCK);
-            c.snow(back, 3, z, 2 + Math.floorMod(z + h.number(), 3));
-        }
+    private static void snowAgainstHouse(Canvas c,House h) {
+        int back=h.side()<0?h.minX()-1:h.maxX()+1;
+        for(int z=h.minZ()+1;z<=h.minZ()+2;z++)c.snow(back,1,z,2+Math.floorMod(h.number()+z,3));
     }
 
     private static void brokenFence(Canvas c, House h) {

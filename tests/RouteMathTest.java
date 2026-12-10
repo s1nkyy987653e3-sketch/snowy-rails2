@@ -263,6 +263,12 @@ public final class RouteMathTest {
                 check(!roofOverlap, "house roofs overlap: " + h + " / " + b);
             }
         }
+        check(houses.stream().map(House::z).distinct().count()>=25,"village must not form nine regular rows");
+        for(House h:houses)check(VillageLayout.paths().contains(VillageLayout.key(h.frontX()-h.side(),h.z())),"every entrance connects to footpath network");
+        for(long key:VillageLayout.paths())for(House h:houses) {
+            int x=(int)(key>>32),z=(int)key;
+            check(!(x>=h.minX()&&x<=h.maxX()&&z>=h.minZ()&&z<=h.maxZ()),"footpath cuts through house");
+        }
         check(houses.stream().filter(h->h.type()==VillageLayout.HouseType.SHOP_HOUSE).count()==1,"one village shop only");
         check(houses.stream().map(House::x).distinct().count()>12,"scattered setbacks, not four perfect rows");
         check(types.size() == 8 && left == 18 && right == 17, "missing house type or side");

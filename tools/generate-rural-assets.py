@@ -35,7 +35,7 @@ for n,words in [('well',['КОЛОДЕЦ','ЗАМЁРЗ']),('home',['МАМА, �
  save('models/block','rural_graffiti_'+n,{'parent':'minecraft:block/cube_all','textures':{'all':'snowyrails:block/rural_graffiti_'+n}})
  save('blockstates','rural_graffiti_'+n,{'variants':{'':{'model':'snowyrails:block/rural_graffiti_'+n}}});save('models/item','rural_graffiti_'+n,{'parent':'snowyrails:block/rural_graffiti_'+n})
 def box(a,b,tex='wood',front=None):
- faces={k:{'texture':'#'+(front if k=='north' and front else tex)}for k in ['north','south','east','west','up','down']}
+ faces={k:{'texture':'#'+(front if k=='north' and front else tex),'uv':[0,0,16,16]}for k in ['north','south','east','west','up','down']}
  return {'from':a,'to':b,'faces':faces}
 def model(n,e,extra=None,trans=False):
  textures={'particle':'snowyrails:block/rural_timber','wood':'snowyrails:block/rural_boards','dark':'snowyrails:block/rural_timber','metal':'snowyrails:block/rural_metal','cloth':'snowyrails:block/rural_fabric','paper':'snowyrails:block/rural_paper','red':'snowyrails:block/rural_food_red','gold':'snowyrails:block/rural_food_gold','green':'snowyrails:block/rural_food_green','glass':'snowyrails:block/rural_wrap','snow':'minecraft:block/snow'}
@@ -49,12 +49,12 @@ model('stool',[box([2,8,2],[14,10,14],'cloth')]+[box([x,0,z],[x+2,8,z+2],'dark')
 model('bench',legs(6)+[box([0,6,2],[16,8,14]),box([0,8,12],[16,15,14]),box([2,10,11],[4,14,12],'dark')])
 model('cupboard',[box([1,0,3],[15,15,15],'dark'),box([2,2,2],[8,14,3]),box([9,2,2],[14,14,3]),box([6,7,1],[7,9,2],'metal'),box([10,7,1],[11,9,2],'metal')])
 model('chest',[box([1,0,1],[15,11,15],'dark'),box([0,11,0],[16,13,16]),box([6,7,0],[10,12,1],'metal')])
-model('stove',[box([1,0,2],[15,13,15],'metal'),box([2,3,1],[10,10,2],'dark'),box([12,6,0],[14,8,2],'metal'),box([9,13,10],[14,16,15],'dark')])
-model('washstand',legs()+[box([0,10,1],[16,12,15]),box([3,12,3],[13,14,12],'metal'),box([6,10,13],[10,16,15],'metal')])
+model('stove',[box([1,2,2],[15,13,15],'metal'),box([2,4,1],[11,11,2],'dark'),box([2,3,0.5],[11,4,2],'metal'),box([10,7,0],[12,8,2],'metal'),box([3,13,4],[10,13.5,10],'dark'),box([9,13,10],[15,16,16],'metal')]+[box([x,0,z],[x+2,2,z+2],'dark')for x in [2,12]for z in [3,12]])
+model('washstand',legs()+[box([0,10,1],[16,12,15]),box([3,12,3],[13,12.5,12],'metal'),box([3,12.5,3],[4,15,12],'metal'),box([12,12.5,3],[13,15,12],'metal'),box([4,12.5,3],[12,15,4],'metal'),box([4,12.5,11],[12,15,12],'metal'),box([6,12,13],[10,16,15],'metal'),box([7,14,11],[9,15,14],'metal')])
 model('coat_pegs',[box([1,9,14],[15,12,16]),box([3,6,11],[5,10,15],'metal'),box([10,5,11],[12,10,15],'metal')])
-model('sewing_desk',legs()+[box([0,12,1],[16,14,15]),box([4,14,5],[12,16,12],'metal'),box([2,2,4],[4,11,6],'metal')])
+model('sewing_desk',legs()+[box([0,12,1],[16,14,15]),box([3,14,5],[13,15,12],'metal'),box([10,15,7],[12,21,11],'metal'),box([4,19,7],[11,21,10],'metal'),box([4,16,7],[4.5,19,7.5],'metal'),box([12,17,7],[14,20,10],'dark'),box([10,21,8],[11,23,9],'paper'),box([2,2,4],[4,11,6],'metal')])
 model('counter',[box([0,0,1],[16,13,15],'dark'),box([0,13,0],[16,16,16]),box([1,3,0],[15,10,1])])
-model('till',[box([2,0,3],[14,3,14],'metal'),box([3,3,6],[13,8,13],'metal'),box([4,4,3],[12,5,6],'paper'),box([6,8,9],[11,11,12],'dark')])
+model('till',[box([2,0,3],[14,3,14],'metal'),box([3,3,6],[13,8,13],'metal'),box([4,4,3],[12,5,6],'paper'),box([6,8,9],[11,11,12],'dark'),box([6,9,8.8],[11,10.5,9],'paper'),box([7,1,2.5],[9,2,3],'dark')]+[box([x,5,z],[x+1,5.7,z+0.7],'dark')for x in [4,6,8,10]for z in [3,5]])
 # Real shelf gaps: no full-texture fake merchandise. Each rack holds a single product category.
 def rack():return [box([0,0,13],[16,16,16],'dark'),box([0,0,1],[1,16,14]),box([15,0,1],[16,16,14])]+[box([1,y,1],[15,y+1,14])for y in [0,7,15]]
 for n,tex in [('tins','red'),('grain','gold'),('bread','gold'),('drinks','green')]:
@@ -85,6 +85,24 @@ posters={'well':['ВОДУ БЕРЁМ','У НИЖНЕГО','КОЛОДЦА'],'ha
 for n,words in posters.items():
  im=texture('rural_poster_'+n,(177,164,120,255),False);d=ImageDraw.Draw(im);d.rectangle((7,7,120,120),outline='#666548',width=2);text(im,words,'#444e48',30,15);im.save(R/f'textures/block/rural_poster_{n}.png')
  model('poster_'+n,[box([1,1,15],[15,15,16],'paper','print')],{'print':'snowyrails:block/rural_poster_'+n})
+# Readable plank signage with explicit UVs: no out-of-atlas purple seams.
+model('flue',[box([10,0,11],[14,16,15],'metal'),box([9,0,10],[15,2,16],'metal'),box([9.5,2,10.5],[14.5,3,15.5],'dark')])
+im=texture('rural_shop_sign',(60,89,82,255));text(im,['С Е Л Ь П О','ПРОДУКТЫ'], '#d4c8a1',29,17);im.save(R/'textures/block/rural_shop_sign.png')
+model('shop_sign',[box([-16,0,14],[32,14,16],'wood','print')],{'print':'snowyrails:block/rural_shop_sign'})
+notices=[['ПОЧТАЛЬОН','БУДЕТ В ПЯТНИЦУ'],['ЗА ВОДОЙ','К НИЖНЕМУ КЛЮЧУ'],['СЕМЕНА НЕ ЕСТЬ','ЭТО НА ПОСЕВ'],['КЛЮЧ ОТ САРАЯ','У СОСЕДЕЙ'],['БИБЛИОТЕКА','КНИГИ ВЕРНИТЕ'],['ДРОВА','НЕ ТРОГАТЬ'],['ПРОПАЛ ПЁС','ЗОВУТ БУРАН'],['МОЛОКО','ПО УТРАМ'],['МОСТ РАЗМЫЛО','ИДИТЕ В ОБХОД'],['МАСТЕРСКАЯ','РЕМОНТ ВАЛЕНОК'],['ЗАКРОЙТЕ СЕНИ','ВЕТЕР С СЕВЕРА'],['В ДОМЕ НИКОГО','УШЛИ НА КОРДОН']]
+for i,words in enumerate(notices):
+ im=texture('rural_notice_'+str(i),(170+i%3*9,160+i%4*5,125+i%2*12,255),False)
+ text(im,words,'#3d4c46',35,11);im.save(R/f'textures/block/rural_notice_{i}.png')
+ model('notice_'+str(i),[box([1,1,15],[15,15,16],'paper','print')],{'print':f'snowyrails:block/rural_notice_{i}'})
+for i,color in enumerate([(120,126,112,255),(108,85,65,255),(147,148,130,255)]):
+ texture('rural_finish_'+str(i),color)
+ save('models/block',f'rural_finish_{i}',{'parent':'minecraft:block/cube_all','textures':{'all':f'snowyrails:block/rural_finish_{i}'}})
+ save('blockstates',f'rural_finish_{i}',{'variants':{'':{'model':f'snowyrails:block/rural_finish_{i}'}}});save('models/item',f'rural_finish_{i}',{'parent':f'snowyrails:block/rural_finish_{i}'})
+messages=[['УШЛИ НА','КОРДОН'],['ВОДА В КОЛОДЦЕ','НЕ ПИТЬ'],['ЖДИ МЕНЯ','ДО ВЕСНЫ'],['ШУРА, КЛЮЧ','ПОД КРЫЛЬЦОМ'],['САНИ У РЕКИ'],['ПЕЧЬ ТРЕСНУЛА'],['ДОРОГУ','ЗАМЕЛО'],['МУКУ УБРАЛИ','В ПОГРЕБ'],['УЕХАЛИ','К СЕСТРЕ'],['ДРОВА СЫРЫЕ']]
+for i,words in enumerate(messages):
+ im=Image.open(R/'textures/block/rural_boards.png');text(im,words,'#b6b6a1',40,11);im.save(R/f'textures/block/rural_message_{i}.png')
+ save('models/block',f'rural_message_{i}',{'parent':'minecraft:block/cube_all','textures':{'all':f'snowyrails:block/rural_message_{i}'}})
+ save('blockstates',f'rural_message_{i}',{'variants':{'':{'model':f'snowyrails:block/rural_message_{i}'}}});save('models/item',f'rural_message_{i}',{'parent':f'snowyrails:block/rural_message_{i}'})
 for number in range(1,36):
  im=Image.open(R/'textures/block/rural_boards.png');text(im,['ул. ЛЕСНАЯ' if number%2 else 'ул. ВОКЗАЛЬНАЯ','ДОМ № '+str(number)],'#d4d0b9',25,14);im.save(R/f'textures/block/rural_address_{number}.png')
  e=[box([6,0,8],[10,30,12],'dark'),box([-5,14,4],[21,22,7],'wood','print'),box([-3,23,4],[23,30,7],'wood','print'),box([-5,30,4],[20,31,9],'snow'),box([-5,22,4],[9,23,9],'snow')]
