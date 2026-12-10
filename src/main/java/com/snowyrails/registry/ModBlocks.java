@@ -70,6 +70,25 @@ public final class ModBlocks {
     public static final RegistryObject<Block> RURAL_GRAFFITI_WELL = BLOCKS.register("rural_graffiti_well", () -> new Block(woodProps(MapColor.WOOD, 1.8F)));
     public static final RegistryObject<Block> RURAL_GRAFFITI_HOME = BLOCKS.register("rural_graffiti_home", () -> new Block(woodProps(MapColor.WOOD, 1.8F)));
     public static final RegistryObject<Block> RURAL_GRAFFITI_SPRING = BLOCKS.register("rural_graffiti_spring", () -> new Block(woodProps(MapColor.WOOD, 1.8F)));
+    public static final RegistryObject<Block> REFERENCE_STUCCO=BLOCKS.register("reference_stucco",()->new Block(BlockBehaviour.Properties.copy(Blocks.WHITE_CONCRETE)));
+    public static final RegistryObject<Block> REFERENCE_SLATE=BLOCKS.register("reference_slate",()->new Block(BlockBehaviour.Properties.copy(Blocks.DEEPSLATE_TILES)));
+    public static final RegistryObject<Block> REFERENCE_TILE=BLOCKS.register("reference_roof_tile",()->new Block(BlockBehaviour.Properties.copy(Blocks.DEEPSLATE_TILES)));
+    public static final RegistryObject<Block> REFERENCE_PAVING=BLOCKS.register("reference_paving",()->new Block(BlockBehaviour.Properties.copy(Blocks.SMOOTH_STONE)));
+    public static final RegistryObject<Block> REFERENCE_FRAME=BLOCKS.register("reference_frame",()->new Block(BlockBehaviour.Properties.copy(Blocks.BLACK_CONCRETE)));
+    public static final RegistryObject<Block> REFERENCE_GARAGE=BLOCKS.register("reference_garage_panel",()->new Block(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK)));
+    public static final RegistryObject<Block> REFERENCE_GLASS=BLOCKS.register("reference_glass",()->new net.minecraft.world.level.block.GlassBlock(BlockBehaviour.Properties.copy(Blocks.GLASS).noOcclusion()));
+    public static final RegistryObject<Block> REFERENCE_ROOF_STAIRS=BLOCKS.register("reference_roof_stairs",()->new net.minecraft.world.level.block.StairBlock(()->REFERENCE_TILE.get().defaultBlockState(),BlockBehaviour.Properties.copy(Blocks.DEEPSLATE_TILE_STAIRS)));
+    public static final RegistryObject<Block> REFERENCE_WHITE_STAIRS=BLOCKS.register("reference_white_stairs",()->new net.minecraft.world.level.block.StairBlock(()->REFERENCE_STUCCO.get().defaultBlockState(),BlockBehaviour.Properties.copy(Blocks.QUARTZ_STAIRS)));
+    public static final java.util.Map<String,RegistryObject<Block>> REFERENCE_DETAILS=registerReferenceDetails();
+    private static java.util.Map<String,RegistryObject<Block>> registerReferenceDetails() {
+        var result=new java.util.LinkedHashMap<String,RegistryObject<Block>>();
+        for(String name:new String[]{"gutter","downpipe","rooflight","flue","flue_cap","wall_light"}) {
+            RegistryObject<Block> block=BLOCKS.register("reference_"+name,()->new com.snowyrails.block.RuralFixtureBlock(name,
+                    name.equals("rooflight")?BlockBehaviour.Properties.copy(Blocks.GLASS).noOcclusion():BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).noOcclusion().noCollission().lightLevel(state->name.equals("wall_light")?10:0)));
+            result.put(name,block);
+        }
+        return java.util.Collections.unmodifiableMap(result);
+    }
     public static final java.util.Map<String,RegistryObject<Block>> MANSION_FIXTURES=registerMansionFixtures();
     private static java.util.Map<String,RegistryObject<Block>> registerMansionFixtures() {
         var result=new java.util.LinkedHashMap<String,RegistryObject<Block>>();

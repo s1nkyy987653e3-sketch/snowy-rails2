@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/inner_stairs",
+  "textures": {
+    "bottom": "snowyrails:block/reference_roof_tile",
+    "top": "snowyrails:block/reference_roof_tile",
+    "side": "snowyrails:block/reference_roof_tile"
+  }
+}

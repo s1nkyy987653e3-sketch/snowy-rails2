@@ -36,6 +36,7 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.VILLAGE_LOG_WALL.get());
                         ModItems.RURAL_ITEMS.forEach(item -> output.accept(item.get()));
                         ModItems.MANSION_ITEMS.forEach(item -> output.accept(item.get()));
+                        ModItems.REFERENCE_HOUSE_ITEMS.forEach(item -> output.accept(item.get()));
                         output.accept(ModItems.VILLAGE_WALL_CARPET.get());
                         output.accept(ModItems.VILLAGE_BILLIARD_TABLE.get());
                         output.accept(ModItems.DISTRICT_BENCH.get());

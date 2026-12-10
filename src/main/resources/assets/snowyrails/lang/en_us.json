@@ -718,5 +718,20 @@
   "block.snowyrails.mansion_ornament_gold": "Mansion: ornament gold",
   "block.snowyrails.mansion_star": "Mansion: star",
   "block.snowyrails.mansion_gift": "Mansion: gift",
-  "message.snowyrails.yeti.frost_wave": "The yeti shatters the ice! Jump over the waves or move away!"
+  "message.snowyrails.yeti.frost_wave": "The yeti shatters the ice! Jump over the waves or move away!",
+  "block.snowyrails.reference_stucco": "Reference house: stucco",
+  "block.snowyrails.reference_slate": "Reference house: slate",
+  "block.snowyrails.reference_roof_tile": "Reference house: roof tile",
+  "block.snowyrails.reference_paving": "Reference house: paving",
+  "block.snowyrails.reference_frame": "Reference house: frame",
+  "block.snowyrails.reference_garage_panel": "Reference house: garage panel",
+  "block.snowyrails.reference_glass": "Reference house: glass",
+  "block.snowyrails.reference_roof_stairs": "Reference house: roof stairs",
+  "block.snowyrails.reference_white_stairs": "Reference house: white stairs",
+  "block.snowyrails.reference_gutter": "Reference house: gutter",
+  "block.snowyrails.reference_downpipe": "Reference house: downpipe",
+  "block.snowyrails.reference_rooflight": "Reference house: rooflight",
+  "block.snowyrails.reference_flue": "Reference house: flue",
+  "block.snowyrails.reference_flue_cap": "Reference house: flue cap",
+  "block.snowyrails.reference_wall_light": "Reference house: wall light"
 }

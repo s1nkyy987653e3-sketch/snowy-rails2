@@ -100,6 +100,9 @@ jobs:
       - name: Check synchronized depot speaker network
         run: python3 tests/test-depot-pa.py
 
+      - name: Check reference-photo house exterior
+        run: python3 tests/test-reference-house-assets.py
+
       - name: Build mod JAR
         shell: bash
         run: |

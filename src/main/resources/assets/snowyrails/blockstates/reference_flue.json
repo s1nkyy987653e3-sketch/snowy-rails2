@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "snowyrails:block/reference_flue",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "snowyrails:block/reference_flue",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "snowyrails:block/reference_flue",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "snowyrails:block/reference_flue",
+      "y": 270
+    }
+  }
+}

@@ -718,5 +718,20 @@
   "block.snowyrails.mansion_ornament_gold": "Особняк: золотая ёлочная игрушка",
   "block.snowyrails.mansion_star": "Особняк: ёлочная звезда",
   "block.snowyrails.mansion_gift": "Особняк: подарок",
-  "message.snowyrails.yeti.frost_wave": "Йети раскалывает лёд! Перепрыгивай волны или отойди!"
+  "message.snowyrails.yeti.frost_wave": "Йети раскалывает лёд! Перепрыгивай волны или отойди!",
+  "block.snowyrails.reference_stucco": "Дом: белая фасадная штукатурка",
+  "block.snowyrails.reference_slate": "Дом: графитовая плиточная облицовка",
+  "block.snowyrails.reference_roof_tile": "Дом: тёмная кровельная плитка",
+  "block.snowyrails.reference_paving": "Дом: крупноформатная тротуарная плитка",
+  "block.snowyrails.reference_frame": "Дом: антрацитовая рама",
+  "block.snowyrails.reference_garage_panel": "Дом: секционная гаражная панель",
+  "block.snowyrails.reference_glass": "Дом: панорамное стекло",
+  "block.snowyrails.reference_roof_stairs": "Дом: кровельная лестница",
+  "block.snowyrails.reference_white_stairs": "Дом: белая лобовая доска ската",
+  "block.snowyrails.reference_gutter": "Дом: водосточный жёлоб",
+  "block.snowyrails.reference_downpipe": "Дом: водосточная труба",
+  "block.snowyrails.reference_rooflight": "Дом: мансардное окно",
+  "block.snowyrails.reference_flue": "Дом: дымовая труба",
+  "block.snowyrails.reference_flue_cap": "Дом: колпак трубы",
+  "block.snowyrails.reference_wall_light": "Дом: фасадный светильник"
 }
