@@ -31,8 +31,8 @@ public final class ReferenceHouse {
                 boolean frontLower=front&&u>=22&&u<=31&&y<=5;
                 boolean frontTall=front&&u>=25&&u<=28&&y>=7&&y<=12;
                 boolean frontUpper=front&&false;
-                boolean sideCorner=u==33&&v>=3&&v<=9&&y<=5;
-                boolean sideWindows=u==33&&(v>=18&&v<=22)&&y>=2&&y<=5;
+                boolean sideCorner=false;
+                boolean sideWindows=u==33&&(v>=12&&v<=17)&&y>=2&&y<=5;
                 if(frontLower||frontTall||frontUpper||sideCorner||sideWindows)result=ModBlocks.REFERENCE_GLASS.get().defaultBlockState();
                 if(front&&false)result=ModBlocks.REFERENCE_FRAME.get().defaultBlockState();
             }
@@ -42,7 +42,7 @@ public final class ReferenceHouse {
             int roof=8+Math.min(v-13,31-v);
             if((v==13||v==31||u==1||u==24)&&y<roof) {
                 result=(y<=4?ModBlocks.REFERENCE_STUCCO.get():ModBlocks.REFERENCE_SLATE.get()).defaultBlockState();
-                if(v==13&&u>=15&&u<=18&&y<=7||u==1&&(v>=19&&v<=23)&&y>=2&&y<=5)
+                if(v==13&&u>=15&&u<=18&&y<=7||u==1&&(v>=20&&v<=24)&&y>=2&&y<=5)
                     result=ModBlocks.REFERENCE_GLASS.get().defaultBlockState();
             }
         }
