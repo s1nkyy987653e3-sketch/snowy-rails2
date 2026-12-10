@@ -94,6 +94,29 @@ public class SnowyTerrainGameTests {
     }
 
     @GameTest(template="empty",timeoutTicks=100)
+    public static void stationResidentsAndPACoverage(GameTestHelper helper) {
+        var level=helper.getLevel();var route=new RouteSavedData();route.reset(23104,210,22016,level.getSeed(),false);
+        for(int station=1;station<=4;station++) {
+            route.markStationBuilt(station);
+            for(int slot=0;slot<com.snowyrails.world.StationPopulation.RESIDENTS_PER_STATION;slot++) {
+                var p=com.snowyrails.world.StationPopulation.preferred(route,station,slot);
+                makeFixtureGround(level,p.getX()-1,p.getZ()-1,p.getX()+1,p.getZ()+1,p.getY()-1);
+                clearFixtureBox(level,p.getX()-1,p.getY(),p.getZ()-1,p.getX()+1,p.getY()+2,p.getZ()+1);
+                var npc=com.snowyrails.world.StationPopulation.ensure(level,route,station,slot);
+                require(npc!=null&&!npc.isTrader()&&!npc.isNoAi(),"station resident must be a walking civilian");
+                require(com.snowyrails.world.StationPopulation.ensure(level,route,station,slot)==null,"resident slot duplicated");
+                CompoundTag tag=new CompoundTag();npc.addAdditionalSaveData(tag);
+                var restored=ModEntities.SURVIVOR.get().create(level);restored.readAdditionalSaveData(tag);
+                require(!restored.isTrader(),"resident turned into a merchant after save");
+                npc.discard();
+            }
+        }
+        require(com.snowyrails.world.RouteManager.isWithinStationAnnouncement(180,90,150,0,70,0),"PA misses outer station buildings");
+        require(!com.snowyrails.world.RouteManager.isWithinStationAnnouncement(500,70,0,0,70,0),"PA reaches unrelated distant terrain");
+        succeedAndLog(helper,"stationResidentsAndPACoverage");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
     public static void yetiDeathReallyUnlocksAndPersists(GameTestHelper helper) {
         var level=helper.getLevel();var original=RouteSavedData.get(level);
         var route=new RouteSavedData();route.reset(18304,200,19008,level.getSeed(),false);

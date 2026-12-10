@@ -149,6 +149,7 @@ public final class RouteManager {
         YetiEncounter.tick(level, route);
         NorthernDepot.tick(level, route, shipWorldZ);
         StationTraders.tick(level,route);
+        StationPopulation.tick(level,route);
         StationTwoVillage.tick(level,route);
         TelevisionTower.tick(level, route);
         if (route.needsPowerLineRetrofit() && !level.players().isEmpty()) {
@@ -561,6 +562,11 @@ public final class RouteManager {
         }
     }
 
+    /** PA coverage includes all station buildings; notify packets do not attenuate through distance. */
+    public static boolean isWithinStationAnnouncement(double px,double py,double pz,int x,int y,int z) {
+        return Math.abs(px-x)<=192&&Math.abs(pz-z)<=160&&Math.abs(py-y)<=100;
+    }
+
     private static void announceStationArrival(ServerLevel level, StationSpec st, int x, int y, int z) {
         Component msg = st.isFinale()
                 ? Component.translatable("message.snowyrails.station.arrive_finale",
@@ -570,8 +576,8 @@ public final class RouteManager {
         for (ServerPlayer sp : level.players()) {
             sp.displayClientMessage(msg, true);
             sp.sendSystemMessage(msg);
-            level.playSound(null, sp.getX(), sp.getY(), sp.getZ(),
-                    ModSounds.STATION_BELL.get(), SoundSource.BLOCKS, 0.52F, 0.86F);
+            if(isWithinStationAnnouncement(sp.getX(),sp.getY(),sp.getZ(),x,y,z))
+                sp.playNotifySound(ModSounds.STATION_BELL.get(),SoundSource.BLOCKS,0.85F,0.86F);
         }
     }
 
