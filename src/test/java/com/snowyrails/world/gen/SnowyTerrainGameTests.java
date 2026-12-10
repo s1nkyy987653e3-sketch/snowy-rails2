@@ -434,7 +434,7 @@ public class SnowyTerrainGameTests {
         require(com.snowyrails.world.WeatherExposure.covered(level,base.getX()+.5,base.getY(),base.getZ()+.5),"glass roof leaked weather");
         require(com.snowyrails.world.WeatherExposure.covered(level,base.getX()+.5,base.getY()+7,base.getZ()+.5),"upper floor leaked weather");
         require(!com.snowyrails.world.WeatherExposure.covered(level,base.getX()+.5,base.getY()+11,base.getZ()+.5),"above-roof snow suppressed");
-        level.setBlock(base.above(10),ModBlocks.REFERENCE_ROOF_TILE.get().defaultBlockState(),3);
+        level.setBlock(base.above(10),ModBlocks.REFERENCE_TILE.get().defaultBlockState(),3);
         require(com.snowyrails.world.WeatherExposure.covered(level,base.getX()+.5,base.getY(),base.getZ()+.5),"house roof leaked weather");
         succeedAndLog(helper,"snowCoverIncludesGlassAndUpperFloors");
     }
