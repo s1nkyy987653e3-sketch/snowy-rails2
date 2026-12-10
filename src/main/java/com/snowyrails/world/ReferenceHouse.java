@@ -92,7 +92,7 @@ public final class ReferenceHouse {
             result=ModBlocks.REFERENCE_STUCCO.get().defaultBlockState();
         // Enclose the recessed garage behind the open carport.
         if(u>=0&&u<=13&&v>=8&&v<=12&&y<=5&&
-                (u==0||u==13||v==12||(v==8&&(u<5||u>12))))
+                (u==0||u==13||v==12||(v==8&&(u<5||u>12||y==5))))
             result=ModBlocks.REFERENCE_STUCCO.get().defaultBlockState();
         // Exposed interior eave/ceiling uses matching inverted stair courses, not a flat lid.
         return result;

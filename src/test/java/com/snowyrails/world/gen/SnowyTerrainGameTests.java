@@ -197,6 +197,7 @@ public class SnowyTerrainGameTests {
                 if(bs.isAir())queue.add(q);
             }
         }
+        require(!level.getBlockState(new BlockPos(ox-43,by+5,oz-9)).isAir(),"garage lintel gap");
         var edit=new BlockPos(ox-50,by+2,oz);level.setBlock(edit,Blocks.DIAMOND_BLOCK.defaultBlockState(),2);
         require(com.snowyrails.world.StartingMansion.buildStep(level,route,128)&&level.getBlockState(edit).is(Blocks.DIAMOND_BLOCK),"completed shell overwrote player edit");
         require(com.snowyrails.world.StartingMansion.replaceConfirmed(level,route),"explicit loaded replacement refused");
