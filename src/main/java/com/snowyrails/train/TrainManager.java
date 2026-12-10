@@ -110,7 +110,7 @@ public final class TrainManager {
                     var route=RouteSavedData.get(overworld);
                     // Existing travellers remain where they saved; only first-time players arrive here.
                     if(!player.getTags().contains("snowyrails_seen")&&player.getStats().getValue(net.minecraft.stats.Stats.CUSTOM.get(net.minecraft.stats.Stats.PLAY_TIME))<100)
-                        player.teleportTo(overworld,route.getOriginX()-36.5,route.getBedY()+1.1,route.getOriginZ()-0.5,90F,0F);
+                        player.teleportTo(overworld,route.getOriginX()+com.snowyrails.world.StartingMansion.SPAWN_X+0.5,route.getBedY()+1.1,route.getOriginZ()-0.5,90F,0F);
                     persistent.putBoolean("SnowyHouseArrivalV2",true);
                     player.getPersistentData().put(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG,persistent);
                 }

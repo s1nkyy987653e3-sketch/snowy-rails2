@@ -17,7 +17,7 @@ for path in states:
  assert (r/'models/item'/path.name).exists()
  assert (Path('src/main/resources/data/snowyrails/loot_tables/blocks')/path.name).exists()
  for lang in ['ru_ru','en_us']:assert 'block.snowyrails.'+path.stem in json.loads((r/f'lang/{lang}.json').read_text())
-src=Path('src/main/java/com/snowyrails/world/StartingMansion.java').read_text();assert 'MIN_X=-69' in src and 'state.getBoolean("Complete")' in src
+src=Path('src/main/java/com/snowyrails/world/StartingMansion.java').read_text();assert 'MIN_X=-139' in src and 'state.getBoolean("Complete")' in src
 be=Path('src/main/java/com/snowyrails/registry/ModBlockEntities.java').read_text()
 for n in ['cabinet','wardrobe','fridge']:assert f'MANSION_FIXTURES.get("{n}")' in be
-print('Mansion: 29 original models, materials, geometry, localisation, storage registration and 35-block left setback OK')
+print('Mansion: 29 original models, materials, geometry, localisation, storage registration and 105-block left setback OK')

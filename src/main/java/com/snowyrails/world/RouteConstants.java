@@ -781,7 +781,7 @@ public final class RouteConstants {
         minDist = wx < -12 ? (-12 - wx) : (wx - 8);
 
         // Reserve the authored departure house plus a crown/detail margin, before decorations.
-        minDist=Math.min(minDist,distanceToRectangle(wx,wz,-75,-29,-24,24));
+        minDist=Math.min(minDist,distanceToRectangle(wx,wz,-161,-83,-40,40));
 
         // Starting pad at Z=0
         if (wx >= -48 && wx <= 56 && wz >= -86 && wz <= 64) {
@@ -850,7 +850,7 @@ public final class RouteConstants {
         int minDist = wx < -12 ? -12 - wx : wx - 8;
 
         if (Math.abs((long) wz) <= 54) {
-            minDist = Math.min(minDist, distanceToRectangle(wx,wz,-69,-35,-18,18));
+            minDist = Math.min(minDist, distanceToRectangle(wx,wz,-139,-105,-18,18));
             minDist = Math.min(minDist, distanceToRectangle(wx, wz, 5, 10, -22, 22));
         }
         if (Math.abs((long) wz - 5000) <= 55) {

@@ -9,35 +9,38 @@ import net.minecraft.world.level.saveddata.SavedData;
 
 /** Budgeted exact player-authored schematic; existing completed sites remain protected. */
 public final class StartingMansion {
-    public static final int MIN_X=-69,MAX_X=-35,MIN_Z=-18,MAX_Z=18,MAX_Y=26;
-    private static final int WIDTH=37,COLUMNS=35*37;
+    public static final int MIN_X=-139,MAX_X=-105,MIN_Z=-18,MAX_Z=18,MAX_Y=26;
+    public static final int SPAWN_X=-107;
+    private static final int WIDTH=37,HOUSE_COLUMNS=35*37;
+    private static final int MARGIN=HouseLandscapeBlend.MARGIN,APRON_WIDTH=35+2*MARGIN,APRON_LENGTH=37+2*MARGIN;
+    private static final int COLUMNS=HOUSE_COLUMNS+APRON_WIDTH*APRON_LENGTH;
     private StartingMansion(){}
     private static final class Progress extends SavedData {
         final CompoundTag sites=new CompoundTag();
         static Progress load(CompoundTag tag){var p=new Progress();p.sites.merge(tag);return p;}
         @Override public CompoundTag save(CompoundTag tag){tag.merge(sites);return tag;}
     }
-    private static Progress progress(ServerLevel l){return l.getDataStorage().computeIfAbsent(Progress::load,Progress::new,"snowyrails_start_house_left_v2");}
+    private static Progress progress(ServerLevel l){return l.getDataStorage().computeIfAbsent(Progress::load,Progress::new,"snowyrails_start_house_left_105_v1");}
     private static String key(RouteSavedData r){return r.getOriginX()+","+r.getOriginZ();}
     public static void tick(ServerLevel level,RouteSavedData route) {
         if(!route.isInitialized()||level.getGameTime()%10!=0||level.players().stream().noneMatch(p->
-                Math.abs(p.getX()-route.getOriginX())<100&&Math.abs(p.getZ()-route.getOriginZ())<100))return;
+                Math.abs(p.getX()-(route.getOriginX()+(MIN_X+MAX_X)/2))<128&&Math.abs(p.getZ()-route.getOriginZ())<100))return;
         buildStep(level,route,64);
     }
     /** Ensure house on every login, independently of player flags. Completed plots are never reloaded/rebuilt. */
     public static boolean prepareArrival(ServerLevel level,RouteSavedData route) {
         if(!route.isInitialized())return false;
         if(progress(level).sites.getCompound(key(route)).getBoolean("Complete"))return true;
-        for(int x=Math.floorDiv(route.getOriginX()+MIN_X,16);x<=Math.floorDiv(route.getOriginX()+MAX_X,16);x++)
-            for(int z=Math.floorDiv(route.getOriginZ()+MIN_Z,16);z<=Math.floorDiv(route.getOriginZ()+MAX_Z,16);z++)level.getChunk(x,z);
+        for(int x=Math.floorDiv(route.getOriginX()+MIN_X-MARGIN,16);x<=Math.floorDiv(route.getOriginX()+MAX_X+MARGIN,16);x++)
+            for(int z=Math.floorDiv(route.getOriginZ()+MIN_Z-MARGIN,16);z<=Math.floorDiv(route.getOriginZ()+MAX_Z+MARGIN,16);z++)level.getChunk(x,z);
         boolean done=false;
-        for(int n=0;n<12&&!done;n++)done=buildStep(level,route,128);
-        if(done)level.setDefaultSpawnPos(new BlockPos(route.getOriginX()-37,route.getBedY()+1,route.getOriginZ()-1),90F);
+        for(int n=0;n<64&&!done;n++)done=buildStep(level,route,128);
+        if(done)level.setDefaultSpawnPos(new BlockPos(route.getOriginX()+SPAWN_X,route.getBedY()+1,route.getOriginZ()-1),90F);
         return done;
     }
     private static boolean loaded(ServerLevel l,RouteSavedData r) {
-        for(int x=Math.floorDiv(r.getOriginX()+MIN_X,16);x<=Math.floorDiv(r.getOriginX()+MAX_X,16);x++)
-            for(int z=Math.floorDiv(r.getOriginZ()+MIN_Z,16);z<=Math.floorDiv(r.getOriginZ()+MAX_Z,16);z++)
+        for(int x=Math.floorDiv(r.getOriginX()+MIN_X-MARGIN,16);x<=Math.floorDiv(r.getOriginX()+MAX_X+MARGIN,16);x++)
+            for(int z=Math.floorDiv(r.getOriginZ()+MIN_Z-MARGIN,16);z<=Math.floorDiv(r.getOriginZ()+MAX_Z+MARGIN,16);z++)
                 if(!l.getChunkSource().hasChunk(x,z))return false;
         return true;
     }
@@ -73,6 +76,11 @@ public final class StartingMansion {
         var template=PlayerHouseTemplate.load(level);
         int column=state.getInt("Column");
         for(int n=0;n<Math.max(1,Math.min(128,budget))&&column<COLUMNS;n++,column++) {
+            if(column>=HOUSE_COLUMNS) {
+                int index=column-HOUSE_COLUMNS,x=MIN_X-MARGIN+index/APRON_LENGTH,z=MIN_Z-MARGIN+index%APRON_LENGTH;
+                if(x<MIN_X||x>MAX_X||z<MIN_Z||z>MAX_Z)HouseLandscapeBlend.column(level,ox,by,oz,x,z);
+                continue;
+            }
             int x=MIN_X+column/WIDTH,z=MIN_Z+column%WIDTH;
             for(int y=-3;y<=MAX_Y;y++) {
                 var p=new BlockPos(ox+x,by+y,oz+z);

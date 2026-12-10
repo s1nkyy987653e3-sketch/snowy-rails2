@@ -160,22 +160,45 @@ public class SnowyTerrainGameTests {
         succeedAndLog(helper,"structurePredatorsHaveSavedBoundedEncounters");
     }
 
+    @GameTest(template="empty")
+    public static void houseSnowApronFeathersAndPreservesOccupancy(GameTestHelper helper) {
+        var level=helper.getLevel();int ox=30016,by=180,oz=29120;
+        clearFixtureBox(level,ox-156,by-4,oz-2,ox-138,by+15,oz+2);
+        for(int x=-155;x<=-140;x++)for(int z=-1;z<=1;z++)for(int y=by-4;y<=by+8;y++)
+            level.setBlock(new BlockPos(ox+x,y,oz+z),Blocks.SNOW_BLOCK.defaultBlockState(),2);
+        int previous=by+1;
+        for(int d=1;d<=16;d++) {
+            int x=-139-d;
+            com.snowyrails.world.HouseLandscapeBlend.column(level,ox,by,oz,x,0);
+            int height=level.getHeight(Heightmap.Types.WORLD_SURFACE,ox+x,oz);
+            require(Math.abs(height-previous)<=2,"abrupt snow apron step at distance "+d);
+            previous=height;
+        }
+        require(level.getHeight(Heightmap.Types.WORLD_SURFACE,ox-140,oz)<=by+2,"apron did not meet foundation");
+        require(level.getHeight(Heightmap.Types.WORLD_SURFACE,ox-155,oz)==by+9,"outer terrain was changed");
+        var chest=new BlockPos(ox-143,by+9,oz+1);level.setBlock(chest,Blocks.CHEST.defaultBlockState(),2);
+        com.snowyrails.world.HouseLandscapeBlend.column(level,ox,by,oz,-143,1);
+        require(level.getBlockState(chest).is(Blocks.CHEST),"snow blending overwrote occupied column");
+        require(com.snowyrails.world.HouseLandscapeBlend.weight(-139,0)==0,"apron changes authored house");
+        succeedAndLog(helper,"houseSnowApronFeathersAndPreservesOccupancy");
+    }
+
     @GameTest(template="empty",timeoutTicks=200)
     public static void houseLoginPreparationIsAutomaticAndIdempotent(GameTestHelper helper) {
         var level=helper.getLevel();int ox=28016,by=220,oz=27120;
         var route=new RouteSavedData();route.reset(ox,by,oz,level.getSeed(),false);
-        clearFixtureBox(level,ox-69,by-3,oz-18,ox-35,by+26,oz+18);
-        makeFixtureGround(level,ox-69,oz-18,ox-35,oz+18,by);
+        clearFixtureBox(level,ox-155,by-3,oz-34,ox-89,by+26,oz+34);
+        makeFixtureGround(level,ox-139,oz-18,ox-105,oz+18,by);
         // All of these occur naturally in the winter generator; none may silently veto arrival.
         var natural=new Block[]{Blocks.ANDESITE,Blocks.COBBLESTONE,Blocks.CLAY,Blocks.BLUE_ICE};
-        for(int n=0;n<natural.length;n++)level.setBlock(new BlockPos(ox-60+n,by,oz),natural[n].defaultBlockState(),2);
+        for(int n=0;n<natural.length;n++)level.setBlock(new BlockPos(ox-130+n,by,oz),natural[n].defaultBlockState(),2);
         require(com.snowyrails.world.StartingMansion.prepareArrival(level,route),"login failed to create house without commands");
-        require(level.getBlockState(new BlockPos(ox-41,by+1,oz-1)).is(Blocks.DARK_OAK_DOOR),"automatic entrance missing");
-        var edit=new BlockPos(ox-50,by+2,oz);level.setBlock(edit,Blocks.DIAMOND_BLOCK.defaultBlockState(),2);
+        require(level.getBlockState(new BlockPos(ox-111,by+1,oz-1)).is(Blocks.DARK_OAK_DOOR),"automatic entrance missing");
+        var edit=new BlockPos(ox-120,by+2,oz);level.setBlock(edit,Blocks.DIAMOND_BLOCK.defaultBlockState(),2);
         require(com.snowyrails.world.StartingMansion.prepareArrival(level,route)&&level.getBlockState(edit).is(Blocks.DIAMOND_BLOCK),"repeat login reset house edits");
-        require(RouteConstants.distanceToAnyFlatClearing(level.getSeed(),-69,-18)==0
-                &&RouteConstants.distanceToAnyFlatClearing(level.getSeed(),-35,18)==0
-                &&RouteConstants.distanceToTerrainFoundation(level.getSeed(),-60,0)==0,"starting plot not reserved from worldgen");
+        require(RouteConstants.distanceToAnyFlatClearing(level.getSeed(),-139,-18)==0
+                &&RouteConstants.distanceToAnyFlatClearing(level.getSeed(),-105,18)==0
+                &&RouteConstants.distanceToTerrainFoundation(level.getSeed(),-130,0)==0,"starting plot not reserved from worldgen");
         succeedAndLog(helper,"houseLoginPreparationIsAutomaticAndIdempotent");
     }
 
@@ -183,15 +206,15 @@ public class SnowyTerrainGameTests {
     public static void playerHouseTemplateCopiesEveryExportedBlock(GameTestHelper helper) {
         var level=helper.getLevel();int ox=26016,by=220,oz=25120;
         var route=new RouteSavedData();route.reset(ox,by,oz,level.getSeed(),false);
-        clearFixtureBox(level,ox-69,by-3,oz-18,ox-35,by+26,oz+18);
-        makeFixtureGround(level,ox-69,oz-18,ox-35,oz+18,by);
+        clearFixtureBox(level,ox-155,by-3,oz-34,ox-89,by+26,oz+34);
+        makeFixtureGround(level,ox-139,oz-18,ox-105,oz+18,by);
         var template=com.snowyrails.world.PlayerHouseTemplate.load(level);
         require(!com.snowyrails.world.StartingMansion.buildStep(level,route,64),"house must be budgeted");
-        boolean complete=false;for(int n=0;n<20&&!complete;n++)complete=com.snowyrails.world.StartingMansion.buildStep(level,route,128);
+        boolean complete=false;for(int n=0;n<64&&!complete;n++)complete=com.snowyrails.world.StartingMansion.buildStep(level,route,128);
         require(complete,"player house did not finish");
         int entities=0;
         for(int x=0;x<35;x++)for(int z=0;z<37;z++)for(int y=0;y<29;y++) {
-            var pos=new BlockPos(ox-69+x,by-2+y,oz-18+z);
+            var pos=new BlockPos(ox-139+x,by-2+y,oz-18+z);
             require(level.getBlockState(pos).equals(template.state(x,y,z)),"schematic mismatch at "+x+","+y+","+z);
             var be=level.getBlockEntity(pos);
             if(be!=null) {
@@ -200,15 +223,15 @@ public class SnowyTerrainGameTests {
             }
         }
         require(entities==67,"not all 67 exported block entities restored: "+entities);
-        require(level.getBlockState(new BlockPos(ox-41,by+1,oz-1)).is(Blocks.DARK_OAK_DOOR),"copied entrance lost its position");
-        var edit=new BlockPos(ox-50,by+2,oz);level.setBlock(edit,Blocks.DIAMOND_BLOCK.defaultBlockState(),2);
+        require(level.getBlockState(new BlockPos(ox-111,by+1,oz-1)).is(Blocks.DARK_OAK_DOOR),"copied entrance lost its position");
+        var edit=new BlockPos(ox-120,by+2,oz);level.setBlock(edit,Blocks.DIAMOND_BLOCK.defaultBlockState(),2);
         require(com.snowyrails.world.StartingMansion.buildStep(level,route,128)&&level.getBlockState(edit).is(Blocks.DIAMOND_BLOCK),"completed copy overwrote player edit");
         require(com.snowyrails.world.StartingMansion.replaceConfirmed(level,route),"explicit loaded replacement refused");
-        complete=false;for(int n=0;n<12&&!complete;n++)complete=com.snowyrails.world.StartingMansion.buildStep(level,route,128);
+        complete=false;for(int n=0;n<64&&!complete;n++)complete=com.snowyrails.world.StartingMansion.buildStep(level,route,128);
         require(complete&&!level.getBlockState(edit).is(Blocks.DIAMOND_BLOCK),"confirmed replacement did not restore export");
         var occupied=new RouteSavedData();occupied.reset(ox+128,by,oz,level.getSeed(),false);
-        clearFixtureBox(level,ox+59,by-3,oz-18,ox+93,by+26,oz+18);
-        var chest=new BlockPos(ox+59,by+1,oz);level.setBlock(chest,Blocks.CHEST.defaultBlockState(),2);
+        clearFixtureBox(level,ox-27,by-3,oz-34,ox+39,by+26,oz+34);
+        var chest=new BlockPos(ox-11,by+1,oz);level.setBlock(chest,Blocks.CHEST.defaultBlockState(),2);
         require(!com.snowyrails.world.StartingMansion.buildStep(level,occupied,128)&&level.getBlockState(chest).is(Blocks.CHEST),"automatic copy bulldozed occupied plot");
         succeedAndLog(helper,"playerHouseTemplateCopiesEveryExportedBlock");
     }

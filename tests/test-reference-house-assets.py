@@ -20,5 +20,5 @@ for p in states:
 src=Path('src/main/java/com/snowyrails/world/StartingMansion.java').read_text()
 assert 'PlayerHouseTemplate.load' in src
 assert 'ReferenceVersion' in src and 'replaceConfirmed' in src
-assert 'MIN_X=-69' in src
+assert 'MIN_X=-139' in src
 print('Reference exterior: 15 architectural assets, two complete stair state sets, bundled player template and confirmed-replacement guards OK')
