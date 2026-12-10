@@ -41,6 +41,7 @@ import com.snowyrails.block.VillageWallCarpetBlock;
 import com.snowyrails.block.YetiSnowDriftBlock;
 import com.snowyrails.block.ElectricSparkBlock;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
