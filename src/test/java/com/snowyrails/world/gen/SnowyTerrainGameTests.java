@@ -409,12 +409,22 @@ public class SnowyTerrainGameTests {
             require(repeated==null||repeated==trader,"duplicate merchant created while entity insertion is pending");
             ids.add(trader.getUUID());
             require(trader.getOffers().size()==offers.size(),"merchant has wrong catalogue");
+            float health=trader.getHealth();
+            for(var source:new net.minecraft.world.damagesource.DamageSource[]{level.damageSources().generic(),level.damageSources().onFire(),level.damageSources().drown(),level.damageSources().fellOutOfWorld()})
+                require(!trader.hurt(source,10000)&&trader.isAlive()&&trader.getHealth()==health,"merchant damaged by "+source);
+            require(trader.isInvulnerableTo(level.damageSources().generic())&&!trader.isAttackable()&&!trader.canBeHitByProjectile(),"merchant remains attackable");
+            require(!trader.isPushable()&&!trader.canBeCollidedWith()&&trader.isPickable(),"merchant must be pass-through but still right-click pickable");
+            var velocity=trader.getDeltaMovement();trader.push(2,0,2);trader.knockback(1,1,1);
+            require(trader.getDeltaMovement().equals(velocity),"merchant displaced by combat/push");
             require(trader.getPersistentData().getInt("DoublesStationRevision")==1,"restored trader migration revision missing");
 
             trader.getOffers().get(0).increaseUses();
             CompoundTag tag=new CompoundTag();trader.addAdditionalSaveData(tag);
             var loaded=ModEntities.SURVIVOR.get().create(level);loaded.readAdditionalSaveData(tag);
             require(loaded.isTrader()&&loaded.getOffers().get(0).getUses()==1,"merchant role/stock lost on reload");
+            require(!loaded.hurt(level.damageSources().generic(),10000)&&loaded.isPickable()&&!loaded.isPushable(),"merchant protection lost on reload");
+            var resident=ModEntities.SURVIVOR.get().create(level);
+            require(resident.isAttackable()&&resident.isPushable()&&!resident.isInvulnerableTo(level.damageSources().generic()),"ordinary resident incorrectly protected");
         }
         // These remote fixtures have no nearby player. Force their entity chunks into
         // visibility, as they would be while an actual player visits the merchant.

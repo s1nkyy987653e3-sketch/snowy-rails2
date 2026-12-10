@@ -146,6 +146,22 @@ public class SurvivorEntity extends PathfinderMob implements Merchant {
         return getRole() >= ROLE_TRADER_FUEL;
     }
 
+    // Keep the selection/raycast hitbox for right-click trading, but no combat/body collision.
+    @Override public boolean isInvulnerableTo(DamageSource source){return isTrader()||super.isInvulnerableTo(source);}
+    @Override public boolean hurt(DamageSource source,float amount){return !isTrader()&&super.hurt(source,amount);}
+    @Override public boolean isAttackable(){return !isTrader()&&super.isAttackable();}
+    @Override public boolean canBeHitByProjectile(){return !isTrader()&&super.canBeHitByProjectile();}
+    @Override public boolean isPushable(){return !isTrader()&&super.isPushable();}
+    @Override public boolean canBeCollidedWith(){return !isTrader()&&super.canBeCollidedWith();}
+    @Override public boolean canCollideWith(net.minecraft.world.entity.Entity other){
+        return !isTrader()&&!(other instanceof SurvivorEntity s&&s.isTrader())&&super.canCollideWith(other);
+    }
+    @Override public void push(net.minecraft.world.entity.Entity other){
+        if(!isTrader()&&!(other instanceof SurvivorEntity s&&s.isTrader()))super.push(other);
+    }
+    @Override public void push(double x,double y,double z){if(!isTrader())super.push(x,y,z);}
+    @Override public void knockback(double strength,double x,double z){if(!isTrader())super.knockback(strength,x,z);}
+
     public void configureForHouse(BlockPos home, int radius, int variant) {
         this.homePos = home.immutable();
         this.homeRadius = Mth.clamp(radius, 2, 12);
@@ -317,6 +333,10 @@ public class SurvivorEntity extends PathfinderMob implements Merchant {
 
     @Override public void aiStep() {
         super.aiStep();
+        if(isTrader()) {
+            clearFire();setAirSupply(getMaxAirSupply());
+            if(!level().isClientSide&&isAlive()&&getHealth()<getMaxHealth())setHealth(getMaxHealth());
+        }
         if(!level().isClientSide&&getRole()==ROLE_STATION_TRADER) {
             int station=getPersistentData().getInt("DoublesStation");
             // Old frozen UUID slots were retired in 0.23.0. The restored generation
