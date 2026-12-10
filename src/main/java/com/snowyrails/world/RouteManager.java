@@ -152,6 +152,7 @@ public final class RouteManager {
         StationPopulation.tick(level,route);
         StartingMansion.tick(level,route);
         StructureWildlife.tick(level,route);
+        TreeCrownRepair.tick(level);
         StationTwoVillage.tick(level,route);
         TelevisionTower.tick(level, route);
         if (route.needsPowerLineRetrofit() && !level.players().isEmpty()) {

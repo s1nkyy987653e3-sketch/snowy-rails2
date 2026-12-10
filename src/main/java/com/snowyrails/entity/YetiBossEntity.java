@@ -116,6 +116,20 @@ public class YetiBossEntity extends Monster {
     /** Set by the route manager: this boss guards the drift between stations 3 and 4. */
     private boolean routeGuardian = false;
     private int chargeCooldown = 120;
+    private int combatCycle,waveTicks,waveCooldown=160,phaseMask;
+    private long lastPlayerHit=-100;
+    public boolean hasIceArmor(){return getTarget()!=null&&combatCycle%200<120&&waveTicks==0;}
+    @Override public boolean hurt(DamageSource source,float amount) {
+        if(source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY))return super.hurt(source,amount);
+        if(source.getEntity() instanceof Player) {
+            long now=level().getGameTime();
+            if(now-lastPlayerHit<4)return false;
+            boolean hit=super.hurt(source,Math.min(18,amount)*(hasIceArmor()?0.35F:1));
+            if(hit)lastPlayerHit=now;
+            return hit;
+        }
+        return super.hurt(source,hasIceArmor()?amount*0.5F:amount);
+    }
     private int leapCooldown = 150;
     private int throwCooldown = 50;
     /** Game time before which the yeti refuses to start another leap (never leap-locks a target). */
@@ -240,6 +254,7 @@ public class YetiBossEntity extends Monster {
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
+        tag.putInt("CombatCycle",combatCycle);tag.putInt("WaveCooldown",waveCooldown);tag.putInt("PhaseMask",phaseMask);
         tag.putBoolean("RouteGuardian", routeGuardian);
         tag.putInt("ChargeCooldown", chargeCooldown);
         tag.putInt("LeapCooldown", leapCooldown);
@@ -248,6 +263,8 @@ public class YetiBossEntity extends Monster {
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
+        combatCycle=Math.max(0,tag.getInt("CombatCycle"));waveCooldown=tag.contains("WaveCooldown")?Math.max(40,tag.getInt("WaveCooldown")):160;
+        phaseMask=tag.getInt("PhaseMask");
         routeGuardian = tag.getBoolean("RouteGuardian");
         chargeCooldown = Math.max(40, tag.getInt("ChargeCooldown"));
         leapCooldown = Math.max(40, tag.getInt("LeapCooldown"));
@@ -293,12 +310,45 @@ public class YetiBossEntity extends Monster {
         super.aiStep();
         if (!this.level().isClientSide) {
             this.bossEvent.setProgress(this.getHealth() / this.getMaxHealth());
+            if(getTarget()!=null&&getTarget().isAlive()&&!isNoAi()) {
+                combatCycle++;
+                if(hasIceArmor()&&tickCount%5==0&&level() instanceof ServerLevel server)
+                    server.sendParticles(ParticleTypes.SNOWFLAKE,getX(),getY()+2,getZ(),8,1.1,1.7,1.1,0.01);
+                int phase=getHealth()<getMaxHealth()*0.35F?2:getHealth()<getMaxHealth()*0.7F?1:0;
+                if(phase>0&&(phaseMask&(1<<phase))==0) {phaseMask|=1<<phase;waveCooldown=0;}
+                if(waveTicks>0) {
+                    waveTicks--;
+                    if(waveTicks==30||waveTicks==20||waveTicks==10)frostRing((40-waveTicks)/10*4);
+                } else if(--waveCooldown<=0&&!isBusy()&&onGround()) {
+                    waveTicks=72;waveCooldown=isEnraged()?180:260;
+                    screamSound(1.4F);
+                    for(Player p:playersInCircle(18))p.displayClientMessage(Component.translatable("message.snowyrails.yeti.frost_wave"),true);
+                }
+                if(waveTicks>30&&tickCount%4==0&&level() instanceof ServerLevel server)
+                    for(int n=0;n<32;n++) {
+                        double angle=n*Math.PI/16;
+                        server.sendParticles(ParticleTypes.SNOWFLAKE,getX()+Math.cos(angle)*12,getY()+0.2,getZ()+Math.sin(angle)*12,1,0,0,0,0);
+                    }
+            }
+
             if (!isEnraged() && this.getHealth() <= this.getMaxHealth() * 0.5F) {
                 this.entityData.set(DATA_ENRAGED, true);
                 screamSound(1.35F);
                 this.chargeCooldown = Math.min(this.chargeCooldown, 40);
                 this.leapCooldown = Math.min(this.leapCooldown, 60);
             }
+        }
+    }
+
+    private void frostRing(double radius) {
+        if(!(level() instanceof ServerLevel server))return;
+        for(int i=0;i<64;i++) {
+            double angle=i*Math.PI/32;
+            server.sendParticles(ParticleTypes.POOF,getX()+Math.cos(angle)*radius,getY()+0.25,getZ()+Math.sin(angle)*radius,2,0.1,0.15,0.1,0.03);
+        }
+        for(Player player:playersInCircle(radius+1.5)) {
+            if(Math.abs(distanceTo(player)-radius)>1.8||player.getY()>getY()+0.8||!getSensing().hasLineOfSight(player))continue;
+            hurtFromBoss(player,7,0.65);
         }
     }
 

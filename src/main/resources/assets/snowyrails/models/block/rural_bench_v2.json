@@ -12,7 +12,9 @@
     "gold": "snowyrails:block/rural_food_gold",
     "green": "snowyrails:block/rural_food_green",
     "glass": "snowyrails:block/rural_wrap",
-    "snow": "minecraft:block/snow"
+    "snow": "minecraft:block/snow",
+    "detail_metal": "snowyrails:block/rural_metal",
+    "detail_paper": "snowyrails:block/rural_paper"
   },
   "elements": [
     {
@@ -427,12 +429,12 @@
       "from": [
         0,
         7,
-        1
+        0.982
       ],
       "to": [
         2,
         13,
-        13
+        12.982
       ],
       "faces": {
         "north": {
@@ -495,12 +497,12 @@
       "from": [
         14,
         7,
-        1
+        0.982
       ],
       "to": [
         16,
         13,
-        13
+        12.982
       ],
       "faces": {
         "north": {
@@ -550,6 +552,142 @@
         },
         "down": {
           "texture": "#wood",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        2,
+        7,
+        2
+      ],
+      "to": [
+        3,
+        7.3,
+        3
+      ],
+      "faces": {
+        "north": {
+          "texture": "#detail_metal",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#detail_metal",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#detail_metal",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#detail_metal",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#detail_metal",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#detail_metal",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        12,
+        7,
+        12
+      ],
+      "to": [
+        13,
+        7.3,
+        13
+      ],
+      "faces": {
+        "north": {
+          "texture": "#detail_metal",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#detail_metal",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#detail_metal",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#detail_metal",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#detail_metal",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#detail_metal",
           "uv": [
             0,
             0,

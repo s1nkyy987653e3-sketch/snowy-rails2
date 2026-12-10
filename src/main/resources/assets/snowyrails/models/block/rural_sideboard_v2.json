@@ -12,18 +12,20 @@
     "gold": "snowyrails:block/rural_food_gold",
     "green": "snowyrails:block/rural_food_green",
     "glass": "snowyrails:block/rural_wrap",
-    "snow": "minecraft:block/snow"
+    "snow": "minecraft:block/snow",
+    "detail_metal": "snowyrails:block/rural_metal",
+    "detail_paper": "snowyrails:block/rural_paper"
   },
   "elements": [
     {
       "from": [
         1,
-        0,
+        -0.018,
         2
       ],
       "to": [
         15,
-        12,
+        11.982,
         15
       ],
       "faces": {
@@ -153,13 +155,13 @@
     },
     {
       "from": [
-        1,
-        14,
+        0.982,
+        14.018,
         13
       ],
       "to": [
-        15,
-        26,
+        14.982,
+        26.018,
         15
       ],
       "faces": {
@@ -222,12 +224,12 @@
     {
       "from": [
         1,
-        14,
+        13.982,
         6
       ],
       "to": [
         2,
-        26,
+        25.982,
         14
       ],
       "faces": {
@@ -290,12 +292,12 @@
     {
       "from": [
         14,
-        14,
+        13.982,
         6
       ],
       "to": [
         15,
-        26,
+        25.982,
         14
       ],
       "faces": {
@@ -697,14 +699,14 @@
     },
     {
       "from": [
-        0,
+        0.018,
         16,
-        13
+        12.982
       ],
       "to": [
-        2,
+        2.018,
         25,
-        16
+        15.982
       ],
       "faces": {
         "north": {
@@ -765,14 +767,14 @@
     },
     {
       "from": [
-        14,
+        13.982,
         16,
-        13
+        12.982
       ],
       "to": [
-        16,
+        15.982,
         25,
-        16
+        15.982
       ],
       "faces": {
         "north": {

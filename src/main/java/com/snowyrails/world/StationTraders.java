@@ -26,7 +26,7 @@ public final class StationTraders {
         }
     }
     public static SurvivorEntity ensure(ServerLevel level,RouteSavedData route,int station) {
-        if(station<1||station>4||!route.isStationBuilt(station))return null;
+        if(station<1||station>4||!route.isStationBuilt(station)||station==1||station==2)return null;
         Progress p=level.getDataStorage().computeIfAbsent(Progress::load,Progress::new,"snowyrails_station_traders_v1");
         String key=route.getOriginX()+","+route.getOriginZ()+","+station;
         if(station==3) {

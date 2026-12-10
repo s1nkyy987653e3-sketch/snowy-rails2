@@ -12,18 +12,20 @@
     "gold": "snowyrails:block/rural_food_gold",
     "green": "snowyrails:block/rural_food_green",
     "glass": "snowyrails:block/rural_wrap",
-    "snow": "minecraft:block/snow"
+    "snow": "minecraft:block/snow",
+    "detail_metal": "snowyrails:block/rural_metal",
+    "detail_paper": "snowyrails:block/rural_paper"
   },
   "elements": [
     {
       "from": [
         1,
-        0,
+        -0.036,
         2
       ],
       "to": [
         3,
-        6,
+        5.964,
         4
       ],
       "faces": {
@@ -86,12 +88,12 @@
     {
       "from": [
         1,
-        0,
+        -0.036,
         12
       ],
       "to": [
         3,
-        6,
+        5.964,
         14
       ],
       "faces": {
@@ -154,12 +156,12 @@
     {
       "from": [
         13,
-        0,
+        -0.036,
         2
       ],
       "to": [
         15,
-        6,
+        5.964,
         4
       ],
       "faces": {
@@ -222,12 +224,12 @@
     {
       "from": [
         13,
-        0,
+        -0.036,
         12
       ],
       "to": [
         15,
-        6,
+        5.964,
         14
       ],
       "faces": {
@@ -425,14 +427,14 @@
     },
     {
       "from": [
-        0,
-        0,
-        0
+        -0.018,
+        -0.018,
+        -0.018
       ],
       "to": [
-        2,
-        2,
-        16
+        1.982,
+        1.982,
+        15.982
       ],
       "faces": {
         "north": {
@@ -493,14 +495,14 @@
     },
     {
       "from": [
-        14,
-        0,
-        0
+        14.018,
+        -0.018,
+        -0.018
       ],
       "to": [
-        16,
-        2,
-        16
+        16.018,
+        1.982,
+        15.982
       ],
       "faces": {
         "north": {
@@ -767,12 +769,12 @@
       "from": [
         0,
         16,
-        13
+        13.018
       ],
       "to": [
         2,
         25,
-        16
+        16.018
       ],
       "faces": {
         "north": {
@@ -835,12 +837,12 @@
       "from": [
         14,
         16,
-        13
+        13.018
       ],
       "to": [
         16,
         25,
-        16
+        16.018
       ],
       "faces": {
         "north": {
@@ -901,12 +903,12 @@
     },
     {
       "from": [
-        0,
+        -0.018,
         24,
         8
       ],
       "to": [
-        16,
+        15.982,
         26,
         16
       ],

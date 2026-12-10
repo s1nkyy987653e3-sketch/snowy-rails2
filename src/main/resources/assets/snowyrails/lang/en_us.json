@@ -717,5 +717,6 @@
   "block.snowyrails.mansion_ornament_red": "Mansion: ornament red",
   "block.snowyrails.mansion_ornament_gold": "Mansion: ornament gold",
   "block.snowyrails.mansion_star": "Mansion: star",
-  "block.snowyrails.mansion_gift": "Mansion: gift"
+  "block.snowyrails.mansion_gift": "Mansion: gift",
+  "message.snowyrails.yeti.frost_wave": "The yeti shatters the ice! Jump over the waves or move away!"
 }

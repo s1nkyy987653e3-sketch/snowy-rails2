@@ -94,6 +94,9 @@ jobs:
       - name: Check modern mansion models and furnishings
         run: python3 tests/test-mansion-assets.py
 
+      - name: Check furniture depth surfaces and tree crowns
+        run: python3 tests/test-furniture-surfaces.py
+
       - name: Build mod JAR
         shell: bash
         run: |

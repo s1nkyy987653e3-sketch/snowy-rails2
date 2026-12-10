@@ -1024,7 +1024,7 @@ public class SnowyPlainsChunkGenerator extends ChunkGenerator {
                     if (level.ensureCanWrite(p) && level.getBlockState(p).isAir()) {
                         level.setBlock(p, SPRUCE_LEAVES, FAST_FLAGS);
                         float snowChance = (style == 2) ? 0.80F : 0.56F;
-                        if (fromTop <= 1 || ((y & 1) == 0 && rng.nextFloat() < snowChance)) {
+                        if ((dx!=0||dz!=0||y==height+1) && (fromTop <= 1 || ((y & 1) == 0 && rng.nextFloat() < snowChance))) {
                             int sl = (style == 2 && fromTop <= 2) ? 2 : 1;
                             safeSetIfAir(level, p, lx, wy + y + 1, wz + dz, SNOW_LAYERS[sl]);
                         }
@@ -1032,11 +1032,8 @@ public class SnowyPlainsChunkGenerator extends ChunkGenerator {
                 }
             }
         }
-        // Extra crisp tip spire on tall Siberian pines
-        if (style == 0) {
-            safeSetIfAir(level, p, wx, wy + height + 2, wz, SPRUCE_LEAVES);
-            safeSetIfAir(level, p, wx, wy + height + 3, wz, SNOW_LAYERS[1]);
-        }
+        // Do not add a second leaf above the snow cap: that creates a floating crown.
+
     }
 
     // ==================== SPARSE BOULDERS, DEAD TREES & MICRO-DECOR ====================

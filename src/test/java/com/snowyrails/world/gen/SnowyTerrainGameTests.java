@@ -94,6 +94,20 @@ public class SnowyTerrainGameTests {
     }
 
     @GameTest(template="empty",timeoutTicks=100)
+    public static void yetiArmorHasVulnerabilityAndSavedPhases(GameTestHelper helper) {
+        var level=helper.getLevel();var yeti=ModEntities.YETI.get().create(level);Player player=helper.makeMockPlayer();
+        yeti.setTarget(player);require(yeti.hasIceArmor(),"combat must begin with ice armor");
+        CompoundTag tag=new CompoundTag();yeti.addAdditionalSaveData(tag);
+        tag.putInt("CombatCycle",150);tag.putInt("PhaseMask",6);tag.putInt("WaveCooldown",120);
+        yeti.readAdditionalSaveData(tag);yeti.setTarget(player);
+        require(!yeti.hasIceArmor(),"boss armor has no vulnerability window");
+        CompoundTag saved=new CompoundTag();yeti.addAdditionalSaveData(saved);
+        require(saved.getInt("PhaseMask")==6&&saved.getInt("CombatCycle")==150,"boss phases not persistent");
+        require(com.snowyrails.entity.YetiBossEntity.isLeapProtected(player)==player.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN),"boss leap protection regressed");
+        succeedAndLog(helper,"yetiArmorHasVulnerabilityAndSavedPhases");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
     public static void structurePredatorsHaveSavedBoundedEncounters(GameTestHelper helper) {
         var level=helper.getLevel();var route=new RouteSavedData();int ox=28000,by=220,oz=28000;
         route.reset(ox,by,oz,level.getSeed(),false);
@@ -175,6 +189,7 @@ public class SnowyTerrainGameTests {
         var level=helper.getLevel();var route=new RouteSavedData();route.reset(23104,210,22016,level.getSeed(),false);
         for(int station=1;station<=4;station++) {
             route.markStationBuilt(station);
+            if(station<=3){require(com.snowyrails.world.StationPopulation.ensure(level,route,station,0)==null,"early station residents must be absent");continue;}
             for(int slot=0;slot<com.snowyrails.world.StationPopulation.RESIDENTS_PER_STATION;slot++) {
                 var p=com.snowyrails.world.StationPopulation.preferred(route,station,slot);
                 makeFixtureGround(level,p.getX()-1,p.getZ()-1,p.getX()+1,p.getZ()+1,p.getY()-1);
@@ -327,7 +342,7 @@ public class SnowyTerrainGameTests {
         var forced=new java.util.ArrayList<net.minecraft.world.level.ChunkPos>();
         var route=new RouteSavedData();route.reset(ox,by,oz,level.getSeed(),false);
         for(int station=1;station<=4;station++) {
-            if(station==3){route.markStationBuilt(3);require(com.snowyrails.world.StationTraders.ensure(level,route,3)==null,"city trader must be absent");ids.add(null);continue;}
+            if(station<=3){route.markStationBuilt(station);require(com.snowyrails.world.StationTraders.ensure(level,route,station)==null,"early-station trader must be absent");ids.add(null);continue;}
             int x=14,z=station*5000+2,dy=station==4?3:1;
             if(station==2){var shop=VillageLayout.houses().stream().filter(h->h.type()==VillageLayout.HouseType.SHOP_HOUSE).findFirst().orElseThrow();x=shop.x()+1;z=10000+shop.z()+2;}
             if(station==3)z=15000-25;
@@ -352,7 +367,7 @@ public class SnowyTerrainGameTests {
         helper.runAfterDelay(20,()-> {
             try {
                 for(int station=1;station<=4;station++) {
-                    if(station==3)continue;
+                    if(station<=3)continue;
                     var loaded=level.getEntity(ids.get(station-1));
                     require(loaded!=null&&com.snowyrails.world.StationTraders.ensure(level,route,station)==loaded,
                             "merchant UUID not retained in visible entity chunk, station "+station);

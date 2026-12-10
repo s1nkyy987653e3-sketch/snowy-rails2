@@ -20,7 +20,7 @@ public final class StationPopulation {
     }
     public static void tick(ServerLevel level,RouteSavedData route) {
         if(level.getGameTime()%40!=0)return;
-        for(int station=1;station<=4;station++) {
+        for(int station=4;station<=4;station++) {
             final int centre=route.getOriginZ()+station*5000;
             if(!route.isStationBuilt(station)||level.players().stream().noneMatch(p->
                     Math.abs(p.getX()-route.getOriginX())<180&&Math.abs(p.getZ()-centre)<150))continue;
@@ -30,7 +30,7 @@ public final class StationPopulation {
         }
     }
     public static SurvivorEntity ensure(ServerLevel level,RouteSavedData route,int station,int slot) {
-        if(station<1||station>4||slot<0||slot>=RESIDENTS_PER_STATION||!route.isStationBuilt(station))return null;
+        if(station!=4||slot<0||slot>=RESIDENTS_PER_STATION||!route.isStationBuilt(station))return null;
         var progress=level.getDataStorage().computeIfAbsent(Progress::load,Progress::new,"snowyrails_station_population_v1");
         String key=route.getOriginX()+","+route.getOriginZ()+","+station+","+slot;
         if(progress.slots.hasUUID(key))return null;

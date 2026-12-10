@@ -261,7 +261,7 @@ final class NorthernDepot {
     private static void announcements(ServerLevel level,int ox,int by,int sz) {
         long now=level.getGameTime();
         for(var player:level.players()) {
-            if(Math.abs(player.getX()-ox)>38||player.getZ()<sz+FRONT||player.getZ()>sz+BACK||Math.abs(player.getY()-by)>27) {
+            if(Math.abs(player.getX()-ox)>120||player.getZ()<sz-110||player.getZ()>sz+120||Math.abs(player.getY()-by)>50) {
                 LAST_ANNOUNCEMENT.remove(player.getUUID());continue;
             }
             Long last=LAST_ANNOUNCEMENT.get(player.getUUID());
