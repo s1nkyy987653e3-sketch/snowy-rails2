@@ -87,6 +87,36 @@ public class SnowyTerrainGameTests {
             Heightmap.Types.WORLD_SURFACE_WG, Heightmap.Types.OCEAN_FLOOR_WG
     };
 
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void pistolBanditsRespectCoverAndSave(GameTestHelper helper) {
+        var level=helper.getLevel();var origin=helper.absolutePos(new BlockPos(0,3,0));
+        for(int x=0;x<=12;x++)for(int y=0;y<=4;y++)for(int z=0;z<=4;z++)
+            level.setBlock(origin.offset(x,y,z),Blocks.AIR.defaultBlockState(),3);
+        var bandit=com.snowyrails.registry.ModEntities.BANDIT.get().create(level);
+        bandit.moveTo(origin.getX()+1.5,origin.getY(),origin.getZ()+2.5,0,0);
+        bandit.configureForStation(origin,6,1,net.minecraft.util.RandomSource.create(1));
+        bandit.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(ModItems.SCRAP_PISTOL.get()));
+        var saved=new net.minecraft.nbt.CompoundTag();bandit.addAdditionalSaveData(saved);
+        saved.putInt("PistolCooldown",0);bandit.readAdditionalSaveData(saved);
+        var target=net.minecraft.world.entity.EntityType.IRON_GOLEM.create(level);
+        target.moveTo(origin.getX()+9.5,origin.getY(),origin.getZ()+2.5,0,0);
+        for(int y=0;y<=3;y++)for(int z=0;z<=4;z++)level.setBlock(origin.offset(5,y,z),Blocks.STONE.defaultBlockState(),3);
+        require(!bandit.tryPistolShot(target),"pistol fired through solid cover");
+        for(int y=0;y<=3;y++)for(int z=0;z<=4;z++)level.setBlock(origin.offset(5,y,z),Blocks.AIR.defaultBlockState(),3);
+        bandit.getSensing().tick();
+        require(bandit.tryPistolShot(target),"pistol bandit did not fire at visible target");
+        require(!bandit.tryPistolShot(target),"pistol bandit ignored shot cooldown");
+        var persisted=new net.minecraft.nbt.CompoundTag();bandit.addAdditionalSaveData(persisted);
+        var restored=com.snowyrails.registry.ModEntities.BANDIT.get().create(level);restored.readAdditionalSaveData(persisted);
+        require(restored.isPistolBandit()&&persisted.getBoolean("FirearmRolled")&&persisted.getInt("PistolCooldown")>=28,
+                "pistol loadout or cooldown not persisted");
+        restored.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(ModItems.CROWBAR.get()));
+        require(!restored.tryPistolShot(target),"melee bandit fired pistol");
+        require(Math.abs(com.snowyrails.entity.BanditEntity.pistolChance(1)-0.15F)<0.001F
+                &&Math.abs(com.snowyrails.entity.BanditEntity.pistolChance(4)-0.30F)<0.001F,"incorrect pistol encounter chance");
+        succeedAndLog(helper,"pistolBanditsRespectCoverAndSave");
+    }
+
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void automaticRifleUsesAmmoAndCooldown(GameTestHelper helper) {
         var level=helper.getLevel();Player player=helper.makeMockPlayer();
