@@ -93,6 +93,40 @@ public class SnowyTerrainGameTests {
                 ||state.is(ModBlocks.RURAL_FLOOR.get())||state.is(ModBlocks.RURAL_ROOF.get());
     }
 
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void structurePredatorsHaveSavedBoundedEncounters(GameTestHelper helper) {
+        var level=helper.getLevel();var route=new RouteSavedData();int ox=28000,by=220,oz=28000;
+        route.reset(ox,by,oz,level.getSeed(),false);
+        boolean bear=false,solo=false,pack=false;
+        for(int id=0;id<500;id++) {
+            var plan=com.snowyrails.world.StructureWildlife.plan(level.getSeed(),id);
+            require(plan.equals(com.snowyrails.world.StructureWildlife.plan(level.getSeed(),id)),"predator roll changed on revisit");
+            if(plan.bear()){bear=true;require(plan.count()==1,"bear encounter must contain exactly one bear");}
+            else {require(plan.count()==1||plan.count()>=3&&plan.count()<=5,"invalid wolf pack size");if(plan.count()==1)solo=true;else pack=true;}
+        }
+        require(bear&&solo&&pack,"missing bear, lone wolf or pack plan");
+        var nearStation=new RouteConstants.PoiSpec(7001,5000,30,0,false,1,0);
+        require(!com.snowyrails.world.StructureWildlife.eligible(nearStation),"predators allowed inside station");
+        var poi=new RouteConstants.PoiSpec(7002,1200,30,0,false,1,0);route.markPoiBuilt(poi.id());
+        clearFixtureBox(level,ox+25,by,oz+1200,ox+45,by+20,oz+1230);
+        makeFixtureGround(level,ox+25,oz+1200,ox+45,oz+1230,by);
+        int spawned=com.snowyrails.world.StructureWildlife.spawnEncounter(level,route,poi);
+        require(spawned==com.snowyrails.world.StructureWildlife.plan(level.getSeed(),poi.id()).count(),"predator encounter failed to spawn on safe snow");
+        require(com.snowyrails.world.StructureWildlife.spawnEncounter(level,route,poi)==0,"predator encounter duplicated on revisit");
+        var wolf=net.minecraft.world.entity.EntityType.WOLF.create(level);
+        wolf.getPersistentData().putBoolean(com.snowyrails.world.StructureWildlife.HOSTILE,true);
+        com.snowyrails.world.StructureWildlife.configure(wolf);
+        require(!wolf.isTame()&&wolf.getRemainingPersistentAngerTime()>0,"structure wolf not hostile");
+        CompoundTag tag=new CompoundTag();wolf.saveWithoutId(tag);
+        var restored=net.minecraft.world.entity.EntityType.WOLF.create(level);restored.load(tag);
+        com.snowyrails.world.StructureWildlife.configure(restored);
+        require(restored.getPersistentData().getBoolean(com.snowyrails.world.StructureWildlife.HOSTILE)
+                &&restored.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.FOLLOW_RANGE)==32,"predator tag/AI lost after save");
+        Player player=helper.makeMockPlayer();player.getAbilities().instabuild=true;
+        require(!com.snowyrails.world.StructureWildlife.validTarget(player),"predators target creative players");
+        succeedAndLog(helper,"structurePredatorsHaveSavedBoundedEncounters");
+    }
+
     @GameTest(template="empty",timeoutTicks=200)
     public static void modernMansionHasRoomsAndPreservesEdits(GameTestHelper helper) {
         var level=helper.getLevel();int ox=26016,by=220,oz=25120;
