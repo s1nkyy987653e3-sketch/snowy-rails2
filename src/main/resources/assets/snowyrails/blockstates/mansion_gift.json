@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "snowyrails:block/mansion_gift",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "snowyrails:block/mansion_gift",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "snowyrails:block/mansion_gift",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "snowyrails:block/mansion_gift",
+      "y": 270
+    }
+  }
+}

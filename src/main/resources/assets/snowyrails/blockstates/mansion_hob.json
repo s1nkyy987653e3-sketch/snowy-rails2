@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "snowyrails:block/mansion_hob",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "snowyrails:block/mansion_hob",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "snowyrails:block/mansion_hob",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "snowyrails:block/mansion_hob",
+      "y": 270
+    }
+  }
+}

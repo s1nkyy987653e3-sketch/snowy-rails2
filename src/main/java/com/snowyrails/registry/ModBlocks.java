@@ -70,6 +70,20 @@ public final class ModBlocks {
     public static final RegistryObject<Block> RURAL_GRAFFITI_WELL = BLOCKS.register("rural_graffiti_well", () -> new Block(woodProps(MapColor.WOOD, 1.8F)));
     public static final RegistryObject<Block> RURAL_GRAFFITI_HOME = BLOCKS.register("rural_graffiti_home", () -> new Block(woodProps(MapColor.WOOD, 1.8F)));
     public static final RegistryObject<Block> RURAL_GRAFFITI_SPRING = BLOCKS.register("rural_graffiti_spring", () -> new Block(woodProps(MapColor.WOOD, 1.8F)));
+    public static final java.util.Map<String,RegistryObject<Block>> MANSION_FIXTURES=registerMansionFixtures();
+    private static java.util.Map<String,RegistryObject<Block>> registerMansionFixtures() {
+        var result=new java.util.LinkedHashMap<String,RegistryObject<Block>>();
+        for(String name:new String[]{"sofa","armchair","coffee_table","bookcase","television","cabinet","console","mirror","planter","floor_lamp","sink","hob","hood","fridge","oven","kettle","dining_table","dining_chair","table_lamp","wardrobe","desk","toilet","paper_holder","shower","towels","ornament_red","ornament_gold","star","gift"}) {
+            RegistryObject<Block> entry=BLOCKS.register("mansion_"+name,()-> {
+                var props=woodProps(MapColor.QUARTZ,1.8F).noOcclusion();
+                if(name.equals("sofa")||name.equals("armchair")||name.equals("dining_chair"))return new TrainChairBlock(props);
+                if(name.equals("cabinet")||name.equals("wardrobe")||name.equals("fridge"))return new TrainStorageBlock(false,props);
+                if(name.contains("lamp")||name.equals("star"))props.lightLevel(state->12);
+                return new com.snowyrails.block.RuralFixtureBlock(name,props);
+            });result.put(name,entry);
+        }
+        return java.util.Collections.unmodifiableMap(result);
+    }
     public static final RegistryObject<Block> RURAL_FLUE_FLOOR=BLOCKS.register("rural_flue_floor",()->new com.snowyrails.block.RuralFixtureBlock("flue_sleeve",woodProps(MapColor.WOOD,1.8F)));
     public static final RegistryObject<Block> RURAL_FLUE_ROOF=BLOCKS.register("rural_flue_roof",()->new com.snowyrails.block.RuralFixtureBlock("flue_sleeve",woodProps(MapColor.WOOD,1.8F)));
     public static final java.util.List<RegistryObject<Block>> RURAL_EXTRAS=java.util.stream.Stream.of("bookcase","writing_desk","sideboard","rocking_chair","wood_basket","wall_clock").<RegistryObject<Block>>map(n->BLOCKS.register("rural_"+n,()->new com.snowyrails.block.RuralFixtureBlock(n,woodProps(MapColor.WOOD,1.2F).noOcclusion()))).toList();

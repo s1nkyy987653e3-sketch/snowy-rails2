@@ -40,7 +40,10 @@ public final class ModBlockEntities {
                             ModBlocks.DISTRICT_KITCHEN_DRAWER.get(),
                             ModBlocks.DISTRICT_KITCHEN_CABINET.get(),
                             ModBlocks.DISTRICT_DRESSER.get(),
-                            ModBlocks.DISTRICT_CABINET.get()
+                            ModBlocks.DISTRICT_CABINET.get(),
+                            ModBlocks.MANSION_FIXTURES.get("cabinet").get(),
+                            ModBlocks.MANSION_FIXTURES.get("wardrobe").get(),
+                            ModBlocks.MANSION_FIXTURES.get("fridge").get()
                     ).build(null)
             );
 

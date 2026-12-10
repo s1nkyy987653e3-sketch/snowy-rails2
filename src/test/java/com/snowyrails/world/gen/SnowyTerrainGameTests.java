@@ -93,6 +93,49 @@ public class SnowyTerrainGameTests {
                 ||state.is(ModBlocks.RURAL_FLOOR.get())||state.is(ModBlocks.RURAL_ROOF.get());
     }
 
+    @GameTest(template="empty",timeoutTicks=200)
+    public static void modernMansionHasRoomsAndPreservesEdits(GameTestHelper helper) {
+        var level=helper.getLevel();int ox=26016,by=220,oz=25120;
+        var route=new RouteSavedData();route.reset(ox,by,oz,level.getSeed(),false);
+        clearFixtureBox(level,ox+25,by-3,oz-17,ox+59,by+14,oz+17);
+        makeFixtureGround(level,ox+25,oz-17,ox+59,oz+17,by);
+        require(!com.snowyrails.world.StartingMansion.buildStep(level,route,64),"mansion must be budgeted");
+        boolean complete=false;for(int n=0;n<20&&!complete;n++)complete=com.snowyrails.world.StartingMansion.buildStep(level,route,128);
+        require(complete,"mansion did not finish");
+        require(level.getBlockState(new BlockPos(ox+57,by+1,oz+14)).is(ModBlocks.MANSION_FIXTURES.get("toilet").get()),"toilet missing");
+        require(level.getBlockState(new BlockPos(ox+49,by+1,oz+15)).is(ModBlocks.MANSION_FIXTURES.get("shower").get()),"shower missing");
+        require(level.getBlockState(new BlockPos(ox+51,by+1,oz+2)).is(Blocks.WHITE_BED),"usable bedroom bed missing");
+        require(level.getBlockEntity(new BlockPos(ox+58,by+1,oz-10)) instanceof TrainStorageBlockEntity,"kitchen cupboards must store items");
+        require(level.getBlockState(new BlockPos(ox+35,by+9,oz+9)).is(Blocks.GLOWSTONE),"large Christmas tree topper missing");
+        require(route.isInsideAnyWarmShelter(ox+36,by+2,oz),"mansion interior must be warm");
+        require(!route.isInsideAnyWarmShelter(ox+28,by+2,oz+15),"open terrace must not be warm indoors");
+        for(int[] p:new int[][]{{25,-2},{25,-1},{32,14},{45,2},{45,11},{45,12}}) {
+            var pos=new BlockPos(ox+p[0],by+1,oz+p[1]);
+            for(int y=0;y<=1;y++)level.setBlock(pos.above(y),level.getBlockState(pos.above(y)).setValue(net.minecraft.world.level.block.DoorBlock.OPEN,true),2);
+        }
+        var visited=new java.util.HashSet<BlockPos>();var queue=new java.util.ArrayDeque<BlockPos>();
+        var start=new BlockPos(ox+26,by+1,oz-2);visited.add(start);queue.add(start);
+        while(!queue.isEmpty()) {
+            var at=queue.remove();
+            for(var dir:net.minecraft.core.Direction.Plane.HORIZONTAL) {
+                var next=at.relative(dir);
+                if(next.getX()<ox+25||next.getX()>ox+59||next.getZ()<oz-17||next.getZ()>oz+17||visited.contains(next))continue;
+                var a=level.getBlockState(next);var b=level.getBlockState(next.above());
+                boolean pass=(a.isAir()||a.is(net.minecraft.tags.BlockTags.WOOL_CARPETS)||a.getBlock() instanceof net.minecraft.world.level.block.DoorBlock&&a.getValue(net.minecraft.world.level.block.DoorBlock.OPEN))&&(b.getCollisionShape(level,next.above()).isEmpty()||b.getBlock() instanceof net.minecraft.world.level.block.DoorBlock&&b.getValue(net.minecraft.world.level.block.DoorBlock.OPEN));
+                if(pass){visited.add(next);queue.add(next);}
+            }
+        }
+        for(int[] p:new int[][]{{46,-9},{46,2},{46,11},{56,14},{49,14},{51,1},{57,-12},{31,14}})
+            require(visited.contains(new BlockPos(ox+p[0],by+1,oz+p[1])),"mansion circulation blocked at "+java.util.Arrays.toString(p));
+        var edit=new BlockPos(ox+40,by+2,oz);level.setBlock(edit,Blocks.DIAMOND_BLOCK.defaultBlockState(),2);
+        require(com.snowyrails.world.StartingMansion.buildStep(level,route,128)&&level.getBlockState(edit).is(Blocks.DIAMOND_BLOCK),"completed mansion overwrote player edit");
+        var occupied=new RouteSavedData();occupied.reset(ox+128,by,oz,level.getSeed(),false);
+        clearFixtureBox(level,ox+153,by-3,oz-17,ox+187,by+14,oz+17);
+        var chest=new BlockPos(ox+153,by+1,oz);level.setBlock(chest,Blocks.CHEST.defaultBlockState(),2);
+        require(!com.snowyrails.world.StartingMansion.buildStep(level,occupied,128)&&level.getBlockState(chest).is(Blocks.CHEST),"mansion bulldozed occupied plot");
+        succeedAndLog(helper,"modernMansionHasRoomsAndPreservesEdits");
+    }
+
     @GameTest(template="empty",timeoutTicks=100)
     public static void stationResidentsAndPACoverage(GameTestHelper helper) {
         var level=helper.getLevel();var route=new RouteSavedData();route.reset(23104,210,22016,level.getSeed(),false);

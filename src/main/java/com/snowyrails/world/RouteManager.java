@@ -150,6 +150,7 @@ public final class RouteManager {
         NorthernDepot.tick(level, route, shipWorldZ);
         StationTraders.tick(level,route);
         StationPopulation.tick(level,route);
+        StartingMansion.tick(level,route);
         StationTwoVillage.tick(level,route);
         TelevisionTower.tick(level, route);
         if (route.needsPowerLineRetrofit() && !level.players().isEmpty()) {

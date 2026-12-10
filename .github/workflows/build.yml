@@ -91,6 +91,9 @@ jobs:
       - name: Check automatic rifle model and recipe
         run: python3 tests/test-automatic-rifle-assets.py
 
+      - name: Check modern mansion models and furnishings
+        run: python3 tests/test-mansion-assets.py
+
       - name: Build mod JAR
         shell: bash
         run: |
