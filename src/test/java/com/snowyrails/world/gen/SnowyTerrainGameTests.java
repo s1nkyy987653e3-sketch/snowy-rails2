@@ -94,6 +94,25 @@ public class SnowyTerrainGameTests {
     }
 
     @GameTest(template="empty",timeoutTicks=100)
+    public static void depotSpeakerGridCoversWholeHall(GameTestHelper helper) {
+        var speakers=com.snowyrails.world.DepotPublicAddress.SPEAKERS;
+        require(speakers.size()==25&&new java.util.HashSet<>(speakers).size()==25,"PA grid must contain 25 distinct sources");
+        for(int x=-38;x<=38;x+=2)for(int z=-52;z<=58;z+=2)for(int y=1;y<=27;y+=2) {
+            double nearest=Double.MAX_VALUE;
+            for(var speaker:speakers) {
+                double dx=x-speaker.x(),dz=z-speaker.z(),dy=y-com.snowyrails.world.DepotPublicAddress.HEIGHT;
+                nearest=Math.min(nearest,Math.sqrt(dx*dx+dy*dy+dz*dz));
+            }
+            require(nearest<25,"depot PA has an audible coverage hole");
+        }
+        require(com.snowyrails.registry.ModSounds.DEPOT_PUBLIC_ADDRESS.get().getRange(0.13F)>=192,
+                "quiet PA packets would be culled before reaching distant listeners");
+        require(com.snowyrails.world.DepotPublicAddress.inside(38,27,58),"depot listeners excluded");
+        require(!com.snowyrails.world.DepotPublicAddress.inside(200,0,0),"PA triggers from unrelated far terrain");
+        succeedAndLog(helper,"depotSpeakerGridCoversWholeHall");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
     public static void yetiArmorHasVulnerabilityAndSavedPhases(GameTestHelper helper) {
         var level=helper.getLevel();var yeti=ModEntities.YETI.get().create(level);Player player=helper.makeMockPlayer();
         yeti.setTarget(player);require(yeti.hasIceArmor(),"combat must begin with ice armor");

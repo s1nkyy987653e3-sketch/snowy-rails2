@@ -34,6 +34,9 @@ public final class ModSounds {
 
     public static final RegistryObject<SoundEvent> DEPOT_ANNOUNCEMENT = register("depot_announcement");
 
+    public static final RegistryObject<SoundEvent> DEPOT_PUBLIC_ADDRESS = SOUND_EVENTS.register("depot_public_address",
+            ()->SoundEvent.createFixedRangeEvent(new ResourceLocation(SnowyRailsMod.MOD_ID,"depot_public_address"),192));
+
     private ModSounds() {
     }
 

@@ -97,6 +97,9 @@ jobs:
       - name: Check furniture depth surfaces and tree crowns
         run: python3 tests/test-furniture-surfaces.py
 
+      - name: Check synchronized depot speaker network
+        run: python3 tests/test-depot-pa.py
+
       - name: Build mod JAR
         shell: bash
         run: |

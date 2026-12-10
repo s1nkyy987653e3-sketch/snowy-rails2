@@ -27,7 +27,6 @@ import java.util.UUID;
 /** Heated three-track terminal. No shops trade; side tracks are deliberately empty. */
 final class NorthernDepot {
     static final int HALF_WIDTH = 38, FRONT = -52, BACK = 58;
-    private static final Map<UUID, Long> LAST_ANNOUNCEMENT = new HashMap<>();
     private NorthernDepot() { }
 
     private static class Upgrade extends SavedData {
@@ -259,18 +258,6 @@ final class NorthernDepot {
         }
     }
     private static void announcements(ServerLevel level,int ox,int by,int sz) {
-        long now=level.getGameTime();
-        for(var player:level.players()) {
-            if(Math.abs(player.getX()-ox)>120||player.getZ()<sz-110||player.getZ()>sz+120||Math.abs(player.getY()-by)>50) {
-                LAST_ANNOUNCEMENT.remove(player.getUUID());continue;
-            }
-            Long last=LAST_ANNOUNCEMENT.get(player.getUUID());
-            if(last==null||now-last>=3600||now<last) {
-                player.playNotifySound(ModSounds.DEPOT_ANNOUNCEMENT.get(),SoundSource.VOICE,0.7F,1.0F);
-                player.displayClientMessage(net.minecraft.network.chat.Component.literal("Станция Северная. Добро пожаловать домой!"),false);
-                LAST_ANNOUNCEMENT.put(player.getUUID(),now);
-            }
-        }
-        LAST_ANNOUNCEMENT.keySet().removeIf(id->level.getPlayerByUUID(id)==null);
+        DepotPublicAddress.tick(level,ox,by,sz);
     }
 }
