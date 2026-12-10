@@ -73,7 +73,10 @@ public final class ReferenceHouseInterior {
             if(y>1)fill(u,1,v,u,y-1,v,Blocks.OAK_PLANKS);
             set(u,y,v,ReferenceHouse.stairs(Blocks.OAK_STAIRS,Direction.WEST,Half.BOTTOM));
         }
-        for(int step=0;step<6;step++)pane(12,2+step,15+step);
+        for(int step=0;step<6;step++) {
+            fill(12,1,15+step,12,1+step,15+step,Blocks.OAK_PLANKS);
+            pane(12,2+step,15+step);
+        }
         // Gallery overlooks the great room without bridging or lowering its ceiling.
         fill(20,6,20,20,6,24,Blocks.OAK_PLANKS);
         fill(20,7,20,20,9,24,Blocks.AIR);

@@ -180,7 +180,7 @@ public class SnowyTerrainGameTests {
         java.util.function.Function<int[],net.minecraft.world.level.block.state.BlockState> sample=p->
                 level.getBlockState(new BlockPos(ox-35-p[2],by+p[1],oz+p[0]-17));
         for(int u=24;u<=31;u++)for(int y=6;y<=8;y++)
-            require(sample.apply(new int[]{u,y,11}).isAir(),"great room lost its double-height void");
+            require(sample.apply(new int[]{u,y,11}).isAir(),"great room lost its double-height void u="+u+" y="+y+" v=11 state="+sample.apply(new int[]{u,y,11}));
         require(sample.apply(new int[]{27,14,7}).is(ModBlocks.MANSION_FIXTURES.get("star").get()),"ceiling-height tree topper missing");
         require(sample.apply(new int[]{24,1,4}).is(ModBlocks.HOUSE_DETAILS.get("rug_red").get()),"red festive rug missing");
         require(sample.apply(new int[]{24,1,18}).is(ModBlocks.HOUSE_DETAILS.get("rug_green").get()),"green festive rug missing");
