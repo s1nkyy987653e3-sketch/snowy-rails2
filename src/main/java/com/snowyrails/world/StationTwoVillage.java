@@ -99,7 +99,8 @@ final class StationTwoVillage {
             if(best!=null){bandit.getNavigation().stop();bandit.moveTo(best.getX()+0.5,best.getY()+0.05,best.getZ()+0.5,bandit.getYRot(),0);}
         }
     }
-    private static boolean isSnow(BlockState s){return s.is(Blocks.SNOW)||s.is(Blocks.SNOW_BLOCK)||s.is(Blocks.POWDER_SNOW);}
+    private static boolean isSnow(BlockState s){return s.is(Blocks.SNOW_BLOCK)||s.is(Blocks.POWDER_SNOW)
+            ||s.is(Blocks.SNOW)&&s.getValue(net.minecraft.world.level.block.SnowLayerBlock.LAYERS)>=6;}
 
     private static void trimVillageSnow(Canvas c) {
         for(House h:VillageLayout.houses())for(int x=h.minX()-3;x<=h.maxX()+3;x++)for(int z=h.minZ()-3;z<=h.maxZ()+3;z++) {
