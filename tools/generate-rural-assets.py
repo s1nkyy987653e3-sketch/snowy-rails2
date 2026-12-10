@@ -104,7 +104,7 @@ for i,words in enumerate(messages):
  save('models/block',f'rural_message_{i}',{'parent':'minecraft:block/cube_all','textures':{'all':f'snowyrails:block/rural_message_{i}'}})
  save('blockstates',f'rural_message_{i}',{'variants':{'':{'model':f'snowyrails:block/rural_message_{i}'}}});save('models/item',f'rural_message_{i}',{'parent':f'snowyrails:block/rural_message_{i}'})
 for number in range(1,36):
- im=Image.open(R/'textures/block/rural_boards.png');text(im,['ул. ЛЕСНАЯ' if number%2 else 'ул. ВОКЗАЛЬНАЯ','ДОМ № '+str(number)],'#d4d0b9',25,14);im.save(R/f'textures/block/rural_address_{number}.png')
+ im=Image.open(R/'textures/block/rural_boards.png');text(im,['ул. ЛЕСНАЯ' if number%2 else 'ул. ВОКЗАЛЬНАЯ'],'#d4d0b9',22,14);text(im,['ДОМ № '+str(number)],'#d4d0b9',86,16);im.save(R/f'textures/block/rural_address_{number}.png')
  e=[box([6,0,8],[10,30,12],'dark'),box([-5,14,4],[21,22,7],'wood','print'),box([-3,23,4],[23,30,7],'wood','print'),box([-5,30,4],[20,31,9],'snow'),box([-5,22,4],[9,23,9],'snow')]
  # Two boards with separate UV halves so the street and number are not duplicated.
  e[1]['faces']['north']['uv']=[0,8,16,16];e[2]['faces']['north']['uv']=[0,0,16,8]

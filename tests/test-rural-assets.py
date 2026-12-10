@@ -37,3 +37,9 @@ assert 'c.roofBeacon(' not in src and 'deadStreetLamp(' not in src
 assert 'ModBlocks.DISTRICT_' not in src and 'ModBlocks.CITY_' not in src
 assert 'wallSign(' not in src and 'ГАСИТЬ ОГОНЬ' not in src
 print('97 independent rural assets; 35 addresses; solid walls and translucent stock validated')
+
+for n in range(1,36):
+ rows=png.read_rgba(r/f'textures/block/rural_address_{n}.png',128)
+ for top in [0,64]:
+  bright=sum(row[i]>160 and row[i+1]>150 for row in rows[top:top+64] for i in range(0,len(row),4))
+  assert bright>60,(n,top,"street and number must occupy separate UV halves")
