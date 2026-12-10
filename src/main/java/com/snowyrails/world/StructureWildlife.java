@@ -120,7 +120,7 @@ public final class StructureWildlife {
         animal.targetSelector.addGoal(1,new NearestAttackableTargetGoal<>(animal,Player.class,5,true,false,
                 target->target instanceof Player player&&validTarget(player)));
         animal.getAttribute(Attributes.FOLLOW_RANGE).setBaseValue(32);
-        if(animal instanceof Wolf wolf){wolf.setTame(false);wolf.setOrderedToSit(false);wolf.setRemainingPersistentAngerTime(1200);}
+        if(animal instanceof Wolf wolf){if(wolf.isTame())wolf.setTame(false);wolf.setOrderedToSit(false);wolf.setRemainingPersistentAngerTime(1200);}
     }
     @SubscribeEvent public static void joined(EntityJoinLevelEvent event) {
         if(!event.getLevel().isClientSide&&event.getEntity() instanceof Mob mob)configure(mob);
