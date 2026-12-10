@@ -87,6 +87,38 @@ public class SnowyTerrainGameTests {
             Heightmap.Types.WORLD_SURFACE_WG, Heightmap.Types.OCEAN_FLOOR_WG
     };
 
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void towerCompletesInOnePass(GameTestHelper helper) {
+        var level=helper.getLevel();int ox=12288,by=80,oz=-7712;
+        int cx=ox+com.snowyrails.world.TelevisionTower.X,cz=oz+com.snowyrails.world.TelevisionTower.Z;
+        clearFixtureBox(level,cx-13,by,cz-13,cx+13,by+169,cz+13);
+        for(int x=-13;x<=13;x++)for(int z=-13;z<=13;z++)
+            level.setBlock(new BlockPos(cx+x,by,cz+z),Blocks.SNOW_BLOCK.defaultBlockState(),2);
+        var route=new RouteSavedData();route.reset(ox,by,oz,level.getSeed(),false);route.markStationBuilt(4);
+        com.snowyrails.world.TelevisionTower.buildImmediately(level,route);
+        require(level.getBlockState(new BlockPos(cx,by+169,cz)).is(Blocks.SEA_LANTERN),"one build call must finish tower spire");
+        require(level.getBlockState(new BlockPos(cx+13,by+125,cz)).is(Blocks.GLASS),"one build call must finish panorama");
+        require(route.isInsideAnyWarmShelter(cx,by+125,cz),"gallery must become warm in same build call");
+        BlockPos personal=new BlockPos(cx+5,by+125,cz);putTestChest(level,personal);
+        com.snowyrails.world.TelevisionTower.buildImmediately(level,route);assertTestChest(level,personal);
+        succeedAndLog(helper,"towerCompletesInOnePass");
+    }
+
+    @GameTest(template = "empty")
+    public static void daylightUpgradeKeepsWorldTime(GameTestHelper helper) {
+        var level=helper.getLevel();var rule=level.getGameRules().getRule(GameRules.RULE_DAYLIGHT);
+        boolean original=rule.get();long time=level.getDayTime();
+        try {
+            rule.set(false,level.getServer());var route=new RouteSavedData();
+            route.enableDayNightCycle(level);
+            require(rule.get()&&level.getDayTime()==time,"upgrade must enable time without jumping to a fixed hour");
+            var loaded=RouteSavedData.load(route.save(new CompoundTag()));
+            rule.set(false,level.getServer());loaded.enableDayNightCycle(level);
+            require(!rule.get()&&level.getDayTime()==time,"later admin gamerules must survive reload");
+        } finally {rule.set(original,level.getServer());}
+        succeedAndLog(helper,"daylightUpgradeKeepsWorldTime");
+    }
+
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void televisionTowerPanoramaAndAccess(GameTestHelper helper) {
         int floor=com.snowyrails.world.TelevisionTower.FLOOR;

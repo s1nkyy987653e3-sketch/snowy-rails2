@@ -34,17 +34,29 @@ public final class TelevisionTower {
         int ox=route.getOriginX()+X, oz=route.getOriginZ()+Z;
         boolean near=level.players().stream().anyMatch(p->Math.abs(p.getX()-ox)<260&&Math.abs(p.getZ()-oz)<260);
         if(!near)return;
+        buildImmediately(level,route);
+    }
+    /** Complete once in one server task, including chunk preparation and legacy plaza cleanup. */
+    public static void buildImmediately(ServerLevel level,RouteSavedData route) {
+        int ox=route.getOriginX()+X,oz=route.getOriginZ()+Z;
         int by=route.isFlatWorld()?63:route.getBedY();
         if(by+HEIGHT>=level.getMaxBuildHeight())return;
         Progress p=level.getDataStorage().computeIfAbsent(Progress::load,Progress::new,"snowyrails_tv_tower_v2");
+        if(p.done.cardinality()==COLUMNS&&p.warm)return;
+        loadArea(level,ox-RADIUS,oz-RADIUS,ox+RADIUS,oz+RADIUS);
+        for(var h:DepotApproachLayout.originalHouses(level.getSeed()))if(DepotApproachLayout.towerPlaza(h))
+            loadArea(level,route.getOriginX()+h.x(),route.getOriginZ()+h.z(),
+                    route.getOriginX()+h.x()+h.width()-1,route.getOriginZ()+h.z()+h.depth()-1);
+        loadArea(level,route.getOriginX()-53-RADIUS,route.getOriginZ()+20000-RADIUS,
+                route.getOriginX()-53+RADIUS,route.getOriginZ()+20000+RADIUS);
         removeOldTower(level,route,by);
         if(!clearPlaza(level,route,by))return;
-        int budget=4;
+        int budget=COLUMNS;
         for(int i=p.done.nextClearBit(0);i<COLUMNS&&budget>0;i=p.done.nextClearBit(i+1)) {
             int x=i%SIZE-RADIUS,z=i/SIZE-RADIUS;
             if(x*x+z*z>RADIUS*RADIUS){p.done.set(i);continue;}
             if(!level.hasChunk(Math.floorDiv(ox+x,16),Math.floorDiv(oz+z,16)))continue;
-            // Preserve containers and unknown player blocks; never forcibly load chunks.
+            // Chunk preparation is complete; preserve containers and unknown player blocks.
             boolean safe=true;
             for(int y=0;y<HEIGHT;y++) {
                 BlockPos pos=new BlockPos(ox+x,by+y,oz+z);
@@ -64,6 +76,10 @@ public final class TelevisionTower {
             p.warm=true;p.setDirty();
         }
     }
+    private static void loadArea(ServerLevel level,int minX,int minZ,int maxX,int maxZ) {
+        for(int cx=Math.floorDiv(minX,16);cx<=Math.floorDiv(maxX,16);cx++)
+            for(int cz=Math.floorDiv(minZ,16);cz<=Math.floorDiv(maxZ,16);cz++)level.getChunk(cx,cz);
+    }
     /** Exposed for headless geometry tests; never generates outside the cylinder. */
     public static void buildColumn(ServerLevel level,int ox,int by,int oz,int x,int z) {
         if(x*x+z*z>RADIUS*RADIUS)return;
@@ -80,7 +96,7 @@ public final class TelevisionTower {
     private static boolean clearPlaza(ServerLevel level,RouteSavedData route,int by) {
         Progress p=level.getDataStorage().computeIfAbsent(Progress::load,Progress::new,"snowyrails_tower_square_v1");
         var removed=DepotApproachLayout.originalHouses(level.getSeed()).stream().filter(DepotApproachLayout::towerPlaza).toList();
-        int i=0,budget=8;boolean complete=true;
+        int i=0,budget=Integer.MAX_VALUE;boolean complete=true;
         for(var h:removed)for(int x=h.x();x<h.x()+h.width();x++)for(int z=h.z();z<h.z()+h.depth();z++,i++) {
             if(p.done.get(i))continue;
             int wx=route.getOriginX()+x,wz=route.getOriginZ()+z;
@@ -99,7 +115,7 @@ public final class TelevisionTower {
     /** Exact V1 matching avoids erasing player changes around the old depot-side site. */
     private static void removeOldTower(ServerLevel level,RouteSavedData route,int by) {
         Progress p=level.getDataStorage().computeIfAbsent(Progress::load,Progress::new,"snowyrails_tv_tower_v1_removed");
-        int budget=4;
+        int budget=COLUMNS;
         for(int i=p.done.nextClearBit(0);i<COLUMNS&&budget>0;i=p.done.nextClearBit(i+1)) {
             int x=i%SIZE-RADIUS,z=i/SIZE-RADIUS;
             if(!level.hasChunk(Math.floorDiv(route.getOriginX()-53+x,16),Math.floorDiv(route.getOriginZ()+20000+z,16)))continue;

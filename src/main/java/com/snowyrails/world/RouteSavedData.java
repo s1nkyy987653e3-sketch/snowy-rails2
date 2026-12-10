@@ -25,6 +25,7 @@ public class RouteSavedData extends SavedData {
     private boolean initialized = false;
     private boolean flatWorld = false;
     private boolean flatWorldConfigured = false;
+    private boolean daylightCycleMigrated = false;
     private int originX = 0;
     private int bedY = 63;
     private int originZ = 0;
@@ -78,6 +79,7 @@ public class RouteSavedData extends SavedData {
         d.initialized = tag.getBoolean("Init");
         d.flatWorld = tag.getBoolean("FlatWorld");
         d.flatWorldConfigured = tag.getBoolean("FlatConfigured");
+        d.daylightCycleMigrated = tag.getBoolean("DaylightCycleMigrated");
         d.originX = tag.getInt("OriginX");
         d.bedY = tag.getInt("BedY");
         d.originZ = tag.getInt("OriginZ");
@@ -144,6 +146,7 @@ public class RouteSavedData extends SavedData {
         tag.putBoolean("Init", initialized);
         tag.putBoolean("FlatWorld", flatWorld);
         tag.putBoolean("FlatConfigured", flatWorldConfigured);
+        tag.putBoolean("DaylightCycleMigrated",daylightCycleMigrated);
         tag.putInt("OriginX", originX);
         tag.putInt("BedY", bedY);
         tag.putInt("OriginZ", originZ);
@@ -213,6 +216,13 @@ public class RouteSavedData extends SavedData {
 
     public boolean isInitialized() { return initialized; }
     public boolean isFlatWorld() { return flatWorld; }
+    /** One-time upgrade: never rewind time or override later admin gamerules. */
+    public void enableDayNightCycle(ServerLevel level) {
+        if(daylightCycleMigrated)return;
+        level.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_DAYLIGHT).set(true,level.getServer());
+        daylightCycleMigrated=true;setDirty();
+    }
+
     public boolean isFlatWorldConfigured() { return flatWorldConfigured; }
     public void setFlatWorldConfigured(boolean configured) { this.flatWorldConfigured = configured; setDirty(); }
     public int getOriginX() { return originX; }

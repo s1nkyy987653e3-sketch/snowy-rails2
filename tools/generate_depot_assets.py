@@ -61,6 +61,22 @@ for name,color in colors.items():
     elif name=='depot_tree_star':
         e=[box([6,0,6],[10,16,10]),box([0,6,6],[16,10,10]),box([3,3,6],[13,13,10])]
     model(name,e)
+# Separate casing texture: the dial belongs only on the two faces, never the bracket.
+tex('depot_clock_case',(65,65,58))
+p=ROOT/'models/block/depot_clock.json'
+clock=json.loads(p.read_text());clock['textures']['case']='snowyrails:block/depot_clock_case'
+for element in clock['elements']:
+    for face in element['faces'].values():face['texture']='#case'
+clock['elements'][-1]['faces']['north']['texture']='#main'
+clock['elements'][-1]['faces']['south']['texture']='#main'
+p.write_text(json.dumps(clock,indent=2)+'\n')
+# Wall clock: previously the outer housing omitted all four thin edge faces.
+p=ROOT/'models/block/train_clock.json';clock=json.loads(p.read_text())
+for element in clock['elements']:
+    for side in ['north','south','east','west','up','down']:
+        element['faces'].setdefault(side,{'texture':'#brass','uv':[0,0,16,16]})
+p.write_text(json.dumps(clock,indent=2)+'\n')
+
 print('Depot assets:',len(colors),'modelled blocks')
 
 # Civilian/staff clothing; preserve each original face, hair and skin tone.

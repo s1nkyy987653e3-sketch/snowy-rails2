@@ -24,3 +24,12 @@ for lang in ['ru_ru','en_us']:
  t=json.loads((a/f'lang/{lang}.json').read_text())
  assert 'торговц' not in t['message.snowyrails.survivor.depot_talk_2']
 print('Northern depot OK: 14 custom models, bolts, four facings, streamed announcement')
+
+clock=json.loads((a/'models/block/depot_clock.json').read_text())
+for element in clock['elements'][:-1]:
+ assert all(face['texture']=='#case' for face in element['faces'].values()),'clock bracket must not display stretched dials'
+for name in ['depot_clock','train_clock']:
+ for element in json.loads((a/'models/block'/f'{name}.json').read_text())['elements']:
+  assert set(element['faces'])=={'north','south','east','west','up','down'},f'{name}: open/missing clock casing face'
+  assert all(all(0<=uv<=16 for uv in face.get('uv',[0,0,16,16])) for face in element['faces'].values())
+assert (a/'textures/block/depot_clock_case.png').exists()

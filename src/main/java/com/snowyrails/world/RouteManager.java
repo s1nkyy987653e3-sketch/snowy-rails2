@@ -42,7 +42,7 @@ public final class RouteManager {
 
     /**
      * Configures a brand-new "Snowy Rails (Flat Winter)" world on first load:
-     * permanent winter night and thunder-snow, disabled vanilla mob/weather cycles, default spawn
+     * natural day/night cycle and permanent thunder-snow, disabled vanilla mob/weather cycles, default spawn
      * next to the locomotive, and auto-spawns the train at {@code (0, GROUND_Y, 0)}.
      *
      * @return true if this call just initialized a fresh flat world for the very first time
@@ -54,17 +54,18 @@ public final class RouteManager {
         // This must run on every startup, including saves configured by older versions.
         maintainWinterWeather(level);
         RouteSavedData route = RouteSavedData.get(level);
+        route.enableDayNightCycle(level);
         if (route.isFlatWorldConfigured()) {
             return false;
         }
         route.setFlatWorldConfigured(true);
 
-        // Lock eternal winter night and disable vanilla mob spawning.
+        // Keep ordinary time progression, while disabling vanilla mob spawning.
         GameRules rules = level.getGameRules();
-        rules.getRule(GameRules.RULE_DAYLIGHT).set(false, level.getServer());
+        rules.getRule(GameRules.RULE_DAYLIGHT).set(true, level.getServer());
         rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, level.getServer());
         rules.getRule(GameRules.RULE_SPAWN_RADIUS).set(0, level.getServer());
-        level.setDayTime(17500L);
+        // Do not reset the world clock on creation or reload.
 
         int groundY = SnowyPlainsChunkGenerator.GROUND_Y;
         level.setDefaultSpawnPos(new BlockPos(7, groundY + 1, 19), 90.0F);
