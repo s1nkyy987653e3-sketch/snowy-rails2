@@ -1,8 +1,6 @@
 package com.snowyrails.world;
 
-import com.snowyrails.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
@@ -26,8 +24,10 @@ public final class StartingMansion {
                 Math.abs(p.getX()-route.getOriginX())<100&&Math.abs(p.getZ()-route.getOriginZ())<100))return;
         buildStep(level,route,64);
     }
-    /** Prepare only the small starting plot on first arrival; no distant route force-loading. */
+    /** Ensure house on every login, independently of player flags. Completed plots are never reloaded/rebuilt. */
     public static boolean prepareArrival(ServerLevel level,RouteSavedData route) {
+        if(!route.isInitialized())return false;
+        if(progress(level).sites.getCompound(key(route)).getBoolean("Complete"))return true;
         for(int x=Math.floorDiv(route.getOriginX()+MIN_X,16);x<=Math.floorDiv(route.getOriginX()+MAX_X,16);x++)
             for(int z=Math.floorDiv(route.getOriginZ()+MIN_Z,16);z<=Math.floorDiv(route.getOriginZ()+MAX_Z,16);z++)level.getChunk(x,z);
         boolean done=false;
@@ -64,7 +64,8 @@ public final class StartingMansion {
                 var p=new BlockPos(ox+x,by+y,oz+z);var s=level.getBlockState(p);
                 boolean natural=s.isAir()||s.canBeReplaced()||s.is(BlockTags.DIRT)||s.is(BlockTags.LOGS)||s.is(BlockTags.LEAVES)
                         ||s.is(Blocks.STONE)||s.is(Blocks.GRAVEL)||s.is(Blocks.SNOW_BLOCK)||s.is(Blocks.POWDER_SNOW)
-                        ||s.is(Blocks.ICE)||s.is(Blocks.PACKED_ICE)||s.is(Blocks.WATER)||s.is(Blocks.DEEPSLATE);
+                        ||s.is(Blocks.ICE)||s.is(Blocks.PACKED_ICE)||s.is(Blocks.BLUE_ICE)||s.is(Blocks.WATER)||s.is(Blocks.DEEPSLATE)
+                        ||s.is(Blocks.ANDESITE)||s.is(Blocks.COBBLESTONE)||s.is(Blocks.CLAY);
                 if(!natural||level.getBlockEntity(p)!=null)return false;
             }
             state.putBoolean("Checked",true);state.putInt("ReferenceVersion",1);state.putInt("PlayerTemplateVersion",1);

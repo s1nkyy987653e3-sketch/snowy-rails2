@@ -97,17 +97,19 @@ public final class TrainManager {
         if (event.getEntity() instanceof ServerPlayer player) {
             ServerLevel overworld = player.server.getLevel(Level.OVERWORLD);
             if (overworld != null) {
-                boolean freshFlat = RouteManager.bootstrapFlatWorldIfNeeded(overworld);
+                RouteManager.bootstrapFlatWorldIfNeeded(overworld);
                 TrainSavedData data = TrainSavedData.get(overworld);
-                RouteManager.ensureInitialized(overworld, data);
+                var houseRoute=RouteManager.ensureInitialized(overworld, data);
+                // House creation is world state, not gated by player age/arrival marker.
+                boolean houseReady=houseRoute.isInitialized()
+                        &&com.snowyrails.world.StartingMansion.prepareArrival(overworld,houseRoute);
                 // Persist under Forge's player-persistent compound: reconnects/deaths never reset travel.
                 var persistent=player.getPersistentData().getCompound(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG);
-                if(SnowyPlainsChunkGenerator.isSnowyRailsWorld(overworld)&&!persistent.getBoolean("SnowyHouseArrivalV2")
+                if(houseReady&&SnowyPlainsChunkGenerator.isSnowyRailsWorld(overworld)&&!persistent.getBoolean("SnowyHouseArrivalV2")
                         &&!player.getPersistentData().getBoolean("SnowyHouseArrivalV2")) {
                     var route=RouteSavedData.get(overworld);
                     // Existing travellers remain where they saved; only first-time players arrive here.
-                    if(!player.getTags().contains("snowyrails_seen")&&player.getStats().getValue(net.minecraft.stats.Stats.CUSTOM.get(net.minecraft.stats.Stats.PLAY_TIME))<100
-                            &&com.snowyrails.world.StartingMansion.prepareArrival(overworld,route))
+                    if(!player.getTags().contains("snowyrails_seen")&&player.getStats().getValue(net.minecraft.stats.Stats.CUSTOM.get(net.minecraft.stats.Stats.PLAY_TIME))<100)
                         player.teleportTo(overworld,route.getOriginX()-36.5,route.getBedY()+1.1,route.getOriginZ()-0.5,90F,0F);
                     persistent.putBoolean("SnowyHouseArrivalV2",true);
                     player.getPersistentData().put(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG,persistent);

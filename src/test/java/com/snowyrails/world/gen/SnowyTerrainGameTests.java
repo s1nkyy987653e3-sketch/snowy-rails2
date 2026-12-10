@@ -161,6 +161,25 @@ public class SnowyTerrainGameTests {
     }
 
     @GameTest(template="empty",timeoutTicks=200)
+    public static void houseLoginPreparationIsAutomaticAndIdempotent(GameTestHelper helper) {
+        var level=helper.getLevel();int ox=28016,by=220,oz=27120;
+        var route=new RouteSavedData();route.reset(ox,by,oz,level.getSeed(),false);
+        clearFixtureBox(level,ox-69,by-3,oz-18,ox-35,by+26,oz+18);
+        makeFixtureGround(level,ox-69,oz-18,ox-35,oz+18,by);
+        // All of these occur naturally in the winter generator; none may silently veto arrival.
+        var natural=new Block[]{Blocks.ANDESITE,Blocks.COBBLESTONE,Blocks.CLAY,Blocks.BLUE_ICE};
+        for(int n=0;n<natural.length;n++)level.setBlock(new BlockPos(ox-60+n,by,oz),natural[n].defaultBlockState(),2);
+        require(com.snowyrails.world.StartingMansion.prepareArrival(level,route),"login failed to create house without commands");
+        require(level.getBlockState(new BlockPos(ox-41,by+1,oz-1)).is(Blocks.DARK_OAK_DOOR),"automatic entrance missing");
+        var edit=new BlockPos(ox-50,by+2,oz);level.setBlock(edit,Blocks.DIAMOND_BLOCK.defaultBlockState(),2);
+        require(com.snowyrails.world.StartingMansion.prepareArrival(level,route)&&level.getBlockState(edit).is(Blocks.DIAMOND_BLOCK),"repeat login reset house edits");
+        require(RouteConstants.distanceToAnyFlatClearing(level.getSeed(),-69,-18)==0
+                &&RouteConstants.distanceToAnyFlatClearing(level.getSeed(),-35,18)==0
+                &&RouteConstants.distanceToTerrainFoundation(level.getSeed(),-60,0)==0,"starting plot not reserved from worldgen");
+        succeedAndLog(helper,"houseLoginPreparationIsAutomaticAndIdempotent");
+    }
+
+    @GameTest(template="empty",timeoutTicks=200)
     public static void playerHouseTemplateCopiesEveryExportedBlock(GameTestHelper helper) {
         var level=helper.getLevel();int ox=26016,by=220,oz=25120;
         var route=new RouteSavedData();route.reset(ox,by,oz,level.getSeed(),false);
