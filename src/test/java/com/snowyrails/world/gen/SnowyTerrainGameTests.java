@@ -94,6 +94,31 @@ public class SnowyTerrainGameTests {
     }
 
     @GameTest(template="empty",timeoutTicks=100)
+    public static void yetiDeathReallyUnlocksAndPersists(GameTestHelper helper) {
+        var level=helper.getLevel();var original=RouteSavedData.get(level);
+        var route=new RouteSavedData();route.reset(18304,200,19008,level.getSeed(),false);
+        level.getDataStorage().set("snowyrails_route",route);
+        com.snowyrails.entity.YetiBossEntity boss=null;
+        try {
+            com.snowyrails.world.YetiTestAccess.buildDrift(level,route);
+            boss=com.snowyrails.world.YetiTestAccess.spawnGuardian(level,route);
+            require(boss!=null&&boss.getMaxHealth()==700,"guardian health/spawn incorrect");
+            boss.setHealth(0);boss.die(level.damageSources().genericKill());
+            require(route.isYetiDefeated(),"real death lifecycle did not record victory");
+            require(com.snowyrails.world.YetiTestAccess.railsClearAtDrift(level,route),"real death left the snow wall blocking rails");
+            var restored=RouteSavedData.load(route.save(new CompoundTag()));
+            require(restored.isYetiDefeated(),"victory lost on save/reload");
+            com.snowyrails.world.YetiEncounter.ensureEncounter(level,restored);
+            require(!com.snowyrails.world.YetiEncounter.isTrackBlocked(level,restored,
+                    restored.getOriginZ()+com.snowyrails.world.YetiEncounter.DRIFT_OFFSET-5),"defeated encounter blocked train again");
+        } finally {
+            if(boss!=null)boss.discard();
+            level.getDataStorage().set("snowyrails_route",original);
+        }
+        succeedAndLog(helper,"yetiDeathReallyUnlocksAndPersists");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
     public static void yetiMobilitySnowSizeAndSlowness(GameTestHelper helper) {
         var level=helper.getLevel();var yeti=com.snowyrails.registry.ModEntities.YETI.get().create(level);
         Player player=helper.makeMockPlayer();

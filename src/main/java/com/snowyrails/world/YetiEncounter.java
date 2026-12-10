@@ -94,6 +94,7 @@ public final class YetiEncounter {
             buildDrift(level, route, guardian == null);
         }
         if (guardian == null) {
+            if(YetiGuardianLedger.get(level).id(route)!=null)return;
             buildLairIfMissing(level, route);
             // Spawning without an entity-ticking chunk would create a boss that cannot be found
             // again (getEntitiesOfClass skips non-ticking chunks) and would respawn forever.
@@ -112,17 +113,23 @@ public final class YetiEncounter {
     /** Look for the persistent guardian even before its chunk has been visited. */
     public static YetiBossEntity findGuardian(ServerLevel level, RouteSavedData route) {
         if (lastSpawned != null
-                && (!lastSpawned.isAlive() || lastSpawned.level() != level || lastSpawned.isRemoved())) {
+                && (!lastSpawned.isAlive() || lastSpawned.level() != level || lastSpawned.isRemoved()
+                    ||lastSpawned.distanceToSqr(route.getOriginX(),route.getBedY(),driftWorldZ(route.getOriginZ()))>256*256)) {
             lastSpawned = null;
         }
         if (lastSpawned != null) {
             return lastSpawned;
+        }
+        var savedId=YetiGuardianLedger.get(level).id(route);
+        if(savedId!=null&&level.getEntity(savedId) instanceof YetiBossEntity saved&&!saved.isRemoved()) {
+            lastSpawned=saved;return saved;
         }
         BlockPos lair = lairCentre(route.getOriginX(), route.getBedY(), route.getOriginZ());
         AABB box = new AABB(lair).inflate(48.0, 24.0, 48.0);
         List<YetiBossEntity> found = level.getEntitiesOfClass(YetiBossEntity.class, box,
                 yeti -> yeti.isAlive() && yeti.getPersistentData().getBoolean(ENTITY_TAG));
         lastSpawned = found.isEmpty() ? null : found.get(0);
+        if(lastSpawned!=null)YetiGuardianLedger.get(level).record(route,lastSpawned.getUUID());
         return lastSpawned;
     }
 
@@ -140,6 +147,11 @@ public final class YetiEncounter {
         yeti.getPersistentData().putBoolean(ENTITY_TAG, true);
         yeti.setRouteGuardian(true);
         lastSpawned = yeti;
+        YetiGuardianLedger.get(level).record(route,yeti.getUUID());
+        yeti.getPersistentData().putBoolean("AmbushInitialized",true);
+        yeti.getPersistentData().putBoolean("LairWaiting",true);
+        yeti.setNoAi(true);
+        clearLairBody(level,lair);
         // The roar is what tells the players why the train stopped.
         level.playSound(null, lair.getX(), lair.getY() + 3.0, lair.getZ(),
                 SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 3.0F, 0.5F);
@@ -244,6 +256,12 @@ public final class YetiEncounter {
      */
     public static void onGuardianDefeated(ServerLevel level, RouteSavedData route, YetiBossEntity yeti) {
         route.markYetiDefeated();
+        yeti.getPersistentData().putBoolean("EncounterDeathHandled",true);
+        // Remove loaded duplicates left by older versions as well.
+        for(var other:level.getEntitiesOfClass(YetiBossEntity.class,yeti.getBoundingBox().inflate(256),
+                e->e!=yeti&&(e.isRouteGuardian()||e.getPersistentData().getBoolean(ENTITY_TAG)))) {
+            other.getBossEvent().removeAllPlayers();other.discard();
+        }
         // The boss bar is part of the fight: dismiss it before the celebration so the HUD
         // returns to the route widget immediately.
         yeti.getBossEvent().removeAllPlayers();
@@ -373,7 +391,7 @@ public final class YetiEncounter {
                         continue;
                     }
                     BlockState state = level.getBlockState(air);
-                    if ((state.is(Blocks.SNOW) || state.canBeReplaced()) && level.getBlockEntity(air) == null) {
+                    if ((state.is(Blocks.SNOW)||state.is(Blocks.SNOW_BLOCK)||state.is(Blocks.POWDER_SNOW)||state.canBeReplaced()) && level.getBlockEntity(air) == null) {
                         level.setBlock(air, Blocks.AIR.defaultBlockState(), 2);
                     }
                 }
@@ -397,6 +415,49 @@ public final class YetiEncounter {
         directionHint(level, centre);
     }
 
+    private static boolean lairMaterial(BlockState state) {
+        return state.is(Blocks.SNOW)||state.is(Blocks.SNOW_BLOCK)||state.is(Blocks.POWDER_SNOW)
+                ||state.is(Blocks.ICE)||state.is(Blocks.PACKED_ICE);
+    }
+    private static void clearLairBody(ServerLevel level,BlockPos centre) {
+        for(int x=-2;x<=2;x++)for(int z=-2;z<=2;z++)for(int y=0;y<=4;y++) {
+            var pos=centre.offset(x,y,z);
+            if(level.hasChunkAt(pos)&&lairMaterial(level.getBlockState(pos))&&level.getBlockEntity(pos)==null)
+                level.setBlock(pos,Blocks.AIR.defaultBlockState(),2);
+        }
+    }
+    private static void updateLairAmbush(ServerLevel level,RouteSavedData route,YetiBossEntity yeti) {
+        BlockPos home=lairCentre(route.getOriginX(),route.getBedY(),route.getOriginZ());
+        if(!yeti.getPersistentData().getBoolean("AmbushInitialized")) {
+            yeti.getPersistentData().putBoolean("AmbushInitialized",true);
+            if(yeti.getTarget()==null&&yeti.distanceToSqr(home.getX(),home.getY(),home.getZ())<8*8) {
+                yeti.getPersistentData().putBoolean("LairWaiting",true);yeti.setNoAi(true);
+            }
+        }
+        if(!yeti.getPersistentData().getBoolean("LairWaiting"))return;
+        clearLairBody(level,home);
+        ServerPlayer target=level.players().stream().filter(p->!p.isCreative()&&!p.isSpectator()&&p.isAlive()
+                &&p.distanceToSqr(home.getX(),home.getY(),home.getZ())<32*32
+                &&level.canSeeSky(p.blockPosition().above())
+                &&!p.getCapability(com.snowyrails.cold.PlayerColdProvider.PLAYER_COLD)
+                    .map(com.snowyrails.cold.PlayerColdData::isKnockedDown).orElse(false))
+                .min(java.util.Comparator.comparingDouble(yeti::distanceToSqr)).orElse(null);
+        if(target==null)return;
+        Vec3 direction=target.position().subtract(yeti.position()).multiply(1,0,1).normalize();
+        // Cut a body-wide breach, only inside the lair's original 11x11 footprint.
+        for(int step=0;step<=7;step++) {
+            BlockPos at=BlockPos.containing(yeti.position().add(direction.scale(step)));
+            for(int x=-2;x<=2;x++)for(int z=-2;z<=2;z++)for(int y=0;y<=4;y++) {
+                BlockPos pos=at.offset(x,y,z);
+                if(Math.abs(pos.getX()-home.getX())>6||Math.abs(pos.getZ()-home.getZ())>6
+                        ||!level.hasChunkAt(pos)||level.getBlockEntity(pos)!=null)continue;
+                if(lairMaterial(level.getBlockState(pos)))level.destroyBlock(pos,false,yeti);
+            }
+        }
+        yeti.getPersistentData().putBoolean("LairWaiting",false);yeti.setNoAi(false);
+        yeti.setTarget(target);yeti.beginLairRush(target);
+    }
+
     /** A few claw marks and tracks point from the lair towards the drift. */
     private static void directionHint(ServerLevel level, BlockPos centre) {
         for (int i = 0; i < 6; i++) {
@@ -411,6 +472,12 @@ public final class YetiEncounter {
     /** Called every route tick: keeps the encounter present without force-loading anything. */
     public static void tick(ServerLevel level, RouteSavedData route) {
         if (route.isYetiDefeated()) {
+            removeLeftoverDrifts(level,route);
+            var home=lairCentre(route.getOriginX(),route.getBedY(),route.getOriginZ());
+            for(var old:level.getEntitiesOfClass(YetiBossEntity.class,new AABB(home).inflate(256),
+                    e->e.isRouteGuardian()||e.getPersistentData().getBoolean(ENTITY_TAG))) {
+                old.getBossEvent().removeAllPlayers();old.discard();
+            }
             return;
         }
         BlockPos centre = new BlockPos(route.getOriginX(), route.getBedY(), driftWorldZ(route.getOriginZ()));
@@ -419,6 +486,7 @@ public final class YetiEncounter {
         }
         YetiBossEntity guardian = findGuardian(level, route);
         if (guardian != null && guardian.isAlive()) {
+            updateLairAmbush(level,route,guardian);
             // The avalanche is repaired from the outside, so knocking holes in it never opens the line.
             if (isDriftMissing(level, route) && level.getGameTime() % 40L == 0L) {
                 buildDrift(level, route, false);
@@ -440,7 +508,9 @@ public final class YetiEncounter {
         if (!route.isInitialized()) {
             return;
         }
-        if (yeti.isRouteGuardian()) {
+        if(yeti.getPersistentData().getBoolean("EncounterDeathHandled"))return;
+        if (yeti.isRouteGuardian()||yeti.getPersistentData().getBoolean(ENTITY_TAG)
+                ||yeti.getUUID().equals(YetiGuardianLedger.get(level).id(route))) {
             onGuardianDefeated(level, route, yeti);
         }
         // Even a manually spawned yeti drops a boulder's load of snow, but only the guardian opens the line.

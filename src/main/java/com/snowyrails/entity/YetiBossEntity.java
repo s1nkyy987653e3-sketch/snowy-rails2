@@ -143,7 +143,7 @@ public class YetiBossEntity extends Monster {
 
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createMonsterAttributes()
-                .add(Attributes.MAX_HEALTH, 420.0)
+                .add(Attributes.MAX_HEALTH, 700.0)
                 .add(Attributes.MOVEMENT_SPEED, WALK_SPEED)
                 .add(Attributes.ATTACK_DAMAGE, 11.0)
                 .add(Attributes.FOLLOW_RANGE, 64.0)
@@ -253,6 +253,11 @@ public class YetiBossEntity extends Monster {
         leapCooldown = Math.max(40, tag.getInt("LeapCooldown"));
         var movement=getAttribute(Attributes.MOVEMENT_SPEED);
         if(movement!=null)movement.setBaseValue(WALK_SPEED);
+        var hp=getAttribute(Attributes.MAX_HEALTH);
+        if(hp!=null&&hp.getBaseValue()<700) {
+            float fraction=getHealth()/getMaxHealth();hp.setBaseValue(700);
+            setHealth(Math.max(0,Math.min(700,700*fraction)));
+        }
         setHealth(getHealth());
     }
 
@@ -888,6 +893,20 @@ public class YetiBossEntity extends Monster {
         public static void onServerStopped(net.minecraftforge.event.server.ServerStoppedEvent event) {
             dismissAllBars();
         }
+    }
+
+    @Override public void die(DamageSource source) {
+        super.die(source);
+        // Direct lifecycle hook also covers worlds where event-only handling was missed.
+        if(isDeadOrDying()&&level() instanceof ServerLevel server)
+            com.snowyrails.world.YetiEncounter.handleDeath(server,this);
+    }
+
+    public void beginLairRush(LivingEntity target) {
+        Vec3 dir=target.position().subtract(position()).multiply(1,0,1).normalize();
+        chargeDirX=dir.x;chargeDirZ=dir.z;chargeTicksLeft=30;
+        setAnimation(ANIM_CHARGING,30);getNavigation().stop();
+        level().playSound(null,blockPosition(),SoundEvents.RAVAGER_ROAR,SoundSource.HOSTILE,2.5F,0.65F);
     }
 
     /** Spawn helper used by the route manager and the command. */

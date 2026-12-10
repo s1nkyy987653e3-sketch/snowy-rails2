@@ -51,6 +51,11 @@ public class YetiModel extends EntityModel<YetiBossEntity> {
     private final ModelPart footRight;
     private final ModelPart furMantle;
     private final ModelPart furMantleBack;
+    private final java.util.List<ModelPart> looseFur=new java.util.ArrayList<>();
+    private final java.util.Map<YetiBossEntity,FurSpring> furMotion=new java.util.WeakHashMap<>();
+    private static final class FurSpring {
+        float time=-1,angle,velocity;double previousSpeed;
+    }
 
     public YetiModel(ModelPart root) {
         this.root = root;
@@ -60,6 +65,7 @@ public class YetiModel extends EntityModel<YetiBossEntity> {
         this.chest = spineUpper.getChild("chest_upper");
         this.furMantle = chest.getChild("fur_mantle");
         this.furMantleBack = chest.getChild("fur_mantle_back");
+        for(int i=0;i<18;i++)looseFur.add(chest.getChild("loose_fur_"+i));
         this.head = chest.getChild("neck").getChild("head");
         this.jaw = head.getChild("jaw");
         this.browLeft = head.getChild("brow_left");
@@ -150,7 +156,7 @@ public class YetiModel extends EntityModel<YetiBossEntity> {
         box(b, 5, 3, 8, -8.5F, -3.0F, -6.0F);
         box(b, 5, 3, 7, 3.0F, -1.5F, -6.0F);
         PartDefinition hips = part.addOrReplaceChild("hips", b,
-                PartPose.offsetAndRotation(0.0F, 15.5F, 0.0F, 0.10F, 0.0F, 0.04F));
+                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.10F, 0.0F, 0.04F));
 
         // ---------------------------------------------------------------- twisted spine
         b = CubeListBuilder.create();
@@ -290,6 +296,14 @@ public class YetiModel extends EntityModel<YetiBossEntity> {
         shinRight.addOrReplaceChild("foot_right", b,
                 PartPose.offsetAndRotation(0.0F, 8.5F, 1.0F, 0.0F, 0.0F, 0.0F));
 
+        // Reuse the mantle-tuft atlas patch for slender hanging volumetric locks.
+        for(int i=0;i<18;i++) {
+            CubeListBuilder tuft=CubeListBuilder.create();
+            box(tuft,9,4,12,-4.5F,0,-6);
+            float angle=i*(float)(Math.PI*2/18);
+            chest.addOrReplaceChild("loose_fur_"+i,tuft,
+                    PartPose.offsetAndRotation(Mth.cos(angle)*9,-8+(i%3)*3,Mth.sin(angle)*6,0,-angle,0));
+        }
         return LayerDefinition.create(mesh, 160, 208);
     }
 
@@ -298,6 +312,28 @@ public class YetiModel extends EntityModel<YetiBossEntity> {
                           float ageInTicks, float netHeadYaw, float headPitch) {
         resetPose();
 
+        FurSpring spring=furMotion.computeIfAbsent(entity,e->new FurSpring());
+        float dt=spring.time<0?0:Mth.clamp(ageInTicks-spring.time,0,2);
+        double speed=entity.getDeltaMovement().horizontalDistance();
+        float impulse=(float)((speed-spring.previousSpeed)*2.5);
+        if(dt>0) {
+            float desired=Mth.clamp((float)speed*0.7F+impulse,-0.3F,0.6F);
+            // Damped spring integrated in small steps; independent state per rendered entity.
+            for(float left=dt;left>0;left-=0.25F) {
+                float h=Math.min(left,0.25F);
+                spring.velocity+=(desired-spring.angle)*0.12F*h;
+                spring.velocity*=Math.pow(0.74,h);
+                spring.angle=Mth.clamp(spring.angle+spring.velocity*h,-0.55F,0.75F);
+            }
+            spring.previousSpeed=speed;
+        }
+        spring.time=ageInTicks;
+        for(int i=0;i<looseFur.size();i++) {
+            ModelPart lock=looseFur.get(i);
+            lock.xScale=0.28F+(i%3)*0.035F;lock.yScale=1.8F+(i%4)*0.28F;lock.zScale=0.18F;
+            lock.xRot+=spring.angle+Mth.sin(ageInTicks*0.11F+i*0.8F)*0.045F;
+            lock.zRot+=Mth.sin(ageInTicks*0.075F+i)*0.05F;
+        }
         float t = ageInTicks;
         int anim = entity.getAnimation();
         float animTicks = entity.getAnimationTicks();
