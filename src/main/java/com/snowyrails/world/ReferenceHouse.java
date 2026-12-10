@@ -94,7 +94,12 @@ public final class ReferenceHouse {
         if(u>=0&&u<=13&&v>=8&&v<=12&&y<=5&&
                 (u==0||u==13||v==12||(v==8&&(u<5||u>12||y==5))))
             result=ModBlocks.REFERENCE_STUCCO.get().defaultBlockState();
-        // Exposed interior eave/ceiling uses matching inverted stair courses, not a flat lid.
+        // The tall link intersects both roof overhangs. Roof stairs must NOT replace
+        // its glazing with a half-block air slot; reassert the continuous glass skin.
+        if(u>=14&&u<=19&&v>=5&&v<=13&&y<=10&&(v==5||v==13||u==14||u==19)) {
+            result=((u==14||u==19)&&v==5?ModBlocks.REFERENCE_FRAME.get():ModBlocks.REFERENCE_GLASS.get()).defaultBlockState();
+            if(v==5&&u==16&&y<=2)result=air;
+        }
         return result;
     }
     private static int envelope(int u,int v) {

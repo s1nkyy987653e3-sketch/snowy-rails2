@@ -225,14 +225,18 @@ public class SnowyTerrainGameTests {
         // Flood empty cells from the house interior: no route may escape through walls/roof.
         var queue=new java.util.ArrayDeque<BlockPos>();
         var seen=new java.util.HashSet<BlockPos>();
+        var floodParent=new java.util.HashMap<BlockPos,BlockPos>();
         queue.add(new BlockPos(ox-45,by+2,oz+8));
         while(!queue.isEmpty()) {
             var p=queue.removeFirst();if(!seen.add(p))continue;
-            require(p.getX()>ox-70&&p.getX()<ox-34&&p.getZ()>oz-18&&p.getZ()<oz+18&&p.getY()>by&&p.getY()<by+23,
-                    "unsealed house envelope at "+p);
+            if(!(p.getX()>ox-70&&p.getX()<ox-34&&p.getZ()>oz-18&&p.getZ()<oz+18&&p.getY()>by&&p.getY()<by+23)) {
+                var path=new java.util.ArrayList<String>();var cursor=p;
+                for(int n=0;n<25&&cursor!=null;n++,cursor=floodParent.get(cursor))path.add(cursor.subtract(new BlockPos(ox,by,oz)).toShortString());
+                throw new AssertionError("unsealed house envelope path "+path);
+            }
             for(var d:net.minecraft.core.Direction.values()) {
                 var q=p.relative(d);var bs=level.getBlockState(q);
-                if(!(bs.getBlock() instanceof net.minecraft.world.level.block.DoorBlock)&&!bs.isCollisionShapeFullBlock(level,q))queue.add(q);
+                if(!(bs.getBlock() instanceof net.minecraft.world.level.block.DoorBlock)&&!bs.isCollisionShapeFullBlock(level,q)&&!seen.contains(q)&&!floodParent.containsKey(q)) {floodParent.put(q,p);queue.add(q);}
             }
         }
         require(!level.getBlockState(new BlockPos(ox-43,by+5,oz-9)).isAir(),"garage lintel gap");

@@ -193,7 +193,7 @@ public final class ReferenceHouseInterior {
         for(int y=2;y<=13;y++) {
             int radius=y<=4?3:y<=7?2:y<=10?1:0;
             for(int du=-radius;du<=radius;du++)for(int dv=-radius;dv<=radius;dv++) {
-                if(du==0&&dv==0&&y<13)continue;
+                if(du==0&&dv==0&&y<11)continue;
                 if(Math.abs(du)+Math.abs(dv)>radius+1)continue;
                 detail(27+du,y,7+dv,"fir_bough",Direction.from2DDataValue((du-dv+y)&3));
             }
