@@ -92,11 +92,11 @@ public final class StartingMansion {
         for(int y=3;y<=10;y++)c.set(-10-(30),y,-1,ModBlocks.REFERENCE_GLASS.get());
         // Long metal gutters and downpipes outline both intersecting roof volumes.
         for(int v=1;v<=28;v++) {
-            c.deco(-10-(25+v),9,2,ModBlocks.REFERENCE_DETAILS.get("gutter").get(),Direction.EAST);
+            if(v<=4)c.deco(-10-(25+v),9,2,ModBlocks.REFERENCE_DETAILS.get("gutter").get(),Direction.EAST);
             c.deco(-10-(25+v),9,17,ModBlocks.REFERENCE_DETAILS.get("gutter").get(),Direction.EAST);
         }
         for(int y=1;y<=9;y++)c.deco(-10-(53),y,17,ModBlocks.REFERENCE_DETAILS.get("downpipe").get(),Direction.NORTH);
-        for(int u=1;u<=24;u++)c.deco(-10-(36),7,u-17,ModBlocks.REFERENCE_DETAILS.get("gutter").get(),Direction.NORTH);
+        for(int u=1;u<=13;u++)c.deco(-10-(36),7,u-17,ModBlocks.REFERENCE_DETAILS.get("gutter").get(),Direction.NORTH);
         // Flush rooflights share the roof slope and have their own dark flashing.
         for(int u:new int[]{4,9,14}) {
             int v=16,y=9+Math.min(v-13,31-v);

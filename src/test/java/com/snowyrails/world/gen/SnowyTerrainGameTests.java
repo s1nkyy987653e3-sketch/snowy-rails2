@@ -232,7 +232,7 @@ public class SnowyTerrainGameTests {
                     "unsealed house envelope at "+p);
             for(var d:net.minecraft.core.Direction.values()) {
                 var q=p.relative(d);var bs=level.getBlockState(q);
-                if(bs.isAir())queue.add(q);
+                if(!(bs.getBlock() instanceof net.minecraft.world.level.block.DoorBlock)&&!bs.isCollisionShapeFullBlock(level,q))queue.add(q);
             }
         }
         require(!level.getBlockState(new BlockPos(ox-43,by+5,oz-9)).isAir(),"garage lintel gap");
