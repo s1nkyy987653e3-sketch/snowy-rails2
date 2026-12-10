@@ -676,5 +676,8 @@
   "item.snowyrails.dubles_500": "500 дублей",
   "item.snowyrails.dubles_1000": "1000 дублей",
   "item.snowyrails.dubles_5000": "5000 дублей",
-  "entity.snowyrails.survivor.station_trader": "Торговец"
+  "entity.snowyrails.survivor.station_trader": "Торговец",
+  "item.snowyrails.automatic_rifle": "Автомат «Север»",
+  "tooltip.snowyrails.weapon.automatic_rifle": "Быстрая очередь, умеренная отдача. Патроны подаются из инвентаря.",
+  "tooltip.snowyrails.gun.full_auto": "Удерживай ПКМ: автоматический огонь · 600 выстр./мин"
 }

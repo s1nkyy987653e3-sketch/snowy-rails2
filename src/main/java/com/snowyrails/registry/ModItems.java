@@ -284,6 +284,8 @@ public final class ModItems {
             () -> new GunItem(15.0F, 1.45F, 68.0, 23, 3.8F, 0.92F,
                     "tooltip.snowyrails.weapon.hunting_rifle", new Item.Properties().durability(480))
     );
+    public static final RegistryObject<Item> AUTOMATIC_RIFLE = ITEMS.register(
+            "automatic_rifle",()->new com.snowyrails.item.AutomaticRifleItem(new Item.Properties().durability(900)));
     public static final RegistryObject<Item> AMMO_BULLET = ITEMS.register(
             "ammo_bullet",
             () -> new Item(new Item.Properties().stacksTo(64))

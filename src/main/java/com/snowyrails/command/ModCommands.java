@@ -397,6 +397,7 @@ public final class ModCommands {
                                             giveOrDrop(p, new ItemStack(ModItems.ICE_PICK.get(), 1));
                                             giveOrDrop(p, new ItemStack(ModItems.SCRAP_PISTOL.get(), 1));
                                             giveOrDrop(p, new ItemStack(ModItems.HUNTING_RIFLE.get(), 1));
+                                            giveOrDrop(p, new ItemStack(ModItems.AUTOMATIC_RIFLE.get(), 1));
                                             giveOrDrop(p, new ItemStack(ModItems.AMMO_BULLET.get(), 48));
                                             giveOrDrop(p, new ItemStack(Items.GUNPOWDER, 8));
                                             ctx.getSource().sendSuccess(() -> Component.translatable("command.snowyrails.prog.kit", "loot")

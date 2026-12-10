@@ -193,6 +193,10 @@ public final class TrainRecipeRegistry {
         list.add(new TrainRecipe("fire_axe", Category.WEAPONS, 1, 0, -1,
                 ModItems.FIRE_AXE, 1, "tooltip.snowyrails.weapon.fire_axe",
                 List.of(cost(ModItems.SCRAP_METAL, 5), cost(() -> Items.IRON_INGOT, 4), cost(ModItems.COPPER_WIRING, 2))));
+        list.add(new TrainRecipe("automatic_rifle",Category.WEAPONS,2,0,-1,
+                ModItems.AUTOMATIC_RIFLE,1,"tooltip.snowyrails.weapon.automatic_rifle",
+                List.of(cost(ModItems.SCRAP_METAL,12),cost(ModItems.COPPER_WIRING,4),
+                        cost(ModItems.REINFORCED_CLOTH,3),cost(()->Items.IRON_INGOT,8))));
         list.add(new TrainRecipe("hunting_rifle", Category.WEAPONS, 2, 0, -1,
                 ModItems.HUNTING_RIFLE, 1, "tooltip.snowyrails.weapon.hunting_rifle",
                 List.of(cost(ModItems.CRYO_ALLOY, 5), cost(ModItems.COPPER_WIRING, 4), cost(ModItems.SCRAP_METAL, 6))));

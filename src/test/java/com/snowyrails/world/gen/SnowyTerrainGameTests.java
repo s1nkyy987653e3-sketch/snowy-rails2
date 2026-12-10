@@ -87,6 +87,35 @@ public class SnowyTerrainGameTests {
             Heightmap.Types.WORLD_SURFACE_WG, Heightmap.Types.OCEAN_FLOOR_WG
     };
 
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void automaticRifleUsesAmmoAndCooldown(GameTestHelper helper) {
+        var level=helper.getLevel();Player player=helper.makeMockPlayer();
+        player.moveTo(16000,280,16000,0,-90);player.getAbilities().instabuild=false;
+        var rifle=(com.snowyrails.item.AutomaticRifleItem)ModItems.AUTOMATIC_RIFLE.get();
+        ItemStack gun=new ItemStack(rifle);player.setItemInHand(InteractionHand.MAIN_HAND,gun);
+        ItemStack ammo=new ItemStack(ModItems.AMMO_BULLET.get(),5);player.getInventory().setItem(1,ammo);
+        rifle.use(level,player,InteractionHand.MAIN_HAND);
+        require(ammo.getCount()==4&&player.isUsingItem(),"right click must fire once and start held fire");
+        rifle.onUseTick(level,player,gun,72000);
+        require(ammo.getCount()==4,"automatic gun bypassed server cooldown");
+        for(int tick=1;tick<=8;tick++) {
+            player.getCooldowns().tick();rifle.onUseTick(level,player,gun,72000-tick);
+        }
+        require(ammo.isEmpty()&&gun.getDamageValue()==5,"600 rpm burst must consume exactly one round and durability per shot");
+        for(int tick=9;tick<=10;tick++) {
+            player.getCooldowns().tick();rifle.onUseTick(level,player,gun,72000-tick);
+        }
+        require(!player.isUsingItem(),"empty automatic rifle must stop, not repeatedly dry fire");
+        player.getAbilities().instabuild=true;player.getCooldowns().removeCooldown(rifle);
+        rifle.use(level,player,InteractionHand.MAIN_HAND);
+        require(gun.getDamageValue()==5,"creative firing must not consume durability");
+        player.stopUsingItem();player.getAbilities().instabuild=false;player.getCooldowns().removeCooldown(rifle);
+        player.getInventory().setItem(1,new ItemStack(ModItems.AMMO_BULLET.get(),1));
+        gun.setDamageValue(gun.getMaxDamage()-1);rifle.use(level,player,InteractionHand.MAIN_HAND);
+        require(gun.isEmpty()&&!player.isUsingItem(),"broken rifle must not keep firing");
+        succeedAndLog(helper,"automaticRifleUsesAmmoAndCooldown");
+    }
+
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void dublesMerchantsPersistAndExchange(GameTestHelper helper) {
         var level=helper.getLevel();

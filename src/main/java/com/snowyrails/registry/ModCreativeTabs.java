@@ -192,6 +192,7 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.ICE_PICK.get());
                         output.accept(ModItems.SCRAP_PISTOL.get());
                         output.accept(ModItems.HUNTING_RIFLE.get());
+                        output.accept(ModItems.AUTOMATIC_RIFLE.get());
                         output.accept(ModItems.AMMO_BULLET.get());
 
                         // Tier 1 (30s)

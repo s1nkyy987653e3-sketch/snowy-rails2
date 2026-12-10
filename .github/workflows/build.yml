@@ -88,6 +88,9 @@ jobs:
       - name: Check Dubles currency assets and loot
         run: python3 tests/test-currency-assets.py
 
+      - name: Check automatic rifle model and recipe
+        run: python3 tests/test-automatic-rifle-assets.py
+
       - name: Build mod JAR
         shell: bash
         run: |

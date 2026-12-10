@@ -676,5 +676,8 @@
   "item.snowyrails.dubles_500": "500 Dubles",
   "item.snowyrails.dubles_1000": "1000 Dubles",
   "item.snowyrails.dubles_5000": "5000 Dubles",
-  "entity.snowyrails.survivor.station_trader": "Station trader"
+  "entity.snowyrails.survivor.station_trader": "Station trader",
+  "item.snowyrails.automatic_rifle": "Sever automatic rifle",
+  "tooltip.snowyrails.weapon.automatic_rifle": "Rapid automatic fire, moderate recoil. Feeds ammunition from your inventory.",
+  "tooltip.snowyrails.gun.full_auto": "Hold right-click: full auto · 600 rounds/min"
 }

@@ -87,6 +87,7 @@ public class GunItem extends Item {
         player.getCooldowns().addCooldown(this, cooldownTicks);
 
         ServerLevel serverLevel = (ServerLevel) level;
+        boolean rapid=cooldownTicks<=2;
         Vec3 eye = player.getEyePosition();
         Vec3 look = player.getLookAngle().normalize();
         Vec3 maxEnd = eye.add(look.scale(range));
@@ -119,21 +120,21 @@ public class GunItem extends Item {
 
         // 3. Muzzle flash & crisp gunshot sound
         Vec3 muzzle = eye.add(look.scale(0.85)).add(0.0, -0.08, 0.0);
-        serverLevel.sendParticles(ParticleTypes.FLAME, muzzle.x, muzzle.y, muzzle.z, 4, 0.04, 0.04, 0.04, 0.01);
-        serverLevel.sendParticles(ParticleTypes.SMOKE, muzzle.x, muzzle.y, muzzle.z, 6, 0.08, 0.08, 0.08, 0.02);
+        serverLevel.sendParticles(ParticleTypes.FLAME, muzzle.x, muzzle.y, muzzle.z, rapid?1:4, 0.04, 0.04, 0.04, 0.01);
+        serverLevel.sendParticles(ParticleTypes.SMOKE, muzzle.x, muzzle.y, muzzle.z, rapid?1:6, 0.08, 0.08, 0.08, 0.02);
         serverLevel.playSound(null, player.getX(), player.getY(), player.getZ(),
-                SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 0.55F, soundPitch);
+                SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, rapid?0.28F:0.55F, soundPitch);
         serverLevel.playSound(null, player.getX(), player.getY(), player.getZ(),
-                SoundEvents.FIREWORK_ROCKET_BLAST, SoundSource.PLAYERS, 0.75F, soundPitch * 0.9F);
+                SoundEvents.FIREWORK_ROCKET_BLAST, SoundSource.PLAYERS, rapid?0.35F:0.75F, soundPitch * 0.9F);
 
         // 4. Visible tracer trail along bullet path
         double totalDist = eye.distanceTo(tracerEnd);
-        int steps = Math.min(36, Math.max(2, (int) (totalDist / 1.8)));
+        int steps = Math.min(rapid?12:36, Math.max(2, (int) (totalDist / (rapid?4.0:1.8))));
         for (int i = 1; i <= steps; i++) {
             double t = i / (double) steps;
             Vec3 p = muzzle.lerp(tracerEnd, t);
             serverLevel.sendParticles(ParticleTypes.SMOKE, p.x, p.y, p.z, 1, 0.01, 0.01, 0.01, 0.0);
-            if (i % 2 == 0) {
+            if (i % (rapid?4:2) == 0) {
                 serverLevel.sendParticles(ParticleTypes.CRIT, p.x, p.y, p.z, 1, 0.0, 0.0, 0.0, 0.0);
             }
         }
