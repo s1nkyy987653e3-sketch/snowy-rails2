@@ -88,7 +88,7 @@ public final class ClientWinterAtmosphere {
 
     private static boolean canSeeSky(Minecraft mc, Vec3 pos) {
         CURSOR.set(Mth.floor(pos.x), Mth.floor(pos.y), Mth.floor(pos.z));
-        return mc.level != null && mc.level.isLoaded(CURSOR) && mc.level.canSeeSky(CURSOR);
+        return mc.level != null && mc.level.isLoaded(CURSOR) && !com.snowyrails.world.WeatherExposure.covered(mc.level,pos.x,pos.y,pos.z);
     }
 
     @SubscribeEvent
@@ -103,7 +103,7 @@ public final class ClientWinterAtmosphere {
         if (mc.isPaused()) return;
 
         prevGust = gust;
-        // Game time keeps moving even in the preset's permanent night. The two long waves
+        // Game time keeps the gust independent of the ordinary day/night cycle. The two long waves
         // avoid a mechanical, rapidly repeating wind and are synchronized with the sound.
         float t = (mc.level.getGameTime() % 120000L);
         float targetGust = Mth.clamp(0.48F + 0.27F * Mth.sin(t * 0.010F)
@@ -147,7 +147,7 @@ public final class ClientWinterAtmosphere {
             double py = cam.y + 1.5 + rng.nextDouble() * 10.0;
             double pz = cam.z + oz;
             CURSOR.set(Mth.floor(px), Mth.floor(py), Mth.floor(pz));
-            if (!mc.level.isLoaded(CURSOR) || !mc.level.canSeeSky(CURSOR)
+            if (!mc.level.isLoaded(CURSOR) || com.snowyrails.world.WeatherExposure.covered(mc.level,CURSOR.getX(),CURSOR.getY(),CURSOR.getZ())
                     || !mc.level.getBlockState(CURSOR).isAir()) continue;
             double windX = 0.022 + gust * 0.052 + (rng.nextDouble() - 0.5) * 0.015;
             double fallY = -(0.030 + rng.nextDouble() * 0.025);
@@ -168,7 +168,7 @@ public final class ClientWinterAtmosphere {
                 int groundY = mc.level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
                 if (Math.abs(groundY - cam.y) > 4.0) continue;
                 CURSOR.set(x, groundY, z);
-                if (!mc.level.canSeeSky(CURSOR) || !mc.level.getBlockState(CURSOR).isAir()) continue;
+                if (com.snowyrails.world.WeatherExposure.covered(mc.level,CURSOR.getX(),CURSOR.getY(),CURSOR.getZ()) || !mc.level.getBlockState(CURSOR).isAir()) continue;
                 mc.level.addParticle(ParticleTypes.SNOWFLAKE, px, groundY + 0.15, pz,
                         0.07 + gust * 0.09, 0.004, (rng.nextDouble() - 0.5) * 0.025);
             }
@@ -177,8 +177,8 @@ public final class ClientWinterAtmosphere {
                 double py = cam.y + rng.nextDouble() * 4.0;
                 double pz = cam.z + (rng.nextDouble() - 0.5) * 14.0;
                 CURSOR.set(Mth.floor(px), Mth.floor(py), Mth.floor(pz));
-                if (mc.level.isLoaded(CURSOR) && mc.level.canSeeSky(CURSOR) && mc.level.getBlockState(CURSOR).isAir()) {
-                    mc.level.addParticle(ParticleTypes.WHITE_ASH, px, py, pz, 0.03 + gust * 0.04, -0.01, 0.0);
+                if (mc.level.isLoaded(CURSOR) && !com.snowyrails.world.WeatherExposure.covered(mc.level,px,py,pz) && mc.level.getBlockState(CURSOR).isAir()) {
+                    mc.level.addParticle(ParticleTypes.SNOWFLAKE, px, py, pz, 0.03 + gust * 0.04, -0.01, 0.0);
                 }
             }
         }

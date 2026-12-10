@@ -51,6 +51,12 @@ public final class ClientModRenderers {
     }
 
     @SubscribeEvent
+    public static void onSnowParticles(net.minecraftforge.client.event.RegisterParticleProvidersEvent event) {
+        event.registerSpriteSet(net.minecraft.core.particles.ParticleTypes.SNOWFLAKE,sprites ->
+                (type,level,x,y,z,dx,dy,dz)->new RoofAwareSnowParticle(level,x,y,z,dx,dy,dz,sprites));
+    }
+
+    @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
             MenuScreens.register(ModMenus.TRAIN_WORKBENCH.get(), TrainWorkbenchScreen::new);

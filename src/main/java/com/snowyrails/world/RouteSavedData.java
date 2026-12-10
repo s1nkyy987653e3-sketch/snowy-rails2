@@ -79,7 +79,7 @@ public class RouteSavedData extends SavedData {
         d.initialized = tag.getBoolean("Init");
         d.flatWorld = tag.getBoolean("FlatWorld");
         d.flatWorldConfigured = tag.getBoolean("FlatConfigured");
-        d.daylightCycleMigrated = tag.getBoolean("DaylightCycleMigrated");
+        d.daylightCycleMigrated = tag.getBoolean("DaylightCycleRestoredV2");
         d.originX = tag.getInt("OriginX");
         d.bedY = tag.getInt("BedY");
         d.originZ = tag.getInt("OriginZ");
@@ -146,7 +146,7 @@ public class RouteSavedData extends SavedData {
         tag.putBoolean("Init", initialized);
         tag.putBoolean("FlatWorld", flatWorld);
         tag.putBoolean("FlatConfigured", flatWorldConfigured);
-        tag.putBoolean("DaylightCycleMigrated",daylightCycleMigrated);
+        tag.putBoolean("DaylightCycleRestoredV2",daylightCycleMigrated);
         tag.putInt("OriginX", originX);
         tag.putInt("BedY", bedY);
         tag.putInt("OriginZ", originZ);

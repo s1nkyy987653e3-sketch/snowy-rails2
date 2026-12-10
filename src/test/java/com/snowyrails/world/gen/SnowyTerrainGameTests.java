@@ -425,12 +425,28 @@ public class SnowyTerrainGameTests {
         succeedAndLog(helper,"towerCompletesInOnePass");
     }
 
+    @GameTest(template="empty")
+    public static void snowCoverIncludesGlassAndUpperFloors(GameTestHelper helper) {
+        var level=helper.getLevel();var base=helper.absolutePos(new BlockPos(3,3,3));
+        clearFixtureBox(level,base.getX()-1,base.getY()-1,base.getZ()-1,base.getX()+1,level.getMaxBuildHeight()-1,base.getZ()+1);
+        require(!com.snowyrails.world.WeatherExposure.covered(level,base.getX()+.5,base.getY(),base.getZ()+.5),"open air suppressed snow");
+        level.setBlock(base.above(10),Blocks.GLASS.defaultBlockState(),3);
+        require(com.snowyrails.world.WeatherExposure.covered(level,base.getX()+.5,base.getY(),base.getZ()+.5),"glass roof leaked weather");
+        require(com.snowyrails.world.WeatherExposure.covered(level,base.getX()+.5,base.getY()+7,base.getZ()+.5),"upper floor leaked weather");
+        require(!com.snowyrails.world.WeatherExposure.covered(level,base.getX()+.5,base.getY()+11,base.getZ()+.5),"above-roof snow suppressed");
+        level.setBlock(base.above(10),ModBlocks.REFERENCE_ROOF_TILE.get().defaultBlockState(),3);
+        require(com.snowyrails.world.WeatherExposure.covered(level,base.getX()+.5,base.getY(),base.getZ()+.5),"house roof leaked weather");
+        succeedAndLog(helper,"snowCoverIncludesGlassAndUpperFloors");
+    }
+
     @GameTest(template = "empty")
     public static void daylightUpgradeKeepsWorldTime(GameTestHelper helper) {
         var level=helper.getLevel();var rule=level.getGameRules().getRule(GameRules.RULE_DAYLIGHT);
         boolean original=rule.get();long time=level.getDayTime();
         try {
-            rule.set(false,level.getServer());var route=new RouteSavedData();
+            rule.set(false,level.getServer());
+            var legacy=new CompoundTag();legacy.putBoolean("DaylightCycleMigrated",true);
+            var route=RouteSavedData.load(legacy);
             route.enableDayNightCycle(level);
             require(rule.get()&&level.getDayTime()==time,"upgrade must enable time without jumping to a fixed hour");
             var loaded=RouteSavedData.load(route.save(new CompoundTag()));

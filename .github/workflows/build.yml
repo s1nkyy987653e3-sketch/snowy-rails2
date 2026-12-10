@@ -187,7 +187,7 @@ jobs:
                       workshopRearIciclesHaveRoofSupport panelExitsPostersAndLootStayIntact \
                       campfireBurnoutPersistsAndCannotRelight poiConstructionPreservesBothRails \
                       oldRailGapsRepairWithoutOverwritingOrLoading redBeaconsMarkOnlyDarkHouseRoofs \
-                      roofBeaconRetrofitIsLoadedSafeAndOnceOnly playerHouseTemplateCopiesEveryExportedBlock houseLoginPreparationIsAutomaticAndIdempotent; do
+                      roofBeaconRetrofitIsLoadedSafeAndOnceOnly playerHouseTemplateCopiesEveryExportedBlock houseLoginPreparationIsAutomaticAndIdempotent snowCoverIncludesGlassAndUpperFloors; do
             if ! grep -Fq "SNOWYRAILS_GAME_TEST_PASS $test" "$LOG"; then
               echo "::error::Missing successful GameTest: $test"
               exit 1
