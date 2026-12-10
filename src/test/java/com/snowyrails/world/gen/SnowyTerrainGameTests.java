@@ -426,6 +426,17 @@ public class SnowyTerrainGameTests {
     }
 
     @GameTest(template="empty")
+    public static void winterBiomeUsesDaylightSkyPalette(GameTestHelper helper) {
+        var biome=helper.getLevel().registryAccess().registryOrThrow(Registries.BIOME)
+                .get(new net.minecraft.resources.ResourceLocation("snowyrails","endless_snow"));
+        require(biome!=null,"winter biome missing");
+        require(biome.getSkyColor()==8364543,"winter sky still uses a fixed near-black night palette");
+        require(biome.getFogColor()==12638463,"winter fog still uses a fixed dark night palette");
+        require(biome.getBaseTemperature()<0,"sky fix changed snowy climate");
+        succeedAndLog(helper,"winterBiomeUsesDaylightSkyPalette");
+    }
+
+    @GameTest(template="empty")
     public static void snowCoverIncludesGlassAndUpperFloors(GameTestHelper helper) {
         var level=helper.getLevel();var base=helper.absolutePos(new BlockPos(3,3,3));
         clearFixtureBox(level,base.getX()-1,base.getY()-1,base.getZ()-1,base.getX()+1,level.getMaxBuildHeight()-1,base.getZ()+1);
