@@ -102,12 +102,15 @@ public class SnowyTerrainGameTests {
         require(exchanges==6,"each denomination must support both directions of exchange");
         int ox=14592,by=210,oz=9600;
         var ids=new java.util.ArrayList<java.util.UUID>();
+        var forced=new java.util.ArrayList<net.minecraft.world.level.ChunkPos>();
         var route=new RouteSavedData();route.reset(ox,by,oz,level.getSeed(),false);
         for(int station=1;station<=4;station++) {
             int x=14,z=station*5000+2,dy=station==4?3:1;
             if(station==2){var shop=VillageLayout.houses().stream().filter(h->h.type()==VillageLayout.HouseType.SHOP_HOUSE).findFirst().orElseThrow();x=shop.x()+1;z=10000+shop.z()+2;}
             if(station==3)z=15000-25;
             if(station==4){x=12;z=20000-10;}
+            var chunk=new net.minecraft.world.level.ChunkPos(Math.floorDiv(ox+x,16),Math.floorDiv(oz+z,16));
+            if(level.setChunkForced(chunk.x,chunk.z,true))forced.add(chunk);
             makeFixtureGround(level,ox+x-2,oz+z-2,ox+x+2,oz+z+2,by+dy-1);
             route.markStationBuilt(station);
             var trader=com.snowyrails.world.StationTraders.ensure(level,route,station);
@@ -121,14 +124,17 @@ public class SnowyTerrainGameTests {
             var loaded=ModEntities.SURVIVOR.get().create(level);loaded.readAdditionalSaveData(tag);
             require(loaded.isTrader()&&loaded.getOffers().get(0).getUses()==1,"merchant role/stock lost on reload");
         }
-        // ServerLevel may queue additions while the GameTest server is ticking.
-        helper.runAfterDelay(2,()-> {
-            for(int station=1;station<=4;station++) {
-                var loaded=level.getEntity(ids.get(station-1));
-                require(loaded!=null&&com.snowyrails.world.StationTraders.ensure(level,route,station)==loaded,
-                        "merchant UUID not retained after queued entity insertion");
-            }
-            succeedAndLog(helper,"dublesMerchantsPersistAndExchange");
+        // These remote fixtures have no nearby player. Force their entity chunks into
+        // visibility, as they would be while an actual player visits the merchant.
+        helper.runAfterDelay(20,()-> {
+            try {
+                for(int station=1;station<=4;station++) {
+                    var loaded=level.getEntity(ids.get(station-1));
+                    require(loaded!=null&&com.snowyrails.world.StationTraders.ensure(level,route,station)==loaded,
+                            "merchant UUID not retained in visible entity chunk, station "+station);
+                }
+                succeedAndLog(helper,"dublesMerchantsPersistAndExchange");
+            } finally {for(var chunk:forced)level.setChunkForced(chunk.x,chunk.z,false);}
         });
     }
 
