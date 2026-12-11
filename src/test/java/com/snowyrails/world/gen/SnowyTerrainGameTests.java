@@ -3328,6 +3328,33 @@ public class SnowyTerrainGameTests {
     }
 
     @GameTest(template="empty",timeoutTicks=100)
+    public static void weaponRecoilRaisesAimAndResets(GameTestHelper helper){
+        var r=new com.snowyrails.weapon.WeaponRecoil();
+        for(float shot:new float[]{.65F,2.1F,3.8F}){
+            r.reset();r.shot(shot,false);float total=0;
+            for(int i=0;i<30;i++){float step=r.tick();require(step>=0&&step<=4,"invalid upward recoil step");total+=step;}
+            require(Math.abs(total-shot)<.0001F,"shot recoil magnitude lost");
+            require(r.tick()==0,"recoil continues after impulse exhausted");
+            r.shot(shot,true);float aimed=0;for(int i=0;i<30;i++)aimed+=r.tick();
+            require(Math.abs(aimed-shot*.75F)<.0001F,"aiming must reduce recoil");
+        }
+        float pitch=0;
+        for(int i=0;i<20;i++){
+            if(i%2==0)r.shot(.65F,false);
+            pitch=com.snowyrails.weapon.WeaponRecoil.raisedPitch(pitch,r.tick());
+        }
+        require(pitch<-5&&pitch>-7,"automatic burst must climb steadily upward");
+        r.reset();require(r.tick()==0,"switch/menu reset must clear pending recoil");
+        r.shot(Float.NaN,false);require(r.tick()==0,"invalid impulse propagated NaN");
+        for(int i=0;i<100;i++)r.shot(100,false);
+        float capped=0;for(int i=0;i<30;i++)capped+=r.tick();
+        require(capped<=8.001F,"delayed packet burst must be bounded");
+        require(com.snowyrails.weapon.WeaponRecoil.raisedPitch(-89,4)==-90,"upward pitch limit not clamped");
+        require(com.snowyrails.weapon.WeaponRecoil.raisedPitch(90,2)==88,"recoil must raise downwards view too");
+        succeedAndLog(helper,"weaponRecoilRaisesAimAndResets");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
     public static void streamedTrackPreservesSnowAfterStationThree(GameTestHelper helper){
         var l=helper.getLevel();int y=SnowyPlainsChunkGenerator.GROUND_Y,z0=16352;
         var snapshot=new java.util.HashMap<BlockPos,net.minecraft.world.level.block.state.BlockState>();

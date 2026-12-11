@@ -52,6 +52,8 @@ public class GunItem extends Item {
         this.loreKey = loreKey;
     }
 
+    public float recoilPitch(){return recoilPitch;}
+
     /** A shot changes durability in survival, not the weapon being equipped.
      * Keep real item/slot switches animated but don't lower/re-equip on damage sync. */
     @Override

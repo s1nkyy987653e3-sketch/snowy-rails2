@@ -12,9 +12,9 @@ for name,minimum in [('scrap_pistol',26),('hunting_rifle',38),('automatic_rifle'
 s=Path('src/main/java/com/snowyrails/client/ClientWeaponPresentation.java').read_text()
 for text in ['Dist.CLIENT','isFirstPerson()','mc.screen==null','mc.getCameraEntity()==mc.player','mc.player.getOffhandItem().isEmpty()','renderLeftHand','renderRightHand','GLFW_KEY_V','KeyConflictContext.IN_GAME','oldAim','oldKick','Math.min(1,kick+.55F)','pose.pushPose()','pose.popPose()']:
  assert text in s,text
-for text in ['setXRot(','setYRot(','setDeltaMovement(','setCanceled(','hideGui=']:assert text not in s,text
+for text in ['setYRot(','setDeltaMovement(','setCanceled(','hideGui=']:assert text not in s,text
 for lang in ['ru_ru','en_us']:assert 'key.snowyrails.aim' in json.loads((r/f'lang/{lang}.json').read_text())
-print('Original survival weapon details, mirrored transforms, bounded first-person-only camera/hand effects and rebindable hold aim; no gameplay mutations')
+print('Original survival weapon details, mirrored transforms, bounded first-person-only camera/hand effects and rebindable hold aim; confirmed-shot aim recoil only; no hand kick')
 # Detail hardware must not hover disconnected from the original weapon bodies.
 for name,count in [('scrap_pistol',14),('hunting_rifle',28),('automatic_rifle',38)]:
  elements=json.loads((r/f'models/item/{name}.json').read_text())['elements']
@@ -34,3 +34,9 @@ gun=Path('src/main/java/com/snowyrails/item/GunItem.java').read_text()
 assert 'boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged)' in gun
 assert 'return slotChanged || oldStack.getItem() != newStack.getItem();' in gun
 print('No shot-driven hand kick; durability-only survival updates keep weapon equipped; actual slot/item changes animate')
+
+assert 'RECOIL.shot(gun.recoilPitch(),AIM.isDown()||mc.options.keyUse.isDown())' in s
+assert 'float impulse=RECOIL.tick()' in s and 'mc.player.setXRot(' in s
+assert 'lastSlot!=slot' in s and 'lastPlayer!=mc.player' in s
+assert 'e.setYaw(' in s and 'e.setRoll(' in s and '!mc.isPaused()' in s
+assert s.index('if(!active(mc))')<s.index('float impulse=RECOIL.tick()')

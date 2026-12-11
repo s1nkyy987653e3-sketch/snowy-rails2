@@ -21,27 +21,46 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.lwjgl.glfw.GLFW;
 
-/** Cosmetic only: no attack packets, player rotation writes or ballistic changes. */
+/** Confirmed-shot upward aim recoil and tiny visual shake; no shot-driven hand transforms. */
 @Mod.EventBusSubscriber(modid=SnowyRailsMod.MOD_ID,value=Dist.CLIENT)
 public final class ClientWeaponPresentation {
     private static final KeyMapping AIM=new KeyMapping("key.snowyrails.aim",KeyConflictContext.IN_GAME,InputConstants.Type.KEYSYM,GLFW.GLFW_KEY_V,"key.categories.snowyrails");
     private static float aim,oldAim,kick,oldKick,lastCooldown;
     private static net.minecraft.world.item.Item lastItem;
+    private static int lastSlot=-1;
+    private static Object lastPlayer;
+    private static final com.snowyrails.weapon.WeaponRecoil RECOIL=new com.snowyrails.weapon.WeaponRecoil();
+    private static void resetRecoil(){kick=oldKick=lastCooldown=0;RECOIL.reset();}
+    private static void heldWeapon(Minecraft mc){
+        var item=mc.player.getMainHandItem().getItem();int slot=mc.player.getInventory().selected;
+        if(lastItem!=item||lastSlot!=slot||lastPlayer!=mc.player){
+            resetRecoil();lastItem=item;lastSlot=slot;lastPlayer=mc.player;
+        }
+    }
     private ClientWeaponPresentation() {}
     @Mod.EventBusSubscriber(modid=SnowyRailsMod.MOD_ID,bus=Mod.EventBusSubscriber.Bus.MOD,value=Dist.CLIENT)
     public static final class Registration {
         @SubscribeEvent public static void register(RegisterKeyMappingsEvent e){e.register(AIM);}
     }
-    private static boolean active(Minecraft mc){return mc.player!=null&&mc.level!=null&&mc.screen==null&&mc.options.getCameraType().isFirstPerson()&&!mc.player.isSpectator()&&mc.getCameraEntity()==mc.player&&mc.player.getMainHandItem().getItem() instanceof GunItem;}
+    private static boolean active(Minecraft mc){return mc.player!=null&&mc.level!=null&&mc.screen==null&&!mc.isPaused()&&mc.player.isAlive()&&mc.options.getCameraType().isFirstPerson()&&!mc.player.isSpectator()&&mc.getCameraEntity()==mc.player&&mc.player.getMainHandItem().getItem() instanceof GunItem;}
     @SubscribeEvent public static void tick(TickEvent.ClientTickEvent e){
         if(e.phase!=TickEvent.Phase.END)return;var mc=Minecraft.getInstance();
-        if(!active(mc)){aim=oldAim=kick=oldKick=lastCooldown=0;lastItem=null;return;}
-        var item=mc.player.getMainHandItem().getItem();
-        if(lastItem!=item){kick=oldKick=lastCooldown=0;lastItem=item;}
+        if(!active(mc)){aim=oldAim=0;resetRecoil();lastItem=null;lastSlot=-1;lastPlayer=null;return;}
+        heldWeapon(mc);
         oldAim=aim;oldKick=kick;aim+=(((AIM.isDown()||mc.options.keyUse.isDown())?1:0)-aim)*.32F;kick*=.62F;
+        // Change real look pitch so subsequent shots follow the raised aim. No auto-recentering:
+        // the player can compensate with mouse input, independent of render frame rate.
+        float impulse=RECOIL.tick();
+        if(impulse>0)mc.player.setXRot(com.snowyrails.weapon.WeaponRecoil.raisedPitch(mc.player.getXRot(),impulse));
 
     }
-    public static void onShot(){if(active(Minecraft.getInstance()))kick=Math.min(1,kick+.55F);}
+    public static void onShot(){
+        var mc=Minecraft.getInstance();if(!active(mc))return;
+        heldWeapon(mc);
+        var gun=(GunItem)mc.player.getMainHandItem().getItem();
+        RECOIL.shot(gun.recoilPitch(),AIM.isDown()||mc.options.keyUse.isDown());
+        kick=Math.min(1,kick+.55F);
+    }
     @SubscribeEvent public static void fov(ViewportEvent.ComputeFov e){
         var mc=Minecraft.getInstance();if(!active(mc))return;
         e.setFOV(e.getFOV()*(1-.16*Mth.lerp((float)e.getPartialTick(),oldAim,aim)));
@@ -49,8 +68,11 @@ public final class ClientWeaponPresentation {
     @SubscribeEvent public static void camera(ViewportEvent.ComputeCameraAngles e){
         var mc=Minecraft.getInstance();if(!active(mc))return;
         float k=Mth.lerp((float)e.getPartialTick(),oldKick,kick);
-        // Small recoverable visual impulse; don't change actual look direction/aim.
-        e.setPitch(e.getPitch()-k*.32F);// No artificial roll: retain the horizon while firing.
+        // Tiny additive, recoverable shake only. Actual upward aim drift is applied in tick().
+        float t=mc.player.tickCount+(float)e.getPartialTick();
+        e.setPitch(e.getPitch()+Mth.sin(t*2.7F)*k*.08F);
+        e.setYaw(e.getYaw()+Mth.sin(t*3.1F+.7F)*k*.10F);
+        e.setRoll(e.getRoll()+Mth.sin(t*2.3F)*k*.07F);
     }
     @SubscribeEvent public static void hand(RenderHandEvent e){
         var mc=Minecraft.getInstance();if(!active(mc)||e.getHand()!=InteractionHand.MAIN_HAND||e.getItemStack().getItem()!=mc.player.getMainHandItem().getItem())return;

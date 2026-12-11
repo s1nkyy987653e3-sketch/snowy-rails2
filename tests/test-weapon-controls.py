@@ -6,7 +6,7 @@ for bad in ['ParticleTypes.FLAME','ParticleTypes.SMOKE','ParticleTypes.CRIT','Pa
 assert 'onUseTick' not in auto and 'setXRot' not in auto
 assert 'public InteractionResultHolder<ItemStack> fire(' in gun and 'isOnCooldown(this)' in gun
 assert 'e.getEquipProgress()' in view and 'e.getItemStack().getItem()!=mc.player.getMainHandItem().getItem()' in view
-assert 'mc.options.keyUse.isDown()' in view and 'e.setRoll' not in view
+assert 'mc.options.keyUse.isDown()' in view and 'e.setRoll' in view # requested tiny camera shake
 assert 'e.isAttack()' in controls and 'e.isUseItem()' in controls and 'e.setSwingHand(false)' in controls
 assert 'AutomaticRifleItem&&m.options.keyAttack.isDown()' in controls
 packet=(root/'network/FireWeaponC2SPacket.java').read_text()
