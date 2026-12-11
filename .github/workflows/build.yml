@@ -61,6 +61,9 @@ jobs:
       - name: Check radio distance, filtering and audio-stream lifecycle
         run: bash tests/test-radio-acoustics.sh
 
+      - name: Check HUD toggle safety
+        run: python3 tests/test-hud-toggle.py
+
       - name: Check frost texture visibility
         run: python3 tests/test-frost-textures.py
 

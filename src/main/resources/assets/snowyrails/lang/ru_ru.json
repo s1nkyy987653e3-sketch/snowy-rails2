@@ -749,5 +749,7 @@
   "block.snowyrails.holiday_rug_red_block": "Красный новогодний ковёр — полный блок",
   "block.snowyrails.holiday_rug_green_block": "Зелёный новогодний ковёр — полный блок",
   "block.snowyrails.holiday_gift_green": "Зелёный подарок под ёлку",
-  "block.snowyrails.holiday_gift_gold": "Золотой подарок под ёлку"
+  "block.snowyrails.holiday_gift_gold": "Золотой подарок под ёлку",
+  "key.snowyrails.toggle_hud": "Скрыть / показать интерфейс (сохранить руку и мороз)",
+  "key.categories.snowyrails": "Snowy Rails"
 }
