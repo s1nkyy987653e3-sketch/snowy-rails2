@@ -543,10 +543,9 @@ public class SnowyTerrainGameTests {
         var forced=new java.util.ArrayList<net.minecraft.world.level.ChunkPos>();
         var route=new RouteSavedData();route.reset(ox,by,oz,level.getSeed(),false);
         for(int station=1;station<=4;station++) {
-            if(station==3){route.markStationBuilt(station);require(com.snowyrails.world.StationTraders.ensure(level,route,station)==null,"city trader must remain absent");ids.add(null);continue;}
             int x=14,z=station*5000+2,dy=station==4?3:1;
             if(station==2){var shop=VillageLayout.houses().stream().filter(h->h.type()==VillageLayout.HouseType.SHOP_HOUSE).findFirst().orElseThrow();x=shop.x()+1;z=10000+shop.z()+2;}
-            if(station==3)z=15000-25;
+            if(station==3){var shop=com.snowyrails.world.CityLayout.buildings().stream().filter(b->b.shop()==com.snowyrails.world.CityLayout.Shop.SIX).findFirst().orElseThrow();x=shop.minX()+2;z=15000+shop.z();}
             if(station==4){x=12;z=20000-10;}
             var chunk=new net.minecraft.world.level.ChunkPos(Math.floorDiv(ox+x,16),Math.floorDiv(oz+z,16));
             if(level.setChunkForced(chunk.x,chunk.z,true))forced.add(chunk);
@@ -554,6 +553,8 @@ public class SnowyTerrainGameTests {
             route.markStationBuilt(station);
             var trader=com.snowyrails.world.StationTraders.ensure(level,route,station);
             require(trader!=null&&trader.isTrader()&&trader.getRole()==com.snowyrails.entity.SurvivorEntity.ROLE_STATION_TRADER,"station merchant not created");
+            require(trader.isVasya()==(station==3),"Vasya appearance leaked to another station");
+            if(station==3)require(trader.getName().getString().equals("Вася")&&trader.isCustomNameVisible(),"Vasya name missing");
             var repeated=com.snowyrails.world.StationTraders.ensure(level,route,station);
             require(repeated==null||repeated==trader,"duplicate merchant created while entity insertion is pending");
             ids.add(trader.getUUID());
@@ -570,6 +571,7 @@ public class SnowyTerrainGameTests {
             trader.getOffers().get(0).increaseUses();
             CompoundTag tag=new CompoundTag();trader.addAdditionalSaveData(tag);
             var loaded=ModEntities.SURVIVOR.get().create(level);loaded.readAdditionalSaveData(tag);
+            require(loaded.isVasya()==(station==3),"Vasya appearance lost on reload");
             require(loaded.isTrader()&&loaded.getOffers().get(0).getUses()==1,"merchant role/stock lost on reload");
             require(!loaded.hurt(level.damageSources().generic(),10000)&&loaded.isPickable()&&!loaded.isPushable(),"merchant protection lost on reload");
             var resident=ModEntities.SURVIVOR.get().create(level);
@@ -580,7 +582,6 @@ public class SnowyTerrainGameTests {
         helper.runAfterDelay(20,()-> {
             try {
                 for(int station=1;station<=4;station++) {
-                    if(station==3)continue;
                     var loaded=level.getEntity(ids.get(station-1));
                     require(loaded!=null&&com.snowyrails.world.StationTraders.ensure(level,route,station)==loaded,
                             "merchant UUID not retained in visible entity chunk, station "+station);

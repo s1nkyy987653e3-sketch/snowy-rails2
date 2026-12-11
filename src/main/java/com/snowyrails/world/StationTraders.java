@@ -29,21 +29,11 @@ public final class StationTraders {
         if(station<1||station>4||!route.isStationBuilt(station))return null;
         Progress p=level.getDataStorage().computeIfAbsent(Progress::load,Progress::new,"snowyrails_station_traders_v1");
         String key=route.getOriginX()+","+route.getOriginZ()+","+station+((station==1||station==2)?",restored-v1":"");
-        if(station==3) {
-            if(p.traders.hasUUID(key)) {
-                var old=level.getEntity(p.traders.getUUID(key));if(old instanceof SurvivorEntity)old.discard();
-            }
+        if(station==3){
+            // Remove only our obsolete notice, never player replacements.
             var sign=new BlockPos(route.getOriginX()+14,route.getBedY()+2,route.getOriginZ()+14965);
-            String notice=key+",notice";
-            if(!p.traders.getBoolean(notice)&&level.hasChunkAt(sign)) {
-                var state=level.getBlockState(sign);
-                if(state.isAir()||state.is(Blocks.SNOW)) {
-                    level.setBlock(sign,com.snowyrails.registry.ModBlocks.CITY_TRADER_NOTICE.get().defaultBlockState()
-                            .setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING,Direction.NORTH),3);
-                    p.traders.putBoolean(notice,true);p.setDirty();
-                }
-            }
-            return null;
+            if(level.hasChunkAt(sign)&&level.getBlockState(sign).is(com.snowyrails.registry.ModBlocks.CITY_TRADER_NOTICE.get()))level.removeBlock(sign,false);
+            key+=",vasya-v1";
         }
         if(p.traders.hasUUID(key)) {
             var existing=level.getEntity(p.traders.getUUID(key));
@@ -54,14 +44,18 @@ public final class StationTraders {
         if(station==2) {
             var shop=VillageLayout.houses().stream().filter(h->h.type()==VillageLayout.HouseType.SHOP_HOUSE).findFirst().orElseThrow();
             x=shop.x()+1;z=10000+shop.z()+2;
-        } else if(station==3){x=14;z=15000-25;}
+        } else if(station==3){
+            var shop=CityLayout.buildings().stream().filter(b->b.shop()==CityLayout.Shop.SIX).findFirst().orElseThrow();
+            x=shop.minX()+2;z=15000+shop.z();
+        }
         else if(station==4){x=12;z=20000-10;dy=3;}
-        BlockPos spot=findSpot(level,new BlockPos(route.getOriginX()+x,route.getBedY()+dy,route.getOriginZ()+z),station==2?1:6);
+        BlockPos spot=findSpot(level,new BlockPos(route.getOriginX()+x,route.getBedY()+dy,route.getOriginZ()+z),(station==2||station==3)?1:6);
         if(spot==null)return null;
         SurvivorEntity trader=ModEntities.SURVIVOR.get().create(level);if(trader==null)return null;
         trader.configureForDepot(spot,1,(station-1)%3,SurvivorEntity.ROLE_STATION_TRADER);
+        if(station==3)trader.setVasya(true);
         trader.setNoAi(true);trader.setInvulnerable(true);trader.setPersistenceRequired();
-        trader.moveTo(spot.getX()+0.5,spot.getY(),spot.getZ()+0.5,90,0);trader.setYHeadRot(90);
+        trader.moveTo(spot.getX()+0.5,spot.getY(),spot.getZ()+0.5,station==3?180:90,0);trader.setYHeadRot(station==3?180:90);
         trader.getPersistentData().putInt("DoublesStation",station);
         trader.getPersistentData().putInt("DoublesStationRevision",1);
         if(!level.addFreshEntity(trader))return null;

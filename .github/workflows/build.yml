@@ -76,6 +76,9 @@ jobs:
       - name: Check photographed rural furniture and drinks
         run: python3 tests/test-rural-refinements.py
 
+      - name: Check Vasya alien merchant model and station placement
+        run: python3 tests/test-vasya.py
+
       - name: Check custom trader screen
         run: python3 tests/test-trader-screen.py
 

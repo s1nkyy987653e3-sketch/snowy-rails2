@@ -60,6 +60,8 @@ public class SurvivorEntity extends PathfinderMob implements Merchant {
     public static final int ROLE_TRADER_GEAR = 4;
     public static final int ROLE_STATION_TRADER = 5;
 
+    private static final EntityDataAccessor<Boolean> DATA_VASYA =
+            SynchedEntityData.defineId(SurvivorEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> DATA_VARIANT =
             SynchedEntityData.defineId(SurvivorEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_ROLE =
@@ -95,6 +97,7 @@ public class SurvivorEntity extends PathfinderMob implements Merchant {
     @Override
     protected void defineSynchedData() {
         super.defineSynchedData();
+        this.entityData.define(DATA_VASYA, false);
         this.entityData.define(DATA_VARIANT, 0);
         this.entityData.define(DATA_ROLE, ROLE_HOUSE_RESIDENT);
     }
@@ -140,6 +143,12 @@ public class SurvivorEntity extends PathfinderMob implements Merchant {
             this.setCustomName(Component.translatable(nameKey).withStyle(ChatFormatting.GOLD));
             this.setCustomNameVisible(true);
         }
+    }
+
+    public boolean isVasya(){return this.entityData.get(DATA_VASYA)&&getRole()==ROLE_STATION_TRADER;}
+    public void setVasya(boolean value){
+        this.entityData.set(DATA_VASYA,value);
+        if(value){setCustomName(Component.literal("Вася"));setCustomNameVisible(true);}
     }
 
     public boolean isTrader() {
@@ -269,6 +278,7 @@ public class SurvivorEntity extends PathfinderMob implements Merchant {
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
+        tag.putBoolean("Vasya",isVasya());
         tag.putInt("Variant", getVariant());
         tag.putInt("Role", getRole());
         if(getRole()==ROLE_STATION_TRADER && offers!=null) {
@@ -292,6 +302,7 @@ public class SurvivorEntity extends PathfinderMob implements Merchant {
         if(getRole()==ROLE_STATION_TRADER && tag.contains("MoneyOffers")) {
             offers=new MerchantOffers(tag.getCompound("MoneyOffers"));lastRestockTick=tag.getLong("MoneyRestock");
         }
+        setVasya(tag.getBoolean("Vasya"));
         homeRadius = Mth.clamp(tag.contains("HomeRadius") ? tag.getInt("HomeRadius") : 4, 1, 14);
         if (tag.contains("HomeX")) {
             homePos = new BlockPos(tag.getInt("HomeX"), tag.getInt("HomeY"), tag.getInt("HomeZ"));
@@ -347,12 +358,12 @@ public class SurvivorEntity extends PathfinderMob implements Merchant {
             var route=com.snowyrails.world.RouteSavedData.get(server);
             if(route.isInitialized())for(int station=1;station<=3;station++) {
                 double x=homePos==null?getX():homePos.getX(),z=homePos==null?getZ():homePos.getZ();
-                if((station==3||getRole()!=ROLE_STATION_TRADER)&&Math.abs(x-route.getOriginX())<=150&&Math.abs(z-route.getOriginZ()-station*5000)<=140) {
+                if(((station==3&&!isVasya())||getRole()!=ROLE_STATION_TRADER)&&Math.abs(x-route.getOriginX())<=150&&Math.abs(z-route.getOriginZ()-station*5000)<=140) {
                     discard();return;
                 }
             }
         }
-        if(!level().isClientSide&&getRole()==ROLE_STATION_TRADER&&getPersistentData().getInt("DoublesStation")==3)discard();
+        if(!level().isClientSide&&getRole()==ROLE_STATION_TRADER&&getPersistentData().getInt("DoublesStation")==3&&!isVasya())discard();
     }
 
     private MerchantOffers buildOffersForRole(int role) {
