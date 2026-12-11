@@ -649,6 +649,19 @@ public final class RouteMathTest {
         check(com.snowyrails.world.MansionFieldMath.contains(-20,80),"approach not field");
         check(!com.snowyrails.world.MansionFieldMath.contains(0,5000),"field affects distant route");
         check(com.snowyrails.world.MansionFieldMath.house(-120,0),"house protection missing");
+        for(int x=-150;x<=-14;x++)
+            check(com.snowyrails.world.MansionFieldMath.reliefWeight(x,-1)==0,"hill blocks straight rail approach");
+        double previous=0;
+        for(int z=30;z<=126;z++){
+            double weight=com.snowyrails.world.MansionFieldMath.reliefWeight(-122,z);
+            check(weight>=previous&&weight-previous<.021,"abrupt relief transition");previous=weight;
+        }
+        check(previous==1,"distant mountains suppressed");
+        double[] cliff=new double[201*3];
+        for(int x=100;x<201;x++)for(int z=0;z<3;z++)cliff[x*3+z]=34;
+        double[] softened=com.snowyrails.world.MansionFieldMath.smooth(cliff,201,3);
+        for(int x=1;x<201;x++)check(Math.abs(softened[x*3]-softened[(x-1)*3])<1,"cut face remains after smoothing");
+        check(cliff[99*3]==0&&cliff[100*3]==34,"smoothing mutates original snapshot");
         testDepotSkyline();
         testSavedLayouts();
         testRiversAndPowerLine();

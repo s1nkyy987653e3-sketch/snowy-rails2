@@ -209,14 +209,15 @@ public class SnowyPlainsChunkGenerator extends ChunkGenerator {
             for (int lx = 0; lx < 16; lx++) {
                 int wx = baseX + lx;
                 int absX = Math.abs(wx);
-                // Initial mansion is a plain snow field: no raised relief or carved water.
-                if(com.snowyrails.world.MansionFieldMath.contains(wx,wz))continue;
+                // Rounded clearing and straight open approach, smoothly fading into natural relief.
+                double mansionRelief=com.snowyrails.world.MansionFieldMath.reliefWeight(wx,wz);
+                if(mansionRelief==0)continue;
 
 
-                float riverD = RouteConstants.riverTerrainDepth(seed, wx, wz);
+                float riverD = RouteConstants.riverTerrainDepth(seed, wx, wz)*(float)mansionRelief;
                 int reservationDistance = RouteConstants.distanceToAnyFlatClearing(seed, wx, wz);
                 int foundationDistance = RouteConstants.distanceToTerrainFoundation(seed, wx, wz);
-                float waterFade = RouteConstants.reliefFadeForDistance(reservationDistance, 10.0F);
+                float waterFade = RouteConstants.reliefFadeForDistance(reservationDistance, 10.0F)*(float)mansionRelief;
                 float driftFade = RouteConstants.reliefFadeForDistance(foundationDistance, 5.0F);
                 float hillFade = RouteConstants.reliefFadeForDistance(foundationDistance, 12.0F);
                 float mtnFade = RouteConstants.terrainMountainFade(wx, foundationDistance);
@@ -367,6 +368,7 @@ public class SnowyPlainsChunkGenerator extends ChunkGenerator {
                 float totalH = ((drift + ridge) * driftFade + apronDrift) * waterSuppress + hillH + mtnH;
                 if (cityBlend > 0) totalH = (float)(totalH*(1-cityBlend)
                         + com.snowyrails.world.DepotLandscape.height(seed,wx,wz)*cityBlend);
+                totalH *= (float)mansionRelief;
                 int fullBlocks = (int) Math.floor(totalH);
                 int snowLayers = Math.round((totalH - fullBlocks) * 8.0F);
                 if (snowLayers >= 8) {
@@ -493,9 +495,8 @@ public class SnowyPlainsChunkGenerator extends ChunkGenerator {
 
         com.snowyrails.world.DepotApproachDistrict.decorate(seed, chunk, GROUND_Y);
 
-        // Keep the starting field open, including trees/boulders at chunk edges.
-        if(baseX<=com.snowyrails.world.MansionFieldMath.X1+4&&baseX+15>=com.snowyrails.world.MansionFieldMath.X0-4
-                &&baseZ<=com.snowyrails.world.MansionFieldMath.Z1+4&&baseZ+15>=com.snowyrails.world.MansionFieldMath.Z0-4)return;
+        // Do not add decoration in the small house clearing/straight approach.
+        if(com.snowyrails.world.MansionFieldMath.core(baseX+8,baseZ+8))return;
 
         // 3. Varied dark Siberian spruce forests in Forest zones (climbs hills up to timberline, ZERO structures in Forest!)
         for (int gz = 1; gz < 16; gz += 4) {

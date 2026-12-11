@@ -817,7 +817,7 @@ public class SnowyTerrainGameTests {
             }
             int x = Math.floorMod(point[0], 16);
             int z = Math.floorMod(point[1], 16);
-            if(com.snowyrails.world.MansionFieldMath.contains(point[0],point[1])){
+            if(com.snowyrails.world.MansionFieldMath.core(point[0],point[1])){
                 require(chunk.getOrCreateHeightmapUnprimed(Heightmap.Types.WORLD_SURFACE_WG).getFirstAvailable(x,z)==64,
                         "mansion field still has raised terrain");
                 require(chunk.getBlockState(cursor.set(x,63,z)).is(Blocks.SNOW_BLOCK),"mansion field is not snow");
