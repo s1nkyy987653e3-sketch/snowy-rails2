@@ -63,3 +63,7 @@ for lang in ['ru_ru','en_us']:
  for n in models:data['block.snowyrails.holiday_'+n]=(ru.get(n,'Современный автомобиль: '+n.removeprefix('car_')) if lang=='ru_ru' else 'Holiday home: '+n.replace('_',' '))
  p.write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n')
 print('Holiday interior:',len(models),'original detail models generated')
+
+# Keep selected tree underside and extra present variants on regeneration.
+import runpy
+runpy.run_path(str(Path(__file__).with_name("refine-holiday-tree.py")))

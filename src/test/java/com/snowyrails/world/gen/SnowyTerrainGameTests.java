@@ -223,6 +223,19 @@ public class SnowyTerrainGameTests {
             }
         }
         require(entities==67,"not all 67 exported block entities restored: "+entities);
+        for(var gift:com.snowyrails.world.PlayerHouseTemplate.EXTRA_TREE_GIFTS) {
+            var pos=new BlockPos(ox-139+gift[0],by-2+gift[1],oz-18+gift[2]);
+            require(level.getBlockState(pos).equals(template.treeGift(gift[0],gift[1],gift[2])),"extra tree present missing");
+            require(level.getBlockState(pos.above()).is(ModBlocks.HOUSE_DETAILS.get("fir_bough").get()),"tree present outside canopy");
+        }
+        // Simulate an old tree: add presents without overwriting a player's replacement.
+        for(var gift:com.snowyrails.world.PlayerHouseTemplate.EXTRA_TREE_GIFTS)
+            level.setBlock(new BlockPos(ox-139+gift[0],by-2+gift[1],oz-18+gift[2]),template.state(gift[0],gift[1],gift[2]),2);
+        var protectedGift=new BlockPos(ox-139+25,by+1,oz-18+27);
+        level.setBlock(protectedGift,Blocks.DIAMOND_BLOCK.defaultBlockState(),2);
+        require(template.applyTreeGiftsIfLoaded(level,ox-139,by-2,oz-18),"loaded tree upgrade refused");
+        require(level.getBlockState(protectedGift).is(Blocks.DIAMOND_BLOCK),"tree upgrade overwrote player edit");
+        require(level.getBlockState(new BlockPos(ox-139+26,by+1,oz-18+29)).equals(template.treeGift(26,3,29)),"old tree did not gain presents");
         int backingCount=0,furnitureCount=0;
         for(var area:com.snowyrails.world.PlayerHouseTemplate.CARPET_AREAS)
             for(int x=area[1];x<=area[2];x++)for(int z=area[3];z<=area[4];z++) {

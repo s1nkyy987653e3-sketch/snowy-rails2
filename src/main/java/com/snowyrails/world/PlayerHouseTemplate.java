@@ -55,7 +55,22 @@ public final class PlayerHouseTemplate {
     public static final int[][] CARPET_AREAS={
             {2,7,13,23,32,0},{2,23,30,23,32,0},
             {2,15,21,25,32,1},{2,9,16,17,19,1},{8,11,15,17,20,1}};
+    public static final int[][] EXTRA_TREE_GIFTS={
+            {25,3,27},{25,3,28},{25,3,29},{26,3,27},{26,3,29},{27,3,27},
+            {27,3,28},{27,3,29},{28,3,27},{28,3,29},{25,3,30},{26,3,30}};
+    public BlockState treeGift(int x,int y,int z) {
+        for(int i=0;i<EXTRA_TREE_GIFTS.length;i++) {
+            var p=EXTRA_TREE_GIFTS[i];
+            if(x==p[0]&&y==p[1]&&z==p[2]) {
+                var block=i%3==0?com.snowyrails.registry.ModBlocks.MANSION_FIXTURES.get("gift").get():
+                        com.snowyrails.registry.ModBlocks.HOUSE_DETAILS.get(i%3==1?"gift_green":"gift_gold").get();
+                return block.defaultBlockState().setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING,net.minecraft.core.Direction.from2DDataValue(i%4));
+            }
+        }
+        return null;
+    }
     public BlockState placementState(int x,int y,int z) {
+        var gift=treeGift(x,y,z);if(gift!=null)return gift;
         for(var area:CARPET_AREAS)if(y==area[0]&&x>=area[1]&&x<=area[2]&&z>=area[3]&&z<=area[4]) {
             String name="rug_"+(area[5]==0?"red":"green");
             var thin=com.snowyrails.registry.ModBlocks.HOUSE_DETAILS.get(name).get();
@@ -80,6 +95,18 @@ public final class PlayerHouseTemplate {
             if(level.getBlockEntity(pos)==null&&level.getBlockState(pos).equals(state(x,y,z))
                     &&level.getBlockState(pos.above()).equals(state(x,y+1,z)))
                 level.setBlock(pos,placementState(x,y,z),2|16);
+        }
+        return true;
+    }
+    /** Add only missing authored-tree presents; do not replace player edits or containers. */
+    public boolean applyTreeGiftsIfLoaded(ServerLevel level,int ox,int by,int oz) {
+        for(var p:EXTRA_TREE_GIFTS)if(!level.hasChunkAt(new BlockPos(ox+p[0],by+p[1],oz+p[2])))return false;
+        for(var p:EXTRA_TREE_GIFTS) {
+            var pos=new BlockPos(ox+p[0],by+p[1],oz+p[2]);
+            if(level.getBlockEntity(pos)==null&&level.getBlockState(pos).equals(state(p[0],p[1],p[2]))
+                    &&level.getBlockState(pos.below()).equals(placementState(p[0],p[1]-1,p[2]))
+                    &&level.getBlockState(pos.above()).is(com.snowyrails.registry.ModBlocks.HOUSE_DETAILS.get("fir_bough").get()))
+                level.setBlock(pos,treeGift(p[0],p[1],p[2]),2|16);
         }
         return true;
     }

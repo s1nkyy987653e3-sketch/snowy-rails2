@@ -62,6 +62,10 @@ public final class StartingMansion {
                     route.getOriginX()+MIN_X,route.getBedY()-PlayerHouseTemplate.GROUND_LAYER,route.getOriginZ()+MIN_Z)) {
                 state.putInt("CarpetBackingVersion",1);progress.sites.put(key(route),state);progress.setDirty();
             }
+            if(state.getInt("TreeGiftsVersion")<1&&PlayerHouseTemplate.load(level).applyTreeGiftsIfLoaded(level,
+                    route.getOriginX()+MIN_X,route.getBedY()-PlayerHouseTemplate.GROUND_LAYER,route.getOriginZ()+MIN_Z)) {
+                state.putInt("TreeGiftsVersion",1);progress.sites.put(key(route),state);progress.setDirty();
+            }
             return true;
         }
         // An old partial build is also a protected old site, not permission to bulldoze it.
@@ -98,7 +102,10 @@ public final class StartingMansion {
         state.putInt("Column",column);
         if(column==COLUMNS) {
             template.restoreBlockEntities(level,ox+MIN_X,by-PlayerHouseTemplate.GROUND_LAYER,oz+MIN_Z);
-            state.putInt("PlayerTemplateVersion",1);state.putInt("CarpetBackingVersion",1);state.putBoolean("Complete",true);
+            state.putInt("PlayerTemplateVersion",1);
+            template.applyCarpetBackingIfLoaded(level,ox+MIN_X,by-PlayerHouseTemplate.GROUND_LAYER,oz+MIN_Z);
+            template.applyTreeGiftsIfLoaded(level,ox+MIN_X,by-PlayerHouseTemplate.GROUND_LAYER,oz+MIN_Z);
+            state.putInt("CarpetBackingVersion",1);state.putInt("TreeGiftsVersion",1);state.putBoolean("Complete",true);
         }
         progress.sites.put(key(route),state);progress.setDirty();return state.getBoolean("Complete");
     }
