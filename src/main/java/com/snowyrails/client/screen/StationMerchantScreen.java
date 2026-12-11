@@ -35,7 +35,7 @@ public final class StationMerchantScreen extends AbstractContainerScreen<Merchan
         g.fill(x,y,x+1,y+h,0xFF8A724C);g.fill(x+w-1,y,x+w,y+h,0xFF8A724C);
     }
     private void text(GuiGraphics g,Component text,int x,int y,int color,int maxWidth) {
-        g.drawString(font,font.substrByWidth(text,maxWidth),x,y,color,false);
+        g.drawString(font,font.plainSubstrByWidth(text.getString(),maxWidth),x,y,color,false);
     }
     @Override protected void renderBg(GuiGraphics g,float partial,int mouseX,int mouseY) {
         int x=leftPos,y=topPos;
