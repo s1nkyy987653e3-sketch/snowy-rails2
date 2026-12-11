@@ -30,3 +30,13 @@ assert 'WholeMansionWoodlandVersion' in upgrade and 'MansionWoodland.prepareComp
 assert upgrade.index('MansionOpenField.prepareComplete')<upgrade.index('MansionWoodland.prepareComplete')
 assert 'for(var p:plan.keySet())' in wood and wood.index('for(var p:plan.keySet())')<wood.index('for(var e:plan.entrySet())')
 print('Woodland: whole-component repair, full-plan preflight, loaded cross-chunk crowns, no clipping, spaced deterministic candidates, startup version gate')
+
+layout=(root/'world/MansionWoodlandLayout.java').read_text()
+assert 'new Random(' in layout and 'dx*dx+dz*dz<100' in layout
+assert 'RandomMansionWoodlandVersion' in upgrade
+relocate=wood[wood.index('public static void randomizeExisting'):wood.index('private static void preload')]
+assert 'treePlan(base,10+Math.floorMod(i*37,7))' in relocate
+assert '!actual.equals(expected)' in relocate and 'LeavesBlock.PERSISTENT' in relocate
+assert 'for(var p:snow)l.removeBlock' in relocate
+assert 'repairComponent' not in relocate and 'MansionOpenField' not in relocate
+print('Random woodland scatter: minimum distance retained; old intact generated trees only, no terrain or broad cleanup in relocation')

@@ -61,6 +61,16 @@ public final class MansionWoodland {
         if(!(support.is(BlockTags.DIRT)||support.is(Blocks.SNOW_BLOCK))||!support.isFaceSturdy(l,base,Direction.UP))return false;
         int height=10+Math.floorMod(seed,7);
         if(ground+height+2>=l.getMaxBuildHeight())return false;
+        var plan=treePlan(base,height);
+        // Validate the complete trunk, crown and snow before the first write.
+        for(var p:plan.keySet()){
+            if(!l.hasChunkAt(p)||protectedHouse(r,p)||l.getBlockEntity(p)!=null)return false;
+            var old=l.getBlockState(p);if(!old.isAir()&&!old.is(Blocks.SNOW))return false;
+        }
+        for(var e:plan.entrySet())l.setBlock(e.getKey(),e.getValue(),2|16);
+        return true;
+    }
+    private static LinkedHashMap<BlockPos,BlockState> treePlan(BlockPos base,int height){
         var plan=new LinkedHashMap<BlockPos,BlockState>();
         for(int dy=1;dy<height;dy++)plan.put(base.above(dy),Blocks.SPRUCE_LOG.defaultBlockState());
         for(int dy=3;dy<=height;dy++){
@@ -76,17 +86,52 @@ public final class MansionWoodland {
         for(var e:crowns)if(e.getValue().is(Blocks.SPRUCE_LEAVES)&&!plan.containsKey(e.getKey().above())
                 &&Math.floorMod(e.getKey().getX()*31+e.getKey().getZ()*17,3)==0)
             plan.put(e.getKey().above(),Blocks.SNOW.defaultBlockState());
-        // Validate the complete trunk, crown and snow before the first write.
-        for(var p:plan.keySet()){
-            if(!l.hasChunkAt(p)||protectedHouse(r,p)||l.getBlockEntity(p)!=null)return false;
-            var old=l.getBlockState(p);if(!old.isAir()&&!old.is(Blocks.SNOW))return false;
-        }
-        for(var e:plan.entrySet())l.setBlock(e.getKey(),e.getValue(),2|16);
-        return true;
+        return plan;
     }
-    public static void prepareComplete(ServerLevel l,RouteSavedData r){
+    /** Relocate only intact exact-shape trees from0.37.0. No broad legacy repair or terrain edits. */
+    public static void randomizeExisting(ServerLevel l,RouteSavedData r){
+        preload(l,r);
+        for(int i=0;i<26*34;i++)removeLegacyTree(l,r,i);
+        for(int i=0;i<MansionWoodlandLayout.COUNT;i++)plant(l,r,MansionWoodlandLayout.x(i),MansionWoodlandLayout.z(i),i*37);
+    }
+    public static boolean removeLegacyTree(ServerLevel l,RouteSavedData r,int i){
+        int x=MansionFieldMath.X0+10+(i/34)*12+Math.floorMod(i*73+19,3)-1;
+        int z=MansionFieldMath.Z0+10+(i%34)*12+Math.floorMod(i*37+11,3)-1;
+        if(!MansionWoodlandLayout.allowed(x,z))return false;
+        int wx=r.getOriginX()+x,wz=r.getOriginZ()+z;
+        int top=l.getHeight(Heightmap.Types.WORLD_SURFACE,wx,wz)-1;
+        for(int y=Math.max(l.getMinBuildHeight()+1,r.getBedY()-4);y<=top;y++){
+            var base=new BlockPos(wx,y-1,wz);
+            if(!l.getBlockState(base.above()).is(Blocks.SPRUCE_LOG))continue;
+            var support=l.getBlockState(base);
+            if(!support.is(BlockTags.DIRT)&&!support.is(Blocks.SNOW_BLOCK))continue;
+            var plan=treePlan(base,10+Math.floorMod(i*37,7));
+            var snow=new HashSet<BlockPos>();
+            for(var e:plan.entrySet()){
+                var pos=e.getKey();var expected=e.getValue();
+                if(!l.hasChunkAt(pos)||protectedHouse(r,pos)||l.getBlockEntity(pos)!=null)return false;
+                var actual=l.getBlockState(pos);
+                // Leaf distance and snow thickness can change naturally since0.37.0.
+                if(expected.is(Blocks.SPRUCE_LEAVES)){
+                    if(!actual.is(Blocks.SPRUCE_LEAVES)||!actual.getValue(LeavesBlock.PERSISTENT)||!actual.getFluidState().isEmpty())return false;
+                    if(!l.hasChunkAt(pos.above()))return false;
+                    if(!plan.containsKey(pos.above())&&l.getBlockState(pos.above()).is(Blocks.SNOW))snow.add(pos.above());
+                }else if(expected.is(Blocks.SNOW)){
+                    if(!actual.isAir()&&!actual.is(Blocks.SNOW))return false;
+                }else if(!actual.equals(expected))return false;
+            }
+            for(var p:snow)l.removeBlock(p,false);
+            for(var p:plan.keySet())l.removeBlock(p,false);
+            return true;
+        }
+        return false;
+    }
+    private static void preload(ServerLevel l,RouteSavedData r){
         for(int cx=Math.floorDiv(r.getOriginX()+MansionFieldMath.X0-27,16);cx<=Math.floorDiv(r.getOriginX()+MansionFieldMath.X1+27,16);cx++)
             for(int cz=Math.floorDiv(r.getOriginZ()+MansionFieldMath.Z0-27,16);cz<=Math.floorDiv(r.getOriginZ()+MansionFieldMath.Z1+27,16);cz++)l.getChunk(cx,cz);
+    }
+    public static void prepareComplete(ServerLevel l,RouteSavedData r){
+        preload(l,r);
         var seen=new HashSet<BlockPos>();
         for(int x=MansionFieldMath.X0-8;x<=MansionFieldMath.X1+8;x++)for(int z=MansionFieldMath.Z0-8;z<=MansionFieldMath.Z1+8;z++){
             int wx=r.getOriginX()+x,wz=r.getOriginZ()+z;

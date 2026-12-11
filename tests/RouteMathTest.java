@@ -671,6 +671,9 @@ public final class RouteMathTest {
             grove.add(new int[]{x,z});
         }
         check(grove.size()>600,"mansion woodland is too sparse");
+        var distinctX=new java.util.HashSet<Integer>();var distinctZ=new java.util.HashSet<Integer>();
+        for(var tree:grove){distinctX.add(tree[0]);distinctZ.add(tree[1]);}
+        check(distinctX.size()>180&&distinctZ.size()>220,"woodland still forms narrow rows");
         testDepotSkyline();
         testSavedLayouts();
         testRiversAndPowerLine();

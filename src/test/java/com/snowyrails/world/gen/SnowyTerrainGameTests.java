@@ -222,6 +222,20 @@ public class SnowyTerrainGameTests {
         level.setBlock(fragment.above(),Blocks.SNOW.defaultBlockState(),2);
         com.snowyrails.world.MansionWoodland.repairComponent(level,route,fragment,new java.util.HashSet<>());
         require(level.getBlockState(fragment).isAir()&&level.getBlockState(fragment.above()).isAir(),"floating crown/snow fragment not repaired");
+        // Relayout touches only the exact old generated tree, including weather-added snow.
+        int oldX=-328,oldZ=-197;var oldBase=new BlockPos(ox+oldX,by,oz+oldZ);
+        clearFixtureBox(level,oldBase.getX()-4,by-2,oldBase.getZ()-4,oldBase.getX()+4,by+20,oldBase.getZ()+4);
+        for(int dx=-4;dx<=4;dx++)for(int dz=-4;dz<=4;dz++)level.setBlock(oldBase.offset(dx,0,dz),Blocks.SNOW_BLOCK.defaultBlockState(),2);
+        require(com.snowyrails.world.MansionWoodland.plant(level,route,oldX,oldZ,0),"old layout fixture failed");
+        var changed=oldBase.offset(2,4,0);var originalLeaf=level.getBlockState(changed);
+        level.setBlock(changed,Blocks.DIAMOND_BLOCK.defaultBlockState(),2);
+        require(!com.snowyrails.world.MansionWoodland.removeLegacyTree(level,route,0),"relayout removed edited tree");
+        require(level.getBlockState(oldBase.above()).is(Blocks.SPRUCE_LOG)&&level.getBlockState(changed).is(Blocks.DIAMOND_BLOCK),"relayout damaged edited tree");
+        level.setBlock(changed,originalLeaf,2);
+        level.setBlock(changed.above(),Blocks.SNOW.defaultBlockState().setValue(net.minecraft.world.level.block.SnowLayerBlock.LAYERS,4),2);
+        require(com.snowyrails.world.MansionWoodland.removeLegacyTree(level,route,0),"intact legacy tree not relocated");
+        require(level.getBlockState(oldBase.above()).isAir()&&level.getBlockState(changed.above()).isAir(),"relayout left trunk/weather snow fragments");
+        require(level.getBlockState(oldBase).is(Blocks.SNOW_BLOCK),"tree relayout changed terrain");
         for(int cx=Math.floorDiv(ox-139,16);cx<=Math.floorDiv(ox-105,16);cx++)
             for(int cz=Math.floorDiv(oz-18,16);cz<=Math.floorDiv(oz+18,16);cz++)level.getChunk(cx,cz);
         var lamp=new BlockPos(ox-120,by+4,oz);

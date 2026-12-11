@@ -56,6 +56,10 @@ public final class StartingMansion {
         if(state.getInt("WholeMansionWoodlandVersion")<1){
             MansionWoodland.prepareComplete(level,route);
             state.putInt("WholeMansionWoodlandVersion",1);
+            state.putInt("RandomMansionWoodlandVersion",1);
+        } else if(state.getInt("RandomMansionWoodlandVersion")<1){
+            MansionWoodland.randomizeExisting(level,route);
+            state.putInt("RandomMansionWoodlandVersion",1);
         }
         saved.sites.put(key(route),state);saved.setDirty();
     }
