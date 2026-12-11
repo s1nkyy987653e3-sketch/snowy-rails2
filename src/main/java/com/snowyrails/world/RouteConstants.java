@@ -849,8 +849,8 @@ public final class RouteConstants {
         if (wx >= -12 && wx <= 8) return 0;
         int minDist = wx < -12 ? -12 - wx : wx - 8;
 
-        if(wx>=MansionForestApproach.X0&&wx<=-12&&Math.abs((long)wz)<=60)
-            minDist=Math.min(minDist,Math.max(0,(int)Math.floor(MansionForestApproach.pathDistance(wx,wz)-8)));
+        if(wx>=MansionApproachMath.MIN_X&&wx<=-12&&Math.abs((long)wz)<=60)
+            minDist=Math.min(minDist,Math.max(0,(int)Math.floor(MansionApproachMath.pathDistance(wx,wz)-8)));
         if (Math.abs((long) wz) <= 54) {
             minDist = Math.min(minDist, distanceToRectangle(wx,wz,-139,-105,-18,18));
             minDist = Math.min(minDist, distanceToRectangle(wx, wz, 5, 10, -22, 22));

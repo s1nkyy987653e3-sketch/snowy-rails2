@@ -5,7 +5,8 @@ length=sum(math.dist(a,b)for a,b in zip(points,points[1:]))
 assert length>math.dist(points[0],points[-1])+10
 assert max(z for x,z in points)>=20
 s=Path('src/main/java/com/snowyrails/world/MansionForestApproach.java').read_text()
-for p in points:assert '{'+str(p[0])+','+str(p[1])+'}' in s
+geometry=Path('src/main/java/com/snowyrails/world/MansionApproachMath.java').read_text()
+for p in points:assert '{'+str(p[0])+','+str(p[1])+'}' in geometry
 for token in ['getBlockEntity(p)!=null','!natural(l.getBlockState(p))','!l.hasChunkAt','Blocks.DIRT_PATH','pathDistance(x,z)<7','LeavesBlock.PERSISTENT']:assert token in s
 r=Path('src/main/java/com/snowyrails/world/MansionEntryRelight.java').read_text()
 for token in ['getGameTime()+2','StartingMansion.lightsOff','BlockStateProperties.LIT,false','getLightEngine().checkBlock','PlayerLoggedOutEvent']:assert token in r

@@ -12,16 +12,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 public final class MansionForestApproach {
     public static final int X0=-162,X1=-12,Z0=-52,Z1=52;
     public static final int COLUMNS=(X1-X0+1)*(Z1-Z0+1);
-    private static final int[][] WAYPOINTS={{-105,-1},{-88,3},{-73,17},{-55,22},{-39,14},{-25,-1},{-12,-1}};
-    public static double pathDistance(double x,double z){
-        double best=Double.MAX_VALUE;
-        for(int i=1;i<WAYPOINTS.length;i++){
-            double ax=WAYPOINTS[i-1][0],az=WAYPOINTS[i-1][1],dx=WAYPOINTS[i][0]-ax,dz=WAYPOINTS[i][1]-az;
-            double t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz)));
-            best=Math.min(best,Math.hypot(x-ax-t*dx,z-az-t*dz));
-        }
-        return best;
-    }
+    public static double pathDistance(double x,double z){return MansionApproachMath.pathDistance(x,z);}
     private static double houseDistance(int x,int z){return Math.hypot(Math.max(0,Math.max(-139-x,x+105)),Math.max(0,Math.abs(z)-18));}
     private static boolean natural(BlockState s){return s.isAir()||s.is(BlockTags.DIRT)||s.is(BlockTags.BASE_STONE_OVERWORLD)
             ||s.is(Blocks.SNOW)||s.is(Blocks.SNOW_BLOCK)||s.is(Blocks.POWDER_SNOW)||s.is(Blocks.GRAVEL)||s.is(Blocks.CLAY)||s.is(Blocks.ICE)||s.is(Blocks.PACKED_ICE);}
