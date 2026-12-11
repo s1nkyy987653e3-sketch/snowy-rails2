@@ -49,3 +49,6 @@ print('Automatic rifle:',len(e),'model parts')
 # Keep selected original survival-weapon details after regeneration.
 import runpy
 runpy.run_path(str(Path(__file__).with_name("refine-survival-weapons.py")),run_name="__main__")
+
+# Preserve the detailed Sever geometry after generating the legacy base and FX.
+runpy.run_path(str(Path(__file__).with_name("detail-sever-rifle.py")),run_name="__main__")
