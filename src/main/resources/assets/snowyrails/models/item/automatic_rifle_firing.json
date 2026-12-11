@@ -4,7 +4,7 @@
     "main": "snowyrails:item/automatic_rifle_atlas",
     "particle": "snowyrails:item/automatic_rifle_atlas",
     "survival": "snowyrails:item/survival_weapon_detail",
-    "muzzle": "snowyrails:particle/weapon_flash"
+    "muzzle": "snowyrails:item/weapon_muzzle_flash"
   },
   "elements": [
     {
@@ -3477,16 +3477,21 @@
     },
     {
       "from": [
-        7.5,
-        7.15,
-        -8.65
+        7.1,
+        6.75,
+        -9.1
       ],
       "to": [
-        8.5,
-        8.15,
+        8.9,
+        8.55,
         -7.96
       ],
       "shade": false,
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15,
+        "ambient_occlusion": false
+      },
       "faces": {
         "up": {
           "texture": "#muzzle",
@@ -3546,16 +3551,21 @@
     },
     {
       "from": [
-        7.65,
-        7.300000000000001,
-        -9.5
+        7.4,
+        7.050000000000001,
+        -10.6
       ],
       "to": [
-        8.35,
-        8.0,
-        -8.6
+        8.6,
+        8.25,
+        -9.05
       ],
       "shade": false,
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15,
+        "ambient_occlusion": false
+      },
       "faces": {
         "up": {
           "texture": "#muzzle",
@@ -3615,16 +3625,21 @@
     },
     {
       "from": [
-        7.85,
-        7.5,
-        -10.4
+        7.8,
+        7.45,
+        -12.5
       ],
       "to": [
-        8.15,
-        7.800000000000001,
-        -9.45
+        8.2,
+        7.8500000000000005,
+        -10.55
       ],
       "shade": false,
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15,
+        "ambient_occlusion": false
+      },
       "faces": {
         "up": {
           "texture": "#muzzle",

@@ -19,12 +19,12 @@ import java.util.UUID;
 /** Brief model override at the real muzzle. Inherits every item/hand/world transform. */
 @Mod.EventBusSubscriber(modid=SnowyRailsMod.MOD_ID,value=Dist.CLIENT)
 public final class ClientMuzzleFlash {
-    private record Shot(ItemStack stack,long until){}
+    private record Shot(net.minecraft.world.item.Item item,int slot,long until){}
     private static final Map<UUID,Shot> SHOTS=new HashMap<>();
     public static void shot(int entityId){
         var mc=Minecraft.getInstance();if(mc.level==null)return;
         if(mc.level.getEntity(entityId) instanceof net.minecraft.world.entity.LivingEntity entity){
-            SHOTS.put(entity.getUUID(),new Shot(entity.getMainHandItem(),mc.level.getGameTime()+2));
+            SHOTS.put(entity.getUUID(),new Shot(entity.getMainHandItem().getItem(),entity instanceof net.minecraft.world.entity.player.Player p?p.getInventory().selected:-1,mc.level.getGameTime()+2));
             if(entity==mc.player)ClientWeaponPresentation.onShot();
         }
     }
@@ -40,9 +40,12 @@ public final class ClientMuzzleFlash {
         @SubscribeEvent public static void setup(FMLClientSetupEvent e){e.enqueueWork(()->{
             for(var item:java.util.List.of(ModItems.SCRAP_PISTOL,ModItems.HUNTING_RIFLE,ModItems.AUTOMATIC_RIFLE))
                 ItemProperties.register(item.get(),new ResourceLocation(SnowyRailsMod.MOD_ID,"muzzle_flash"),(stack,level,entity,seed)->{
-                    if(entity==null||stack!=entity.getMainHandItem())return 0;
+                    if(entity==null||!stack.is(entity.getMainHandItem().getItem()))return 0;
                     var shot=SHOTS.get(entity.getUUID());
-                    return shot!=null&&shot.stack()==stack&&shot.until()>entity.level().getGameTime()?1:0;
+                    // ItemInHandRenderer may render a cached/copy stack while durability sync replaces the inventory instance.
+                    // Match item + selected slot, never Java object identity.
+                    int slot=entity instanceof net.minecraft.world.entity.player.Player p?p.getInventory().selected:-1;
+                    return shot!=null&&stack.is(shot.item())&&shot.slot()==slot&&shot.until()>entity.level().getGameTime()?1:0;
                 });
         });}
     }
