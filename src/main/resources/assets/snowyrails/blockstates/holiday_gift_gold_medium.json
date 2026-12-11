@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "snowyrails:block/holiday_gift_gold_medium",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "snowyrails:block/holiday_gift_gold_medium",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "snowyrails:block/holiday_gift_gold_medium",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "snowyrails:block/holiday_gift_gold_medium",
+      "y": 270
+    }
+  }
+}

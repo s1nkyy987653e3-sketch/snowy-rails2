@@ -61,6 +61,9 @@ jobs:
       - name: Check radio distance, filtering and audio-stream lifecycle
         run: bash tests/test-radio-acoustics.sh
 
+      - name: Check festive house refresh
+        run: python3 tests/test-house-festive-refresh.py
+
       - name: Check weapon controls and original effects
         run: python3 tests/test-weapon-controls.py
 

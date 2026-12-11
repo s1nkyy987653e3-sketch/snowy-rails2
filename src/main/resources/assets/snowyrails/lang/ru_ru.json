@@ -776,5 +776,11 @@
   "item.snowyrails.milk_coffee": "Кофе с молоком",
   "key.snowyrails.aim": "Удерживать: прицеливание оружием",
   "subtitles.snowyrails.weapon_shot": "Выстрел",
-  "subtitles.snowyrails.weapon_dry": "Щелчок затвора"
+  "subtitles.snowyrails.weapon_dry": "Щелчок затвора",
+  "block.snowyrails.holiday_gift_red_small": "Маленький подарок — красный",
+  "block.snowyrails.holiday_gift_red_medium": "Средний подарок — красный",
+  "block.snowyrails.holiday_gift_green_small": "Маленький подарок — зелёный",
+  "block.snowyrails.holiday_gift_green_medium": "Средний подарок — зелёный",
+  "block.snowyrails.holiday_gift_gold_small": "Маленький подарок — золотой",
+  "block.snowyrails.holiday_gift_gold_medium": "Средний подарок — золотой"
 }

@@ -93,10 +93,10 @@ public final class ModBlocks {
     public static final java.util.Map<String,RegistryObject<Block>> HOUSE_DETAILS=registerHouseDetails();
     private static java.util.Map<String,RegistryObject<Block>> registerHouseDetails() {
         var result=new java.util.LinkedHashMap<String,RegistryObject<Block>>();
-        for(String name:new String[]{"rug_red","rug_green","garland","wreath","stocking","place_setting","fir_bough","car_front","car_hood","car_cabin","car_seats","car_rear","gift_green","gift_gold"}) {
+        for(String name:new String[]{"rug_red","rug_green","garland","wreath","stocking","place_setting","fir_bough","car_front","car_hood","car_cabin","car_seats","car_rear","gift_green","gift_gold","gift_red_small","gift_green_small","gift_gold_small","gift_red_medium","gift_green_medium","gift_gold_medium"}) {
             var props=BlockBehaviour.Properties.copy(Blocks.OAK_PLANKS).noOcclusion();
             if(!name.startsWith("car_")&&!name.startsWith("gift_"))props.noCollission();
-            if(name.equals("garland")||name.equals("fir_bough"))props.lightLevel(state->state.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT)?7:0);
+            if(name.equals("garland")||name.equals("fir_bough"))props.lightLevel(state->state.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT)?15:0);
             final var properties=props;
             result.put(name,BLOCKS.register("holiday_"+name,()->new com.snowyrails.block.HouseDetailBlock(name,properties)));
         }

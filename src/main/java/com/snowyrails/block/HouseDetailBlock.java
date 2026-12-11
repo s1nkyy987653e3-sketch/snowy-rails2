@@ -24,6 +24,8 @@ public final class HouseDetailBlock extends HorizontalDirectionalBlock {
     @Override public VoxelShape getShape(BlockState state,BlockGetter level,BlockPos pos,CollisionContext context) {
         VoxelShape shape=kind.startsWith("rug_")?Block.box(0,0,0,16,0.5,16):
                 kind.startsWith("car_")?carShape():
+                kind.endsWith("_small")?Block.box(4,0,4,12,7,12):
+                kind.endsWith("_medium")?Block.box(2,0,2,14,10,14):
                 kind.startsWith("gift_")?Block.box(1,0,1,15,14,15):
                 kind.equals("place_setting")?Block.box(1,0,1,15,4,15):
                 kind.equals("fir_bough")?Block.box(0,0,0,16,14,16):Block.box(0,0,14,16,16,16);

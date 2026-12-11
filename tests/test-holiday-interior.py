@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 r=Path('src/main/resources/assets/snowyrails')
 states=list((r/'blockstates').glob('holiday_*.json'))
-assert len(states)==16,len(states)
+assert len(states)==22,len(states)
 geometry={}
 for p in states:
  data=json.loads(p.read_text());assert len(data['variants']) in (4,8)
@@ -26,7 +26,7 @@ for part in ['architecture','kitchen','bathroom','bedroom','living','tree','car'
 assert 'fill(2,6,14,19,6,30' in src # upstairs only in the rear wing
 assert 'fixture(27,14,7,"star"' in src # tall tree below y15 roof backing
 assert 'u<=10;u++)fixture(u,7,28,"wardrobe"' in src
-print('Festive interior: 16 original assets including two full carpet floor cubes, thin rugs, five distinct car sections, planned room zones OK')
+print('Festive interior: 22 original assets including two full carpet floor cubes, thin rugs, five distinct car sections, planned room zones OK')
 
 fir=json.loads((r/'models/block/holiday_fir_bough.json').read_text())
 assert fir['textures']['particle'].endswith('holiday_needles')

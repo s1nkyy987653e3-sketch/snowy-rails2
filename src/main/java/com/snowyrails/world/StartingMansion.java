@@ -92,6 +92,9 @@ public final class StartingMansion {
     public static boolean buildStep(ServerLevel level,RouteSavedData route,int budget) {
         var progress=progress(level);var state=progress.sites.getCompound(key(route));
         if(state.getBoolean("Complete")) {
+            if(state.getInt("FestiveRefreshVersion")<1&&HouseFestiveRefresh.apply(level,route)) {
+                state.putInt("FestiveRefreshVersion",1);progress.sites.put(key(route),state);progress.setDirty();
+            }
             if(state.getInt("SuppliesVersion")<1&&MansionSupplies.populate(level,route)) {
                 state.putInt("SuppliesVersion",1);progress.sites.put(key(route),state);progress.setDirty();
             }
@@ -146,7 +149,7 @@ public final class StartingMansion {
             state.putInt("PlayerTemplateVersion",1);
             template.applyCarpetBackingIfLoaded(level,ox+MIN_X,by-PlayerHouseTemplate.GROUND_LAYER,oz+MIN_Z);
             template.applyTreeGiftsIfLoaded(level,ox+MIN_X,by-PlayerHouseTemplate.GROUND_LAYER,oz+MIN_Z);
-            state.putInt("LightingVersion",1);state.putInt("CarpetBackingVersion",1);state.putInt("TreeGiftsVersion",1);state.putBoolean("Complete",true);
+            state.putInt("FestiveRefreshVersion",1);state.putInt("LightingVersion",1);state.putInt("CarpetBackingVersion",1);state.putInt("TreeGiftsVersion",1);state.putBoolean("Complete",true);
         }
         progress.sites.put(key(route),state);progress.setDirty();return state.getBoolean("Complete");
     }

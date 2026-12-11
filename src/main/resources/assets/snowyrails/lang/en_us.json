@@ -776,5 +776,11 @@
   "item.snowyrails.milk_coffee": "Milk coffee",
   "key.snowyrails.aim": "Hold: weapon aim",
   "subtitles.snowyrails.weapon_shot": "Gunshot",
-  "subtitles.snowyrails.weapon_dry": "Dry fire"
+  "subtitles.snowyrails.weapon_dry": "Dry fire",
+  "block.snowyrails.holiday_gift_red_small": "Small red gift",
+  "block.snowyrails.holiday_gift_red_medium": "Medium red gift",
+  "block.snowyrails.holiday_gift_green_small": "Small green gift",
+  "block.snowyrails.holiday_gift_green_medium": "Medium green gift",
+  "block.snowyrails.holiday_gift_gold_small": "Small gold gift",
+  "block.snowyrails.holiday_gift_gold_medium": "Medium gold gift"
 }

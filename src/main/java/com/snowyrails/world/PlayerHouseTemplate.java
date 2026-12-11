@@ -59,17 +59,18 @@ public final class PlayerHouseTemplate {
             {25,3,27},{25,3,28},{25,3,29},{26,3,27},{26,3,29},{27,3,27},
             {27,3,28},{27,3,29},{28,3,27},{28,3,29},{25,3,30},{26,3,30}};
     public BlockState treeGift(int x,int y,int z) {
-        for(int i=0;i<EXTRA_TREE_GIFTS.length;i++) {
-            var p=EXTRA_TREE_GIFTS[i];
-            if(x==p[0]&&y==p[1]&&z==p[2]) {
-                var block=i%3==0?com.snowyrails.registry.ModBlocks.MANSION_FIXTURES.get("gift").get():
-                        com.snowyrails.registry.ModBlocks.HOUSE_DETAILS.get(i%3==1?"gift_green":"gift_gold").get();
-                return block.defaultBlockState().setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING,net.minecraft.core.Direction.from2DDataValue(i%4));
-            }
+        if(y==3&&x>=23&&x<=29&&z>=25&&z<=31
+                &&state(x,y,z).is(com.snowyrails.registry.ModBlocks.HOUSE_DETAILS.get("rug_red").get())
+                &&state(x,y+1,z).is(com.snowyrails.registry.ModBlocks.HOUSE_DETAILS.get("fir_bough").get())) {
+            String color=new String[]{"red","green","gold"}[Math.floorMod(x+z,3)];
+            String size=(x+z)%2==0?"small":"medium";
+            return com.snowyrails.registry.ModBlocks.HOUSE_DETAILS.get("gift_"+color+"_"+size).get().defaultBlockState()
+                    .setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING,net.minecraft.core.Direction.from2DDataValue((x+z)%4));
         }
         return null;
     }
     public BlockState placementState(int x,int y,int z) {
+        var remodel=HouseFestiveRefresh.overlay(this,x,y,z);if(remodel!=null)return remodel;
         var gift=treeGift(x,y,z);if(gift!=null)return gift;
         var light=MansionLighting.replacement(state(x,y,z));if(light!=null)return light;
         for(var area:CARPET_AREAS)if(y==area[0]&&x>=area[1]&&x<=area[2]&&z>=area[3]&&z<=area[4]) {

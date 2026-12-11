@@ -246,6 +246,17 @@ public class SnowyTerrainGameTests {
             }
         }
         require(entities==64,"not all 64 storage/seat entities restored (3 campfires replaced by custom hearths): "+entities);
+        var oldCar=new BlockPos(ox-139+29,by+1,oz-18+6);
+        var oldDirt=new BlockPos(ox-139,by-2+28,oz-18);
+        var oldSnow=new BlockPos(ox-139,by-2+5,oz-18);
+        var protectedSnow=new BlockPos(ox-139+1,by-2+5,oz-18);
+        level.setBlock(oldCar,template.state(29,3,6),2);
+        level.setBlock(oldDirt,Blocks.DIRT.defaultBlockState(),2);
+        level.setBlock(oldSnow,Blocks.SNOW_BLOCK.defaultBlockState(),2);
+        level.setBlock(protectedSnow,Blocks.DIAMOND_BLOCK.defaultBlockState(),2);
+        require(com.snowyrails.world.HouseFestiveRefresh.apply(level,route),"festive refresh refused loaded house");
+        require(level.getBlockState(oldCar).isAir()&&level.getBlockState(oldDirt).isAir()&&level.getBlockState(oldSnow).isAir(),"export artifacts/car remain");
+        require(level.getBlockState(protectedSnow).is(Blocks.DIAMOND_BLOCK),"refresh overwrote player edit");
         int lightCount=0;
         for(int x=0;x<35;x++)for(int z=0;z<37;z++)for(int y=0;y<29;y++) {
             var p=new BlockPos(ox-139+x,by-2+y,oz-18+z);var light=level.getBlockState(p);
