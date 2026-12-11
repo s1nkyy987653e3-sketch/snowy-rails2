@@ -43,3 +43,6 @@ for name in ['scrap_pistol','hunting_rifle','automatic_rifle']:
 # Firing variant must inherit the latest weapon geometry/display transforms.
 import runpy
 runpy.run_path(str(Path(__file__).with_name('attach-weapon-muzzle.py')),run_name='__main__')
+
+# Retain the selected detailed pistol finish after base survival/FX regeneration.
+runpy.run_path(str(Path(__file__).with_name("detail-scrap-pistol.py")),run_name="__main__")

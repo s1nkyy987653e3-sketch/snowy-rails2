@@ -124,6 +124,9 @@ jobs:
       - name: Check Dubles currency assets and loot
         run: python3 tests/test-currency-assets.py
 
+      - name: Check detailed pistol assets and preserved transforms
+        run: python3 tests/test-pistol-detail.py
+
       - name: Check automatic rifle model and recipe
         run: python3 tests/test-automatic-rifle-assets.py
 
