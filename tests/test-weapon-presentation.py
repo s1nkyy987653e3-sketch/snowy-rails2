@@ -15,3 +15,13 @@ for text in ['Dist.CLIENT','isFirstPerson()','mc.screen==null','mc.getCameraEnti
 for text in ['setXRot(','setYRot(','setDeltaMovement(','send(','setCanceled(','hideGui=']:assert text not in s,text
 for lang in ['ru_ru','en_us']:assert 'key.snowyrails.aim' in json.loads((r/f'lang/{lang}.json').read_text())
 print('Original survival weapon details, mirrored transforms, bounded first-person-only camera/hand effects and rebindable hold aim; no gameplay mutations')
+# Detail hardware must not hover disconnected from the original weapon bodies.
+for name,count in [('scrap_pistol',14),('hunting_rifle',28),('automatic_rifle',38)]:
+ elements=json.loads((r/f'models/item/{name}.json').read_text())['elements']
+ connected=elements[:count];pending=elements[count:]
+ def touching(a,b):return all(a['from'][k]<=b['to'][k]and a['to'][k]>=b['from'][k]for k in range(3))
+ while pending:
+  reached=[e for e in pending if any(touching(e,b)for b in connected)]
+  assert reached,(name,'detached weapon detail',pending)
+  connected+=reached;pending=[e for e in pending if e not in reached]
+print('All added weapon hardware connects to original body geometry')
