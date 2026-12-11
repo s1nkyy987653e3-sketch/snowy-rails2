@@ -77,6 +77,12 @@ public final class ServerTvManager {
             return;
         }
 
+        if(!TrainPower.canUseDevice(level,pos)){
+            ModNetwork.sendToPlayer(sender,new com.snowyrails.network.TvStateS2CPacket(pos.immutable(),false,"",true));
+            stopTv(level,pos);
+            if(state.getValue(TrainTvBlock.LIT))level.setBlock(pos,state.setValue(TrainTvBlock.LIT,false),3);
+            return;
+        }
         boolean playing = msg.playing() && !msg.powerOff();
         String channelFile = playing ? RadioActionC2SPacket.sanitizeFileName(msg.channelFile()) : "";
 

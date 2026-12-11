@@ -782,5 +782,10 @@
   "block.snowyrails.holiday_gift_green_small": "Small green gift",
   "block.snowyrails.holiday_gift_green_medium": "Medium green gift",
   "block.snowyrails.holiday_gift_gold_small": "Small gold gift",
-  "block.snowyrails.holiday_gift_gold_medium": "Medium gold gift"
+  "block.snowyrails.holiday_gift_gold_medium": "Medium gold gift",
+  "block.snowyrails.train_ignition": "Train ignition key",
+  "message.snowyrails.train.engine_on": "Engine started. Power on.",
+  "message.snowyrails.train.engine_off": "Engine off. Train cools in 60 seconds.",
+  "message.snowyrails.train.ignition_no_fuel": "No fuel — cannot start engine.",
+  "status.snowyrails.cozy_reason.train_cooling": "train cooling (up to 60 s)"
 }

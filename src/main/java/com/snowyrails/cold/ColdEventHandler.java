@@ -246,7 +246,7 @@ public final class ColdEventHandler {
             player.setForcedPose(null);
         }
 
-        boolean shouldCheckWarmth = data.getCozyReason()==CozyReason.MANSION_COOLING || data.needsWarmthRecheck()
+        boolean shouldCheckWarmth = data.getCozyReason()==CozyReason.MANSION_COOLING || data.getCozyReason()==CozyReason.TRAIN_COOLING || data.needsWarmthRecheck()
                 || ((player.tickCount + player.getId()) % ColdConstants.WARMTH_CHECK_INTERVAL_TICKS == 0);
         if (shouldCheckWarmth) {
             CozyReason newReason = WarmthDetector.detectCozyReason(player);
@@ -294,7 +294,7 @@ public final class ColdEventHandler {
             }
         }
 
-        if (forceSync || ((!data.isCozy() || warmingUp || data.getCozyReason()==CozyReason.MANSION_COOLING) && player.tickCount % 5 == 0)) {
+        if (forceSync || ((!data.isCozy() || warmingUp || data.getCozyReason()==CozyReason.MANSION_COOLING || data.getCozyReason()==CozyReason.TRAIN_COOLING) && player.tickCount % 5 == 0)) {
             syncPlayerToAll(player, data);
         }
     }

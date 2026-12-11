@@ -79,6 +79,9 @@ jobs:
       - name: Check Vasya alien merchant model and station placement
         run: python3 tests/test-vasya.py
 
+      - name: Check train ignition and power lifecycle
+        run: python3 tests/test-train-power.py
+
       - name: Check custom trader screen
         run: python3 tests/test-trader-screen.py
 

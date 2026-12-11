@@ -165,6 +165,7 @@ public final class ModBlocks {
             "throttle_lever",
             () -> new ThrottleLeverBlock(metalProps(MapColor.METAL, 2.5F).noOcclusion())
     );
+    public static final RegistryObject<Block> TRAIN_IGNITION=BLOCKS.register("train_ignition",()->new com.snowyrails.block.TrainIgnitionBlock(metalProps(MapColor.METAL,2.5F).noOcclusion()));
     public static final RegistryObject<Block> BRAKE_LEVER = BLOCKS.register(
             "brake_lever",
             () -> new BrakeLeverBlock(metalProps(MapColor.METAL, 2.5F).noOcclusion())
@@ -178,12 +179,12 @@ public final class ModBlocks {
     public static final RegistryObject<Block> SPEEDOMETER = BLOCKS.register(
             "speedometer",
             () -> new TrainGaugeBlock(TrainGaugeBlock.GaugeKind.SPEED, metalProps(MapColor.GOLD, 2.0F)
-                    .lightLevel(s -> 4).noOcclusion())
+                    .lightLevel(s -> s.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT)?4:0).noOcclusion())
     );
     public static final RegistryObject<Block> COAL_GAUGE = BLOCKS.register(
             "coal_gauge",
             () -> new TrainGaugeBlock(TrainGaugeBlock.GaugeKind.COAL, metalProps(MapColor.GOLD, 2.0F)
-                    .lightLevel(s -> 4).noOcclusion())
+                    .lightLevel(s -> s.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT)?4:0).noOcclusion())
     );
     public static final RegistryObject<Block> TRAIN_FIREBOX = BLOCKS.register(
             "train_firebox",
@@ -263,8 +264,8 @@ public final class ModBlocks {
     public static final RegistryObject<Block> TRAIN_WHEEL = deco("train_wheel", ShapePreset.WHEEL, metalProps(MapColor.COLOR_RED, 5.0F).noOcclusion());
     public static final RegistryObject<Block> TRAIN_COUPLER = deco("train_coupler", ShapePreset.COUPLER, metalProps(MapColor.COLOR_BLACK, 4.5F).noOcclusion());
     public static final RegistryObject<Block> TRAIN_SNOWPLOW = deco("train_snowplow", ShapePreset.SNOWPLOW, metalProps(MapColor.COLOR_RED, 5.0F).noOcclusion());
-    public static final RegistryObject<Block> TRAIN_HEADLIGHT = deco("train_headlight", ShapePreset.FULL, metalProps(MapColor.GOLD, 3.5F).lightLevel(s -> 15).noOcclusion());
-    public static final RegistryObject<Block> TRAIN_TAILLIGHT = deco("train_taillight", ShapePreset.TAILLIGHT, metalProps(MapColor.COLOR_RED, 2.0F).lightLevel(s -> 10).noOcclusion());
+    public static final RegistryObject<Block> TRAIN_HEADLIGHT = BLOCKS.register("train_headlight",()->new com.snowyrails.block.PoweredTrainDecoBlock(ShapePreset.FULL, metalProps(MapColor.GOLD,3.5F).lightLevel(s->s.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT)?15:0).noOcclusion()));
+    public static final RegistryObject<Block> TRAIN_TAILLIGHT = BLOCKS.register("train_taillight",()->new com.snowyrails.block.PoweredTrainDecoBlock(ShapePreset.TAILLIGHT, metalProps(MapColor.COLOR_RED,2.0F).lightLevel(s->s.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT)?10:0).noOcclusion()));
     public static final RegistryObject<Block> TRAIN_SMOKESTACK = deco("train_smokestack", ShapePreset.SMOKESTACK, metalProps(MapColor.COLOR_BLACK, 4.0F).noOcclusion());
     public static final RegistryObject<Block> TRAIN_WHISTLE = deco("train_whistle", ShapePreset.WHISTLE, metalProps(MapColor.GOLD, 2.5F).noOcclusion());
     public static final RegistryObject<Block> TRAIN_VENT = deco("train_vent", ShapePreset.VENT, metalProps(MapColor.DEEPSLATE, 2.5F).noOcclusion());
@@ -279,14 +280,14 @@ public final class ModBlocks {
             "train_lamp",
             () -> new FlickeringLampBlock(true, metalProps(MapColor.GOLD, 1.2F)
                     .noOcclusion()
-                    .lightLevel(s -> !s.getValue(FlickeringLampBlock.ENABLED) ? 0
+                    .lightLevel(s -> (!s.getValue(FlickeringLampBlock.POWERED)||!s.getValue(FlickeringLampBlock.ENABLED)) ? 0
                             : (s.getValue(FlickeringLampBlock.LIT) ? 15 : 2)))
     );
     public static final RegistryObject<Block> TRAIN_DESK_LAMP = BLOCKS.register(
             "train_desk_lamp",
             () -> new FlickeringLampBlock(false, metalProps(MapColor.COLOR_GREEN, 1.0F)
                     .noOcclusion()
-                    .lightLevel(s -> (s.getValue(FlickeringLampBlock.ENABLED) && s.getValue(FlickeringLampBlock.LIT)) ? 12 : 0))
+                    .lightLevel(s -> (s.getValue(FlickeringLampBlock.POWERED) && s.getValue(FlickeringLampBlock.ENABLED) && s.getValue(FlickeringLampBlock.LIT)) ? 12 : 0))
     );
 
     // ==================== BEDS & WORKING 27-SLOT STORAGE ====================
@@ -334,7 +335,7 @@ public final class ModBlocks {
     public static final RegistryObject<Block> SIGN_POSTER_WARMTH = deco("sign_poster_warmth", ShapePreset.WALL_POSTER, woodProps(MapColor.TERRACOTTA_ORANGE, 0.6F).noOcclusion().noCollission());
     public static final RegistryObject<Block> SIGN_WORKSHOP = deco("sign_workshop", ShapePreset.WALL_PLAQUE, metalProps(MapColor.COLOR_YELLOW, 1.0F).noOcclusion().noCollission());
     public static final RegistryObject<Block> SIGN_ROUTE_MAP = deco("sign_route_map", ShapePreset.WALL_POSTER, woodProps(MapColor.SAND, 0.8F).noOcclusion().noCollission());
-    public static final RegistryObject<Block> SIGN_EXIT = deco("sign_exit", ShapePreset.EXIT_SIGN, metalProps(MapColor.COLOR_GREEN, 1.0F).lightLevel(s -> 7).noOcclusion().noCollission());
+    public static final RegistryObject<Block> SIGN_EXIT = BLOCKS.register("sign_exit",()->new com.snowyrails.block.PoweredTrainDecoBlock(ShapePreset.EXIT_SIGN, metalProps(MapColor.COLOR_GREEN,1).lightLevel(s->s.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT)?7:0).noOcclusion().noCollission()));
     public static final RegistryObject<Block> SIGN_STOP_KRAN = BLOCKS.register(
             "sign_stop_kran",
             () -> new TrainDecoBlock(ShapePreset.STOP_KRAN, InteractionKind.STOP_KRAN, ParticleKind.NONE,
@@ -345,18 +346,18 @@ public final class ModBlocks {
 
     public static final RegistryObject<Block> TRAIN_SAMOVAR = BLOCKS.register(
             "train_samovar",
-            () -> new TrainDecoBlock(ShapePreset.SAMOVAR, InteractionKind.SAMOVAR, ParticleKind.STEAM,
+            () -> new com.snowyrails.block.PoweredTrainDecoBlock(ShapePreset.SAMOVAR, InteractionKind.SAMOVAR, ParticleKind.STEAM,
                     metalProps(MapColor.GOLD, 1.5F).noOcclusion())
     );
     public static final RegistryObject<Block> PODSTAKANNIK = BLOCKS.register(
             "podstakannik",
-            () -> new TrainDecoBlock(ShapePreset.CUP, InteractionKind.PODSTAKANNIK, ParticleKind.STEAM,
+            () -> new com.snowyrails.block.PoweredTrainDecoBlock(ShapePreset.CUP, InteractionKind.PODSTAKANNIK, ParticleKind.STEAM,
                     metalProps(MapColor.METAL, 0.5F).noOcclusion().noCollission())
     );
     public static final RegistryObject<Block> TRAIN_STOVE = BLOCKS.register(
             "train_stove",
-            () -> new TrainDecoBlock(ShapePreset.FULL, InteractionKind.NONE, ParticleKind.STOVE_EMBER,
-                    metalProps(MapColor.COLOR_BLACK, 3.8F).lightLevel(s -> 11).noOcclusion())
+            () -> new com.snowyrails.block.PoweredTrainDecoBlock(ShapePreset.FULL, InteractionKind.NONE, ParticleKind.STOVE_EMBER,
+                    metalProps(MapColor.COLOR_BLACK, 3.8F).lightLevel(s -> s.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT)?11:0).noOcclusion())
     );
     public static final RegistryObject<Block> TRAIN_SINK = deco("train_sink", ShapePreset.FULL, metalProps(MapColor.TERRACOTTA_WHITE, 2.5F).noOcclusion());
     public static final RegistryObject<Block> TRAIN_COUNTER = deco("train_counter", ShapePreset.FULL, woodProps(MapColor.TERRACOTTA_WHITE, 2.4F));
@@ -367,7 +368,7 @@ public final class ModBlocks {
             "train_radio",
             () -> new TrainRadioBlock(
                     woodProps(MapColor.COLOR_BROWN, 1.4F)
-                            .lightLevel(s -> s.getValue(TrainRadioBlock.LIT) ? 7 : 2)
+                            .lightLevel(s -> s.getValue(TrainRadioBlock.LIT) ? 7 : 0)
                             .noOcclusion())
     );
     public static final RegistryObject<Block> TRAIN_TV = BLOCKS.register(
@@ -386,8 +387,8 @@ public final class ModBlocks {
     public static final RegistryObject<Block> TRAIN_PARTITION_TOP = deco("train_partition_top", ShapePreset.PARTITION_TOP, woodProps(MapColor.WOOD, 2.2F).noOcclusion());
     public static final RegistryObject<Block> TRAIN_FORGE = BLOCKS.register(
             "train_forge",
-            () -> new TrainDecoBlock(ShapePreset.FULL, InteractionKind.NONE, ParticleKind.FORGE_EMBER,
-                    metalProps(MapColor.DEEPSLATE, 4.2F).lightLevel(s -> 12).noOcclusion())
+            () -> new com.snowyrails.block.PoweredTrainDecoBlock(ShapePreset.FULL, InteractionKind.NONE, ParticleKind.FORGE_EMBER,
+                    metalProps(MapColor.DEEPSLATE, 4.2F).lightLevel(s -> s.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT)?12:0).noOcclusion())
     );
     public static final RegistryObject<Block> TRAIN_VICE = deco("train_vice", ShapePreset.VICE, metalProps(MapColor.DEEPSLATE, 3.8F).noOcclusion());
     public static final RegistryObject<Block> TRAIN_TOOLBOX = deco("train_toolbox", ShapePreset.TOOLBOX, metalProps(MapColor.COLOR_RED, 1.8F).noOcclusion());

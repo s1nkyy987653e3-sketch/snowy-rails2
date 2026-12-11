@@ -782,5 +782,10 @@
   "block.snowyrails.holiday_gift_green_small": "Маленький подарок — зелёный",
   "block.snowyrails.holiday_gift_green_medium": "Средний подарок — зелёный",
   "block.snowyrails.holiday_gift_gold_small": "Маленький подарок — золотой",
-  "block.snowyrails.holiday_gift_gold_medium": "Средний подарок — золотой"
+  "block.snowyrails.holiday_gift_gold_medium": "Средний подарок — золотой",
+  "block.snowyrails.train_ignition": "Ключ зажигания поезда",
+  "message.snowyrails.train.engine_on": "Двигатель запущен. Питание включено.",
+  "message.snowyrails.train.engine_off": "Двигатель выключен. Поезд остынет через 60 секунд.",
+  "message.snowyrails.train.ignition_no_fuel": "Нет топлива — двигатель не запускается.",
+  "status.snowyrails.cozy_reason.train_cooling": "тепло поезда уходит (до 60 с)"
 }

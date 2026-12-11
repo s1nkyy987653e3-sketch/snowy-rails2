@@ -155,6 +155,8 @@ public final class TrainManager {
             return;
         }
 
+        if(data.isEngineOn()&&!data.hasCoal())TrainPower.setEngine(level,data,false);
+        if(tickCounter%20==0)TrainPower.sync(level,data);
         boolean dirtyForSync = false;
 
         boolean vsReady = data.isVsAssembled() && ValkyrienSkiesBridge.isAvailable();
@@ -166,13 +168,13 @@ public final class TrainManager {
         int throttle = data.getThrottleLevel();
         boolean brake = data.isBrakeEngaged();
         boolean hasCoal = data.hasCoal();
-        boolean underSteam = !brake && throttle != 0;
+        boolean underSteam = data.isEngineRunning() && !brake && throttle != 0;
 
         double targetSpeed = (underSteam && hasCoal)
                 ? TrainConstants.targetSpeedForThrottle(throttle)
                 : 0.0;
 
-        if (hasCoal && !level.players().isEmpty()) {
+        if (data.isEngineRunning() && hasCoal && !level.players().isEmpty()) {
             int prevCoal = data.getCoalTicks();
             int burn = underSteam
                     ? TrainConstants.coalBurnForTick(throttle, tickCounter)
@@ -200,6 +202,7 @@ public final class TrainManager {
                 }
 
                 if (nextCoal == 0 && !data.isOutOfCoalNotified()) {
+                    TrainPower.setEngine(level,data,false);
                     data.setOutOfCoalNotified(true);
                     notifyNearbyPlayers(level, data,
                             Component.translatable("message.snowyrails.train.out_of_coal").withStyle(ChatFormatting.RED));
@@ -209,6 +212,8 @@ public final class TrainManager {
                 }
             }
         }
+
+        if(!data.isEngineRunning()){targetSpeed=0;throttle=0;brake=data.isBrakeEngaged();}
 
         // 2. Smooth speed integration (acceleration / coasting / braking)
         double prevSpeed = data.getCurrentSpeed();
@@ -403,7 +408,7 @@ public final class TrainManager {
         tetherSleepingCat(level, data);
 
         // 5. Smokestack steam puffs & gentle rhythmic chug audio
-        if (data.hasCoal() && tickCounter % (Math.abs(speed) > 1.0 ? 2 : 6) == 0) {
+        if (data.isEngineRunning() && tickCounter % (Math.abs(speed) > 1.0 ? 2 : 6) == 0) {
             Vector3d stack = localToWorld(level, data,
                     TrainConstants.SMOKESTACK_X + 0.5,
                     TrainConstants.SMOKESTACK_Y + 0.85,
@@ -422,11 +427,11 @@ public final class TrainManager {
 
         // 6. Keep firebox LIT state matched with coal level
         if (tickCounter % 20 == 0) {
-            syncFireboxLitState(level, data, data.hasCoal());
+            syncFireboxLitState(level, data, data.isEngineRunning());
         }
 
         // 6b. Authentic synchronized Soviet ceiling bulb flickering with electrical buzz/spark audio
-        tickFlickeringLamps(level, data, speed);
+        if(data.isEngineRunning())tickFlickeringLamps(level, data, speed);
 
         // 7. Broadcast live telemetry to clients (smooth rotating 3D gauge needles)
         if (dirtyForSync || (Math.abs(speed) > 0.01 && tickCounter % 2 == 0) || tickCounter % 20 == 0) {
@@ -467,7 +472,7 @@ public final class TrainManager {
 
         boolean fireChug = false;
         if (railChugCooldown <= 0) {
-            fireChug = true;
+            fireChug = data.isEngineRunning();
             // Warm soft rhythmic steam locomotive "чух-чух" breathing along with throttle & wheel rhythm
             railChugCooldown = Math.max(13, (int) Math.round(31.0 - speedFrac * 18.0));
         } else {
@@ -824,7 +829,7 @@ public final class TrainManager {
             if (after > TrainConstants.LOW_FUEL_WARN_5_TICKS) {
                 lowFuel5Warned = false;
             }
-            syncFireboxLitState(level, data, true);
+            syncFireboxLitState(level, data, data.isEngineRunning());
             broadcastTrainState(level, data);
         }
         return added;
@@ -857,6 +862,7 @@ public final class TrainManager {
     }
 
     public static void syncFireboxLitState(ServerLevel level, TrainSavedData data, boolean lit) {
+        lit=lit&&data.isEngineRunning();
         if (!data.hasTrain()) {
             return;
         }

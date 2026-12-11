@@ -132,7 +132,7 @@ public class TrainFireboxBlock extends HorizontalDirectionalBlock {
         }
 
         if (consumed > 0) {
-            if (!state.getValue(LIT)) {
+            if (!state.getValue(LIT)&&com.snowyrails.train.TrainSavedData.get(serverLevel).isEngineRunning()) {
                 serverLevel.setBlock(pos, state.setValue(LIT, true), 3);
             }
             serverLevel.playSound(null, player.getX(), player.getY(), player.getZ(),

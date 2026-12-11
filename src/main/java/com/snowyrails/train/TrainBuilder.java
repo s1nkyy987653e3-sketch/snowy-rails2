@@ -180,6 +180,7 @@ public final class TrainBuilder {
         data.setBrakeEngaged(true);
         data.setCurrentSpeed(0.0);
         data.setCoalTicks(TrainConstants.STARTER_COAL_TICKS);
+        data.initializeEngineOff();
 
         int actualMinX = Integer.MAX_VALUE;
         int actualMinY = Integer.MAX_VALUE;
@@ -251,6 +252,7 @@ public final class TrainBuilder {
         RouteManager.initForNewTrain(level, originX, trackBedY, originZ);
 
         TrainManager.broadcastTrainState(level, data);
+        TrainPower.sync(level,data);
         BlockPos cabWorld = computeWorldPos(level, data, TrainConstants.CAB_TP_X, TrainConstants.CAB_TP_Y, TrainConstants.CAB_TP_Z);
         return new SpawnResult(assembledWithVS, data.getShipId(), cabWorld);
     }
@@ -732,6 +734,7 @@ public final class TrainBuilder {
                 ModBlocks.COAL_GAUGE.get().defaultBlockState()
                         .setValue(TrainGaugeBlock.FACING, Direction.NORTH));
 
+        b.set(TrainPower.KEY_X,TrainPower.KEY_Y,TrainPower.KEY_Z,ModBlocks.TRAIN_IGNITION.get().defaultBlockState());
         // Vintage round Soviet railway clock right between Speedometer & Coal Gauge!
         b.set(0, 3, 24, facing(ModBlocks.TRAIN_CLOCK.get(), Direction.NORTH));
         // Flickering cab console lamp directly above firebox

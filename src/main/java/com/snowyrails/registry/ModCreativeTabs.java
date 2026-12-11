@@ -25,6 +25,7 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.DUBLES_5000.get());
                         // Train tools & interactive blocks (Stage 4)
                         output.accept(ModItems.TRAIN_DEPLOYER.get());
+                        output.accept(ModItems.TRAIN_IGNITION.get());
                         output.accept(ModItems.THROTTLE_LEVER.get());
                         output.accept(ModItems.BRAKE_LEVER.get());
                         output.accept(ModItems.SPEEDOMETER.get());

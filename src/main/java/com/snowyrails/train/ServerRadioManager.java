@@ -74,6 +74,12 @@ public final class ServerRadioManager {
             return;
         }
 
+        if(!TrainPower.canUseDevice(level,pos)){
+            ModNetwork.sendToPlayer(sender,new com.snowyrails.network.RadioStateS2CPacket(pos.immutable(),false,(byte)0,"",true));
+            stopRadio(level,pos);
+            if(state.getValue(TrainRadioBlock.LIT))level.setBlock(pos,state.setValue(TrainRadioBlock.LIT,false),3);
+            return;
+        }
         boolean playing = msg.playing();
         byte builtinIdx = (byte) Math.max(0, Math.min(BUILTIN_STATION_COUNT - 1, msg.builtinIndex()));
         String customFile = RadioActionC2SPacket.sanitizeFileName(msg.customFile());

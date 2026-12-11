@@ -32,7 +32,9 @@ public record SyncColdDataS2CPacket(
                 data.isKnockedDown(),
                 data.getKnockdownTicksLeft(),
                 data.getReviveProgressTicks(),
-                com.snowyrails.world.StartingMansion.coolingTicks(player.serverLevel(),player.blockPosition())
+                com.snowyrails.train.TrainManager.isPlayerInsideTrain(player,player.serverLevel())
+                    ?com.snowyrails.train.TrainSavedData.get(player.serverLevel()).coolingTicks(player.serverLevel().getGameTime())
+                    :com.snowyrails.world.StartingMansion.coolingTicks(player.serverLevel(),player.blockPosition())
         );
     }
 

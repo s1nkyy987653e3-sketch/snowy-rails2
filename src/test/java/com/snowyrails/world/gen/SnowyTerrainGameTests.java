@@ -184,6 +184,36 @@ public class SnowyTerrainGameTests {
     }
 
     @GameTest(template="empty",timeoutTicks=100)
+    public static void trainIgnitionPowersLightsAndCooling(GameTestHelper helper){
+        var l=helper.getLevel();int ox=38016,by=180,oz=38120;
+        var d=new com.snowyrails.train.TrainSavedData();d.setShipOrigin(ox,by,oz);d.setHasTrain(true);d.setCoalTicks(4000);
+        var lamp=d.localToShipBlock(0,4,20);var head=d.localToShipBlock(0,3,29);
+        var radio=d.localToShipBlock(2,3,18);var tv=d.localToShipBlock(-2,3,5);
+        for(var p:new BlockPos[]{lamp,head,radio,tv,d.localToShipBlock(1,3,23)})l.getChunk(p.getX()>>4,p.getZ()>>4);
+        l.setBlock(lamp,ModBlocks.TRAIN_LAMP.get().defaultBlockState(),3);
+        l.setBlock(head,ModBlocks.TRAIN_HEADLIGHT.get().defaultBlockState(),3);
+        l.setBlock(radio,ModBlocks.TRAIN_RADIO.get().defaultBlockState().setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT,true),3);
+        l.setBlock(tv,ModBlocks.TRAIN_TV.get().defaultBlockState().setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT,true),3);
+        long now=l.getGameTime();int fuel=d.getCoalTicks();
+        d.setEngineOn(false,now);com.snowyrails.train.TrainPower.sync(l,d);
+        require(!d.isEngineRunning()&&d.coolingTicks(now)==1200&&d.coolingTicks(now+1199)==1&&d.coolingTicks(now+1200)==0,"train must cool for exactly60seconds");
+        d.setEngineOn(false,now+500);require(d.coolingTicks(now+500)==700,"repeated off extends heat grace");
+        require(d.getCoalTicks()==fuel,"power toggle consumed fuel");
+        for(var p:new BlockPos[]{lamp,head,radio,tv})require(l.getBlockState(p).getLightEmission()==0,"off train fixture emits light: "+p);
+        require(l.getBlockState(d.localToShipBlock(1,3,23)).is(ModBlocks.TRAIN_IGNITION.get()),"old train key retrofit missing");
+        var restored=com.snowyrails.train.TrainSavedData.load(d.save(new CompoundTag()));
+        require(!restored.isEngineOn()&&restored.coolingTicks(now+500)==700&&restored.getCoalTicks()==fuel,"engine/cooling/fuel state lost on save");
+        d.setEngineOn(true,now+700);com.snowyrails.train.TrainPower.sync(l,d);
+        require(d.isEngineRunning()&&d.coolingTicks(now+700)==0,"ignition failed to restore heat");
+        require(l.getBlockState(lamp).getLightEmission()>0&&l.getBlockState(head).getLightEmission()>0,"powered lamps did not restore");
+        require(!l.getBlockState(radio).getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT)
+                &&!l.getBlockState(tv).getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT),"media must remain manually off after restart");
+        var oldTag=d.save(new CompoundTag());oldTag.remove("EngineOn");oldTag.remove("TrainHeatUntil");
+        require(com.snowyrails.train.TrainSavedData.load(oldTag).isEngineOn(),"legacy running train migration changed");
+        succeedAndLog(helper,"trainIgnitionPowersLightsAndCooling");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
     public static void mansionRelightAndWindingApproach(GameTestHelper helper) {
         var level=helper.getLevel();int ox=34016,by=180,oz=33120;
         var route=new RouteSavedData();route.reset(ox,by,oz,level.getSeed(),false);

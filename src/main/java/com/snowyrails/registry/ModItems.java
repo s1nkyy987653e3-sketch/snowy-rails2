@@ -76,6 +76,7 @@ public final class ModItems {
     );
 
     public static final RegistryObject<Item> THROTTLE_LEVER = registerBlockItem("throttle_lever", ModBlocks.THROTTLE_LEVER);
+    public static final RegistryObject<Item> TRAIN_IGNITION = registerBlockItem("train_ignition", ModBlocks.TRAIN_IGNITION);
     public static final RegistryObject<Item> BRAKE_LEVER = registerBlockItem("brake_lever", ModBlocks.BRAKE_LEVER);
     public static final RegistryObject<Item> COFFEE_MUG = registerBlockItem("coffee_mug", ModBlocks.COFFEE_MUG);
     public static final RegistryObject<Item> SPEEDOMETER = registerBlockItem("speedometer", ModBlocks.SPEEDOMETER);

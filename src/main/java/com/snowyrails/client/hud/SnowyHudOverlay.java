@@ -698,7 +698,7 @@ public final class SnowyHudOverlay {
             HudTheme.drawIcon16(gg, panelX + 6, panelY + 5, iconU, iconV, contentAlpha);
 
             if (alphaByte >= 10) {
-                boolean cooling = self.cozyReason()==CozyReason.MANSION_COOLING;
+                boolean cooling = self.cozyReason()==CozyReason.MANSION_COOLING||self.cozyReason()==CozyReason.TRAIN_COOLING;
                 Component title = cooling?Component.translatable("hud.snowyrails.heat_leaving"):Component.translatable(isWarmingUp ? "hud.snowyrails.warming" : "hud.snowyrails.cozy");
                 Component reason = Component.translatable(self.cozyReason().getTranslationKey());
                 int titleCol = (alphaByte << 24) | (isWarmingUp ? 0xFFBC5A : 0xFFD26A);

@@ -45,6 +45,14 @@ public class TrainSavedData extends SavedData {
     private double currentSpeed = 0.0;
     private int coalTicks = TrainConstants.STARTER_COAL_TICKS;
     private boolean outOfCoalNotified = false;
+    private boolean engineOn=true; // Preserve running behavior for older saves.
+    private long heatUntil=0;
+    public boolean isEngineOn(){return engineOn;}
+    public boolean isEngineRunning(){return hasTrain&&engineOn&&hasCoal();}
+    public int coolingTicks(long now){return isEngineRunning()?0:(int)Math.max(0,Math.min(1200,heatUntil-now));}
+    public void setEngineOn(boolean on,long now){if(engineOn==on)return;engineOn=on;heatUntil=on?0:now+1200;setDirty();}
+    public void initializeEngineOff(){engineOn=false;heatUntil=0;setDirty();}
+
 
     @Nullable
     private UUID catUuid = null;
@@ -80,6 +88,8 @@ public class TrainSavedData extends SavedData {
         data.currentSpeed = tag.getDouble("CurrentSpeed");
         data.coalTicks = Math.max(0, Math.min(TrainConstants.MAX_COAL_TICKS, tag.getInt("CoalTicks")));
         data.outOfCoalNotified = tag.getBoolean("OutOfCoalNotified");
+        data.engineOn=!tag.contains("EngineOn")||tag.getBoolean("EngineOn");
+        data.heatUntil=tag.getLong("TrainHeatUntil");
         data.tvRetrofitVersion = tag.getInt("TvRetrofitVersion");
         if (tag.hasUUID("CatUuid")) {
             data.catUuid = tag.getUUID("CatUuid");
@@ -89,6 +99,8 @@ public class TrainSavedData extends SavedData {
 
     @Override
     public CompoundTag save(CompoundTag tag) {
+        tag.putBoolean("EngineOn",engineOn);
+        tag.putLong("TrainHeatUntil",heatUntil);
         tag.putBoolean("HasTrain", hasTrain);
         tag.putLong("ShipId", shipId);
         tag.putInt("TrackOriginX", trackOriginX);

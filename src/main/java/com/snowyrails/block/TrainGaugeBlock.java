@@ -42,7 +42,7 @@ public class TrainGaugeBlock extends HorizontalDirectionalBlock implements Entit
     public TrainGaugeBlock(GaugeKind kind, Properties properties) {
         super(properties);
         this.kind = kind;
-        this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH));
+        this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT,true));
     }
 
     public GaugeKind getKind() {
@@ -51,7 +51,7 @@ public class TrainGaugeBlock extends HorizontalDirectionalBlock implements Entit
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING);
+        builder.add(FACING,net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT);
     }
 
     @Override

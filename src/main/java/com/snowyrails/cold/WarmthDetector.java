@@ -57,6 +57,10 @@ public final class WarmthDetector {
     public static CozyReason detectCozyReason(ServerPlayer player) {
         ServerLevel level = player.serverLevel();
 
+        if(com.snowyrails.train.TrainManager.isPlayerInsideTrain(player,level)){
+            var train=com.snowyrails.train.TrainSavedData.get(level);
+            if(!train.isEngineRunning())return train.coolingTicks(level.getGameTime())>0?CozyReason.TRAIN_COOLING:CozyReason.NONE;
+        }
         if (CozyZoneRegistry.isInsideCozyZone(player, level)) {
             return CozyReason.TRAIN_AURA;
         }
