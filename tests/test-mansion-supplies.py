@@ -12,3 +12,6 @@ for t in ['MansionSuppliesV1','box.isEmpty()','contains("LootTable")','equals(or
 s=Path('src/main/java/com/snowyrails/cold/WarmthDetector.java').read_text()
 assert s.index('CozyZoneRegistry.isInsideCozyZone')<s.index('StartingMansion.lightsOff')<s.index('if (isNearHeatSource')
 print('Mansion supplies: clothing/currency/weapons/ammo/utilities, one-time non-destructive fill; 600 tick non-renewing grace, train refuge priority')
+
+s=Path("src/main/java/com/snowyrails/cold/ColdEventHandler.java").read_text()
+assert "warmingUp || data.getCozyReason()==CozyReason.MANSION_COOLING" in s # sync countdown even with a full cold gauge

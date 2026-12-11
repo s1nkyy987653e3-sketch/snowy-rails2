@@ -294,7 +294,7 @@ public final class ColdEventHandler {
             }
         }
 
-        if (forceSync || ((!data.isCozy() || warmingUp) && player.tickCount % 5 == 0)) {
+        if (forceSync || ((!data.isCozy() || warmingUp || data.getCozyReason()==CozyReason.MANSION_COOLING) && player.tickCount % 5 == 0)) {
             syncPlayerToAll(player, data);
         }
     }
