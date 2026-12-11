@@ -74,6 +74,10 @@ public final class TrainManager {
         ServerLevel overworld = event.getServer().getLevel(Level.OVERWORLD);
         if (overworld != null) {
             RouteManager.bootstrapFlatWorldIfNeeded(overworld);
+            if(SnowyPlainsChunkGenerator.isSnowyRailsWorld(overworld)){
+                var route=RouteManager.ensureInitialized(overworld,TrainSavedData.get(overworld));
+                com.snowyrails.world.StartingMansion.prepareArrival(overworld,route);
+            }
         }
     }
 

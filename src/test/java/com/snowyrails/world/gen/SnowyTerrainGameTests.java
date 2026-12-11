@@ -194,10 +194,11 @@ public class SnowyTerrainGameTests {
         for(int y=by-3;y<=by+24;y++)level.setBlock(new BlockPos(ox+x,y,oz+z),Blocks.SNOW_BLOCK.defaultBlockState(),2);
         int index=(x-com.snowyrails.world.MansionForestApproach.X0)*105+z-com.snowyrails.world.MansionForestApproach.Z0;
         require(com.snowyrails.world.MansionForestApproach.column(level,route,index),"loaded path column refused");
-        require(level.getBlockState(new BlockPos(ox+x,by,oz+z)).is(Blocks.DIRT_PATH)
-                ||level.getBlockState(new BlockPos(ox+x,by,oz+z)).is(Blocks.COARSE_DIRT),"hill not graded into mixed path");
+        require(level.getBlockState(new BlockPos(ox+x,by,oz+z)).is(Blocks.SNOW_BLOCK),"hill not graded into snowy opening");
+        level.setBlock(new BlockPos(ox+x,by,oz+z),Blocks.DIRT_PATH.defaultBlockState(),2);
         int pathIndex=(x+104)*40+z+8;
         require(com.snowyrails.world.MansionForestApproach.refreshPath(level,route,pathIndex),"path upgrade refused loaded column");
+        require(level.getBlockState(new BlockPos(ox+x,by,oz+z)).is(Blocks.SNOW_BLOCK),"old dirt trail not removed");
         var protectedPath=new BlockPos(ox+x+1,by,oz+z);
         level.setBlock(protectedPath,Blocks.DIAMOND_BLOCK.defaultBlockState(),2);
         com.snowyrails.world.MansionForestApproach.refreshPath(level,route,pathIndex+40);
@@ -206,6 +207,12 @@ public class SnowyTerrainGameTests {
         var chest=new BlockPos(ox+x+1,by+5,oz+z);level.setBlock(chest,Blocks.CHEST.defaultBlockState(),2);
         com.snowyrails.world.MansionForestApproach.column(level,route,index+105);
         require(level.getBlockState(chest).is(Blocks.CHEST),"grading deleted occupied column");
+        int tx=-153,tz=3;
+        clearFixtureBox(level,ox+tx-4,by-2,oz+tz-4,ox+tx+4,by+16,oz+tz+4);
+        for(int dx=-4;dx<=4;dx++)for(int dz=-4;dz<=4;dz++)
+            level.setBlock(new BlockPos(ox+tx+dx,by,oz+tz+dz),Blocks.SNOW_BLOCK.defaultBlockState(),2);
+        require(com.snowyrails.world.MansionForestApproach.tree(level,route,30),"dense tree chunk not ready");
+        require(level.getBlockState(new BlockPos(ox+tx,by+1,oz+tz)).is(Blocks.SPRUCE_LOG),"dense forest tree missing");
         for(int cx=Math.floorDiv(ox-139,16);cx<=Math.floorDiv(ox-105,16);cx++)
             for(int cz=Math.floorDiv(oz-18,16);cz<=Math.floorDiv(oz+18,16);cz++)level.getChunk(cx,cz);
         var lamp=new BlockPos(ox-120,by+4,oz);

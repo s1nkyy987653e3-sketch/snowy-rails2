@@ -27,42 +27,32 @@ public final class StartingMansion {
                 Math.abs(p.getX()-(route.getOriginX()+(MIN_X+MAX_X)/2))<128&&Math.abs(p.getZ()-route.getOriginZ())<100))return;
         if(buildStep(level,route,64)) {
             MansionEntryRelight.visit(level,route);
-            var saved=progress(level);var state=saved.sites.getCompound(key(route));
-            int column=state.getInt("ForestApproachColumn");
-            long deadline=System.nanoTime()+12_000_000L;
-            for(int n=0;n<2048&&System.nanoTime()<deadline&&column<MansionForestApproach.COLUMNS;n++) {
-                if(!MansionForestApproach.column(level,route,column))break;
-                column++;
-            }
-            state.putInt("ForestApproachColumn",column);
-            if(column==MansionForestApproach.COLUMNS) {
-                int tree=state.getInt("ForestApproachTree");
-                for(int n=0;n<48&&System.nanoTime()<deadline&&tree<MansionForestApproach.TREES;n++) {
-                    if(!MansionForestApproach.tree(level,route,tree))break;tree++;
-                }
-                state.putInt("ForestApproachTree",tree);
-            }
-            if(column==MansionForestApproach.COLUMNS){
-                int path=state.getInt("SmoothApproachPathColumn");
-                for(int n=0;n<1024&&System.nanoTime()<deadline&&path<MansionForestApproach.PATH_COLUMNS;n++){
-                    if(!MansionForestApproach.refreshPath(level,route,path))break;
-                    path++;
-                }
-                state.putInt("SmoothApproachPathColumn",path);
-            }
-            saved.sites.put(key(route),state);saved.setDirty();
+
         }
     }
     /** Ensure house on every login, independently of player flags. Completed plots are never reloaded/rebuilt. */
     public static boolean prepareArrival(ServerLevel level,RouteSavedData route) {
         if(!route.isInitialized())return false;
-        if(progress(level).sites.getCompound(key(route)).getBoolean("Complete"))return buildStep(level,route,1);
+        if(progress(level).sites.getCompound(key(route)).getBoolean("Complete")){
+            boolean done=buildStep(level,route,1);
+            if(done)prepareForest(level,route);
+            return done;
+        }
         for(int x=Math.floorDiv(route.getOriginX()+MIN_X-MARGIN,16);x<=Math.floorDiv(route.getOriginX()+MAX_X+MARGIN,16);x++)
             for(int z=Math.floorDiv(route.getOriginZ()+MIN_Z-MARGIN,16);z<=Math.floorDiv(route.getOriginZ()+MAX_Z+MARGIN,16);z++)level.getChunk(x,z);
         boolean done=false;
         for(int n=0;n<64&&!done;n++)done=buildStep(level,route,128);
+        if(done)prepareForest(level,route);
         if(done)level.setDefaultSpawnPos(new BlockPos(route.getOriginX()+SPAWN_X,route.getBedY()+1,route.getOriginZ()-1),90F);
         return done;
+    }
+    /** One-time synchronous preparation before login/arrival, never grown in gameplay ticks. */
+    private static void prepareForest(ServerLevel level,RouteSavedData route){
+        var saved=progress(level);var state=saved.sites.getCompound(key(route));
+        if(state.getInt("DenseSnowForestVersion")>=1)return;
+        MansionForestApproach.prepareComplete(level,route,state.getInt("ForestApproachColumn"));
+        state.putInt("DenseSnowForestVersion",1);
+        saved.sites.put(key(route),state);saved.setDirty();
     }
     private static boolean loaded(ServerLevel l,RouteSavedData r) {
         for(int x=Math.floorDiv(r.getOriginX()+MIN_X-MARGIN,16);x<=Math.floorDiv(r.getOriginX()+MAX_X+MARGIN,16);x++)

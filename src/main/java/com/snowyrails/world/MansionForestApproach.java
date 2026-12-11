@@ -37,10 +37,6 @@ public final class MansionForestApproach {
         return true;
     }
     private static BlockState surface(int x,int z,double distance){
-        double width=MansionApproachMath.pathWidth(x);
-        int hash=Math.floorMod(x*7349+z*9151,17);
-        if(distance<width-.45)return (hash<3?Blocks.COARSE_DIRT:Blocks.DIRT_PATH).defaultBlockState();
-        if(distance<width && hash<10)return Blocks.COARSE_DIRT.defaultBlockState();
         return Blocks.SNOW_BLOCK.defaultBlockState();
     }
     /** Resurface only our old/new corridor at the known grade, preserving builds and excavations. */
@@ -61,28 +57,39 @@ public final class MansionForestApproach {
     public static final int PATH_COLUMNS=93*40;
     /** Trees are added only after grading, so later columns cannot cut our own trees. */
     public static boolean tree(ServerLevel l,RouteSavedData r,int index){
-        int x=X0+4+(index/14)*7,z=-46+(index%14)*7;
+        int row=index/20,col=index%20;
+        int x=X0+4+row*5+Math.floorMod(row*17+col*11,3)-1,z=-48+col*5+Math.floorMod(row*7+col*13,3)-1;
         if(x>X1-4)return true;
         // Dense staggered screen across the straight line to train; path bends around its north end.
         boolean screen=x>=-62&&x<=-48&&z>=-18&&z<=11;
-        boolean ring=houseDistance(x,z)>6&&houseDistance(x,z)<23;
-        if(!(screen||ring)||pathDistance(x,z)<7)return true;
+        boolean ring=houseDistance(x,z)>5&&houseDistance(x,z)<40;
+        if(!(screen||ring)||pathDistance(x,z)<5)return true;
         int wx=r.getOriginX()+x,wz=r.getOriginZ()+z;
         for(int dx=-3;dx<=3;dx++)for(int dz=-3;dz<=3;dz++)if(!l.hasChunkAt(new BlockPos(wx+dx,r.getBedY(),wz+dz))){l.getChunk((wx+dx)>>4,(wz+dz)>>4);return false;}
         int ground=l.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,wx,wz)-1;
         if(!natural(l.getBlockState(new BlockPos(wx,ground,wz)))||Math.abs(ground-r.getBedY())>10)return true;
-        int height=8+Math.floorMod(x*31+z*17,4);
+        int height=9+Math.floorMod(x*31+z*17,5);
         for(int dy=1;dy<=height;dy++)for(int dx=-3;dx<=3;dx++)for(int dz=-3;dz<=3;dz++){
             var p=new BlockPos(wx+dx,ground+dy,wz+dz);var s=l.getBlockState(p);
             if(l.getBlockEntity(p)!=null||!s.isAir()&&!s.is(Blocks.SNOW)&&!s.is(BlockTags.LEAVES))return true;
         }
         for(int dy=2;dy<=height;dy++){
             int radius=dy>=height-1?1:dy%2==0?3:2;
-            for(int dx=-radius;dx<=radius;dx++)for(int dz=-radius;dz<=radius;dz++)if(Math.abs(dx)+Math.abs(dz)<=radius+1)
+            for(int dx=-radius;dx<=radius;dx++)for(int dz=-radius;dz<=radius;dz++)if(Math.abs(dx)+Math.abs(dz)<=radius+1&&pathDistance(x+dx,z+dz)>2.2)
                 l.setBlock(new BlockPos(wx+dx,ground+dy,wz+dz),Blocks.SPRUCE_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT,true),2|16);
         }
         for(int dy=1;dy<height;dy++)l.setBlock(new BlockPos(wx,ground+dy,wz),Blocks.SPRUCE_LOG.defaultBlockState(),2|16);
         return true;
     }
-    public static final int TREES=((X1-X0)/7+1)*14;
+    public static final int TREES=((X1-X0)/5+1)*20;
+    /** All chunks and all edits complete before the player receives this prepared area. */
+    public static void prepareComplete(ServerLevel l,RouteSavedData r,int oldColumns){
+        for(int cx=Math.floorDiv(r.getOriginX()+X0-3,16);cx<=Math.floorDiv(r.getOriginX()+X1+3,16);cx++)
+            for(int cz=Math.floorDiv(r.getOriginZ()+Z0-3,16);cz<=Math.floorDiv(r.getOriginZ()+Z1+3,16);cz++)l.getChunk(cx,cz);
+        // Completed legacy columns are already graded; avoid re-sculpting them around trees/edits.
+        for(int i=Math.max(0,Math.min(oldColumns,COLUMNS));i<COLUMNS;i++)
+            if(!column(l,r,i))throw new IllegalStateException("Forest grade chunk not ready");
+        for(int i=0;i<PATH_COLUMNS;i++)if(!refreshPath(l,r,i))throw new IllegalStateException("Snow corridor chunk not ready");
+        for(int i=0;i<TREES;i++)if(!tree(l,r,i))throw new IllegalStateException("Dense forest chunk not ready");
+    }
 }
