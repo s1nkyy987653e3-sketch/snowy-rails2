@@ -20,7 +20,7 @@ public final class MansionEntryRelight {
         for(var p:level.players())if(StartingMansion.contains(route,p.blockPosition()))now.add(p.getUUID());
         var previous=INSIDE.put(level,now);
         if(now.isEmpty()||previous!=null&&previous.containsAll(now)||PENDING.containsKey(level)||StartingMansion.lightsOff(level))return;
-        refresh(level,route);
+        if(!refresh(level,route))INSIDE.put(level,previous==null?new HashSet<>():previous); // retry as remaining chunks arrive
     }
     public static boolean refresh(ServerLevel level,RouteSavedData route){
         if(PENDING.containsKey(level)||StartingMansion.lightsOff(level))return false;
