@@ -46,3 +46,6 @@ runpy.run_path(str(Path(__file__).with_name('attach-weapon-muzzle.py')),run_name
 
 # Retain the selected detailed pistol finish after base survival/FX regeneration.
 runpy.run_path(str(Path(__file__).with_name("detail-scrap-pistol.py")),run_name="__main__")
+
+# Reapply the selected hunting-rifle detail finish after base/FX regeneration.
+runpy.run_path(str(Path(__file__).with_name("detail-hunting-rifle.py")),run_name="__main__")
