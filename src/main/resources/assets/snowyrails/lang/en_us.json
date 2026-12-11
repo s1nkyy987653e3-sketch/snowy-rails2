@@ -773,5 +773,6 @@
   "item.snowyrails.lemonade": "Snowball lemonade",
   "item.snowyrails.apple_juice": "Apple juice",
   "item.snowyrails.black_tea": "Black tea flask",
-  "item.snowyrails.milk_coffee": "Milk coffee"
+  "item.snowyrails.milk_coffee": "Milk coffee",
+  "key.snowyrails.aim": "Hold: weapon aim"
 }

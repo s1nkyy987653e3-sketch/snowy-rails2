@@ -1,7 +1,8 @@
 {
   "textures": {
     "0": "snowyrails:item/gun_atlas",
-    "particle": "snowyrails:item/gun_atlas"
+    "particle": "snowyrails:item/gun_atlas",
+    "survival": "snowyrails:item/survival_weapon_detail"
   },
   "elements": [
     {
@@ -1916,6 +1917,686 @@
           "texture": "#0"
         }
       }
+    },
+    {
+      "from": [
+        6.6,
+        7,
+        0
+      ],
+      "to": [
+        9.4,
+        9.3,
+        0.55
+      ],
+      "faces": {
+        "north": {
+          "texture": "#survival",
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ]
+        },
+        "south": {
+          "texture": "#survival",
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ]
+        },
+        "east": {
+          "texture": "#survival",
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ]
+        },
+        "west": {
+          "texture": "#survival",
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ]
+        },
+        "up": {
+          "texture": "#survival",
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ]
+        },
+        "down": {
+          "texture": "#survival",
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        6.6,
+        7,
+        3.5
+      ],
+      "to": [
+        9.4,
+        9.3,
+        4.05
+      ],
+      "faces": {
+        "north": {
+          "texture": "#survival",
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ]
+        },
+        "south": {
+          "texture": "#survival",
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ]
+        },
+        "east": {
+          "texture": "#survival",
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ]
+        },
+        "west": {
+          "texture": "#survival",
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ]
+        },
+        "up": {
+          "texture": "#survival",
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ]
+        },
+        "down": {
+          "texture": "#survival",
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        7.45,
+        10.4,
+        1
+      ],
+      "to": [
+        8.55,
+        11,
+        1.6
+      ],
+      "faces": {
+        "north": {
+          "texture": "#survival",
+          "uv": [
+            0,
+            8,
+            8,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#survival",
+          "uv": [
+            0,
+            8,
+            8,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#survival",
+          "uv": [
+            0,
+            8,
+            8,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#survival",
+          "uv": [
+            0,
+            8,
+            8,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#survival",
+          "uv": [
+            0,
+            8,
+            8,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#survival",
+          "uv": [
+            0,
+            8,
+            8,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        6.9,
+        10.2,
+        10
+      ],
+      "to": [
+        7.4,
+        11,
+        10.8
+      ],
+      "faces": {
+        "north": {
+          "texture": "#survival",
+          "uv": [
+            0,
+            8,
+            8,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#survival",
+          "uv": [
+            0,
+            8,
+            8,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#survival",
+          "uv": [
+            0,
+            8,
+            8,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#survival",
+          "uv": [
+            0,
+            8,
+            8,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#survival",
+          "uv": [
+            0,
+            8,
+            8,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#survival",
+          "uv": [
+            0,
+            8,
+            8,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        8.6,
+        10.2,
+        10
+      ],
+      "to": [
+        9.1,
+        11,
+        10.8
+      ],
+      "faces": {
+        "north": {
+          "texture": "#survival",
+          "uv": [
+            0,
+            8,
+            8,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#survival",
+          "uv": [
+            0,
+            8,
+            8,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#survival",
+          "uv": [
+            0,
+            8,
+            8,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#survival",
+          "uv": [
+            0,
+            8,
+            8,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#survival",
+          "uv": [
+            0,
+            8,
+            8,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#survival",
+          "uv": [
+            0,
+            8,
+            8,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        9.1,
+        8.5,
+        11
+      ],
+      "to": [
+        11,
+        9.1,
+        11.6
+      ],
+      "faces": {
+        "north": {
+          "texture": "#survival",
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ]
+        },
+        "south": {
+          "texture": "#survival",
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ]
+        },
+        "east": {
+          "texture": "#survival",
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ]
+        },
+        "west": {
+          "texture": "#survival",
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ]
+        },
+        "up": {
+          "texture": "#survival",
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ]
+        },
+        "down": {
+          "texture": "#survival",
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        10.4,
+        7.8,
+        10.8
+      ],
+      "to": [
+        11.3,
+        9.4,
+        11.8
+      ],
+      "faces": {
+        "north": {
+          "texture": "#survival",
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ]
+        },
+        "south": {
+          "texture": "#survival",
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ]
+        },
+        "east": {
+          "texture": "#survival",
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ]
+        },
+        "west": {
+          "texture": "#survival",
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ]
+        },
+        "up": {
+          "texture": "#survival",
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ]
+        },
+        "down": {
+          "texture": "#survival",
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        6.65,
+        6.1,
+        15
+      ],
+      "to": [
+        9.35,
+        6.5,
+        15.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#survival",
+          "uv": [
+            0,
+            8,
+            8,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#survival",
+          "uv": [
+            0,
+            8,
+            8,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#survival",
+          "uv": [
+            0,
+            8,
+            8,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#survival",
+          "uv": [
+            0,
+            8,
+            8,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#survival",
+          "uv": [
+            0,
+            8,
+            8,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#survival",
+          "uv": [
+            0,
+            8,
+            8,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        6.65,
+        6.1,
+        16
+      ],
+      "to": [
+        9.35,
+        6.5,
+        16.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#survival",
+          "uv": [
+            0,
+            8,
+            8,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#survival",
+          "uv": [
+            0,
+            8,
+            8,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#survival",
+          "uv": [
+            0,
+            8,
+            8,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#survival",
+          "uv": [
+            0,
+            8,
+            8,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#survival",
+          "uv": [
+            0,
+            8,
+            8,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#survival",
+          "uv": [
+            0,
+            8,
+            8,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        6.65,
+        6.1,
+        17
+      ],
+      "to": [
+        9.35,
+        6.5,
+        17.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#survival",
+          "uv": [
+            0,
+            8,
+            8,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#survival",
+          "uv": [
+            0,
+            8,
+            8,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#survival",
+          "uv": [
+            0,
+            8,
+            8,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#survival",
+          "uv": [
+            0,
+            8,
+            8,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#survival",
+          "uv": [
+            0,
+            8,
+            8,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#survival",
+          "uv": [
+            0,
+            8,
+            8,
+            16
+          ]
+        }
+      }
     }
   ],
   "display": {
@@ -1956,7 +2637,7 @@
     "firstperson_righthand": {
       "rotation": [
         2,
-        6,
+        5,
         0
       ],
       "translation": [
@@ -1965,15 +2646,15 @@
         -2.5
       ],
       "scale": [
-        0.76,
-        0.76,
-        0.76
+        0.73,
+        0.73,
+        0.73
       ]
     },
     "firstperson_lefthand": {
       "rotation": [
         2,
-        6,
+        -5,
         0
       ],
       "translation": [
@@ -1982,9 +2663,9 @@
         -2.5
       ],
       "scale": [
-        0.76,
-        0.76,
-        0.76
+        0.73,
+        0.73,
+        0.73
       ]
     },
     "ground": {
@@ -2038,5 +2719,6 @@
         0.55
       ]
     }
-  }
+  },
+  "snowyrails_survival_v1": true
 }

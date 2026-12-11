@@ -773,5 +773,6 @@
   "item.snowyrails.lemonade": "Лимонад «Снежок»",
   "item.snowyrails.apple_juice": "Яблочный сок",
   "item.snowyrails.black_tea": "Чёрный чай в термосе",
-  "item.snowyrails.milk_coffee": "Кофе с молоком"
+  "item.snowyrails.milk_coffee": "Кофе с молоком",
+  "key.snowyrails.aim": "Удерживать: прицеливание оружием"
 }

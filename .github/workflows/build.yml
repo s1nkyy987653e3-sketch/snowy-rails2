@@ -61,6 +61,9 @@ jobs:
       - name: Check radio distance, filtering and audio-stream lifecycle
         run: bash tests/test-radio-acoustics.sh
 
+      - name: Check first-person weapon presentation
+        run: python3 tests/test-weapon-presentation.py
+
       - name: Check photographed rural furniture and drinks
         run: python3 tests/test-rural-refinements.py
 

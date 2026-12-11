@@ -45,3 +45,7 @@ for lang in ['ru_ru','en_us']:
  data['tooltip.snowyrails.gun.full_auto']='Удерживай ПКМ: автоматический огонь · 600 выстр./мин' if lang=='ru_ru' else 'Hold right-click: full auto · 600 rounds/min'
  p.write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n')
 print('Automatic rifle:',len(e),'model parts')
+
+# Keep selected original survival-weapon details after regeneration.
+import runpy
+runpy.run_path(str(Path(__file__).with_name("refine-survival-weapons.py")),run_name="__main__")
