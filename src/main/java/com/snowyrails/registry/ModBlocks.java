@@ -100,6 +100,10 @@ public final class ModBlocks {
             final var properties=props;
             result.put(name,BLOCKS.register("holiday_"+name,()->new com.snowyrails.block.HouseDetailBlock(name,properties)));
         }
+        for(String color:new String[]{"red","green"}) {
+            result.put("rug_"+color+"_block",BLOCKS.register("holiday_rug_"+color+"_block",()->
+                    new com.snowyrails.block.CarpetFloorBlock(BlockBehaviour.Properties.copy(Blocks.RED_WOOL))));
+        }
         return java.util.Collections.unmodifiableMap(result);
     }
     public static final java.util.Map<String,RegistryObject<Block>> MANSION_FIXTURES=registerMansionFixtures();

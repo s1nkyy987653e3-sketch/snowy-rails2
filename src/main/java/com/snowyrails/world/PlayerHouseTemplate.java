@@ -50,6 +50,39 @@ public final class PlayerHouseTemplate {
         if(x<0||x>=WIDTH||y<0||y>=HEIGHT||z<0||z>=LENGTH)throw new IllegalArgumentException("House coordinate outside export");
         return palette[blocks[x+z*WIDTH+y*WIDTH*LENGTH]];
     }
+    // Five complete rectangular rug footprints in the player's export. Floor Y is one
+    // below the thin carpet. Include furniture holes, not merely visible carpet cells.
+    public static final int[][] CARPET_AREAS={
+            {2,7,13,23,32,0},{2,23,30,23,32,0},
+            {2,15,21,25,32,1},{2,9,16,17,19,1},{8,11,15,17,20,1}};
+    public BlockState placementState(int x,int y,int z) {
+        for(var area:CARPET_AREAS)if(y==area[0]&&x>=area[1]&&x<=area[2]&&z>=area[3]&&z<=area[4]) {
+            String name="rug_"+(area[5]==0?"red":"green");
+            var thin=com.snowyrails.registry.ModBlocks.HOUSE_DETAILS.get(name).get();
+            var facing=net.minecraft.core.Direction.NORTH;int closest=Integer.MAX_VALUE;
+            for(int u=area[1];u<=area[2];u++)for(int v=area[3];v<=area[4];v++) {
+                int distance=Math.abs(x-u)+Math.abs(z-v);var above=state(u,y+1,v);
+                if(distance<closest&&above.is(thin)) {
+                    closest=distance;facing=above.getValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING);
+                }
+            }
+            return com.snowyrails.registry.ModBlocks.HOUSE_DETAILS.get(name+"_block").get().defaultBlockState()
+                    .setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING,facing);
+        }
+        return state(x,y,z);
+    }
+    /** Non-destructive one-time existing-house upgrade: only original floor + unchanged above. */
+    public boolean applyCarpetBackingIfLoaded(ServerLevel level,int ox,int by,int oz) {
+        for(var area:CARPET_AREAS)for(int x=area[1];x<=area[2];x++)for(int z=area[3];z<=area[4];z++)
+            if(!level.hasChunkAt(new BlockPos(ox+x,by+area[0],oz+z)))return false;
+        for(var area:CARPET_AREAS)for(int x=area[1];x<=area[2];x++)for(int z=area[3];z<=area[4];z++) {
+            int y=area[0];var pos=new BlockPos(ox+x,by+y,oz+z);
+            if(level.getBlockEntity(pos)==null&&level.getBlockState(pos).equals(state(x,y,z))
+                    &&level.getBlockState(pos.above()).equals(state(x,y+1,z)))
+                level.setBlock(pos,placementState(x,y,z),2|16);
+        }
+        return true;
+    }
     public void restoreBlockEntities(ServerLevel level,int ox,int by,int oz) {
         for(int i=0;i<blockEntities.size();i++) {
             var entry=blockEntities.getCompound(i);var p=entry.getIntArray("pos");

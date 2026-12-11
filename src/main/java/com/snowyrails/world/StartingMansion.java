@@ -30,7 +30,7 @@ public final class StartingMansion {
     /** Ensure house on every login, independently of player flags. Completed plots are never reloaded/rebuilt. */
     public static boolean prepareArrival(ServerLevel level,RouteSavedData route) {
         if(!route.isInitialized())return false;
-        if(progress(level).sites.getCompound(key(route)).getBoolean("Complete"))return true;
+        if(progress(level).sites.getCompound(key(route)).getBoolean("Complete"))return buildStep(level,route,1);
         for(int x=Math.floorDiv(route.getOriginX()+MIN_X-MARGIN,16);x<=Math.floorDiv(route.getOriginX()+MAX_X+MARGIN,16);x++)
             for(int z=Math.floorDiv(route.getOriginZ()+MIN_Z-MARGIN,16);z<=Math.floorDiv(route.getOriginZ()+MAX_Z+MARGIN,16);z++)level.getChunk(x,z);
         boolean done=false;
@@ -57,7 +57,13 @@ public final class StartingMansion {
     }
     public static boolean buildStep(ServerLevel level,RouteSavedData route,int budget) {
         var progress=progress(level);var state=progress.sites.getCompound(key(route));
-        if(state.getBoolean("Complete"))return true;
+        if(state.getBoolean("Complete")) {
+            if(state.getInt("CarpetBackingVersion")<1&&PlayerHouseTemplate.load(level).applyCarpetBackingIfLoaded(level,
+                    route.getOriginX()+MIN_X,route.getBedY()-PlayerHouseTemplate.GROUND_LAYER,route.getOriginZ()+MIN_Z)) {
+                state.putInt("CarpetBackingVersion",1);progress.sites.put(key(route),state);progress.setDirty();
+            }
+            return true;
+        }
         // An old partial build is also a protected old site, not permission to bulldoze it.
         if(state.getBoolean("Checked")&&state.getInt("PlayerTemplateVersion")==0)return false;
         if(!loaded(level,route))return false;
@@ -86,13 +92,13 @@ public final class StartingMansion {
                 var p=new BlockPos(ox+x,by+y,oz+z);
                 // Explicit replacement removes old furniture inventories, with no item duplication.
                 if(level.getBlockEntity(p)!=null)level.removeBlockEntity(p);
-                level.setBlock(p,template.state(x-MIN_X,y+PlayerHouseTemplate.GROUND_LAYER,z-MIN_Z),2|16);
+                level.setBlock(p,template.placementState(x-MIN_X,y+PlayerHouseTemplate.GROUND_LAYER,z-MIN_Z),2|16);
             }
         }
         state.putInt("Column",column);
         if(column==COLUMNS) {
             template.restoreBlockEntities(level,ox+MIN_X,by-PlayerHouseTemplate.GROUND_LAYER,oz+MIN_Z);
-            state.putInt("PlayerTemplateVersion",1);state.putBoolean("Complete",true);
+            state.putInt("PlayerTemplateVersion",1);state.putInt("CarpetBackingVersion",1);state.putBoolean("Complete",true);
         }
         progress.sites.put(key(route),state);progress.setDirty();return state.getBoolean("Complete");
     }

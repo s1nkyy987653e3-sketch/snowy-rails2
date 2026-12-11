@@ -215,7 +215,7 @@ public class SnowyTerrainGameTests {
         int entities=0;
         for(int x=0;x<35;x++)for(int z=0;z<37;z++)for(int y=0;y<29;y++) {
             var pos=new BlockPos(ox-139+x,by-2+y,oz-18+z);
-            require(level.getBlockState(pos).equals(template.state(x,y,z)),"schematic mismatch at "+x+","+y+","+z);
+            require(level.getBlockState(pos).equals(template.placementState(x,y,z)),"schematic mismatch at "+x+","+y+","+z);
             var be=level.getBlockEntity(pos);
             if(be!=null) {
                 entities++;
@@ -223,6 +223,26 @@ public class SnowyTerrainGameTests {
             }
         }
         require(entities==67,"not all 67 exported block entities restored: "+entities);
+        int backingCount=0,furnitureCount=0;
+        for(var area:com.snowyrails.world.PlayerHouseTemplate.CARPET_AREAS)
+            for(int x=area[1];x<=area[2];x++)for(int z=area[3];z<=area[4];z++) {
+                int y=area[0];var pos=new BlockPos(ox-139+x,by-2+y,oz-18+z);
+                require(level.getBlockState(pos).isCollisionShapeFullBlock(level,pos),"carpet backing isn't a full solid block");
+                if(template.state(x,y+1,z).getBlock() instanceof com.snowyrails.block.TrainChairBlock)furnitureCount++;
+                backingCount++;
+            }
+        require(backingCount==250&&furnitureCount>0,"rug areas missing full backing below furniture");
+        // Simulate an existing pre-upgrade floor. Do not move furniture or overwrite floor edits.
+        for(var area:com.snowyrails.world.PlayerHouseTemplate.CARPET_AREAS)
+            for(int x=area[1];x<=area[2];x++)for(int z=area[3];z<=area[4];z++)
+                level.setBlock(new BlockPos(ox-139+x,by-2+area[0],oz-18+z),template.state(x,area[0],z),2);
+        var preservedFloor=new BlockPos(ox-139+7,by,oz-18+23);
+        level.setBlock(preservedFloor,Blocks.DIAMOND_BLOCK.defaultBlockState(),2);
+        require(template.applyCarpetBackingIfLoaded(level,ox-139,by-2,oz-18),"existing floor upgrade refused loaded house");
+        require(level.getBlockState(preservedFloor).is(Blocks.DIAMOND_BLOCK),"carpet migration overwrote floor edit");
+        var underSofa=new BlockPos(ox-139+16,by,oz-18+31);
+        require(level.getBlockState(underSofa).equals(template.placementState(16,2,31)),"existing sofa footprint not filled");
+        require(level.getBlockState(underSofa.above()).equals(template.state(16,3,31)),"carpet migration changed furniture");
         require(level.getBlockState(new BlockPos(ox-111,by+1,oz-1)).is(Blocks.DARK_OAK_DOOR),"copied entrance lost its position");
         var edit=new BlockPos(ox-120,by+2,oz);level.setBlock(edit,Blocks.DIAMOND_BLOCK.defaultBlockState(),2);
         require(com.snowyrails.world.StartingMansion.buildStep(level,route,128)&&level.getBlockState(edit).is(Blocks.DIAMOND_BLOCK),"completed copy overwrote player edit");
