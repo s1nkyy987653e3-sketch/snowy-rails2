@@ -87,7 +87,7 @@ public class GunItem extends Item {
         player.getCooldowns().addCooldown(this, cooldownTicks);
 
         if(player instanceof net.minecraft.server.level.ServerPlayer shooter)
-            com.snowyrails.network.ModNetwork.sendToPlayer(shooter,new com.snowyrails.network.WeaponShotS2CPacket());
+            com.snowyrails.network.ModNetwork.sendToTrackingAndSelf(shooter,new com.snowyrails.network.WeaponShotS2CPacket(shooter.getId()));
         ServerLevel serverLevel = (ServerLevel) level;
         boolean rapid=cooldownTicks<=2;
         Vec3 eye = player.getEyePosition();
@@ -120,10 +120,7 @@ public class GunItem extends Item {
 
         Vec3 tracerEnd = entityHitPoint != null ? entityHitPoint : hitPos;
 
-        // Original short muzzle flash and powder smoke; no vanilla firework/crit trail.
-        Vec3 muzzle = eye.add(look.scale(0.85)).add(0.0, -0.08, 0.0);
-        serverLevel.sendParticles(com.snowyrails.registry.ModWeaponParticles.FLASH.get(),muzzle.x,muzzle.y,muzzle.z,1,0,0,0,0);
-        serverLevel.sendParticles(com.snowyrails.registry.ModWeaponParticles.POWDER.get(),muzzle.x,muzzle.y,muzzle.z,2,.025,.025,.025,.01);
+        // Muzzle effects are attached item-model geometry, never free world particles.
         serverLevel.playSound(null,player.getX(),player.getY(),player.getZ(),com.snowyrails.registry.ModSounds.WEAPON_SHOT.get(),SoundSource.PLAYERS,rapid?.55F:.8F,soundPitch);
 
         // 5. Apply damage / impact

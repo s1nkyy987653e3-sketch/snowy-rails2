@@ -15,3 +15,20 @@ for n in ['weapon_flash','weapon_powder','weapon_dust']:
  p=Path(f'src/main/resources/assets/snowyrails/particles/{n}.json');assert json.loads(p.read_text())['textures']==['snowyrails:'+n]
 for n in ['weapon_shot','weapon_dry']:assert Path(f'src/main/resources/assets/snowyrails/sounds/{n}.ogg').read_bytes()[:4]==b'OggS'
 print('LMB authoritative fire/RMB aim; no vanilla shooting VFX/hit chimes; synchronized equip arms and confirmed-shot-only cosmetic recoil')
+# Muzzle flash must follow baked weapon transforms, never leave an eye-position particle behind.
+assert 'sendParticles(com.snowyrails.registry.ModWeaponParticles.FLASH' not in gun
+assert 'sendParticles(com.snowyrails.registry.ModWeaponParticles.POWDER' not in gun
+r=Path('src/main/resources/assets/snowyrails/models/item')
+for name,y,z in [('scrap_pistol',9.95,-1),('hunting_rifle',9.3,-10.5),('automatic_rifle',7.65,-8)]:
+ base=json.loads((r/f'{name}.json').read_text());firing=json.loads((r/f'{name}_firing.json').read_text())
+ assert base['overrides'][0]['predicate']=={'snowyrails:muzzle_flash':1}
+ assert firing['display']==base['display']
+ assert firing['elements'][:-3]==base['elements']
+ assert 'overrides' not in firing
+ flash=firing['elements'][-3:]
+ assert flash[0]['to'][2]>z and flash[0]['from'][2]<z
+ assert flash[1]['to'][2]>=flash[0]['from'][2] and flash[2]['to'][2]>=flash[1]['from'][2]
+ assert abs(flash[0]['from'][1]-(y-.5))<.001
+state=(root/'client/ClientMuzzleFlash.java').read_text()
+for check in ['mc.level.getGameTime()+2','stack!=entity.getMainHandItem()','shot.stack()==stack','SHOTS.clear()','ItemProperties.register']:assert check in state
+print('Muzzle regression: no free muzzle particles; barrel-local flash matches all weapon transforms and expires after two ticks')

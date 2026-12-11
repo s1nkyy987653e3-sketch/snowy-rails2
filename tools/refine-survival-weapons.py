@@ -39,3 +39,7 @@ for name in ['scrap_pistol','hunting_rifle','automatic_rifle']:
   m['display']['firstperson_'+hand+'hand']['scale']=[.78 if name=='scrap_pistol'else .73]*3
  m['snowyrails_survival_v1']=True;p.write_text(json.dumps(m,indent=2)+'\n')
  print(name,len(m['elements']),'parts')
+
+# Firing variant must inherit the latest weapon geometry/display transforms.
+import runpy
+runpy.run_path(str(Path(__file__).with_name('attach-weapon-muzzle.py')),run_name='__main__')

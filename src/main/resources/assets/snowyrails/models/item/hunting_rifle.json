@@ -2720,5 +2720,13 @@
       ]
     }
   },
-  "snowyrails_survival_v1": true
+  "snowyrails_survival_v1": true,
+  "overrides": [
+    {
+      "predicate": {
+        "snowyrails:muzzle_flash": 1
+      },
+      "model": "snowyrails:item/hunting_rifle_firing"
+    }
+  ]
 }
