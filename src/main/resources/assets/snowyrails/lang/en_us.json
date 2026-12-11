@@ -81,7 +81,7 @@
   "tooltip.snowyrails.weapon.scrap_pistol": "Compact sidearm. Quick fire & headshot bonus.",
   "tooltip.snowyrails.weapon.hunting_rifle": "Long-range bolt-action rifle. Deadly headshots.",
   "tooltip.snowyrails.gun.damage": "Damage: %1$s | Range: %2$sm (headshot bonus)",
-  "tooltip.snowyrails.gun.ammo": "Uses: Rifle Cartridge (RMB to fire)",
+  "tooltip.snowyrails.gun.ammo": "Ammo: Bullet · Attack — fire · Use — aim",
   "recipe.snowyrails.desc.tier2": "Full Tier 2 set (60s) unlocks Station 2 & Tier 3!",
   "recipe.snowyrails.desc.tier3": "Full Tier 3 set (2:30) unlocks Station 3 & Tier 4!",
   "recipe.snowyrails.desc.tier4": "Full Tier 4 set (5:00) opens the path to Finale!",

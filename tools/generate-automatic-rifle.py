@@ -42,7 +42,7 @@ for lang in ['ru_ru','en_us']:
  p=r/f'lang/{lang}.json';data=json.loads(p.read_text())
  data['item.snowyrails.automatic_rifle']='Автомат «Север»' if lang=='ru_ru' else 'Sever automatic rifle'
  data['tooltip.snowyrails.weapon.automatic_rifle']='Быстрая очередь, умеренная отдача. Патроны подаются из инвентаря.' if lang=='ru_ru' else 'Rapid automatic fire, moderate recoil. Feeds ammunition from your inventory.'
- data['tooltip.snowyrails.gun.full_auto']='Удерживай ПКМ: автоматический огонь · 600 выстр./мин' if lang=='ru_ru' else 'Hold right-click: full auto · 600 rounds/min'
+ data['tooltip.snowyrails.gun.full_auto']='Удерживай ЛКМ: автоматический огонь · ПКМ: прицел' if lang=='ru_ru' else 'Hold attack: automatic fire · Hold use: aim'
  p.write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n')
 print('Automatic rifle:',len(e),'model parts')
 

@@ -81,7 +81,7 @@
   "tooltip.snowyrails.weapon.scrap_pistol": "Компактный пистолет. Быстрая стрельба и хэды.",
   "tooltip.snowyrails.weapon.hunting_rifle": "Дальнобойная винтовка. Мощный урон в голову.",
   "tooltip.snowyrails.gun.damage": "Урон: %1$s | Дальность: %2$sм (бонус в голову)",
-  "tooltip.snowyrails.gun.ammo": "Боеприпасы: Патрон (ПКМ — выстрел)",
+  "tooltip.snowyrails.gun.ammo": "Боеприпасы: Патрон · ЛКМ — выстрел · ПКМ — прицел",
   "recipe.snowyrails.desc.tier2": "Полный Тир 2 (60с) откроет Станцию 2 и Тир 3!",
   "recipe.snowyrails.desc.tier3": "Полный Тир 3 (2:30) откроет Станцию 3 и Тир 4!",
   "recipe.snowyrails.desc.tier4": "Полный Тир 4 (5:00) откроет путь к финалу!",
