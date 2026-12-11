@@ -2,7 +2,7 @@ from pathlib import Path
 import json
 root=Path('src/main/java/com/snowyrails')
 gun=(root/'item/GunItem.java').read_text();auto=(root/'item/AutomaticRifleItem.java').read_text();view=(root/'client/ClientWeaponPresentation.java').read_text();controls=(root/'client/ClientWeaponInput.java').read_text()
-for bad in ['ParticleTypes.FLAME','ParticleTypes.SMOKE','ParticleTypes.CRIT','ParticleTypes.ENCHANTED_HIT','SoundEvents.EXPERIENCE_ORB_PICKUP','SoundEvents.ARROW_HIT_PLAYER','SoundEvents.GENERIC_EXPLODE','SoundEvents.FIREWORK_ROCKET_BLAST','SoundEvents.STONE_HIT','setXRot(']:assert bad not in gun,bad
+for bad in ['ParticleTypes.FLAME','ParticleTypes.SMOKE','ParticleTypes.CRIT','ParticleTypes.ENCHANTED_HIT','SoundEvents.EXPERIENCE_ORB_PICKUP','SoundEvents.ARROW_HIT_PLAYER','SoundEvents.STONE_HIT','setXRot(']:assert bad not in gun,bad
 assert 'onUseTick' not in auto and 'setXRot' not in auto
 assert 'public InteractionResultHolder<ItemStack> fire(' in gun and 'isOnCooldown(this)' in gun
 assert 'e.getEquipProgress()' in view and 'e.getItemStack().getItem()!=mc.player.getMainHandItem().getItem()' in view
@@ -14,7 +14,7 @@ for check in ['getSender()','isAlive()','isSpectator()','player.containerMenu!=p
 for n in ['weapon_flash','weapon_powder','weapon_dust']:
  p=Path(f'src/main/resources/assets/snowyrails/particles/{n}.json');assert json.loads(p.read_text())['textures']==['snowyrails:'+n]
 for n in ['weapon_shot','weapon_dry']:assert Path(f'src/main/resources/assets/snowyrails/sounds/{n}.ogg').read_bytes()[:4]==b'OggS'
-print('LMB authoritative fire/RMB aim; no vanilla shooting VFX/hit chimes; synchronized equip arms and confirmed-shot-only cosmetic recoil')
+print('LMB authoritative fire/RMB aim; restored legacy shot audio, no vanilla shooting VFX/hit chimes; synchronized equip arms and confirmed-shot-only cosmetic recoil')
 # Muzzle flash must follow baked weapon transforms, never leave an eye-position particle behind.
 assert 'sendParticles(com.snowyrails.registry.ModWeaponParticles.FLASH' not in gun
 assert 'sendParticles(com.snowyrails.registry.ModWeaponParticles.POWDER' not in gun
@@ -30,8 +30,8 @@ for name,y,z in [('scrap_pistol',9.95,-1),('hunting_rifle',9.3,-10.5),('automati
  assert flash[1]['to'][2]>=flash[0]['from'][2] and flash[2]['to'][2]>=flash[1]['from'][2]
  assert abs(flash[0]['from'][1]-(y-.9))<.001
 state=(root/'client/ClientMuzzleFlash.java').read_text()
-for check in ['System.nanoTime()+120_000_000L','stack.is(entity.getMainHandItem().getItem())','stack.is(shot.item())','shot.slot()==slot','SHOTS.clear()']:assert check in state
-print('Muzzle regression: no free muzzle particles; barrel-local flash matches all weapon transforms and expires after 120 ms')
+for check in ['System.nanoTime()+280_000_000L','stack.is(entity.getMainHandItem().getItem())','stack.is(shot.item())','shot.slot()!=slot','SHOTS.clear()']:assert check in state
+print('Muzzle regression: no free muzzle particles; barrel-local flash matches all weapon transforms and flash 80ms then attached smoke 200ms')
 
 assert 'shot.stack()==stack' not in state and 'stack!=entity.getMainHandItem()' not in state
 for name in ['scrap_pistol','hunting_rifle','automatic_rifle']:
@@ -42,6 +42,15 @@ assert Path('src/main/resources/assets/snowyrails/textures/item/weapon_muzzle_fl
 print('Muzzle visibility: copied/durability-synced held stacks supported, item-atlas sprite, fullbright flash-only geometry')
 
 selection=(root/'client/WeaponFlashModels.java').read_text()
-for check in ['ModelEvent.RegisterAdditional','ModelEvent.ModifyBakingResult','new Selector(base,firing)','ClientMuzzleFlash.visible(stack,entity)?firing:base','ItemOverrides getOverrides()']:assert check in selection,check
+for check in ['ModelEvent.RegisterAdditional','ModelEvent.ModifyBakingResult','new Selector(base,firing,smoking)','phase==2?firing:phase==1?smoking:base','ItemOverrides getOverrides()']:assert check in selection,check
 assert 'ItemProperties.register' not in state
 print('Direct baked-model resolver selects actual firing geometry, independently of JSON item predicates; monotonic shot lifetime')
+
+assert 'SoundEvents.GENERIC_EXPLODE' in gun and 'SoundEvents.FIREWORK_ROCKET_BLAST' in gun
+assert 'ModSounds.WEAPON_SHOT.get()' not in gun
+
+for name in ['scrap_pistol','hunting_rifle','automatic_rifle']:
+ base=json.loads((r/f'{name}.json').read_text());smoke=json.loads((r/f'{name}_smoking.json').read_text())
+ assert smoke['elements'][:-2]==base['elements'] and smoke['display']==base['display']
+ assert 'overrides' not in smoke and 'smoke' in smoke['textures']
+assert 'remaining>200_000_000L?2:remaining>0?1:0' in state

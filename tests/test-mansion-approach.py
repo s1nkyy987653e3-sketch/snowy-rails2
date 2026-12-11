@@ -12,3 +12,9 @@ r=Path('src/main/java/com/snowyrails/world/MansionEntryRelight.java').read_text(
 for token in ['getGameTime()+2','StartingMansion.lightsOff','BlockStateProperties.LIT,false','getLightEngine().checkBlock','PlayerLoggedOutEvent']:assert token in r
 assert 'controlLights(' not in r and 'HeatUntil' not in r and 'closeContainer' not in r
 print('Mansion approach: winding route, natural-only grading, protected structures, forest screen; delayed relight independent from gameplay power/cooling/locks')
+
+assert 'CURVE=curve()' in geometry and 'pathWidth' in geometry
+assert 'Blocks.COARSE_DIRT' in s and 'refreshPath' in s
+upgrade=Path('src/main/java/com/snowyrails/world/StartingMansion.java').read_text()
+for t in ['12_000_000L','n<2048','n<48','SmoothApproachPathColumn']:assert t in upgrade
+print('Smooth sampled curve, irregular mixed shoulders, existing-world resurfacing and time-bounded accelerated forest upgrade')

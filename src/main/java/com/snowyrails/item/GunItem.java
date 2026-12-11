@@ -128,7 +128,8 @@ public class GunItem extends Item {
         Vec3 tracerEnd = entityHitPoint != null ? entityHitPoint : hitPos;
 
         // Muzzle effects are attached item-model geometry, never free world particles.
-        serverLevel.playSound(null,player.getX(),player.getY(),player.getZ(),com.snowyrails.registry.ModSounds.WEAPON_SHOT.get(),SoundSource.PLAYERS,rapid?.55F:.8F,soundPitch);
+        serverLevel.playSound(null,player.getX(),player.getY(),player.getZ(),SoundEvents.GENERIC_EXPLODE,SoundSource.PLAYERS,rapid?.28F:.55F,soundPitch);
+        serverLevel.playSound(null,player.getX(),player.getY(),player.getZ(),SoundEvents.FIREWORK_ROCKET_BLAST,SoundSource.PLAYERS,rapid?.35F:.75F,soundPitch*.9F);
 
         // 5. Apply damage / impact
         if (hitTarget != null && entityHitPoint != null) {

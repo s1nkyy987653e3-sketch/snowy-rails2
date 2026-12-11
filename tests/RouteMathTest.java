@@ -645,6 +645,13 @@ public final class RouteMathTest {
     }
 
     public static void main(String[] args) throws Exception {
+        for(int[] p:new int[][]{{-105,-1},{-88,3},{-73,17},{-55,22},{-39,14},{-25,-1},{-12,-1}})
+            check(com.snowyrails.world.MansionApproachMath.pathDistance(p[0],p[1])<.0001,"smooth path misses anchor");
+        check(com.snowyrails.world.MansionApproachMath.pathDistance(-55,-1)>15,"train screen bend lost");
+        for(int x=-104;x<-12;x++){
+            double w=com.snowyrails.world.MansionApproachMath.pathWidth(x);
+            check(w>1.4&&w<1.9,"path width out of walkable bounds");
+        }
         testDepotSkyline();
         testSavedLayouts();
         testRiversAndPowerLine();

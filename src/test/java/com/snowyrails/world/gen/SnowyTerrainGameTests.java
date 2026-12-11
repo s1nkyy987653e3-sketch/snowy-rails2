@@ -194,7 +194,14 @@ public class SnowyTerrainGameTests {
         for(int y=by-3;y<=by+24;y++)level.setBlock(new BlockPos(ox+x,y,oz+z),Blocks.SNOW_BLOCK.defaultBlockState(),2);
         int index=(x-com.snowyrails.world.MansionForestApproach.X0)*105+z-com.snowyrails.world.MansionForestApproach.Z0;
         require(com.snowyrails.world.MansionForestApproach.column(level,route,index),"loaded path column refused");
-        require(level.getBlockState(new BlockPos(ox+x,by,oz+z)).is(Blocks.DIRT_PATH),"hill not graded into path");
+        require(level.getBlockState(new BlockPos(ox+x,by,oz+z)).is(Blocks.DIRT_PATH)
+                ||level.getBlockState(new BlockPos(ox+x,by,oz+z)).is(Blocks.COARSE_DIRT),"hill not graded into mixed path");
+        int pathIndex=(x+104)*40+z+8;
+        require(com.snowyrails.world.MansionForestApproach.refreshPath(level,route,pathIndex),"path upgrade refused loaded column");
+        var protectedPath=new BlockPos(ox+x+1,by,oz+z);
+        level.setBlock(protectedPath,Blocks.DIAMOND_BLOCK.defaultBlockState(),2);
+        com.snowyrails.world.MansionForestApproach.refreshPath(level,route,pathIndex+40);
+        require(level.getBlockState(protectedPath).is(Blocks.DIAMOND_BLOCK),"path upgrade overwrote edited surface");
         require(level.getBlockState(new BlockPos(ox+x,by+24,oz+z)).isAir(),"giant hill remains above path");
         var chest=new BlockPos(ox+x+1,by+5,oz+z);level.setBlock(chest,Blocks.CHEST.defaultBlockState(),2);
         com.snowyrails.world.MansionForestApproach.column(level,route,index+105);

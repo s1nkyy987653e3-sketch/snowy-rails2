@@ -20,7 +20,7 @@ public final class ClientMuzzleFlash {
     public static void shot(int entityId){
         var mc=Minecraft.getInstance();if(mc.level==null)return;
         if(mc.level.getEntity(entityId) instanceof net.minecraft.world.entity.LivingEntity entity){
-            SHOTS.put(entity.getUUID(),new Shot(entity.getMainHandItem().getItem(),entity instanceof net.minecraft.world.entity.player.Player p?p.getInventory().selected:-1,System.nanoTime()+120_000_000L));
+            SHOTS.put(entity.getUUID(),new Shot(entity.getMainHandItem().getItem(),entity instanceof net.minecraft.world.entity.player.Player p?p.getInventory().selected:-1,System.nanoTime()+280_000_000L));
             if(entity==mc.player)ClientWeaponPresentation.onShot();
         }
     }
@@ -31,10 +31,12 @@ public final class ClientMuzzleFlash {
         if(level==null){SHOTS.clear();return;}
         SHOTS.values().removeIf(s->s.until()<=System.nanoTime());
     }
-    public static boolean visible(ItemStack stack,net.minecraft.world.entity.LivingEntity entity){
-        if(entity==null||!stack.is(entity.getMainHandItem().getItem()))return false;
+    public static int phase(ItemStack stack,net.minecraft.world.entity.LivingEntity entity){
+        if(entity==null||!stack.is(entity.getMainHandItem().getItem()))return 0;
         var shot=SHOTS.get(entity.getUUID());
         int slot=entity instanceof net.minecraft.world.entity.player.Player p?p.getInventory().selected:-1;
-        return shot!=null&&stack.is(shot.item())&&shot.slot()==slot&&shot.until()>System.nanoTime();
+        if(shot==null||!stack.is(shot.item())||shot.slot()!=slot)return 0;
+        long remaining=shot.until()-System.nanoTime();
+        return remaining>200_000_000L?2:remaining>0?1:0;
     }
 }

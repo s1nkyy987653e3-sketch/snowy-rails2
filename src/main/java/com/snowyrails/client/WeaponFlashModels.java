@@ -20,24 +20,26 @@ public final class WeaponFlashModels {
     private static final String[] GUNS={"scrap_pistol","hunting_rifle","automatic_rifle"};
     private static ResourceLocation flash(String name){return new ResourceLocation(SnowyRailsMod.MOD_ID,"item/"+name+"_firing");}
     @SubscribeEvent public static void additional(ModelEvent.RegisterAdditional e){
-        for(String gun:GUNS)e.register(flash(gun));
+        for(String gun:GUNS){e.register(flash(gun));e.register(new ResourceLocation(SnowyRailsMod.MOD_ID,"item/"+gun+"_smoking"));}
     }
     @SubscribeEvent public static void bake(ModelEvent.ModifyBakingResult e){
         for(String gun:GUNS){
             var key=new ModelResourceLocation(SnowyRailsMod.MOD_ID,gun,"inventory");
             var base=e.getModels().get(key);
             var firing=e.getModels().get(flash(gun));
-            if(base==null||firing==null)throw new IllegalStateException("Missing muzzle model: "+gun);
-            e.getModels().put(key,new Selector(base,firing));
+            var smoking=e.getModels().get(new ResourceLocation(SnowyRailsMod.MOD_ID,"item/"+gun+"_smoking"));
+            if(base==null||firing==null||smoking==null)throw new IllegalStateException("Missing muzzle model: "+gun);
+            e.getModels().put(key,new Selector(base,firing,smoking));
         }
     }
     private static final class Selector extends BakedModelWrapper<BakedModel> {
         private final ItemOverrides selection;
-        Selector(BakedModel base,BakedModel firing){
+        Selector(BakedModel base,BakedModel firing,BakedModel smoking){
             super(base);
             selection=new ItemOverrides(){
                 @Override public BakedModel resolve(BakedModel model,ItemStack stack,ClientLevel level,LivingEntity entity,int seed){
-                    return ClientMuzzleFlash.visible(stack,entity)?firing:base;
+                    int phase=ClientMuzzleFlash.phase(stack,entity);
+                    return phase==2?firing:phase==1?smoking:base;
                 }
             };
         }

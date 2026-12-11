@@ -29,17 +29,26 @@ public final class StartingMansion {
             MansionEntryRelight.visit(level,route);
             var saved=progress(level);var state=saved.sites.getCompound(key(route));
             int column=state.getInt("ForestApproachColumn");
-            for(int n=0;n<256&&column<MansionForestApproach.COLUMNS;n++) {
+            long deadline=System.nanoTime()+12_000_000L;
+            for(int n=0;n<2048&&System.nanoTime()<deadline&&column<MansionForestApproach.COLUMNS;n++) {
                 if(!MansionForestApproach.column(level,route,column))break;
                 column++;
             }
             state.putInt("ForestApproachColumn",column);
             if(column==MansionForestApproach.COLUMNS) {
                 int tree=state.getInt("ForestApproachTree");
-                for(int n=0;n<8&&tree<MansionForestApproach.TREES;n++) {
+                for(int n=0;n<48&&System.nanoTime()<deadline&&tree<MansionForestApproach.TREES;n++) {
                     if(!MansionForestApproach.tree(level,route,tree))break;tree++;
                 }
                 state.putInt("ForestApproachTree",tree);
+            }
+            if(column==MansionForestApproach.COLUMNS){
+                int path=state.getInt("SmoothApproachPathColumn");
+                for(int n=0;n<1024&&System.nanoTime()<deadline&&path<MansionForestApproach.PATH_COLUMNS;n++){
+                    if(!MansionForestApproach.refreshPath(level,route,path))break;
+                    path++;
+                }
+                state.putInt("SmoothApproachPathColumn",path);
             }
             saved.sites.put(key(route),state);saved.setDirty();
         }

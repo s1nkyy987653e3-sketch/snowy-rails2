@@ -20,7 +20,7 @@ public final class MansionForestApproach {
         int x=X0+index/(Z1-Z0+1),z=Z0+index%(Z1-Z0+1);
         if(x>=-139&&x<=-105&&Math.abs(z)<=18)return true;
         int wx=r.getOriginX()+x,wz=r.getOriginZ()+z,by=r.getBedY();
-        if(!l.hasChunkAt(new BlockPos(wx,by,wz)))return false;
+        if(!l.hasChunkAt(new BlockPos(wx,by,wz))){l.getChunk(wx>>4,wz>>4);return false;}
         double pd=pathDistance(x,z),hd=houseDistance(x,z),d=Math.min(Math.max(0,pd-7),Math.max(0,hd-5));
         if(d>=24)return true;
         int top=l.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,wx,wz)-1;
@@ -31,11 +31,34 @@ public final class MansionForestApproach {
             var p=new BlockPos(wx,y,wz);if(l.getBlockEntity(p)!=null||!natural(l.getBlockState(p)))return true;
         }
         for(int y=low;y<=high;y++){
-            var s=y<target?Blocks.DIRT.defaultBlockState():y==target?(pd<=1.7?Blocks.DIRT_PATH:Blocks.SNOW_BLOCK).defaultBlockState():Blocks.AIR.defaultBlockState();
+            var s=y<target?Blocks.DIRT.defaultBlockState():y==target?surface(x,z,pd):Blocks.AIR.defaultBlockState();
             l.setBlock(new BlockPos(wx,y,wz),s,2|16);
         }
         return true;
     }
+    private static BlockState surface(int x,int z,double distance){
+        double width=MansionApproachMath.pathWidth(x);
+        int hash=Math.floorMod(x*7349+z*9151,17);
+        if(distance<width-.45)return (hash<3?Blocks.COARSE_DIRT:Blocks.DIRT_PATH).defaultBlockState();
+        if(distance<width && hash<10)return Blocks.COARSE_DIRT.defaultBlockState();
+        return Blocks.SNOW_BLOCK.defaultBlockState();
+    }
+    /** Resurface only our old/new corridor at the known grade, preserving builds and excavations. */
+    public static boolean refreshPath(ServerLevel l,RouteSavedData r,int index){
+        int x=-104+index/40,z=-8+index%40;
+        double pd=pathDistance(x,z),old=MansionApproachMath.oldPathDistance(x,z);
+        if(Math.min(pd,old)>3)return true;
+        var p=new BlockPos(r.getOriginX()+x,r.getBedY(),r.getOriginZ()+z);
+        if(!l.hasChunkAt(p))return false;
+        var state=l.getBlockState(p);
+        if(l.getBlockEntity(p)!=null||!(state.is(Blocks.DIRT_PATH)||state.is(Blocks.SNOW_BLOCK)||state.is(Blocks.COARSE_DIRT)))return true;
+        var above=l.getBlockState(p.above());
+        if(!above.isAir()&&!above.is(Blocks.SNOW))return true;
+        l.setBlock(p,surface(x,z,pd),2|16);
+        if(above.is(Blocks.SNOW)&&pd<MansionApproachMath.pathWidth(x))l.removeBlock(p.above(),false);
+        return true;
+    }
+    public static final int PATH_COLUMNS=93*40;
     /** Trees are added only after grading, so later columns cannot cut our own trees. */
     public static boolean tree(ServerLevel l,RouteSavedData r,int index){
         int x=X0+4+(index/14)*7,z=-46+(index%14)*7;
@@ -45,7 +68,7 @@ public final class MansionForestApproach {
         boolean ring=houseDistance(x,z)>6&&houseDistance(x,z)<23;
         if(!(screen||ring)||pathDistance(x,z)<7)return true;
         int wx=r.getOriginX()+x,wz=r.getOriginZ()+z;
-        for(int dx=-3;dx<=3;dx++)for(int dz=-3;dz<=3;dz++)if(!l.hasChunkAt(new BlockPos(wx+dx,r.getBedY(),wz+dz)))return false;
+        for(int dx=-3;dx<=3;dx++)for(int dz=-3;dz<=3;dz++)if(!l.hasChunkAt(new BlockPos(wx+dx,r.getBedY(),wz+dz))){l.getChunk((wx+dx)>>4,(wz+dz)>>4);return false;}
         int ground=l.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,wx,wz)-1;
         if(!natural(l.getBlockState(new BlockPos(wx,ground,wz)))||Math.abs(ground-r.getBedY())>10)return true;
         int height=8+Math.floorMod(x*31+z*17,4);
