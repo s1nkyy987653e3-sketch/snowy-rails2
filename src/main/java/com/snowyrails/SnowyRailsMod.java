@@ -36,6 +36,7 @@ public class SnowyRailsMod {
         ModItems.register(modEventBus);
         ModEffects.register(modEventBus);
         ModSounds.register(modEventBus);
+        com.snowyrails.registry.ModWeaponParticles.TYPES.register(modEventBus);
         ModWorldGen.register(modEventBus);
         ModCreativeTabs.register(modEventBus);
 

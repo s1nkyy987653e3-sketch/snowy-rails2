@@ -446,23 +446,25 @@ public class SnowyTerrainGameTests {
         ItemStack gun=new ItemStack(rifle);player.setItemInHand(InteractionHand.MAIN_HAND,gun);
         ItemStack ammo=new ItemStack(ModItems.AMMO_BULLET.get(),5);player.getInventory().setItem(1,ammo);
         rifle.use(level,player,InteractionHand.MAIN_HAND);
-        require(ammo.getCount()==4&&player.isUsingItem(),"right click must fire once and start held fire");
-        rifle.onUseTick(level,player,gun,72000);
+        require(ammo.getCount()==5&&!player.isUsingItem(),"RMB must not shoot or start automatic fire");
+        rifle.fire(level,player,InteractionHand.MAIN_HAND);
+        require(ammo.getCount()==4&&!player.isUsingItem(),"attack request must fire once without item-use state");
+        rifle.fire(level,player,InteractionHand.MAIN_HAND);
         require(ammo.getCount()==4,"automatic gun bypassed server cooldown");
         for(int tick=1;tick<=8;tick++) {
-            player.getCooldowns().tick();rifle.onUseTick(level,player,gun,72000-tick);
+            player.getCooldowns().tick();rifle.fire(level,player,InteractionHand.MAIN_HAND);
         }
         require(ammo.isEmpty()&&gun.getDamageValue()==5,"600 rpm burst must consume exactly one round and durability per shot");
         for(int tick=9;tick<=10;tick++) {
-            player.getCooldowns().tick();rifle.onUseTick(level,player,gun,72000-tick);
+            player.getCooldowns().tick();rifle.fire(level,player,InteractionHand.MAIN_HAND);
         }
         require(!player.isUsingItem(),"empty automatic rifle must stop, not repeatedly dry fire");
         player.getAbilities().instabuild=true;player.getCooldowns().removeCooldown(rifle);
-        rifle.use(level,player,InteractionHand.MAIN_HAND);
+        rifle.fire(level,player,InteractionHand.MAIN_HAND);
         require(gun.getDamageValue()==5,"creative firing must not consume durability");
         player.stopUsingItem();player.getAbilities().instabuild=false;player.getCooldowns().removeCooldown(rifle);
         player.getInventory().setItem(1,new ItemStack(ModItems.AMMO_BULLET.get(),1));
-        gun.setDamageValue(gun.getMaxDamage()-1);rifle.use(level,player,InteractionHand.MAIN_HAND);
+        gun.setDamageValue(gun.getMaxDamage()-1);rifle.fire(level,player,InteractionHand.MAIN_HAND);
         require(gun.isEmpty()&&!player.isUsingItem(),"broken rifle must not keep firing");
         succeedAndLog(helper,"automaticRifleUsesAmmoAndCooldown");
     }

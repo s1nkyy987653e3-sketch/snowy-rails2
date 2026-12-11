@@ -38,12 +38,10 @@ public final class ClientWeaponPresentation {
         if(!active(mc)){aim=oldAim=kick=oldKick=lastCooldown=0;lastItem=null;return;}
         var item=mc.player.getMainHandItem().getItem();
         if(lastItem!=item){kick=oldKick=lastCooldown=0;lastItem=item;}
-        oldAim=aim;oldKick=kick;aim+=((AIM.isDown()?1:0)-aim)*.32F;kick*=.62F;
-        float cooldown=mc.player.getCooldowns().getCooldownPercent(item,0);
-        boolean ammo=mc.player.getAbilities().instabuild||mc.player.getInventory().items.stream().anyMatch(s->s.is(ModItems.AMMO_BULLET.get()));
-        if(cooldown>lastCooldown+.1F&&ammo)kick=Math.min(1,kick+.55F);
-        lastCooldown=cooldown;
+        oldAim=aim;oldKick=kick;aim+=(((AIM.isDown()||mc.options.keyUse.isDown())?1:0)-aim)*.32F;kick*=.62F;
+
     }
+    public static void onShot(){if(active(Minecraft.getInstance()))kick=Math.min(1,kick+.55F);}
     @SubscribeEvent public static void fov(ViewportEvent.ComputeFov e){
         var mc=Minecraft.getInstance();if(!active(mc))return;
         e.setFOV(e.getFOV()*(1-.16*Mth.lerp((float)e.getPartialTick(),oldAim,aim)));
@@ -52,10 +50,10 @@ public final class ClientWeaponPresentation {
         var mc=Minecraft.getInstance();if(!active(mc))return;
         float k=Mth.lerp((float)e.getPartialTick(),oldKick,kick);
         // Small recoverable visual impulse; don't change actual look direction/aim.
-        e.setPitch(e.getPitch()-k*.32F);e.setRoll(e.getRoll()+k*.12F);
+        e.setPitch(e.getPitch()-k*.32F);// No artificial roll: retain the horizon while firing.
     }
     @SubscribeEvent public static void hand(RenderHandEvent e){
-        var mc=Minecraft.getInstance();if(!active(mc)||e.getHand()!=InteractionHand.MAIN_HAND)return;
+        var mc=Minecraft.getInstance();if(!active(mc)||e.getHand()!=InteractionHand.MAIN_HAND||e.getItemStack().getItem()!=mc.player.getMainHandItem().getItem())return;
         float a=Mth.lerp(e.getPartialTick(),oldAim,aim),k=Mth.lerp(e.getPartialTick(),oldKick,kick);
         float t=mc.player.tickCount+e.getPartialTick(),side=mc.player.getMainArm()==HumanoidArm.RIGHT?1:-1;
         double movement=Math.min(1,mc.player.getDeltaMovement().horizontalDistance()*5);
@@ -64,14 +62,14 @@ public final class ClientWeaponPresentation {
         pose.mulPose(Axis.XP.rotationDegrees(-k*2.2F));
         pose.mulPose(Axis.ZP.rotationDegrees(side*(float)Math.sin(t*.10)*.35F*(1-a)));
         // Render the player's own skin/sleeves; no fixed skin tone or borrowed meshes.
-        if(!mc.player.isInvisible()&&mc.getEntityRenderDispatcher().getRenderer(mc.player) instanceof PlayerRenderer renderer) {
+        if(e.getEquipProgress()<.98F&&!mc.player.isInvisible()&&mc.getEntityRenderDispatcher().getRenderer(mc.player) instanceof PlayerRenderer renderer) {
             arm(e,renderer,side,side*.59,-.58,-.70);
             if(mc.player.getOffhandItem().isEmpty())arm(e,renderer,-side,side*.12,-.52,-.78);
         }
     }
     private static void arm(RenderHandEvent e,PlayerRenderer renderer,float side,double x,double y,double z) {
         var mc=Minecraft.getInstance();var pose=e.getPoseStack();pose.pushPose();
-        pose.translate(x,y,z);
+        pose.translate(x,y-.6*e.getEquipProgress(),z);
         pose.mulPose(Axis.YP.rotationDegrees(side*45));
         pose.mulPose(Axis.YP.rotationDegrees(side*70));
         pose.mulPose(Axis.ZP.rotationDegrees(side*-20));

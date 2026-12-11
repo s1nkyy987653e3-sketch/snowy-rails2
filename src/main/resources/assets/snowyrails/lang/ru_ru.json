@@ -679,7 +679,7 @@
   "entity.snowyrails.survivor.station_trader": "Торговец",
   "item.snowyrails.automatic_rifle": "Автомат «Север»",
   "tooltip.snowyrails.weapon.automatic_rifle": "Быстрая очередь, умеренная отдача. Патроны подаются из инвентаря.",
-  "tooltip.snowyrails.gun.full_auto": "Удерживай ПКМ: автоматический огонь · 600 выстр./мин",
+  "tooltip.snowyrails.gun.full_auto": "Удерживай ЛКМ: автоматический огонь · ПКМ: прицел",
   "block.snowyrails.rural_bookcase": "Деревня: книжный шкаф",
   "block.snowyrails.rural_writing_desk": "Деревня: письменный стол",
   "block.snowyrails.rural_sideboard": "Деревня: буфет с посудой",
@@ -774,5 +774,7 @@
   "item.snowyrails.apple_juice": "Яблочный сок",
   "item.snowyrails.black_tea": "Чёрный чай в термосе",
   "item.snowyrails.milk_coffee": "Кофе с молоком",
-  "key.snowyrails.aim": "Удерживать: прицеливание оружием"
+  "key.snowyrails.aim": "Удерживать: прицеливание оружием",
+  "subtitles.snowyrails.weapon_shot": "Выстрел",
+  "subtitles.snowyrails.weapon_dry": "Щелчок затвора"
 }

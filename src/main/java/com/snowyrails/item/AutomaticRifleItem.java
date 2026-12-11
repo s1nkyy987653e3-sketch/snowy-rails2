@@ -21,27 +21,7 @@ public final class AutomaticRifleItem extends GunItem {
         super(6.0F,1.4F,48.0,SHOT_INTERVAL,0.65F,1.7F,
                 "tooltip.snowyrails.weapon.automatic_rifle",properties);
     }
-    @Override public InteractionResultHolder<ItemStack> use(Level level,Player player,InteractionHand hand) {
-        var result=super.use(level,player,hand);
-        if(result.getResult().consumesAction()&&!player.getItemInHand(hand).isEmpty())player.startUsingItem(hand);
-        return result;
-    }
-    @Override public void onUseTick(Level level,LivingEntity user,ItemStack stack,int remainingUseDuration) {
-        if(!(user instanceof Player player))return;
-        int elapsed=USE_DURATION-remainingUseDuration;
-        if(level.isClientSide) {
-            if(elapsed>0&&elapsed%SHOT_INTERVAL==0)
-                player.setXRot(Math.max(-90,player.getXRot()-0.65F));
-            return;
-        }
-        if(stack.isEmpty()||!stack.is(this)){player.stopUsingItem();return;}
-        if(player.getCooldowns().isOnCooldown(this))return;
-        InteractionHand hand=player.getUsedItemHand();
-        var result=super.use(level,player,hand);
-        if(result.getResult()==InteractionResult.FAIL||stack.isEmpty())player.stopUsingItem();
-    }
-    @Override public int getUseDuration(ItemStack stack){return USE_DURATION;}
-    @Override public UseAnim getUseAnimation(ItemStack stack){return UseAnim.NONE;}
+    // Full-auto cadence is requested by held LMB; GunItem.fire enforces server cooldown/ammo.
     @Override public void appendHoverText(ItemStack stack,@Nullable Level level,List<Component> tooltip,TooltipFlag flag) {
         super.appendHoverText(stack,level,tooltip,flag);
         tooltip.add(Component.translatable("tooltip.snowyrails.gun.full_auto").withStyle(ChatFormatting.AQUA));

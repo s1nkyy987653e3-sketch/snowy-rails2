@@ -679,7 +679,7 @@
   "entity.snowyrails.survivor.station_trader": "Station trader",
   "item.snowyrails.automatic_rifle": "Sever automatic rifle",
   "tooltip.snowyrails.weapon.automatic_rifle": "Rapid automatic fire, moderate recoil. Feeds ammunition from your inventory.",
-  "tooltip.snowyrails.gun.full_auto": "Hold right-click: full auto · 600 rounds/min",
+  "tooltip.snowyrails.gun.full_auto": "Hold attack: automatic fire · Hold use: aim",
   "block.snowyrails.rural_bookcase": "Village: bookcase",
   "block.snowyrails.rural_writing_desk": "Village: writing desk",
   "block.snowyrails.rural_sideboard": "Village: sideboard",
@@ -774,5 +774,7 @@
   "item.snowyrails.apple_juice": "Apple juice",
   "item.snowyrails.black_tea": "Black tea flask",
   "item.snowyrails.milk_coffee": "Milk coffee",
-  "key.snowyrails.aim": "Hold: weapon aim"
+  "key.snowyrails.aim": "Hold: weapon aim",
+  "subtitles.snowyrails.weapon_shot": "Gunshot",
+  "subtitles.snowyrails.weapon_dry": "Dry fire"
 }

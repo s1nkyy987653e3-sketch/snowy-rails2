@@ -235,5 +235,23 @@
         "attenuation_distance": 48
       }
     ]
+  },
+  "weapon_shot": {
+    "subtitle": "subtitles.snowyrails.weapon_shot",
+    "sounds": [
+      {
+        "name": "snowyrails:weapon_shot",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "weapon_dry": {
+    "subtitle": "subtitles.snowyrails.weapon_dry",
+    "sounds": [
+      {
+        "name": "snowyrails:weapon_dry",
+        "attenuation_distance": 12
+      }
+    ]
   }
 }
