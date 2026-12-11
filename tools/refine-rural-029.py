@@ -97,3 +97,4 @@ print('Rural furniture refined: paired beds, open basin, slatted chairs, clock d
 # Chest constructions have different front offsets: attach their hardware individually.
 import runpy
 runpy.run_path(str(Path(__file__).with_name("fix-rural-chest-hardware.py")),run_name="__main__")
+runpy.run_path(str(Path(__file__).with_name("fix-rural-cabinet-hardware.py")),run_name="__main__")

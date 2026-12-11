@@ -35,3 +35,15 @@ for suffix,front,back in [('',1,15),('_v1',2,14),('_v2',0,16)]:
   pending=[e for e in pending if e not in reached]
  assert not any(all(f['texture']=='#detail_metal'for f in e['faces'].values())for e in m['elements'])
 print('Photo66: all metal components connected to chest geometry across all three variants')
+# Photo67: inherited front rails/generic handles were also detached on decorative cabinets.
+for kind in ['cupboard','sideboard','counter','table','writing_desk','sewing_desk','freezer','till']:
+ for path in (R/'models/block').glob('rural_'+kind+'*.json'):
+  m=json.loads(path.read_text());assert m['snowyrails_cabinet_hardware_v1']
+  assert not any(all(f['texture']=='#detail_metal'for f in e['faces'].values())for e in m['elements'])
+  pending=[e for e in m['elements']if all(f['texture']=='#metal'for f in e['faces'].values())]
+  connected=[e for e in m['elements']if e not in pending]
+  while pending:
+   attached=[e for e in pending if any(overlaps(e,b)for b in connected)]
+   assert attached,(path,'detached cabinet fitting',pending)
+   connected+=attached;pending=[e for e in pending if e not in attached]
+print('Photo67: all cabinet/counter/desk/table/freezer/till metallic fittings attached in every model variant')
