@@ -480,6 +480,16 @@ public class SnowyTerrainGameTests {
             if(paid>0&&received>0){require(paid==received,"exchange creates/destroys money");exchanges++;}
         }
         require(exchanges==6,"each denomination must support both directions of exchange");
+        int beforeDrinks=offers.size();
+        com.snowyrails.economy.DublesEconomy.addVillageDrinks(offers);
+        require(offers.size()==beforeDrinks+6,"six village drinks missing");
+        com.snowyrails.economy.DublesEconomy.addVillageDrinks(offers);
+        require(offers.size()==beforeDrinks+6,"drink migration duplicates offers");
+        for(var item:ModItems.VILLAGE_DRINKS.values()) {
+            var drink=offers.stream().filter(o->o.getResult().is(item.get())).findFirst().orElseThrow();
+            require(com.snowyrails.economy.DublesEconomy.value(drink.getBaseCostA())==100&&drink.getResult().getCount()==2,"drink price/quantity changed");
+            require(item.get().getUseAnimation(new ItemStack(item.get()))==net.minecraft.world.item.UseAnim.DRINK,"beverage is not drinkable");
+        }
         int ox=14592,by=210,oz=9600;
         var ids=new java.util.ArrayList<java.util.UUID>();
         var forced=new java.util.ArrayList<net.minecraft.world.level.ChunkPos>();

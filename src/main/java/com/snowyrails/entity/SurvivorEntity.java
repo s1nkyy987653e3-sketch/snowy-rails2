@@ -433,6 +433,8 @@ public class SurvivorEntity extends PathfinderMob implements Merchant {
             this.offers = buildOffersForRole(getRole());
             this.lastRestockTick = this.level().getGameTime();
         }
+        if(!level().isClientSide&&getRole()==ROLE_STATION_TRADER&&getPersistentData().getInt("DoublesStation")==2)
+            com.snowyrails.economy.DublesEconomy.addVillageDrinks(this.offers);
         return this.offers;
     }
 

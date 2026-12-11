@@ -166,6 +166,7 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.TAILOR_STATION.get());
                         output.accept(ModItems.TRAIN_CAT_SPAWN_EGG.get());
                         output.accept(ModItems.ENERGY_DRINK.get());
+                        ModItems.VILLAGE_DRINKS.values().forEach(item->output.accept(item.get()));
                         output.accept(ModItems.ELECTRIC_SPARK.get());
                         output.accept(ModItems.YETI_COAL.get());
                         output.accept(ModItems.YETI_SPAWN_EGG.get());

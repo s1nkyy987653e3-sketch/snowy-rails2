@@ -2,19 +2,19 @@
   "parent": "minecraft:block/block",
   "render_type": "minecraft:cutout",
   "textures": {
-    "particle": "snowyrails:block/rural_timber",
-    "wood": "snowyrails:block/rural_boards",
-    "dark": "snowyrails:block/rural_timber",
-    "metal": "snowyrails:block/rural_metal",
-    "cloth": "snowyrails:block/rural_fabric",
-    "paper": "snowyrails:block/rural_paper",
+    "particle": "snowyrails:block/rural_fine_joinery",
+    "wood": "snowyrails:block/rural_fine_joinery",
+    "dark": "snowyrails:block/rural_fine_walnut",
+    "metal": "snowyrails:block/rural_fine_iron",
+    "cloth": "snowyrails:block/rural_fine_upholstery",
+    "paper": "snowyrails:block/rural_fine_enamel",
     "red": "snowyrails:block/rural_food_red",
     "gold": "snowyrails:block/rural_food_gold",
     "green": "snowyrails:block/rural_food_green",
     "glass": "snowyrails:block/rural_wrap",
     "snow": "minecraft:block/snow",
-    "detail_metal": "snowyrails:block/rural_metal",
-    "detail_paper": "snowyrails:block/rural_paper"
+    "detail_metal": "snowyrails:block/rural_fine_iron",
+    "detail_paper": "snowyrails:block/rural_fine_label"
   },
   "elements": [
     {
@@ -34,8 +34,8 @@
           "uv": [
             0,
             0,
-            16,
-            16
+            14,
+            3
           ]
         },
         "south": {
@@ -43,8 +43,8 @@
           "uv": [
             0,
             0,
-            16,
-            16
+            14,
+            3
           ]
         },
         "east": {
@@ -52,8 +52,8 @@
           "uv": [
             0,
             0,
-            16,
-            16
+            2,
+            3
           ]
         },
         "west": {
@@ -61,8 +61,8 @@
           "uv": [
             0,
             0,
-            16,
-            16
+            2,
+            3
           ]
         },
         "up": {
@@ -70,8 +70,8 @@
           "uv": [
             0,
             0,
-            16,
-            16
+            14,
+            2
           ]
         },
         "down": {
@@ -79,8 +79,8 @@
           "uv": [
             0,
             0,
-            16,
-            16
+            14,
+            2
           ]
         }
       }
@@ -102,8 +102,8 @@
           "uv": [
             0,
             0,
-            16,
-            16
+            2,
+            4
           ]
         },
         "south": {
@@ -111,8 +111,8 @@
           "uv": [
             0,
             0,
-            16,
-            16
+            2,
+            4
           ]
         },
         "east": {
@@ -120,8 +120,8 @@
           "uv": [
             0,
             0,
-            16,
-            16
+            4,
+            4
           ]
         },
         "west": {
@@ -129,8 +129,8 @@
           "uv": [
             0,
             0,
-            16,
-            16
+            4,
+            4
           ]
         },
         "up": {
@@ -138,8 +138,8 @@
           "uv": [
             0,
             0,
-            16,
-            16
+            2,
+            4
           ]
         },
         "down": {
@@ -147,8 +147,8 @@
           "uv": [
             0,
             0,
-            16,
-            16
+            2,
+            4
           ]
         }
       }
@@ -170,8 +170,8 @@
           "uv": [
             0,
             0,
-            16,
-            16
+            2,
+            5
           ]
         },
         "south": {
@@ -179,8 +179,8 @@
           "uv": [
             0,
             0,
-            16,
-            16
+            2,
+            5
           ]
         },
         "east": {
@@ -188,8 +188,8 @@
           "uv": [
             0,
             0,
-            16,
-            16
+            4,
+            5
           ]
         },
         "west": {
@@ -197,8 +197,8 @@
           "uv": [
             0,
             0,
-            16,
-            16
+            4,
+            5
           ]
         },
         "up": {
@@ -206,8 +206,8 @@
           "uv": [
             0,
             0,
-            16,
-            16
+            2,
+            4
           ]
         },
         "down": {
@@ -215,11 +215,12 @@
           "uv": [
             0,
             0,
-            16,
-            16
+            2,
+            4
           ]
         }
       }
     }
-  ]
+  ],
+  "snowyrails_refined_v1": true
 }

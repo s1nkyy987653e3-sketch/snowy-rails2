@@ -767,5 +767,11 @@
   "shop.snowyrails.help": "Выбор → оплата → заберите товар справа",
   "shop.snowyrails.cost": "Цена: %s × %s",
   "shop.snowyrails.select": "Нажмите, чтобы выбрать",
-  "shop.snowyrails.insufficient": "Не хватает оплаты"
+  "shop.snowyrails.insufficient": "Не хватает оплаты",
+  "item.snowyrails.berry_mors": "Ягодный морс",
+  "item.snowyrails.village_kvass": "Деревенский квас",
+  "item.snowyrails.lemonade": "Лимонад «Снежок»",
+  "item.snowyrails.apple_juice": "Яблочный сок",
+  "item.snowyrails.black_tea": "Чёрный чай в термосе",
+  "item.snowyrails.milk_coffee": "Кофе с молоком"
 }

@@ -385,6 +385,15 @@ public final class ModItems {
             () -> new TrainCoalItem(6000, 25, 8000, new Item.Properties().stacksTo(64))
     );
 
+    public static final java.util.Map<String,RegistryObject<Item>> VILLAGE_DRINKS=registerVillageDrinks();
+    private static java.util.Map<String,RegistryObject<Item>> registerVillageDrinks() {
+        var drinks=new java.util.LinkedHashMap<String,RegistryObject<Item>>();
+        for(String name:new String[]{"berry_mors","village_kvass","lemonade","apple_juice","black_tea","milk_coffee"})
+            drinks.put(name,ITEMS.register(name,()->new com.snowyrails.item.VillageDrinkItem(new Item.Properties().stacksTo(16)
+                    .food(new net.minecraft.world.food.FoodProperties.Builder().nutrition(2).saturationMod(.3F).alwaysEat().build()))));
+        return java.util.Collections.unmodifiableMap(drinks);
+    }
+
     public static final RegistryObject<Item> ENERGY_DRINK = ITEMS.register(
             "energy_drink",
             () -> new EnergyDrinkItem(new Item.Properties().stacksTo(16))

@@ -767,5 +767,11 @@
   "shop.snowyrails.help": "Select → pay → collect the item on the right",
   "shop.snowyrails.cost": "Cost: %s × %s",
   "shop.snowyrails.select": "Click to select offer",
-  "shop.snowyrails.insufficient": "Insufficient payment"
+  "shop.snowyrails.insufficient": "Insufficient payment",
+  "item.snowyrails.berry_mors": "Berry mors",
+  "item.snowyrails.village_kvass": "Village kvass",
+  "item.snowyrails.lemonade": "Snowball lemonade",
+  "item.snowyrails.apple_juice": "Apple juice",
+  "item.snowyrails.black_tea": "Black tea flask",
+  "item.snowyrails.milk_coffee": "Milk coffee"
 }

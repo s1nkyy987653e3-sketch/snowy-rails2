@@ -113,3 +113,7 @@ ru={'bookcase':'книжный шкаф','writing_desk':'письменный с
 p=R/'lang/ru_ru.json';data=json.loads(p.read_text())
 for name,title in ru.items():data['block.snowyrails.rural_'+name]='Деревня: '+title
 write(p,data)
+
+# Latest photographed-furniture fixes, materials and shop beverage displays.
+runpy.run_path('tools/refine-rural-029.py',run_name='__main__')
+runpy.run_path('tools/generate-village-drinks.py',run_name='__main__')

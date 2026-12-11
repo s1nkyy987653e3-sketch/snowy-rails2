@@ -24,6 +24,9 @@ public final class RuralFixtureBlock extends HorizontalDirectionalBlock {
         VoxelShape shape;
         if(kind.equals("flue_sleeve"))shape=Shapes.block();
         else if(kind.equals("flue"))shape=Shapes.or(Block.box(10,0,11,14,16,15),Block.box(9,0,10,15,2,16));
+        else if(kind.equals("wall_clock"))shape=Block.box(3,1,12.3,13,16.5,16);
+        else if(kind.equals("stove"))shape=Shapes.or(Block.box(0,0,1,16,14.3,16),Block.box(9,14.3,11,13,16,15));
+        else if(kind.equals("wood_basket"))shape=Block.box(1,0,2,15,9,14);
         else if(kind.equals("shop_sign"))shape=Block.box(-16,0,14,32,14,16);
         else if(kind.startsWith("address"))shape=Shapes.or(Block.box(6,0,8,10,30,12),Block.box(-5,14,4,23,31,9));
         else if(kind.equals("till"))shape=Block.box(2,0,3,14,11,14);

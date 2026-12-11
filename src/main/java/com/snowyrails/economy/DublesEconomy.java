@@ -23,6 +23,14 @@ public final class DublesEconomy {
     private static void exchange(MerchantOffers list,Item small,int amount,Item large) {
         offer(list,small,amount,large,1);offer(list,large,1,small,amount);
     }
+    /** Append only missing drinks; preserve existing prices, uses and restock state. */
+    public static void addVillageDrinks(MerchantOffers list) {
+        for(var entry:ModItems.VILLAGE_DRINKS.entrySet()) {
+            Item item=entry.getValue().get();
+            if(list.stream().noneMatch(offer->offer.getResult().is(item)))
+                offer(list,ModItems.DUBLES_100.get(),1,item,2);
+        }
+    }
     public static MerchantOffers offers() {
         MerchantOffers list=new MerchantOffers();
         Item hundred=ModItems.DUBLES_100.get(),five=ModItems.DUBLES_500.get(),thousand=ModItems.DUBLES_1000.get(),large=ModItems.DUBLES_5000.get();
