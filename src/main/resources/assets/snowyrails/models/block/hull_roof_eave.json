@@ -3,7 +3,7 @@
   "textures": {
     "roof": "snowyrails:block/hull_roof",
     "snow": "snowyrails:block/hull_snow_top",
-    "ice": "snowyrails:block/train_icicles",
+    "ice": "snowyrails:block/train_icicles_roof_cutout",
     "ceil": "snowyrails:block/hull_ceiling",
     "particle": "snowyrails:block/hull_roof"
   },
@@ -105,5 +105,5 @@
       }
     }
   ],
-  "render_type": "minecraft:translucent"
+  "render_type": "minecraft:cutout"
 }
