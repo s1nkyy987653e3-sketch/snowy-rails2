@@ -699,7 +699,7 @@ public final class TrainBuilder {
 
         // Raised twin narrow front lookout windshields above the boiler shoulders (z = 25, y = 4 -> clear view ahead!)
         b.set(-2, 3, 25, facing(ModBlocks.HULL_CRIMSON.get(), Direction.SOUTH));
-        b.set(2, 3, 25, facing(ModBlocks.HULL_CRIMSON.get(), Direction.SOUTH));
+        b.set(2, 3, 25, ModBlocks.HULL_BRASS_TRIM.get().defaultBlockState()); // solid ignition backing under left windshield
         b.set(-2, 4, 25, window(false, Direction.SOUTH));
         b.set(2, 4, 25, window(false, Direction.SOUTH));
 

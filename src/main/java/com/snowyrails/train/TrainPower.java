@@ -10,7 +10,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
 /** Authoritative train-wide power in shipyard coordinates (also works for static trains). */
 public final class TrainPower {
-    public static final int KEY_X=1,KEY_Y=3,KEY_Z=23;
+    public static final int KEY_X=2,KEY_Y=3,KEY_Z=24;
     public static boolean aboard(TrainSavedData d,BlockPos p){
         return d.hasTrain()&&p.getX()>=d.getShipOriginX()-3&&p.getX()<=d.getShipOriginX()+3
                 &&p.getY()>=d.getShipOriginY()&&p.getY()<=d.getShipOriginY()+7
@@ -37,7 +37,22 @@ public final class TrainPower {
     public static void sync(ServerLevel l,TrainSavedData d){
         if(!d.hasTrain())return;
         var key=d.localToShipBlock(KEY_X,KEY_Y,KEY_Z);
-        if(l.hasChunkAt(key)&&l.getBlockState(key).isAir())l.setBlock(key,ModBlocks.TRAIN_IGNITION.get().defaultBlockState(),3);
+        var backing=key.south(); // forward wall below left windshield; key faces into cab
+        if(l.hasChunkAt(key)&&l.hasChunkAt(backing)){
+            var support=l.getBlockState(backing);
+            if(support.isAir()||support.is(ModBlocks.HULL_CRIMSON.get())){
+                l.setBlock(backing,ModBlocks.HULL_BRASS_TRIM.get().defaultBlockState(),3);
+                support=l.getBlockState(backing);
+            }
+            if(support.isFaceSturdy(l,backing,net.minecraft.core.Direction.NORTH)
+                    &&l.getBlockState(key).isAir()){
+                l.setBlock(key,ModBlocks.TRAIN_IGNITION.get().defaultBlockState(),3);
+            }
+            // Only remove the old built-in key after the new mounted one exists.
+            var old=d.localToShipBlock(1,3,23);
+            if(l.getBlockState(key).is(ModBlocks.TRAIN_IGNITION.get())&&l.hasChunkAt(old)
+                    &&l.getBlockState(old).is(ModBlocks.TRAIN_IGNITION.get()))l.removeBlock(old,false);
+        }
         boolean on=d.isEngineRunning();
         for(int x=-3;x<=3;x++)for(int y=0;y<=7;y++)for(int z=-27;z<=30;z++){
             var p=d.localToShipBlock(x,y,z);if(!l.hasChunkAt(p))continue;

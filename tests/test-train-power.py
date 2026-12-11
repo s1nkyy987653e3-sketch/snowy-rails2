@@ -5,7 +5,7 @@ s=(r/'train/TrainSavedData.java').read_text()
 for token in ['TrainHeatUntil','EngineOn','now+1200','if(engineOn==on)return','isEngineRunning()','initializeEngineOff']:
  assert token in s,token
 p=(r/'train/TrainPower.java').read_text()
-for token in ['KEY_X=1,KEY_Y=3,KEY_Z=23','localToShipBlock','isEngineRunning()','ServerRadioManager.stopRadio','ServerTvManager.stopTv','FlickeringLampBlock.POWERED','PoweredTrainDecoBlock','TrainGaugeBlock','setThrottleLevel(0)','setBrakeEngaged(true)']:
+for token in ['KEY_X=2,KEY_Y=3,KEY_Z=24','localToShipBlock','isEngineRunning()','ServerRadioManager.stopRadio','ServerTvManager.stopTv','FlickeringLampBlock.POWERED','PoweredTrainDecoBlock','TrainGaugeBlock','setThrottleLevel(0)','setBrakeEngaged(true)']:
  assert token in p,token
 for name in ['ServerRadioManager','ServerTvManager']:
  text=(r/f'train/{name}.java').read_text()
@@ -25,3 +25,9 @@ for name in ['on','off']:
 for lang in ['ru_ru','en_us']:
  lang=json.loads((A/f'lang/{lang}.json').read_text());assert 'block.snowyrails.train_ignition' in lang
 print('Train ignition: saved switch/1200tick grace, no off-state fuel/smoke/chug, train-scoped lights/devices, cold override, key assets')
+
+assert 'support.isFaceSturdy' in p and 'var backing=key.south()' in p
+assert 'var old=d.localToShipBlock(1,3,23)' in p
+hud=(r/'client/hud/SnowyHudOverlay.java').read_text()
+assert 'if (!cooling && availReasonW >= 18)' in hud
+print('Ignition mounted below left windshield on sturdy backing; cooling HUD omits tiny reason text')

@@ -718,7 +718,7 @@ public final class SnowyHudOverlay {
                 // Ensure subtle reason text never collides with the right timer pill
                 Component reasonComp = Component.literal("• ").append(reason);
                 int availReasonW = Math.max(0, pillX - reasonX - 4);
-                if (availReasonW >= 18) {
+                if (!cooling && availReasonW >= 18) {
                     int rawW = font.width(reasonComp);
                     float rScale = rawW > 0 ? Math.min(0.82F, availReasonW / (float) rawW) : 0.82F;
                     drawScaledLeftShadowText(gg, font, reasonComp, reasonX, panelY + 7.0F, rScale, subCol);
