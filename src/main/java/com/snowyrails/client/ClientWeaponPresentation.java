@@ -54,12 +54,11 @@ public final class ClientWeaponPresentation {
     }
     @SubscribeEvent public static void hand(RenderHandEvent e){
         var mc=Minecraft.getInstance();if(!active(mc)||e.getHand()!=InteractionHand.MAIN_HAND||e.getItemStack().getItem()!=mc.player.getMainHandItem().getItem())return;
-        float a=Mth.lerp(e.getPartialTick(),oldAim,aim),k=Mth.lerp(e.getPartialTick(),oldKick,kick);
+        float a=Mth.lerp(e.getPartialTick(),oldAim,aim);
         float t=mc.player.tickCount+e.getPartialTick(),side=mc.player.getMainArm()==HumanoidArm.RIGHT?1:-1;
         double movement=Math.min(1,mc.player.getDeltaMovement().horizontalDistance()*5);
         var pose=e.getPoseStack();
-        pose.translate(side*(-.20*a+Math.sin(t*.12)*.006*(1-a)),Math.cos(t*.18)*.004*(1-a)+Math.sin(t*.65)*movement*.008*(1-a)+.065*a,-k*.055);
-        pose.mulPose(Axis.XP.rotationDegrees(-k*2.2F));
+        pose.translate(side*(-.20*a+Math.sin(t*.12)*.006*(1-a)),Math.cos(t*.18)*.004*(1-a)+Math.sin(t*.65)*movement*.008*(1-a)+.065*a,0);
         pose.mulPose(Axis.ZP.rotationDegrees(side*(float)Math.sin(t*.10)*.35F*(1-a)));
         // Render the player's own skin/sleeves; no fixed skin tone or borrowed meshes.
         if(e.getEquipProgress()<.98F&&!mc.player.isInvisible()&&mc.getEntityRenderDispatcher().getRenderer(mc.player) instanceof PlayerRenderer renderer) {

@@ -52,6 +52,13 @@ public class GunItem extends Item {
         this.loreKey = loreKey;
     }
 
+    /** A shot changes durability in survival, not the weapon being equipped.
+     * Keep real item/slot switches animated but don't lower/re-equip on damage sync. */
+    @Override
+    public boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged) {
+        return slotChanged || oldStack.getItem() != newStack.getItem();
+    }
+
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         return InteractionResultHolder.pass(player.getItemInHand(hand)); // RMB is client-side aim only.

@@ -25,3 +25,12 @@ for name,count in [('scrap_pistol',14),('hunting_rifle',28),('automatic_rifle',3
   assert reached,(name,'detached weapon detail',pending)
   connected+=reached;pending=[e for e in pending if e not in reached]
 print('All added weapon hardware connects to original body geometry')
+
+# Firing must not shove hands/weapon back/up; preserve aim, walking sway and camera.
+hand=s[s.index('public static void hand('):s.index('private static void arm(')]
+assert 'oldKick' not in hand and 'kick' not in hand and 'Axis.XP' not in hand
+assert '+.065*a,0)' in hand
+gun=Path('src/main/java/com/snowyrails/item/GunItem.java').read_text()
+assert 'boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged)' in gun
+assert 'return slotChanged || oldStack.getItem() != newStack.getItem();' in gun
+print('No shot-driven hand kick; durability-only survival updates keep weapon equipped; actual slot/item changes animate')
