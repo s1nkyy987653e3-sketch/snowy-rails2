@@ -509,7 +509,7 @@ public class SnowyTerrainGameTests {
             var repeated=com.snowyrails.world.StationTraders.ensure(level,route,station);
             require(repeated==null||repeated==trader,"duplicate merchant created while entity insertion is pending");
             ids.add(trader.getUUID());
-            require(trader.getOffers().size()==offers.size(),"merchant has wrong catalogue");
+            require(trader.getOffers().size()==beforeDrinks+(station==2?6:0),"merchant has wrong station-specific catalogue");
             float health=trader.getHealth();
             for(var source:new net.minecraft.world.damagesource.DamageSource[]{level.damageSources().generic(),level.damageSources().onFire(),level.damageSources().drown(),level.damageSources().fellOutOfWorld()})
                 require(!trader.hurt(source,10000)&&trader.isAlive()&&trader.getHealth()==health,"merchant damaged by "+source);

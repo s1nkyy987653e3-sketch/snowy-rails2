@@ -17,6 +17,13 @@ for n,c in {'joinery':(99,75,51),'walnut':(57,44,33),'iron':(87,94,91),'linen':(
    if n in ['linen','upholstery']:v+=(x%2)*2-(y%2)*2
    px[x,y]=tuple(max(0,min(255,a+v))for a in c)+(255,)
  im.save(T/f'rural_fine_{n}.png')
+# Printed food packaging has no wall-plank joints/nails either.
+for n,c in [('red',(151,76,51)),('gold',(178,153,83)),('green',(76,111,78))]:
+ im=Image.new('RGBA',(64,64),c+(255,));d=ImageDraw.Draw(im)
+ d.rectangle((2,2,61,61),outline=tuple(max(0,v-18)for v in c)+(255,))
+ d.rectangle((8,21,55,42),fill=(218,204,157,255))
+ for y in [26,31,36]:d.line((15,y,48,y),fill=(93,93,66,255),width=1)
+ im.save(T/f'rural_food_{n}.png')
 # Wrapping remains translucent but no longer resembles freestanding glass cages.
 im=Image.new('RGBA',(64,64),(216,231,221,5));d=ImageDraw.Draw(im)
 for i in range(8,64,20):d.line((i,0,i+16,63),fill=(236,244,239,13),width=1)
