@@ -30,8 +30,8 @@ for name,y,z in [('scrap_pistol',9.95,-1),('hunting_rifle',9.3,-10.5),('automati
  assert flash[1]['to'][2]>=flash[0]['from'][2] and flash[2]['to'][2]>=flash[1]['from'][2]
  assert abs(flash[0]['from'][1]-(y-.9))<.001
 state=(root/'client/ClientMuzzleFlash.java').read_text()
-for check in ['mc.level.getGameTime()+2','stack.is(entity.getMainHandItem().getItem())','stack.is(shot.item())','shot.slot()==slot','SHOTS.clear()','ItemProperties.register']:assert check in state
-print('Muzzle regression: no free muzzle particles; barrel-local flash matches all weapon transforms and expires after two ticks')
+for check in ['System.nanoTime()+120_000_000L','stack.is(entity.getMainHandItem().getItem())','stack.is(shot.item())','shot.slot()==slot','SHOTS.clear()']:assert check in state
+print('Muzzle regression: no free muzzle particles; barrel-local flash matches all weapon transforms and expires after 120 ms')
 
 assert 'shot.stack()==stack' not in state and 'stack!=entity.getMainHandItem()' not in state
 for name in ['scrap_pistol','hunting_rifle','automatic_rifle']:
@@ -40,3 +40,8 @@ for name in ['scrap_pistol','hunting_rifle','automatic_rifle']:
  for e in firing['elements'][-3:]:assert e['forge_data']=={'block_light':15,'sky_light':15,'ambient_occlusion':False}
 assert Path('src/main/resources/assets/snowyrails/textures/item/weapon_muzzle_flash.png').exists()
 print('Muzzle visibility: copied/durability-synced held stacks supported, item-atlas sprite, fullbright flash-only geometry')
+
+selection=(root/'client/WeaponFlashModels.java').read_text()
+for check in ['ModelEvent.RegisterAdditional','ModelEvent.ModifyBakingResult','new Selector(base,firing)','ClientMuzzleFlash.visible(stack,entity)?firing:base','ItemOverrides getOverrides()']:assert check in selection,check
+assert 'ItemProperties.register' not in state
+print('Direct baked-model resolver selects actual firing geometry, independently of JSON item predicates; monotonic shot lifetime')
