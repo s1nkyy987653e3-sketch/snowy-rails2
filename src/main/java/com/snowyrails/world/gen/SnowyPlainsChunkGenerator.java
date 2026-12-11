@@ -496,7 +496,8 @@ public class SnowyPlainsChunkGenerator extends ChunkGenerator {
         com.snowyrails.world.DepotApproachDistrict.decorate(seed, chunk, GROUND_Y);
 
         // Do not add decoration in the small house clearing/straight approach.
-        if(com.snowyrails.world.MansionFieldMath.core(baseX+8,baseZ+8))return;
+        if(baseX<=com.snowyrails.world.MansionFieldMath.X1+8&&baseX+15>=com.snowyrails.world.MansionFieldMath.X0-8
+                &&baseZ<=com.snowyrails.world.MansionFieldMath.Z1+8&&baseZ+15>=com.snowyrails.world.MansionFieldMath.Z0-8)return;
 
         // 3. Varied dark Siberian spruce forests in Forest zones (climbs hills up to timberline, ZERO structures in Forest!)
         for (int gz = 1; gz < 16; gz += 4) {
@@ -981,6 +982,15 @@ public class SnowyPlainsChunkGenerator extends ChunkGenerator {
             return;
         }
 
+        // Do not write half a feature at a chunk/rail boundary or through occupied blocks.
+        // Radius3 is the widest of all four silhouettes, plus one cell for the snow cap.
+        if(wx-3<=8&&wx+3>=-12)return;
+        for(int dx=-3;dx<=3;dx++)for(int dz=-3;dz<=3;dz++)for(int dy=0;dy<=height+2;dy++){
+            p.set(wx+dx,wy+dy,wz+dz);
+            if(!level.ensureCanWrite(p))return;
+            var old=level.getBlockState(p);
+            if(!old.isAir()&&!old.is(Blocks.SNOW))return;
+        }
         for (int y = 0; y < height; y++) {
             safeSet(level, p, wx, wy + y, wz, SPRUCE_LOG);
         }

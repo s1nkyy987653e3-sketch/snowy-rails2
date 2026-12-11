@@ -3,7 +3,8 @@ root=Path('src/main/java/com/snowyrails')
 s=(root/'world/MansionOpenField.java').read_text()
 g=(root/'world/MansionFieldMath.java').read_text()
 assert 'MansionFieldMath.house(x,z)' in s and 'getBlockEntity(p)!=null' in s
-assert 'BlockTags.LOGS' in s and 'BlockTags.LEAVES' in s
+replaceable=s[s.index('private static boolean replaceable'):s.index('private static double groundHeight')]
+assert 'BlockTags.LOGS' not in replaceable and 'BlockTags.LEAVES' not in replaceable
 assert 'Blocks.SNOW_BLOCK' in s and 'Blocks.AIR' in s
 assert 'Math.max(full+1,top)' in s and 'SnowLayerBlock.LAYERS,layers' in s
 assert 'MansionFieldMath.smooth(original,w,h)' in s and 'MansionFieldMath.edgeWeight(x,z)' in s
@@ -14,9 +15,18 @@ assert 'SoftMansionReliefVersion' in upgrade and 'MansionOpenField.prepareComple
 assert 'prepareForest' not in upgrade and 'TwoTreeRingsVersion' not in upgrade
 gen=(root/'world/gen/SnowyPlainsChunkGenerator.java').read_text()
 assert 'if(mansionRelief==0)continue;' in gen and 'totalH *= (float)mansionRelief' in gen
-assert 'MansionFieldMath.core(baseX+8,baseZ+8)' in gen
+assert 'MansionFieldMath.Z0-8)return;' in gen
+assert 'if(!level.ensureCanWrite(p))return;' in gen
 assert 'd/96.0' in g and 't*t*t*(t*(t*6-15)+10)' in g
 r=(root/'world/MansionEntryRelight.java').read_text()
 for token in ['getGameTime()+2','StartingMansion.lightsOff','BlockStateProperties.LIT,false','getLightEngine().checkBlock','PlayerLoggedOutEvent']:assert token in r
 assert 'controlLights(' not in r and 'HeatUntil' not in r and 'closeContainer' not in r
 print('Soft mansion landscape: small rounded clearing, straight level rail corridor, smooth96block relief fade, snapshot-based existing-edge smoothing, house/container guards')
+
+wood=(root/'world/MansionWoodland.java').read_text()
+for token in ['repairComponent','component.size()>24000','if(!safe)return','protectedHouse(r,p)','plan.putIfAbsent','if(!l.hasChunkAt(p)','old.isAir()','LeavesBlock.PERSISTENT','MansionWoodlandLayout.COUNT']:
+ assert token in wood,token
+assert 'WholeMansionWoodlandVersion' in upgrade and 'MansionWoodland.prepareComplete' in upgrade
+assert upgrade.index('MansionOpenField.prepareComplete')<upgrade.index('MansionWoodland.prepareComplete')
+assert 'for(var p:plan.keySet())' in wood and wood.index('for(var p:plan.keySet())')<wood.index('for(var e:plan.entrySet())')
+print('Woodland: whole-component repair, full-plan preflight, loaded cross-chunk crowns, no clipping, spaced deterministic candidates, startup version gate')

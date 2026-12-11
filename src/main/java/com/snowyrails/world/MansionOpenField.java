@@ -12,7 +12,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 public final class MansionOpenField {
     private static boolean replaceable(BlockState s){
         return s.isAir()||s.is(BlockTags.DIRT)||s.is(BlockTags.BASE_STONE_OVERWORLD)
-            ||s.is(BlockTags.LOGS)||s.is(BlockTags.LEAVES)||s.is(Blocks.SNOW)||s.is(Blocks.SNOW_BLOCK)
+            ||s.is(Blocks.SNOW)||s.is(Blocks.SNOW_BLOCK)
             ||s.is(Blocks.POWDER_SNOW)||s.is(Blocks.GRAVEL)||s.is(Blocks.CLAY)||s.is(Blocks.ICE)
             ||s.is(Blocks.PACKED_ICE)||s.is(Blocks.BLUE_ICE)||s.is(Blocks.WATER)||s.is(Blocks.DIRT_PATH)
             ||s.is(Blocks.GRASS)||s.is(Blocks.FERN)||s.is(Blocks.DEAD_BUSH);

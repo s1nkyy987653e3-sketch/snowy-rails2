@@ -662,6 +662,15 @@ public final class RouteMathTest {
         double[] softened=com.snowyrails.world.MansionFieldMath.smooth(cliff,201,3);
         for(int x=1;x<201;x++)check(Math.abs(softened[x*3]-softened[(x-1)*3])<1,"cut face remains after smoothing");
         check(cliff[99*3]==0&&cliff[100*3]==34,"smoothing mutates original snapshot");
+        var grove=new java.util.ArrayList<int[]>();
+        for(int i=0;i<com.snowyrails.world.MansionWoodlandLayout.COUNT;i++){
+            int x=com.snowyrails.world.MansionWoodlandLayout.x(i),z=com.snowyrails.world.MansionWoodlandLayout.z(i);
+            if(!com.snowyrails.world.MansionWoodlandLayout.allowed(x,z))continue;
+            check(!(x>=-105&&Math.abs(z+1)<9),"woodland blocks railway approach");
+            for(int[] other:grove)check(Math.hypot(x-other[0],z-other[1])>=9.9,"trees lack crown spacing");
+            grove.add(new int[]{x,z});
+        }
+        check(grove.size()>600,"mansion woodland is too sparse");
         testDepotSkyline();
         testSavedLayouts();
         testRiversAndPowerLine();

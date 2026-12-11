@@ -202,6 +202,26 @@ public class SnowyTerrainGameTests {
         level.setBlock(edit,Blocks.DIAMOND_BLOCK.defaultBlockState(),2);
         com.snowyrails.world.MansionOpenField.column(level,route,-120,0);
         require(level.getBlockState(edit).is(Blocks.DIAMOND_BLOCK),"field changed house");
+        // A real full crown crossing both chunk edges must either appear whole or not at all.
+        int treeX=-177,treeZ=45;var base=new BlockPos(ox+treeX,by,oz+treeZ);
+        clearFixtureBox(level,base.getX()-4,by-2,base.getZ()-4,base.getX()+4,by+20,base.getZ()+4);
+        for(int dx=-4;dx<=4;dx++)for(int dz=-4;dz<=4;dz++)level.setBlock(base.offset(dx,0,dz),Blocks.SNOW_BLOCK.defaultBlockState(),2);
+        var obstacle=base.offset(2,6,0);level.setBlock(obstacle,Blocks.CHEST.defaultBlockState(),2);
+        require(!com.snowyrails.world.MansionWoodland.plant(level,route,treeX,treeZ,0),"occupied crown accepted");
+        require(level.getBlockState(base.above()).isAir(),"rejected tree left a partial trunk");
+        require(level.getBlockState(obstacle).is(Blocks.CHEST),"tree replaced container");
+        level.removeBlock(obstacle,false);
+        require(com.snowyrails.world.MansionWoodland.plant(level,route,treeX,treeZ,0),"full cross-chunk tree rejected");
+        require(level.getBlockState(base.above(10)).is(Blocks.SPRUCE_LEAVES),"spruce tip disconnected/missing");
+        require(level.getBlockState(base.offset(-2,4,0)).is(Blocks.SPRUCE_LEAVES)
+                &&level.getBlockState(base.offset(2,4,0)).is(Blocks.SPRUCE_LEAVES),"spruce crown cropped on one side");
+        com.snowyrails.world.MansionWoodland.repairComponent(level,route,base.above(),new java.util.HashSet<>());
+        require(level.getBlockState(base.above()).isAir()&&level.getBlockState(base.offset(-2,4,0)).isAir()
+                &&level.getBlockState(base.offset(2,4,0)).isAir(),"whole tree repair left cross-chunk fragments");
+        var fragment=base.offset(0,17,0);level.setBlock(fragment,Blocks.SPRUCE_LEAVES.defaultBlockState(),2);
+        level.setBlock(fragment.above(),Blocks.SNOW.defaultBlockState(),2);
+        com.snowyrails.world.MansionWoodland.repairComponent(level,route,fragment,new java.util.HashSet<>());
+        require(level.getBlockState(fragment).isAir()&&level.getBlockState(fragment.above()).isAir(),"floating crown/snow fragment not repaired");
         for(int cx=Math.floorDiv(ox-139,16);cx<=Math.floorDiv(ox-105,16);cx++)
             for(int cz=Math.floorDiv(oz-18,16);cz<=Math.floorDiv(oz+18,16);cz++)level.getChunk(cx,cz);
         var lamp=new BlockPos(ox-120,by+4,oz);

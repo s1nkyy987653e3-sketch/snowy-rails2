@@ -49,9 +49,14 @@ public final class StartingMansion {
     /** One-time synchronous preparation before login/arrival, never grown in gameplay ticks. */
     private static void prepareField(ServerLevel level,RouteSavedData route){
         var saved=progress(level);var state=saved.sites.getCompound(key(route));
-        if(state.getInt("SoftMansionReliefVersion")>=1)return;
-        MansionOpenField.prepareComplete(level,route);
-        state.putInt("SoftMansionReliefVersion",1);
+        if(state.getInt("SoftMansionReliefVersion")<1){
+            MansionOpenField.prepareComplete(level,route);
+            state.putInt("SoftMansionReliefVersion",1);
+        }
+        if(state.getInt("WholeMansionWoodlandVersion")<1){
+            MansionWoodland.prepareComplete(level,route);
+            state.putInt("WholeMansionWoodlandVersion",1);
+        }
         saved.sites.put(key(route),state);saved.setDirty();
     }
     private static boolean loaded(ServerLevel l,RouteSavedData r) {
