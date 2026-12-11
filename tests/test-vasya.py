@@ -17,3 +17,12 @@ assert 'LayerDefinition.create(mesh,256,256)' in m
 png=Path('src/main/resources/assets/snowyrails/textures/entity/vasya.png').read_bytes()
 assert png[:8]==b'\x89PNG\r\n\x1a\n' and struct.unpack('>II',png[16:24])==(2048,2048)
 print('Vasya: bespoke alien/hood/outfit geometry, 2048px atlas, synchronized saved identity, shop-only spawn, isolated renderer, legacy notice removal')
+
+for token in ['upper_lid_','lower_lid_','eye_crease_','brow_ridge_','forehead_crease_','hood_edge_stitch_','cord_eyelet_hole_','zip_tooth_l_','zip_tooth_r_','zip_pull_hole','pocket_stitch_top_','pocket_side_stitch_','back_yoke_seam','finger_panel_','wrist_buckle','cargo_flap','cargo_snap','boot_toe_cap','heel_panel','tread_l_','lace_eyelet_','drink_can','can_facets_x','ring_tab','tab_hole','gripping_finger_']:
+ assert token in m,token
+assert 'PartPose.offsetAndRotation' in m and 'super.setupAnim' in m
+assert 'leftArm.xRot-=.18F' in m
+assert 'textures/entity/vasya.png' in renderer
+# The can is cosmetic bone-attached geometry, not a dropped item/entity or trade reward.
+assert 'addFreshEntity' not in m and 'ItemStack' not in m
+print('Vasya detail pass: contoured eyelids/creases, stitched garment, zipper teeth, gloves/cargo hardware/boot tread, articulated cosmetic drinks can')
