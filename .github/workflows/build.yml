@@ -124,6 +124,9 @@ jobs:
       - name: Check Dubles currency assets and loot
         run: python3 tests/test-currency-assets.py
 
+      - name: Check custom title menu and automatic developer world
+        run: python3 tests/test-main-menu.py
+
       - name: Check detailed hunting rifle and preserved scope transforms
         run: python3 tests/test-hunting-rifle-detail.py
 

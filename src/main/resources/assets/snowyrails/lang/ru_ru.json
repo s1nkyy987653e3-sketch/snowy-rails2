@@ -787,5 +787,18 @@
   "message.snowyrails.train.engine_on": "Двигатель запущен. Питание включено.",
   "message.snowyrails.train.engine_off": "Двигатель выключен. Поезд остынет через 60 секунд.",
   "message.snowyrails.train.ignition_no_fuel": "Нет топлива — двигатель не запускается.",
-  "status.snowyrails.cozy_reason.train_cooling": "тепло поезда уходит (до 60 с)"
+  "status.snowyrails.cozy_reason.train_cooling": "тепло поезда уходит (до 60 с)",
+  "menu.snowyrails.title": "Главное меню Snowy Rails",
+  "menu.snowyrails.subtitle": "Сквозь снег. От станции к станции.",
+  "menu.snowyrails.choose": "ВЫБЕРИТЕ РЕЖИМ",
+  "menu.snowyrails.player": "Для игрока",
+  "menu.snowyrails.player_hint": "Сохранения и новые миры",
+  "menu.snowyrails.developer": "Для разработчика",
+  "menu.snowyrails.developer_hint": "Новый мир · Творчество · Команды",
+  "menu.snowyrails.options": "Настройки",
+  "menu.snowyrails.quit": "Выход",
+  "menu.snowyrails.creating": "Подготовка зимнего мира",
+  "menu.snowyrails.creating_hint": "Наша генерация · Творчество · Команды",
+  "menu.snowyrails.error": "Не удалось создать мир",
+  "menu.snowyrails.error_hint": "Проверьте latest.log и наличие генерации Snowy Rails. Существующие миры не изменены."
 }

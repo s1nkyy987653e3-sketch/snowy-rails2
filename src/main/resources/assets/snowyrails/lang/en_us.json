@@ -787,5 +787,18 @@
   "message.snowyrails.train.engine_on": "Engine started. Power on.",
   "message.snowyrails.train.engine_off": "Engine off. Train cools in 60 seconds.",
   "message.snowyrails.train.ignition_no_fuel": "No fuel — cannot start engine.",
-  "status.snowyrails.cozy_reason.train_cooling": "train cooling (up to 60 s)"
+  "status.snowyrails.cozy_reason.train_cooling": "train cooling (up to 60 s)",
+  "menu.snowyrails.title": "Snowy Rails main menu",
+  "menu.snowyrails.subtitle": "Through the snow. From station to station.",
+  "menu.snowyrails.choose": "CHOOSE YOUR ROUTE",
+  "menu.snowyrails.player": "For player",
+  "menu.snowyrails.player_hint": "Saved games & new worlds",
+  "menu.snowyrails.developer": "For developer",
+  "menu.snowyrails.developer_hint": "New world · Creative · Commands",
+  "menu.snowyrails.options": "Options",
+  "menu.snowyrails.quit": "Quit",
+  "menu.snowyrails.creating": "Preparing winter world",
+  "menu.snowyrails.creating_hint": "Snowy Rails · Creative · Commands",
+  "menu.snowyrails.error": "Could not create world",
+  "menu.snowyrails.error_hint": "Check latest.log and the Snowy Rails world preset. Existing saves were not changed."
 }

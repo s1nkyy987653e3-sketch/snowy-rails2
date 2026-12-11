@@ -3328,6 +3328,23 @@ public class SnowyTerrainGameTests {
     }
 
     @GameTest(template="empty",timeoutTicks=100)
+    public static void developerWorldUsesCreativeAndCommands(GameTestHelper helper){
+        var settings=com.snowyrails.world.DeveloperWorldSetup.settings("Developer test");
+        require(settings.gameType()==net.minecraft.world.level.GameType.CREATIVE,"developer world is not creative");
+        require(settings.allowCommands(),"developer commands disabled");
+        require(!settings.hardcore(),"developer world must not be hardcore");
+        require(settings.difficulty()==net.minecraft.world.Difficulty.NORMAL,"unexpected developer difficulty");
+        require(com.snowyrails.world.DeveloperWorldSetup.PRESET.location().equals(new net.minecraft.resources.ResourceLocation("snowyrails","snowy_rails")),"wrong developer preset");
+        try(var stream=SnowyTerrainGameTests.class.getResourceAsStream("/data/snowyrails/worldgen/world_preset/snowy_rails.json")){
+            require(stream!=null,"developer preset missing from resources");
+            var preset=com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(stream,java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+            var generator=preset.getAsJsonObject("dimensions").getAsJsonObject("minecraft:overworld").getAsJsonObject("generator");
+            require(generator.get("type").getAsString().equals("snowyrails:snowy_plains"),"developer world uses vanilla terrain");
+        }catch(java.io.IOException ex){throw new AssertionError(ex);}
+        succeedAndLog(helper,"developerWorldUsesCreativeAndCommands");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
     public static void weaponRecoilRaisesAimAndResets(GameTestHelper helper){
         var r=new com.snowyrails.weapon.WeaponRecoil();
         for(float shot:new float[]{.65F,2.1F,3.8F}){
