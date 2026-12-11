@@ -93,3 +93,7 @@ for p in sorted(B.glob('rural_*.json')):
  m["snowyrails_refined_v1"]=True
  save(p,m)
 print('Rural furniture refined: paired beds, open basin, slatted chairs, clock dial, hardware, clean materials and subtle wrapping')
+
+# Chest constructions have different front offsets: attach their hardware individually.
+import runpy
+runpy.run_path(str(Path(__file__).with_name("fix-rural-chest-hardware.py")),run_name="__main__")

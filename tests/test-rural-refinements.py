@@ -19,3 +19,19 @@ for name in ['table','stool','bench','stove','till','writing_desk','washstand','
  assert m['textures']['wood'].endswith('fine_joinery')
  assert m['textures']['metal'].endswith('fine_iron')
 print('Photographed rural fixes: aligned bed halves, recessed wash basin, clean joinery/metal and numbered clock; six drink assets')
+# Photo66: no separate metallic rails at block z0 while wooden trunk starts z1/2.
+for suffix,front,back in [('',1,15),('_v1',2,14),('_v2',0,16)]:
+ m=json.loads((R/f'models/block/rural_chest{suffix}.json').read_text())
+ assert m['snowyrails_attached_hardware_v1']
+ hardware=[e for e in m['elements']if all(f['texture']=='#metal'for f in e['faces'].values())]
+ # Every piece must intersect the wooden trunk/lid or another attached metal piece.
+ def overlaps(a,b):return all(a['from'][k]<=b['to'][k] and a['to'][k]>=b['from'][k]for k in range(3))
+ connected=[e for e in m['elements']if all(f['texture']in ['#wood','#dark','#cloth']for f in e['faces'].values()) and e['from'][0]!=7.7]
+ pending=hardware.copy()
+ while pending:
+  reached=[e for e in pending if any(overlaps(e,b)for b in connected)]
+  assert reached,(suffix,'detached chest hardware',pending)
+  connected+=reached
+  pending=[e for e in pending if e not in reached]
+ assert not any(all(f['texture']=='#detail_metal'for f in e['faces'].values())for e in m['elements'])
+print('Photo66: all metal components connected to chest geometry across all three variants')
