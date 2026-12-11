@@ -61,6 +61,9 @@ jobs:
       - name: Check radio distance, filtering and audio-stream lifecycle
         run: bash tests/test-radio-acoustics.sh
 
+      - name: Check winding mansion approach and relight
+        run: python3 tests/test-mansion-approach.py
+
       - name: Check festive house refresh
         run: python3 tests/test-house-festive-refresh.py
 
@@ -208,7 +211,7 @@ jobs:
                       workshopRearIciclesHaveRoofSupport panelExitsPostersAndLootStayIntact \
                       campfireBurnoutPersistsAndCannotRelight poiConstructionPreservesBothRails \
                       oldRailGapsRepairWithoutOverwritingOrLoading redBeaconsMarkOnlyDarkHouseRoofs \
-                      roofBeaconRetrofitIsLoadedSafeAndOnceOnly playerHouseTemplateCopiesEveryExportedBlock houseLoginPreparationIsAutomaticAndIdempotent snowCoverIncludesGlassAndUpperFloors winterBiomeUsesDaylightSkyPalette houseSnowApronFeathersAndPreservesOccupancy carCollisionMatchesNormalProportions; do
+                      roofBeaconRetrofitIsLoadedSafeAndOnceOnly playerHouseTemplateCopiesEveryExportedBlock houseLoginPreparationIsAutomaticAndIdempotent snowCoverIncludesGlassAndUpperFloors winterBiomeUsesDaylightSkyPalette houseSnowApronFeathersAndPreservesOccupancy mansionRelightAndWindingApproach carCollisionMatchesNormalProportions; do
             if ! grep -Fq "SNOWYRAILS_GAME_TEST_PASS $test" "$LOG"; then
               echo "::error::Missing successful GameTest: $test"
               exit 1

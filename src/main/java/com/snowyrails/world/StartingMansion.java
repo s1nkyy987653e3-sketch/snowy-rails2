@@ -25,7 +25,24 @@ public final class StartingMansion {
     public static void tick(ServerLevel level,RouteSavedData route) {
         if(!route.isInitialized()||level.getGameTime()%10!=0||level.players().stream().noneMatch(p->
                 Math.abs(p.getX()-(route.getOriginX()+(MIN_X+MAX_X)/2))<128&&Math.abs(p.getZ()-route.getOriginZ())<100))return;
-        buildStep(level,route,64);
+        if(buildStep(level,route,64)) {
+            MansionEntryRelight.visit(level,route);
+            var saved=progress(level);var state=saved.sites.getCompound(key(route));
+            int column=state.getInt("ForestApproachColumn");
+            for(int n=0;n<256&&column<MansionForestApproach.COLUMNS;n++) {
+                if(!MansionForestApproach.column(level,route,column))break;
+                column++;
+            }
+            state.putInt("ForestApproachColumn",column);
+            if(column==MansionForestApproach.COLUMNS) {
+                int tree=state.getInt("ForestApproachTree");
+                for(int n=0;n<8&&tree<MansionForestApproach.TREES;n++) {
+                    if(!MansionForestApproach.tree(level,route,tree))break;tree++;
+                }
+                state.putInt("ForestApproachTree",tree);
+            }
+            saved.sites.put(key(route),state);saved.setDirty();
+        }
     }
     /** Ensure house on every login, independently of player flags. Completed plots are never reloaded/rebuilt. */
     public static boolean prepareArrival(ServerLevel level,RouteSavedData route) {

@@ -183,6 +183,34 @@ public class SnowyTerrainGameTests {
         succeedAndLog(helper,"carCollisionMatchesNormalProportions");
     }
 
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void mansionRelightAndWindingApproach(GameTestHelper helper) {
+        var level=helper.getLevel();int ox=34016,by=180,oz=33120;
+        var route=new RouteSavedData();route.reset(ox,by,oz,level.getSeed(),false);
+        require(com.snowyrails.world.MansionForestApproach.pathDistance(-55,22)==0,"path misses bend");
+        require(com.snowyrails.world.MansionForestApproach.pathDistance(-55,-1)>15,"path remains straight to train");
+        int x=-73,z=17;
+        clearFixtureBox(level,ox+x-1,by-3,oz+z-1,ox+x+2,by+40,oz+z+1);
+        for(int y=by-3;y<=by+24;y++)level.setBlock(new BlockPos(ox+x,y,oz+z),Blocks.SNOW_BLOCK.defaultBlockState(),2);
+        int index=(x-com.snowyrails.world.MansionForestApproach.X0)*105+z-com.snowyrails.world.MansionForestApproach.Z0;
+        require(com.snowyrails.world.MansionForestApproach.column(level,route,index),"loaded path column refused");
+        require(level.getBlockState(new BlockPos(ox+x,by,oz+z)).is(Blocks.DIRT_PATH),"hill not graded into path");
+        require(level.getBlockState(new BlockPos(ox+x,by+24,oz+z)).isAir(),"giant hill remains above path");
+        var chest=new BlockPos(ox+x+1,by+5,oz+z);level.setBlock(chest,Blocks.CHEST.defaultBlockState(),2);
+        com.snowyrails.world.MansionForestApproach.column(level,route,index+105);
+        require(level.getBlockState(chest).is(Blocks.CHEST),"grading deleted occupied column");
+        for(int cx=Math.floorDiv(ox-139,16);cx<=Math.floorDiv(ox-105,16);cx++)
+            for(int cz=Math.floorDiv(oz-18,16);cz<=Math.floorDiv(oz+18,16);cz++)level.getChunk(cx,cz);
+        var lamp=new BlockPos(ox-120,by+4,oz);
+        level.setBlock(lamp,ModBlocks.MANSION_FIXTURES.get("floor_lamp").get().defaultBlockState(),3);
+        require(com.snowyrails.world.MansionEntryRelight.refresh(level,route),"relight not scheduled");
+        require(level.getBlockState(lamp).getLightEmission()==0,"relight must first turn emitter off");
+        helper.runAfterDelay(4,()->{
+            require(level.getBlockState(lamp).getLightEmission()>0,"delayed relight didn't restore emitter");
+            succeedAndLog(helper,"mansionRelightAndWindingApproach");
+        });
+    }
+
     @GameTest(template="empty")
     public static void houseSnowApronFeathersAndPreservesOccupancy(GameTestHelper helper) {
         var level=helper.getLevel();int ox=30016,by=180,oz=29120;
