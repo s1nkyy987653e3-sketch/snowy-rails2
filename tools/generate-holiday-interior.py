@@ -70,3 +70,6 @@ runpy.run_path(str(Path(__file__).with_name("refine-holiday-tree.py")))
 
 # Correct width/height and keep all five section seams aligned.
 runpy.run_path(str(Path(__file__).with_name("resize-car-models.py")),run_name="__main__")
+
+# Restore switchable lighting blockstates and off materials after base regeneration.
+runpy.run_path(str(Path(__file__).with_name("generate-mansion-lighting.py")),run_name="__main__")

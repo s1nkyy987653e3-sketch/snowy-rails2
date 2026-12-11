@@ -55,9 +55,26 @@ public final class StartingMansion {
         r.removeWarmShelter(new RouteConstants.ShelterBox(ox+26,by+1,oz-16,ox+44,by+11,oz+11));
         return true;
     }
+    public static int controlLights(net.minecraft.commands.CommandSourceStack source,String mode) {
+        var level=source.getLevel();var route=RouteSavedData.get(level);var saved=progress(level);var state=saved.sites.getCompound(key(route));
+        if(!route.isInitialized()||!state.getBoolean("Complete")) {
+            source.sendFailure(net.minecraft.network.chat.Component.literal("Сначала нужен полностью построенный стартовый особняк в этом измерении."));return 0;
+        }
+        for(int x=Math.floorDiv(route.getOriginX()+MIN_X,16);x<=Math.floorDiv(route.getOriginX()+MAX_X,16);x++)
+            for(int z=Math.floorDiv(route.getOriginZ()+MIN_Z,16);z<=Math.floorDiv(route.getOriginZ()+MAX_Z,16);z++)level.getChunk(x,z);
+        MansionLighting.migrate(level,route);
+        boolean on=mode.equals("on")||(mode.equals("toggle")&&state.getBoolean("LightsOff"));
+        int changed=MansionLighting.apply(level,route,on);
+        state.putBoolean("LightsOff",!on);state.putInt("LightingVersion",1);saved.sites.put(key(route),state);saved.setDirty();
+        source.sendSuccess(()->net.minecraft.network.chat.Component.literal("Свет и камин в особняке "+(on?"включены":"выключены")+". Изменено источников: "+changed),true);return 1;
+    }
     public static boolean buildStep(ServerLevel level,RouteSavedData route,int budget) {
         var progress=progress(level);var state=progress.sites.getCompound(key(route));
         if(state.getBoolean("Complete")) {
+            if(state.getInt("LightingVersion")<1&&MansionLighting.migrate(level,route)) {
+                if(state.getBoolean("LightsOff"))MansionLighting.apply(level,route,false);
+                state.putInt("LightingVersion",1);progress.sites.put(key(route),state);progress.setDirty();
+            }
             if(state.getInt("CarpetBackingVersion")<1&&PlayerHouseTemplate.load(level).applyCarpetBackingIfLoaded(level,
                     route.getOriginX()+MIN_X,route.getBedY()-PlayerHouseTemplate.GROUND_LAYER,route.getOriginZ()+MIN_Z)) {
                 state.putInt("CarpetBackingVersion",1);progress.sites.put(key(route),state);progress.setDirty();
@@ -105,7 +122,7 @@ public final class StartingMansion {
             state.putInt("PlayerTemplateVersion",1);
             template.applyCarpetBackingIfLoaded(level,ox+MIN_X,by-PlayerHouseTemplate.GROUND_LAYER,oz+MIN_Z);
             template.applyTreeGiftsIfLoaded(level,ox+MIN_X,by-PlayerHouseTemplate.GROUND_LAYER,oz+MIN_Z);
-            state.putInt("CarpetBackingVersion",1);state.putInt("TreeGiftsVersion",1);state.putBoolean("Complete",true);
+            state.putInt("LightingVersion",1);state.putInt("CarpetBackingVersion",1);state.putInt("TreeGiftsVersion",1);state.putBoolean("Complete",true);
         }
         progress.sites.put(key(route),state);progress.setDirty();return state.getBoolean("Complete");
     }

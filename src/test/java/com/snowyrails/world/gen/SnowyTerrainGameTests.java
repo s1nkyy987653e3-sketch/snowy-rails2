@@ -245,7 +245,22 @@ public class SnowyTerrainGameTests {
                 if(be instanceof net.minecraft.world.Container container)require(container.isEmpty(),"personal inventory unexpectedly copied");
             }
         }
-        require(entities==67,"not all 67 exported block entities restored: "+entities);
+        require(entities==64,"not all 64 storage/seat entities restored (3 campfires replaced by custom hearths): "+entities);
+        int lightCount=0;
+        for(int x=0;x<35;x++)for(int z=0;z<37;z++)for(int y=0;y<29;y++) {
+            var p=new BlockPos(ox-139+x,by-2+y,oz-18+z);var light=level.getBlockState(p);
+            if(com.snowyrails.world.MansionLighting.controlled(light)) {
+                require(light.getLightEmission()>0,"on fixture emits no light");lightCount++;
+            }
+        }
+        require(lightCount>300,"not all tree/garland/house lights included");
+        require(com.snowyrails.world.MansionLighting.apply(level,route,false)==lightCount,"not all lights switched off");
+        for(int x=0;x<35;x++)for(int z=0;z<37;z++)for(int y=0;y<29;y++) {
+            var light=level.getBlockState(new BlockPos(ox-139+x,by-2+y,oz-18+z));
+            require(light.getLightEmission()==0,"emissive block left on inside mansion");
+        }
+        require(com.snowyrails.world.MansionLighting.apply(level,route,true)==lightCount,"lights not restored");
+
         for(var gift:com.snowyrails.world.PlayerHouseTemplate.EXTRA_TREE_GIFTS) {
             var pos=new BlockPos(ox-139+gift[0],by-2+gift[1],oz-18+gift[2]);
             require(level.getBlockState(pos).equals(template.treeGift(gift[0],gift[1],gift[2])),"extra tree present missing");

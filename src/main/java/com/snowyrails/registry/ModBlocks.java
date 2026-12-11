@@ -85,7 +85,7 @@ public final class ModBlocks {
         var result=new java.util.LinkedHashMap<String,RegistryObject<Block>>();
         for(String name:new String[]{"gutter","downpipe","rooflight","flue","flue_cap","wall_light"}) {
             RegistryObject<Block> block=BLOCKS.register("reference_"+name,()->new com.snowyrails.block.RuralFixtureBlock(name,
-                    name.equals("rooflight")?BlockBehaviour.Properties.copy(Blocks.GLASS).noOcclusion():BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).noOcclusion().noCollission().lightLevel(state->name.equals("wall_light")?10:0)));
+                    name.equals("rooflight")?BlockBehaviour.Properties.copy(Blocks.GLASS).noOcclusion():BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).noOcclusion().noCollission().lightLevel(state->name.equals("wall_light")&&state.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT)?10:0)));
             result.put(name,block);
         }
         return java.util.Collections.unmodifiableMap(result);
@@ -96,7 +96,7 @@ public final class ModBlocks {
         for(String name:new String[]{"rug_red","rug_green","garland","wreath","stocking","place_setting","fir_bough","car_front","car_hood","car_cabin","car_seats","car_rear","gift_green","gift_gold"}) {
             var props=BlockBehaviour.Properties.copy(Blocks.OAK_PLANKS).noOcclusion();
             if(!name.startsWith("car_")&&!name.startsWith("gift_"))props.noCollission();
-            if(name.equals("garland")||name.equals("fir_bough"))props.lightLevel(state->7);
+            if(name.equals("garland")||name.equals("fir_bough"))props.lightLevel(state->state.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT)?7:0);
             final var properties=props;
             result.put(name,BLOCKS.register("holiday_"+name,()->new com.snowyrails.block.HouseDetailBlock(name,properties)));
         }
@@ -114,10 +114,18 @@ public final class ModBlocks {
                 var props=woodProps(MapColor.QUARTZ,1.8F).noOcclusion();
                 if(name.equals("sofa")||name.equals("armchair")||name.equals("dining_chair"))return new TrainChairBlock(props);
                 if(name.equals("cabinet")||name.equals("wardrobe")||name.equals("fridge"))return new TrainStorageBlock(false,props);
-                if(name.contains("lamp")||name.equals("star"))props.lightLevel(state->12);
+                if(name.contains("lamp")||name.equals("star"))props.lightLevel(state->state.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT)?12:0);
                 return new com.snowyrails.block.RuralFixtureBlock(name,props);
             });result.put(name,entry);
         }
+        return java.util.Collections.unmodifiableMap(result);
+    }
+    public static final java.util.Map<String,RegistryObject<Block>> MANSION_LIGHTS=registerMansionLights();
+    private static java.util.Map<String,RegistryObject<Block>> registerMansionLights() {
+        var result=new java.util.LinkedHashMap<String,RegistryObject<Block>>();
+        for(String kind:new String[]{"panel","pendant","hearth"})
+            result.put(kind,BLOCKS.register("mansion_light_"+kind,()->new com.snowyrails.block.MansionLightBlock(kind,
+                    BlockBehaviour.Properties.of().strength(1.5F).noOcclusion().lightLevel(state->state.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT)?15:0))));
         return java.util.Collections.unmodifiableMap(result);
     }
     public static final RegistryObject<Block> RURAL_FLUE_FLOOR=BLOCKS.register("rural_flue_floor",()->new com.snowyrails.block.RuralFixtureBlock("flue_sleeve",woodProps(MapColor.WOOD,1.8F)));

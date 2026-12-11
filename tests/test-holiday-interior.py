@@ -6,7 +6,7 @@ states=list((r/'blockstates').glob('holiday_*.json'))
 assert len(states)==16,len(states)
 geometry={}
 for p in states:
- data=json.loads(p.read_text());assert len(data['variants'])==4
+ data=json.loads(p.read_text());assert len(data['variants']) in (4,8)
  model=json.loads((r/'models/block'/p.name).read_text());geometry[p.stem]=model.get('elements',[])
  if p.stem.endswith('_block'):assert model['parent']=='minecraft:block/cube_all'
  for t in model['textures'].values():assert (r/'textures'/(t.split(':')[1]+'.png')).exists(),t

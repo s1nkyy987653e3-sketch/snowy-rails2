@@ -15,6 +15,7 @@
     "snowyrails:train_stove",
     "snowyrails:train_forge",
     "snowyrails:train_radiator",
-    "snowyrails:station_campfire"
+    "snowyrails:station_campfire",
+    "snowyrails:mansion_light_hearth"
   ]
 }

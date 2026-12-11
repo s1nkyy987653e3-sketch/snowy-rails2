@@ -71,6 +71,7 @@ public final class PlayerHouseTemplate {
     }
     public BlockState placementState(int x,int y,int z) {
         var gift=treeGift(x,y,z);if(gift!=null)return gift;
+        var light=MansionLighting.replacement(state(x,y,z));if(light!=null)return light;
         for(var area:CARPET_AREAS)if(y==area[0]&&x>=area[1]&&x<=area[2]&&z>=area[3]&&z<=area[4]) {
             String name="rug_"+(area[5]==0?"red":"green");
             var thin=com.snowyrails.registry.ModBlocks.HOUSE_DETAILS.get(name).get();
@@ -115,6 +116,7 @@ public final class PlayerHouseTemplate {
             var entry=blockEntities.getCompound(i);var p=entry.getIntArray("pos");
             if(p.length!=3||p[0]<0||p[0]>=WIDTH||p[1]<0||p[1]>=HEIGHT||p[2]<0||p[2]>=LENGTH)throw new IllegalStateException("Invalid house block entity position");
             var pos=new BlockPos(ox+p[0],by+p[1],oz+p[2]);var be=level.getBlockEntity(pos);
+            if(be==null&&entry.getCompound("nbt").getString("id").equals("minecraft:campfire"))continue;
             if(be==null)throw new IllegalStateException("Missing copied block entity at "+pos);
             var data=entry.getCompound("nbt").copy();
             data.putInt("x",pos.getX());data.putInt("y",pos.getY());data.putInt("z",pos.getZ());

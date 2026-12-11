@@ -751,5 +751,8 @@
   "block.snowyrails.holiday_gift_green": "Green wrapped Christmas gift",
   "block.snowyrails.holiday_gift_gold": "Gold wrapped Christmas gift",
   "key.snowyrails.toggle_hud": "Toggle HUD (keep hand and frost)",
-  "key.categories.snowyrails": "Snowy Rails"
+  "key.categories.snowyrails": "Snowy Rails",
+  "block.snowyrails.mansion_light_panel": "Mansion light panel",
+  "block.snowyrails.mansion_light_pendant": "Mansion pendant lantern",
+  "block.snowyrails.mansion_light_hearth": "Switchable mansion hearth"
 }

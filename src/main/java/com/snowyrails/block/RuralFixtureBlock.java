@@ -16,9 +16,9 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public final class RuralFixtureBlock extends HorizontalDirectionalBlock {
     private final String kind;
     public RuralFixtureBlock(String kind,Properties properties) {
-        super(properties);this.kind=kind;registerDefaultState(stateDefinition.any().setValue(FACING,Direction.NORTH));
+        super(properties);this.kind=kind;registerDefaultState(stateDefinition.any().setValue(FACING,Direction.NORTH).setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT,true));
     }
-    @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block,BlockState> builder){builder.add(FACING);}
+    @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block,BlockState> builder){builder.add(FACING,net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT);}
     @Override public BlockState getStateForPlacement(BlockPlaceContext context){return defaultBlockState().setValue(FACING,context.getHorizontalDirection().getOpposite());}
     @Override public VoxelShape getShape(BlockState state,BlockGetter level,BlockPos pos,CollisionContext context) {
         VoxelShape shape;

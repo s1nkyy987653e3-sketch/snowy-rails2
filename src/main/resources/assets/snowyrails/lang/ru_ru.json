@@ -751,5 +751,8 @@
   "block.snowyrails.holiday_gift_green": "Зелёный подарок под ёлку",
   "block.snowyrails.holiday_gift_gold": "Золотой подарок под ёлку",
   "key.snowyrails.toggle_hud": "Скрыть / показать интерфейс (сохранить руку и мороз)",
-  "key.categories.snowyrails": "Snowy Rails"
+  "key.categories.snowyrails": "Snowy Rails",
+  "block.snowyrails.mansion_light_panel": "Световая панель особняка",
+  "block.snowyrails.mansion_light_pendant": "Подвесной фонарь особняка",
+  "block.snowyrails.mansion_light_hearth": "Управляемый очаг особняка"
 }

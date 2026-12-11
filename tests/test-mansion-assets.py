@@ -1,9 +1,9 @@
 import json,struct
 from pathlib import Path
 r=Path('src/main/resources/assets/snowyrails')
-states=list((r/'blockstates').glob('mansion_*.json'));assert len(states)==29,len(states)
+states=list((r/'blockstates').glob('mansion_*.json'));assert len(states)==32,len(states)
 for path in states:
- data=json.loads(path.read_text());assert len(data['variants'])==4
+ data=json.loads(path.read_text());assert len(data['variants']) in (4,8)
  for v in data['variants'].values():
   model=json.loads((r/'models/block'/(v['model'].split('/')[-1]+'.json')).read_text());assert len(model['elements'])>=4
   for tex in model['textures'].values():

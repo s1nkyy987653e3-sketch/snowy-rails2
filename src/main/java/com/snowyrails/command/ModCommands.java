@@ -52,6 +52,11 @@ public final class ModCommands {
                 Commands.literal("snowyrails")
                         .then(Commands.literal("mansion")
                                 .requires(src->src.hasPermission(2))
+                                .then(Commands.literal("lights")
+                                        .executes(ctx->com.snowyrails.world.StartingMansion.controlLights(ctx.getSource(),"toggle"))
+                                        .then(Commands.literal("on").executes(ctx->com.snowyrails.world.StartingMansion.controlLights(ctx.getSource(),"on")))
+                                        .then(Commands.literal("off").executes(ctx->com.snowyrails.world.StartingMansion.controlLights(ctx.getSource(),"off")))
+                                        .then(Commands.literal("toggle").executes(ctx->com.snowyrails.world.StartingMansion.controlLights(ctx.getSource(),"toggle"))))
                                 .then(Commands.literal("replace")
                                         .executes(ctx->{ctx.getSource().sendFailure(Component.literal("ВНИМАНИЕ: перестроит дом на ЛЕВОМ участке 35x37 у старта, удалит его мебель, содержимое контейнеров и изменения игрока. Сделайте копию мира, выйдите с участка. Подтверждение: /snowyrails mansion replace confirm"));return 0;})
                                         .then(Commands.literal("confirm").executes(ctx->{
