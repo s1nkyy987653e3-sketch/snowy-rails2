@@ -55,6 +55,23 @@ public final class StartingMansion {
         r.removeWarmShelter(new RouteConstants.ShelterBox(ox+26,by+1,oz-16,ox+44,by+11,oz+11));
         return true;
     }
+    public static boolean contains(RouteSavedData r,BlockPos p) {
+        return r.isInitialized()&&p.getX()>=r.getOriginX()+MIN_X&&p.getX()<=r.getOriginX()+MAX_X
+                &&p.getZ()>=r.getOriginZ()+MIN_Z&&p.getZ()<=r.getOriginZ()+MAX_Z
+                &&p.getY()>=r.getBedY()-2&&p.getY()<=r.getBedY()+MAX_Y;
+    }
+    public static boolean lightsOff(ServerLevel l) {
+        var r=RouteSavedData.get(l);var s=progress(l).sites.getCompound(key(r));
+        return r.isInitialized()&&s.getBoolean("Complete")&&s.getBoolean("LightsOff");
+    }
+    public static int remainingHeat(long now,long deadline) {return (int)Math.max(0,Math.min(600,deadline-now));}
+    public static int coolingTicks(ServerLevel l,BlockPos pos) {
+        var r=RouteSavedData.get(l);if(!contains(r,pos)||!lightsOff(l))return 0;
+        return remainingHeat(l.getGameTime(),progress(l).sites.getCompound(key(r)).getLong("HeatUntil"));
+    }
+    public static boolean storageLocked(ServerLevel l,BlockPos pos) {
+        var r=RouteSavedData.get(l);return contains(r,pos)&&progress(l).sites.getCompound(key(r)).getBoolean("Complete")&&!lightsOff(l);
+    }
     public static int controlLights(net.minecraft.commands.CommandSourceStack source,String mode) {
         var level=source.getLevel();var route=RouteSavedData.get(level);var saved=progress(level);var state=saved.sites.getCompound(key(route));
         if(!route.isInitialized()||!state.getBoolean("Complete")) {
@@ -65,12 +82,19 @@ public final class StartingMansion {
         MansionLighting.migrate(level,route);
         boolean on=mode.equals("on")||(mode.equals("toggle")&&state.getBoolean("LightsOff"));
         int changed=MansionLighting.apply(level,route,on);
+        if(!on&&!state.getBoolean("LightsOff"))state.putLong("HeatUntil",level.getGameTime()+600);
+        if(on)state.remove("HeatUntil");
+        if(on)for(var player:level.players())if(contains(route,player.blockPosition())&&player.containerMenu!=player.inventoryMenu)player.closeContainer();
+        MansionSupplies.populate(level,route);
         state.putBoolean("LightsOff",!on);state.putInt("LightingVersion",1);saved.sites.put(key(route),state);saved.setDirty();
         source.sendSuccess(()->net.minecraft.network.chat.Component.literal("Свет и камин в особняке "+(on?"включены":"выключены")+". Изменено источников: "+changed),true);return 1;
     }
     public static boolean buildStep(ServerLevel level,RouteSavedData route,int budget) {
         var progress=progress(level);var state=progress.sites.getCompound(key(route));
         if(state.getBoolean("Complete")) {
+            if(state.getInt("SuppliesVersion")<1&&MansionSupplies.populate(level,route)) {
+                state.putInt("SuppliesVersion",1);progress.sites.put(key(route),state);progress.setDirty();
+            }
             if(state.getInt("LightingVersion")<1&&MansionLighting.migrate(level,route)) {
                 if(state.getBoolean("LightsOff"))MansionLighting.apply(level,route,false);
                 state.putInt("LightingVersion",1);progress.sites.put(key(route),state);progress.setDirty();

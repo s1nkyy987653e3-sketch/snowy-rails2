@@ -754,5 +754,8 @@
   "key.categories.snowyrails": "Snowy Rails",
   "block.snowyrails.mansion_light_panel": "Mansion light panel",
   "block.snowyrails.mansion_light_pendant": "Mansion pendant lantern",
-  "block.snowyrails.mansion_light_hearth": "Switchable mansion hearth"
+  "block.snowyrails.mansion_light_hearth": "Switchable mansion hearth",
+  "hud.snowyrails.heat_leaving": "Heat is fading",
+  "status.snowyrails.cozy_reason.mansion_cooling": "until cold",
+  "message.snowyrails.mansion_locked": "Storage is locked while the lights are on. Switch off the mansion lights."
 }

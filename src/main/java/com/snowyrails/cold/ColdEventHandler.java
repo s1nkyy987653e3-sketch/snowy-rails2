@@ -246,7 +246,7 @@ public final class ColdEventHandler {
             player.setForcedPose(null);
         }
 
-        boolean shouldCheckWarmth = data.needsWarmthRecheck()
+        boolean shouldCheckWarmth = data.getCozyReason()==CozyReason.MANSION_COOLING || data.needsWarmthRecheck()
                 || ((player.tickCount + player.getId()) % ColdConstants.WARMTH_CHECK_INTERVAL_TICKS == 0);
         if (shouldCheckWarmth) {
             CozyReason newReason = WarmthDetector.detectCozyReason(player);

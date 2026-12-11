@@ -297,6 +297,26 @@ public class SnowyTerrainGameTests {
         require(level.getBlockState(new BlockPos(ox-111,by+1,oz-1)).is(Blocks.DARK_OAK_DOOR),"copied entrance lost its position");
         var edit=new BlockPos(ox-120,by+2,oz);level.setBlock(edit,Blocks.DIAMOND_BLOCK.defaultBlockState(),2);
         require(com.snowyrails.world.StartingMansion.buildStep(level,route,128)&&level.getBlockState(edit).is(Blocks.DIAMOND_BLOCK),"completed copy overwrote player edit");
+        require(com.snowyrails.world.StartingMansion.remainingHeat(1000,1600)==600,"grace must last 30 seconds");
+        require(com.snowyrails.world.StartingMansion.remainingHeat(1599,1600)==1,"grace ends too early");
+        require(com.snowyrails.world.StartingMansion.remainingHeat(1600,1600)==0,"grace didn't expire");
+        require(com.snowyrails.world.StartingMansion.remainingHeat(2000,1600)==0,"expired heat reset");
+        require(com.snowyrails.world.MansionSupplies.populate(level,route),"supplies require loaded house");
+        int supplied=0;
+        for(int x=0;x<35;x++)for(int z=0;z<37;z++)for(int y=0;y<29;y++) {
+            var p=new BlockPos(ox-139+x,by-2+y,oz-18+z);
+            if(level.getBlockEntity(p) instanceof com.snowyrails.blockentity.TrainStorageBlockEntity box) {
+                require(box.getPersistentData().getBoolean("MansionSuppliesV1"),"storage missing one-time marker");
+                require(!box.isEmpty(),"mansion loot table generated empty supplies");
+                box.clearContent();supplied++;
+            }
+        }
+        require(supplied>10,"not all authored storage stocked");
+        com.snowyrails.world.MansionSupplies.populate(level,route);
+        for(int x=0;x<35;x++)for(int z=0;z<37;z++)for(int y=0;y<29;y++) {
+            var be=level.getBlockEntity(new BlockPos(ox-139+x,by-2+y,oz-18+z));
+            if(be instanceof com.snowyrails.blockentity.TrainStorageBlockEntity box)require(box.isEmpty(),"supplies refilled after looting");
+        }
         require(com.snowyrails.world.StartingMansion.replaceConfirmed(level,route),"explicit loaded replacement refused");
         complete=false;for(int n=0;n<64&&!complete;n++)complete=com.snowyrails.world.StartingMansion.buildStep(level,route,128);
         require(complete&&!level.getBlockState(edit).is(Blocks.DIAMOND_BLOCK),"confirmed replacement did not restore export");

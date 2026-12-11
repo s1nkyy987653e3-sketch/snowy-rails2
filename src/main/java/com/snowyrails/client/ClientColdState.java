@@ -20,7 +20,8 @@ public final class ClientColdState {
             boolean activeInCold,
             boolean knockedDown,
             int knockdownTicksLeft,
-            int reviveProgressTicks
+            int reviveProgressTicks,
+            int mansionHeatTicks
     ) {
         public boolean isCozy() {
             return cozyReason != CozyReason.NONE;
@@ -63,7 +64,8 @@ public final class ClientColdState {
                 pkt.activeInCold(),
                 pkt.knockedDown(),
                 pkt.knockdownTicksLeft(),
-                pkt.reviveProgressTicks()
+                pkt.reviveProgressTicks(),
+                pkt.mansionHeatTicks()
         ));
     }
 

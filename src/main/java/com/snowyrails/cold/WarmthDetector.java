@@ -61,6 +61,14 @@ public final class WarmthDetector {
             return CozyReason.TRAIN_AURA;
         }
 
+        // An unpowered mansion is a timed cold zone, even though geometrically enclosed.
+        // Train aura above remains a safe escape and is deliberately not overridden.
+        if (com.snowyrails.world.StartingMansion.contains(com.snowyrails.world.RouteSavedData.get(level),player.blockPosition())
+                &&com.snowyrails.world.StartingMansion.lightsOff(level)) {
+            return com.snowyrails.world.StartingMansion.coolingTicks(level,player.blockPosition())>0
+                    ?CozyReason.MANSION_COOLING:CozyReason.NONE;
+        }
+
         if (isNearHeatSource(level, player)) {
             return CozyReason.HEAT_SOURCE;
         }

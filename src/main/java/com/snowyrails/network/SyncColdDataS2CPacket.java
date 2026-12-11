@@ -19,7 +19,8 @@ public record SyncColdDataS2CPacket(
         boolean activeInCold,
         boolean knockedDown,
         int knockdownTicksLeft,
-        int reviveProgressTicks
+        int reviveProgressTicks,
+        int mansionHeatTicks
 ) {
     public static SyncColdDataS2CPacket from(ServerPlayer player, PlayerColdData data) {
         return new SyncColdDataS2CPacket(
@@ -30,7 +31,8 @@ public record SyncColdDataS2CPacket(
                 data.isActiveInCold(),
                 data.isKnockedDown(),
                 data.getKnockdownTicksLeft(),
-                data.getReviveProgressTicks()
+                data.getReviveProgressTicks(),
+                com.snowyrails.world.StartingMansion.coolingTicks(player.serverLevel(),player.blockPosition())
         );
     }
 
@@ -51,6 +53,7 @@ public record SyncColdDataS2CPacket(
         buf.writeBoolean(msg.knockedDown);
         buf.writeVarInt(msg.knockdownTicksLeft);
         buf.writeVarInt(msg.reviveProgressTicks);
+        buf.writeVarInt(msg.mansionHeatTicks);
     }
 
     public static SyncColdDataS2CPacket decode(FriendlyByteBuf buf) {
@@ -61,6 +64,7 @@ public record SyncColdDataS2CPacket(
                 buf.readByte(),
                 buf.readBoolean(),
                 buf.readBoolean(),
+                buf.readVarInt(),
                 buf.readVarInt(),
                 buf.readVarInt()
         );

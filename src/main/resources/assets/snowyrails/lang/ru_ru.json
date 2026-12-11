@@ -754,5 +754,8 @@
   "key.categories.snowyrails": "Snowy Rails",
   "block.snowyrails.mansion_light_panel": "Световая панель особняка",
   "block.snowyrails.mansion_light_pendant": "Подвесной фонарь особняка",
-  "block.snowyrails.mansion_light_hearth": "Управляемый очаг особняка"
+  "block.snowyrails.mansion_light_hearth": "Управляемый очаг особняка",
+  "hud.snowyrails.heat_leaving": "Тепло уходит",
+  "status.snowyrails.cozy_reason.mansion_cooling": "до холода",
+  "message.snowyrails.mansion_locked": "Ящики заперты, пока свет включён. Отключите свет в особняке."
 }
