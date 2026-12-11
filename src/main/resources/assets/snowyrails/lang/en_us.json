@@ -757,5 +757,15 @@
   "block.snowyrails.mansion_light_hearth": "Switchable mansion hearth",
   "hud.snowyrails.heat_leaving": "Heat is fading",
   "status.snowyrails.cozy_reason.mansion_cooling": "until cold",
-  "message.snowyrails.mansion_locked": "Storage is locked while the lights are on. Switch off the mansion lights."
+  "message.snowyrails.mansion_locked": "Storage is locked while the lights are on. Switch off the mansion lights.",
+  "shop.snowyrails.title": "STATION TRADING POST",
+  "shop.snowyrails.balance": "%s Dub.",
+  "shop.snowyrails.catalog": "CATALOGUE ↕",
+  "shop.snowyrails.stock": "In stock: %s",
+  "shop.snowyrails.sold_out": "Out of stock",
+  "shop.snowyrails.choose": "Select an offer on the left",
+  "shop.snowyrails.help": "Select → pay → collect the item on the right",
+  "shop.snowyrails.cost": "Cost: %s × %s",
+  "shop.snowyrails.select": "Click to select offer",
+  "shop.snowyrails.insufficient": "Insufficient payment"
 }

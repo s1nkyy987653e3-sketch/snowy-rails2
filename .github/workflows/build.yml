@@ -61,6 +61,9 @@ jobs:
       - name: Check radio distance, filtering and audio-stream lifecycle
         run: bash tests/test-radio-acoustics.sh
 
+      - name: Check custom trader screen
+        run: python3 tests/test-trader-screen.py
+
       - name: Check mansion cooling and supplies
         run: python3 tests/test-mansion-supplies.py
 

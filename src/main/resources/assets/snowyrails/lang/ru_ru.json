@@ -757,5 +757,15 @@
   "block.snowyrails.mansion_light_hearth": "Управляемый очаг особняка",
   "hud.snowyrails.heat_leaving": "Тепло уходит",
   "status.snowyrails.cozy_reason.mansion_cooling": "до холода",
-  "message.snowyrails.mansion_locked": "Ящики заперты, пока свет включён. Отключите свет в особняке."
+  "message.snowyrails.mansion_locked": "Ящики заперты, пока свет включён. Отключите свет в особняке.",
+  "shop.snowyrails.title": "СТАНЦИОННАЯ ЛАВКА",
+  "shop.snowyrails.balance": "%s дуб.",
+  "shop.snowyrails.catalog": "КАТАЛОГ ↕",
+  "shop.snowyrails.stock": "В наличии: %s",
+  "shop.snowyrails.sold_out": "Нет в наличии",
+  "shop.snowyrails.choose": "Выберите товар слева",
+  "shop.snowyrails.help": "Выбор → оплата → заберите товар справа",
+  "shop.snowyrails.cost": "Цена: %s × %s",
+  "shop.snowyrails.select": "Нажмите, чтобы выбрать",
+  "shop.snowyrails.insufficient": "Не хватает оплаты"
 }
