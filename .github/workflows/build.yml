@@ -79,6 +79,9 @@ jobs:
       - name: Check Vasya alien merchant model and station placement
         run: python3 tests/test-vasya.py
 
+      - name: Check non-destructive winter track streaming
+        run: python3 tests/test-track-snow.py
+
       - name: Check opaque train roof and icicle cutouts
         run: python3 tests/test-train-roof.py
 

@@ -3327,6 +3327,35 @@ public class SnowyTerrainGameTests {
         succeedAndLog(helper, "depotApproachPreservesWiresAndTrainClearance");
     }
 
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void streamedTrackPreservesSnowAfterStationThree(GameTestHelper helper){
+        var l=helper.getLevel();int y=SnowyPlainsChunkGenerator.GROUND_Y,z0=16352;
+        var snapshot=new java.util.HashMap<BlockPos,net.minecraft.world.level.block.state.BlockState>();
+        for(int z=z0;z<z0+4;z++){
+            for(int x=-6;x<=6;x++){
+                var ground=new BlockPos(x,y,z);
+                var bed=Math.abs(x)<=2?Blocks.DARK_OAK_PLANKS:Blocks.SNOW_BLOCK;
+                l.setBlock(ground,bed.defaultBlockState(),3);
+                if(Math.abs(x)>=3){
+                    var drift=ground.above();l.setBlock(drift,Blocks.SNOW_BLOCK.defaultBlockState(),3);
+                    l.setBlock(drift.above(),Blocks.SNOW.defaultBlockState().setValue(net.minecraft.world.level.block.SnowLayerBlock.LAYERS,5),3);
+                    snapshot.put(drift,l.getBlockState(drift));snapshot.put(drift.above(),l.getBlockState(drift.above()));
+                }
+            }
+            l.setBlock(new BlockPos(-2,y+1,z),Blocks.AIR.defaultBlockState(),3);
+            l.setBlock(new BlockPos(2,y+1,z),Blocks.DIAMOND_BLOCK.defaultBlockState(),3);
+        }
+        for(int pass=0;pass<2;pass++){
+            TrackStreamingTestAccess.layCustomWorldTrack(l,y,z0,z0+3);
+            for(var e:snapshot.entrySet())require(l.getBlockState(e.getKey()).equals(e.getValue()),"streamer cut snow at "+e.getKey());
+            for(int z=z0;z<z0+4;z++){
+                require(l.getBlockState(new BlockPos(-2,y+1,z)).is(Blocks.RAIL),"missing rail not healed");
+                require(l.getBlockState(new BlockPos(2,y+1,z)).is(Blocks.DIAMOND_BLOCK),"player rail cell overwritten");
+            }
+        }
+        succeedAndLog(helper,"streamedTrackPreservesSnowAfterStationThree");
+    }
+
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void bridgeSurvivesTrackStreaming(GameTestHelper helper) {
         var level = helper.getLevel();

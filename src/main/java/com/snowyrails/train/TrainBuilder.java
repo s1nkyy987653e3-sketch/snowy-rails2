@@ -291,6 +291,18 @@ public final class TrainBuilder {
     // The explicit preset mode also lets headless GameTests exercise this branch in their flat test level.
     static void layTrackSegment(ServerLevel level, int originX, int bedY, int zStart, int zEnd,
                                 boolean clearCorridor, boolean flatWorld) {
+        // The preset generator already lays the entire railway and its snowy shoulders.
+        // Re-running the classic-world bulldozer here carves the generated snow as the
+        // train streams forward (particularly visible beyond station 3). Load track chunks
+        // normally, then heal only missing rail cells; never rewrite the surrounding terrain.
+        if(flatWorld&&originX==0&&bedY==SnowyPlainsChunkGenerator.GROUND_Y){
+            for(int cz=Math.floorDiv(zStart,16);cz<=Math.floorDiv(zEnd,16);cz++){
+                level.getChunk(Math.floorDiv(originX-2,16),cz);
+                level.getChunk(Math.floorDiv(originX+2,16),cz);
+            }
+            repairLoadedRails(level,originX,bedY,zStart,zEnd);
+            return;
+        }
         BlockState gravel = Blocks.GRAVEL.defaultBlockState();
         BlockState stone = Blocks.COBBLESTONE.defaultBlockState();
         BlockState deepslate = Blocks.DEEPSLATE_BRICKS.defaultBlockState();
