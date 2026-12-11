@@ -23,7 +23,7 @@ public final class HouseDetailBlock extends HorizontalDirectionalBlock {
     @Override public BlockState getStateForPlacement(BlockPlaceContext context){return defaultBlockState().setValue(FACING,context.getHorizontalDirection().getOpposite());}
     @Override public VoxelShape getShape(BlockState state,BlockGetter level,BlockPos pos,CollisionContext context) {
         VoxelShape shape=kind.startsWith("rug_")?Block.box(0,0,0,16,0.5,16):
-                kind.startsWith("car_")?Block.box(-16,0,0,32,kind.equals("car_front")||kind.equals("car_rear")?12:23,16):
+                kind.startsWith("car_")?carShape():
                 kind.startsWith("gift_")?Block.box(1,0,1,15,14,15):
                 kind.equals("place_setting")?Block.box(1,0,1,15,4,15):
                 kind.equals("fir_bough")?Block.box(0,0,0,16,14,16):Block.box(0,0,14,16,16,16);
@@ -35,4 +35,12 @@ public final class HouseDetailBlock extends HorizontalDirectionalBlock {
         }
         return shape;
     }
+    private VoxelShape carShape() {
+        int section=switch(kind){case "car_front"->0;case "car_hood"->1;case "car_cabin"->2;case "car_seats"->3;case "car_rear"->4;default->throw new IllegalStateException(kind);};
+        double height=switch(section){case 0->11;case 1,4->12;case 2->22;default->23;};
+        double front=section==0?-.36:-1.6*section;
+        double back=14.4-1.6*section+(section==4?.45:0);
+        return Block.box(-8,0,front,24,height*26/23,back);
+    }
+
 }

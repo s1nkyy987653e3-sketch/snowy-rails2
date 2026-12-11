@@ -161,6 +161,29 @@ public class SnowyTerrainGameTests {
     }
 
     @GameTest(template="empty")
+    public static void carCollisionMatchesNormalProportions(GameTestHelper helper) {
+        var level=helper.getLevel();var pos=helper.absolutePos(new BlockPos(2,2,2));
+        String[] parts={"car_front","car_hood","car_cabin","car_seats","car_rear"};
+        double previous=0;
+        for(int i=0;i<parts.length;i++) {
+            var block=ModBlocks.HOUSE_DETAILS.get(parts[i]).get();
+            for(var facing:Direction.Plane.HORIZONTAL) {
+                var state=block.defaultBlockState().setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING,facing);
+                var bounds=state.getCollisionShape(level,pos).bounds();
+                double width=facing.getAxis()==Direction.Axis.Z?bounds.getXsize():bounds.getZsize();
+                require(Math.abs(width-2)<.00001,"car collision still three blocks wide");
+                require(bounds.maxY<=1.62501,"car collision too tall");
+            }
+            var bounds=block.defaultBlockState().getCollisionShape(level,pos).bounds();
+            if(i>0)require(Math.abs(bounds.minZ+i-previous)<.00001,"collision seam split between car sections");
+            previous=bounds.maxZ+i;
+        }
+        var roof=ModBlocks.HOUSE_DETAILS.get("car_seats").get().defaultBlockState().getCollisionShape(level,pos).bounds();
+        require(Math.abs(roof.maxY-1.625)<.00001,"car roof flattened");
+        succeedAndLog(helper,"carCollisionMatchesNormalProportions");
+    }
+
+    @GameTest(template="empty")
     public static void houseSnowApronFeathersAndPreservesOccupancy(GameTestHelper helper) {
         var level=helper.getLevel();int ox=30016,by=180,oz=29120;
         clearFixtureBox(level,ox-156,by-4,oz-2,ox-138,by+15,oz+2);

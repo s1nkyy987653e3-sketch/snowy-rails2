@@ -32,3 +32,19 @@ fir=json.loads((r/'models/block/holiday_fir_bough.json').read_text())
 assert fir['textures']['particle'].endswith('holiday_needles')
 assert not any(f['texture']=='#oak' for e in fir['elements'] for f in e['faces'].values())
 assert any(e['from']==[0,1,0] and e['to']==[16,3,16] and e['faces']['down']['texture']=='#needles' for e in fir['elements'])
+
+# Validate the assembled car, accounting for its five unchanged one-block anchors.
+parts=['car_front','car_hood','car_cabin','car_seats','car_rear']
+all_bounds=[]
+for i,name in enumerate(parts):
+ for e in geometry['holiday_'+name]:
+  all_bounds.append(([e['from'][0],e['from'][1],e['from'][2]+16*i],[e['to'][0],e['to'][1],e['to'][2]+16*i]))
+assert abs(max(b[0]for a,b in all_bounds)-min(a[0]for a,b in all_bounds)-32)<1e-5
+assert abs(max(b[1]for a,b in all_bounds)-26)<1e-5
+length=max(b[2]for a,b in all_bounds)-min(a[2]for a,b in all_bounds)
+assert 72<length<74,length
+# Chassis pieces are first in each section: adjacent bodies must still meet exactly.
+for i in range(4):
+ a=geometry['holiday_'+parts[i]][0];b=geometry['holiday_'+parts[i+1]][0]
+ assert abs(a['to'][2]+16*i-b['from'][2]-16*(i+1))<1e-5
+print('Car proportions: 2 blocks wide, 1.625 blocks high, ~4.55 blocks long; contiguous body joints')

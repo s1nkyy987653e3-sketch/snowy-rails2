@@ -67,3 +67,6 @@ print('Holiday interior:',len(models),'original detail models generated')
 # Keep selected tree underside and extra present variants on regeneration.
 import runpy
 runpy.run_path(str(Path(__file__).with_name("refine-holiday-tree.py")))
+
+# Correct width/height and keep all five section seams aligned.
+runpy.run_path(str(Path(__file__).with_name("resize-car-models.py")),run_name="__main__")
