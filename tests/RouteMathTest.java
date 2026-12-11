@@ -645,14 +645,10 @@ public final class RouteMathTest {
     }
 
     public static void main(String[] args) throws Exception {
-        for(int i=0;i<com.snowyrails.world.MansionApproachMath.TREES;i++){
-            int x=com.snowyrails.world.MansionApproachMath.treeX(i),z=com.snowyrails.world.MansionApproachMath.treeZ(i);
-            double radius=Math.hypot(x+122,z);
-            check(Math.abs(radius-(i<32?34:42))<.8,"tree not on one of two circular rows");
-            if(!com.snowyrails.world.MansionApproachMath.opening(x,z))
-                check(x<=-122||Math.abs(z+1)>6,"tree blocks straight opening");
-        }
-        check(com.snowyrails.world.MansionApproachMath.opening(-88,-1),"straight opening missing");
+        check(com.snowyrails.world.MansionFieldMath.contains(-122,0),"house field missing");
+        check(com.snowyrails.world.MansionFieldMath.contains(-20,80),"approach not field");
+        check(!com.snowyrails.world.MansionFieldMath.contains(0,5000),"field affects distant route");
+        check(com.snowyrails.world.MansionFieldMath.house(-120,0),"house protection missing");
         testDepotSkyline();
         testSavedLayouts();
         testRiversAndPowerLine();

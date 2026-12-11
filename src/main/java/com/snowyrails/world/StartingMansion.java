@@ -35,23 +35,23 @@ public final class StartingMansion {
         if(!route.isInitialized())return false;
         if(progress(level).sites.getCompound(key(route)).getBoolean("Complete")){
             boolean done=buildStep(level,route,1);
-            if(done)prepareForest(level,route);
+            if(done)prepareField(level,route);
             return done;
         }
         for(int x=Math.floorDiv(route.getOriginX()+MIN_X-MARGIN,16);x<=Math.floorDiv(route.getOriginX()+MAX_X+MARGIN,16);x++)
             for(int z=Math.floorDiv(route.getOriginZ()+MIN_Z-MARGIN,16);z<=Math.floorDiv(route.getOriginZ()+MAX_Z+MARGIN,16);z++)level.getChunk(x,z);
         boolean done=false;
         for(int n=0;n<64&&!done;n++)done=buildStep(level,route,128);
-        if(done)prepareForest(level,route);
+        if(done)prepareField(level,route);
         if(done)level.setDefaultSpawnPos(new BlockPos(route.getOriginX()+SPAWN_X,route.getBedY()+1,route.getOriginZ()-1),90F);
         return done;
     }
     /** One-time synchronous preparation before login/arrival, never grown in gameplay ticks. */
-    private static void prepareForest(ServerLevel level,RouteSavedData route){
+    private static void prepareField(ServerLevel level,RouteSavedData route){
         var saved=progress(level);var state=saved.sites.getCompound(key(route));
-        if(state.getInt("TwoTreeRingsVersion")>=1)return;
-        MansionForestApproach.prepareComplete(level,route);
-        state.putInt("TwoTreeRingsVersion",1);
+        if(state.getInt("OpenSnowFieldVersion")>=1)return;
+        MansionOpenField.prepareComplete(level,route);
+        state.putInt("OpenSnowFieldVersion",1);
         saved.sites.put(key(route),state);saved.setDirty();
     }
     private static boolean loaded(ServerLevel l,RouteSavedData r) {

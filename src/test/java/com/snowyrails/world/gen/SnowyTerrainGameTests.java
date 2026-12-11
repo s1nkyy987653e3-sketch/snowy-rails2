@@ -187,20 +187,21 @@ public class SnowyTerrainGameTests {
     public static void mansionRelightAndWindingApproach(GameTestHelper helper) {
         var level=helper.getLevel();int ox=34016,by=180,oz=33120;
         var route=new RouteSavedData();route.reset(ox,by,oz,level.getSeed(),false);
-        int tx=-156,tz=0; // Inner ring, directly behind the house (index16).
-        clearFixtureBox(level,ox+tx-4,by-2,oz+tz-4,ox+tx+4,by+16,oz+tz+4);
-        for(int dx=-4;dx<=4;dx++)for(int dz=-4;dz<=4;dz++)
-            level.setBlock(new BlockPos(ox+tx+dx,by,oz+tz+dz),Blocks.SNOW_BLOCK.defaultBlockState(),2);
-        var occupied=new BlockPos(ox+tx+1,by+4,oz+tz);
-        level.setBlock(occupied,Blocks.SNOW_BLOCK.defaultBlockState(),2);
-        require(com.snowyrails.world.MansionForestApproach.tree(level,route,16),"ring chunk not ready");
-        require(level.getBlockState(occupied).is(Blocks.SNOW_BLOCK),"tree removed occupied snow");
-        require(level.getBlockState(new BlockPos(ox+tx,by+1,oz+tz)).isAir(),"occupied candidate was not skipped");
-        level.removeBlock(occupied,false); // Fixture cleanup, not production terrain editing.
-        require(com.snowyrails.world.MansionForestApproach.tree(level,route,16),"ring tree refused");
-        require(level.getBlockState(new BlockPos(ox+tx,by+1,oz+tz)).is(Blocks.SPRUCE_LOG),"ring tree missing");
-        require(level.getBlockState(new BlockPos(ox+tx,by,oz+tz)).is(Blocks.SNOW_BLOCK),"tree changed supporting terrain");
-        require(com.snowyrails.world.MansionApproachMath.opening(-88,-1),"straight tree gap missing");
+        int tx=-156,tz=0;
+        clearFixtureBox(level,ox+tx-2,by-17,oz+tz-2,ox+tx+2,by+50,oz+tz+2);
+        for(int y=by-16;y<=by+28;y++)level.setBlock(new BlockPos(ox+tx,y,oz+tz),Blocks.SNOW_BLOCK.defaultBlockState(),2);
+        level.setBlock(new BlockPos(ox+tx,by+40,oz+tz),Blocks.SNOW_BLOCK.defaultBlockState(),2);
+        com.snowyrails.world.MansionOpenField.column(level,route,tx,tz);
+        require(level.getBlockState(new BlockPos(ox+tx,by,oz+tz)).is(Blocks.SNOW_BLOCK),"field surface missing");
+        require(level.getHeight(Heightmap.Types.WORLD_SURFACE,ox+tx,oz+tz)==by+1,"hill/floating snow remains above field");
+        var chest=new BlockPos(ox+tx+1,by+5,oz+tz);
+        level.setBlock(chest,Blocks.CHEST.defaultBlockState(),2);
+        com.snowyrails.world.MansionOpenField.column(level,route,tx+1,tz);
+        require(level.getBlockState(chest).is(Blocks.CHEST),"field removed player container");
+        var edit=new BlockPos(ox-120,by+2,oz);
+        level.setBlock(edit,Blocks.DIAMOND_BLOCK.defaultBlockState(),2);
+        com.snowyrails.world.MansionOpenField.column(level,route,-120,0);
+        require(level.getBlockState(edit).is(Blocks.DIAMOND_BLOCK),"field changed house");
         for(int cx=Math.floorDiv(ox-139,16);cx<=Math.floorDiv(ox-105,16);cx++)
             for(int cz=Math.floorDiv(oz-18,16);cz<=Math.floorDiv(oz+18,16);cz++)level.getChunk(cx,cz);
         var lamp=new BlockPos(ox-120,by+4,oz);
@@ -743,7 +744,7 @@ public class SnowyTerrainGameTests {
         int riverZ = RouteConstants.getFlatRiverCrossings(SEED).get(0).centerZ();
         int[] lake = findLake();
         int[][] points = {{0, 0}, {0, riverZ}, {-1, riverZ}, {lake[0], lake[1]},
-                {160, 1100}, {-240, 2250}, {-12, 19937}, {-12, 19952}};
+                {160, 1100}, {-240, 2250}, {-12, 19937}, {-12, 19952}, {-120,0}, {-200,80}};
         int lowest = Integer.MAX_VALUE;
         int highest = Integer.MIN_VALUE;
 
@@ -816,6 +817,11 @@ public class SnowyTerrainGameTests {
             }
             int x = Math.floorMod(point[0], 16);
             int z = Math.floorMod(point[1], 16);
+            if(com.snowyrails.world.MansionFieldMath.contains(point[0],point[1])){
+                require(chunk.getOrCreateHeightmapUnprimed(Heightmap.Types.WORLD_SURFACE_WG).getFirstAvailable(x,z)==64,
+                        "mansion field still has raised terrain");
+                require(chunk.getBlockState(cursor.set(x,63,z)).is(Blocks.SNOW_BLOCK),"mansion field is not snow");
+            }
             if (point[0] == 0 && point[1] == 0 && !chunk.getBlockState(cursor.set(x, 63, z)).is(Blocks.SNOW_BLOCK)) {
                 throw new IllegalStateException("route origin is not a flat snowy bed");
             }
