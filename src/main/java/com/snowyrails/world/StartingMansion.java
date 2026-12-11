@@ -49,9 +49,9 @@ public final class StartingMansion {
     /** One-time synchronous preparation before login/arrival, never grown in gameplay ticks. */
     private static void prepareForest(ServerLevel level,RouteSavedData route){
         var saved=progress(level);var state=saved.sites.getCompound(key(route));
-        if(state.getInt("DenseSnowForestVersion")>=1)return;
-        MansionForestApproach.prepareComplete(level,route,state.getInt("ForestApproachColumn"));
-        state.putInt("DenseSnowForestVersion",1);
+        if(state.getInt("TwoTreeRingsVersion")>=1)return;
+        MansionForestApproach.prepareComplete(level,route);
+        state.putInt("TwoTreeRingsVersion",1);
         saved.sites.put(key(route),state);saved.setDirty();
     }
     private static boolean loaded(ServerLevel l,RouteSavedData r) {

@@ -645,13 +645,14 @@ public final class RouteMathTest {
     }
 
     public static void main(String[] args) throws Exception {
-        for(int[] p:new int[][]{{-105,-1},{-88,3},{-73,17},{-55,22},{-39,14},{-25,-1},{-12,-1}})
-            check(com.snowyrails.world.MansionApproachMath.pathDistance(p[0],p[1])<.0001,"smooth path misses anchor");
-        check(com.snowyrails.world.MansionApproachMath.pathDistance(-55,-1)>15,"train screen bend lost");
-        for(int x=-104;x<-12;x++){
-            double w=com.snowyrails.world.MansionApproachMath.pathWidth(x);
-            check(w>1.4&&w<1.9,"path width out of walkable bounds");
+        for(int i=0;i<com.snowyrails.world.MansionApproachMath.TREES;i++){
+            int x=com.snowyrails.world.MansionApproachMath.treeX(i),z=com.snowyrails.world.MansionApproachMath.treeZ(i);
+            double radius=Math.hypot(x+122,z);
+            check(Math.abs(radius-(i<32?34:42))<.8,"tree not on one of two circular rows");
+            if(!com.snowyrails.world.MansionApproachMath.opening(x,z))
+                check(x<=-122||Math.abs(z+1)>6,"tree blocks straight opening");
         }
+        check(com.snowyrails.world.MansionApproachMath.opening(-88,-1),"straight opening missing");
         testDepotSkyline();
         testSavedLayouts();
         testRiversAndPowerLine();
