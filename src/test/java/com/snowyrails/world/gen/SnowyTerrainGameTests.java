@@ -202,12 +202,16 @@ public class SnowyTerrainGameTests {
         for(int cx=Math.floorDiv(ox-139,16);cx<=Math.floorDiv(ox-105,16);cx++)
             for(int cz=Math.floorDiv(oz-18,16);cz<=Math.floorDiv(oz+18,16);cz++)level.getChunk(cx,cz);
         var lamp=new BlockPos(ox-120,by+4,oz);
+        var lampChunk=new net.minecraft.world.level.ChunkPos(lamp);
+        boolean forcedLamp=level.setChunkForced(lampChunk.x,lampChunk.z,true);
         level.setBlock(lamp,ModBlocks.MANSION_FIXTURES.get("floor_lamp").get().defaultBlockState(),3);
         require(com.snowyrails.world.MansionEntryRelight.refresh(level,route),"relight not scheduled");
         require(level.getBlockState(lamp).getLightEmission()==0,"relight must first turn emitter off");
         helper.runAfterDelay(4,()->{
-            require(level.getBlockState(lamp).getLightEmission()>0,"delayed relight didn't restore emitter");
-            succeedAndLog(helper,"mansionRelightAndWindingApproach");
+            try {
+                require(level.getBlockState(lamp).getLightEmission()>0,"delayed relight didn't restore emitter: "+level.getBlockState(lamp)+" time="+level.getGameTime());
+                succeedAndLog(helper,"mansionRelightAndWindingApproach");
+            } finally {if(forcedLamp)level.setChunkForced(lampChunk.x,lampChunk.z,false);}
         });
     }
 

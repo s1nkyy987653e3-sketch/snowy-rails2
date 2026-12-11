@@ -43,7 +43,8 @@ public final class MansionEntryRelight {
         PENDING.remove(l);
         if(StartingMansion.lightsOff(l))return; // explicit player command wins
         pending.states().forEach((p,s)->{
-            if(l.hasChunkAt(p)&&l.getBlockState(p).equals(s.setValue(BlockStateProperties.LIT,false))){
+            l.getChunkAt(p); // complete the bounded refresh even if player logged out/teleported
+            if(l.getBlockState(p).equals(s.setValue(BlockStateProperties.LIT,false))){
                 l.setBlock(p,s,3);l.getChunkSource().getLightEngine().checkBlock(p);
             }
         });
