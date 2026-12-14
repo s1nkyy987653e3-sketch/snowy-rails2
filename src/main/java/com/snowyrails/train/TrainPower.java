@@ -38,7 +38,8 @@ public final class TrainPower {
         if(!d.hasTrain())return;
         var key=d.localToShipBlock(KEY_X,KEY_Y,KEY_Z);
         var backing=key.south(); // forward wall below left windshield; key faces into cab
-        if(l.hasChunkAt(key)&&l.hasChunkAt(backing)){
+        if(l.getChunkSource().getChunkNow(key.getX()>>4,key.getZ()>>4)!=null
+                &&l.getChunkSource().getChunkNow(backing.getX()>>4,backing.getZ()>>4)!=null){
             var support=l.getBlockState(backing);
             if(support.isAir()||support.is(ModBlocks.HULL_CRIMSON.get())){
                 l.setBlock(backing,ModBlocks.HULL_BRASS_TRIM.get().defaultBlockState(),3);
@@ -50,26 +51,43 @@ public final class TrainPower {
             }
             // Only remove the old built-in key after the new mounted one exists.
             var old=d.localToShipBlock(1,3,23);
-            if(l.getBlockState(key).is(ModBlocks.TRAIN_IGNITION.get())&&l.hasChunkAt(old)
+            if(l.getBlockState(key).is(ModBlocks.TRAIN_IGNITION.get())&&l.getChunkSource().getChunkNow(old.getX()>>4,old.getZ()>>4)!=null
                     &&l.getBlockState(old).is(ModBlocks.TRAIN_IGNITION.get()))l.removeBlock(old,false);
         }
         boolean on=d.isEngineRunning();
-        for(int x=-3;x<=3;x++)for(int y=0;y<=7;y++)for(int z=-27;z<=30;z++){
-            var p=d.localToShipBlock(x,y,z);if(!l.hasChunkAt(p))continue;
-            var s=l.getBlockState(p);var block=s.getBlock();
-            if(block instanceof FlickeringLampBlock){
-                boolean was=s.getValue(FlickeringLampBlock.POWERED);
-                var next=s.setValue(FlickeringLampBlock.POWERED,on);
-                if(!on||!was)next=next.setValue(FlickeringLampBlock.LIT,on&&s.getValue(FlickeringLampBlock.ENABLED));
-                if(!s.equals(next))l.setBlock(p,next,3);
-            }else if(block instanceof TrainRadioBlock||block instanceof TrainTvBlock){
-                if(!on){
-                    if(block instanceof TrainRadioBlock)ServerRadioManager.stopRadio(l,p);else ServerTvManager.stopTv(l,p);
-                    if(s.getValue(BlockStateProperties.LIT))l.setBlock(p,s.setValue(BlockStateProperties.LIT,false),3);
+        int minX=d.getShipOriginX()-3,maxX=d.getShipOriginX()+3;
+        int minZ=d.getShipOriginZ()-27,maxZ=d.getShipOriginZ()+30;
+        var cursor=new BlockPos.MutableBlockPos();
+        // Look up each FULL chunk once, never force-load or wait for a pending chunk.
+        // Use one cursor for unchanged blocks; retain immutable positions only for writes.
+        for(int cx=Math.floorDiv(minX,16);cx<=Math.floorDiv(maxX,16);cx++){
+            for(int cz=Math.floorDiv(minZ,16);cz<=Math.floorDiv(maxZ,16);cz++){
+                var chunk=l.getChunkSource().getChunkNow(cx,cz);
+                if(chunk==null)continue;
+                int fromX=Math.max(minX,cx*16),toX=Math.min(maxX,cx*16+15);
+                int fromZ=Math.max(minZ,cz*16),toZ=Math.min(maxZ,cz*16+15);
+                for(int x=fromX;x<=toX;x++)for(int y=d.getShipOriginY();y<=d.getShipOriginY()+7;y++)for(int z=fromZ;z<=toZ;z++){
+                    cursor.set(x,y,z);
+                    applyPower(l,cursor,chunk.getBlockState(cursor),on);
                 }
-            }else if(block instanceof PoweredTrainDecoBlock||block instanceof TrainGaugeBlock||block instanceof TrainFireboxBlock||block instanceof TrainIgnitionBlock){
-                if(s.getValue(BlockStateProperties.LIT)!=on)l.setBlock(p,s.setValue(BlockStateProperties.LIT,on),3);
             }
+        }
+    }
+
+    private static void applyPower(ServerLevel l,BlockPos p,net.minecraft.world.level.block.state.BlockState s,boolean on){
+        var block=s.getBlock();
+        if(block instanceof FlickeringLampBlock){
+            boolean was=s.getValue(FlickeringLampBlock.POWERED);
+            var next=s.setValue(FlickeringLampBlock.POWERED,on);
+            if(!on||!was)next=next.setValue(FlickeringLampBlock.LIT,on&&s.getValue(FlickeringLampBlock.ENABLED));
+            if(!s.equals(next))l.setBlock(p.immutable(),next,3);
+        }else if(block instanceof TrainRadioBlock||block instanceof TrainTvBlock){
+            if(!on){
+                if(block instanceof TrainRadioBlock)ServerRadioManager.stopRadio(l,p);else ServerTvManager.stopTv(l,p);
+                if(s.getValue(BlockStateProperties.LIT))l.setBlock(p.immutable(),s.setValue(BlockStateProperties.LIT,false),3);
+            }
+        }else if(block instanceof PoweredTrainDecoBlock||block instanceof TrainGaugeBlock||block instanceof TrainFireboxBlock||block instanceof TrainIgnitionBlock){
+            if(s.getValue(BlockStateProperties.LIT)!=on)l.setBlock(p.immutable(),s.setValue(BlockStateProperties.LIT,on),3);
         }
     }
 }

@@ -29,7 +29,8 @@ public final class ClientMuzzleFlash {
         if(e.phase!=TickEvent.Phase.END)return;
         var level=Minecraft.getInstance().level;
         if(level==null){SHOTS.clear();return;}
-        SHOTS.values().removeIf(s->s.until()<=System.nanoTime());
+        long now=System.nanoTime();
+        SHOTS.values().removeIf(s->s.until()<=now);
     }
     public static int phase(ItemStack stack,net.minecraft.world.entity.LivingEntity entity){
         if(entity==null||!stack.is(entity.getMainHandItem().getItem()))return 0;

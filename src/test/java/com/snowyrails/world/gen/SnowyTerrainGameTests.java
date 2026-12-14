@@ -184,6 +184,33 @@ public class SnowyTerrainGameTests {
     }
 
     @GameTest(template="empty",timeoutTicks=100)
+    public static void trainPowerSkipsUnloadedAndRespectsBounds(GameTestHelper helper){
+        var l=helper.getLevel();var absent=new com.snowyrails.train.TrainSavedData();
+        absent.setHasTrain(true);absent.setShipOrigin(1_000_000,180,1_000_000);
+        for(int cx=62499;cx<=62500;cx++)for(int cz=62498;cz<=62501;cz++)
+            require(l.getChunkSource().getChunkNow(cx,cz)==null,"fixture must start unloaded");
+        com.snowyrails.train.TrainPower.sync(l,absent);
+        for(int cx=62499;cx<=62500;cx++)for(int cz=62498;cz<=62501;cz++)
+            require(l.getChunkSource().getChunkNow(cx,cz)==null,"power scan force-loaded a chunk");
+        var d=new com.snowyrails.train.TrainSavedData();d.setHasTrain(true);d.setShipOrigin(-38016,180,-38120);d.setCoalTicks(4000);d.initializeEngineOff();
+        var first=d.localToShipBlock(-3,0,-27);var last=d.localToShipBlock(3,7,30);
+        var outside=d.localToShipBlock(4,7,30);var disabled=d.localToShipBlock(2,6,30);
+        for(var p:new BlockPos[]{first,last,outside,disabled})l.getChunk(p.getX()>>4,p.getZ()>>4);
+        for(var p:new BlockPos[]{first,last,outside})l.setBlock(p,ModBlocks.TRAIN_LAMP.get().defaultBlockState(),3);
+        l.setBlock(disabled,ModBlocks.TRAIN_LAMP.get().defaultBlockState().setValue(com.snowyrails.block.FlickeringLampBlock.ENABLED,false),3);
+        com.snowyrails.train.TrainPower.sync(l,d);
+        require(l.getBlockState(first).getLightEmission()==0&&l.getBlockState(last).getLightEmission()==0,"scan missed boundary fixtures across negative chunks");
+        require(l.getBlockState(outside).getValue(com.snowyrails.block.FlickeringLampBlock.POWERED),"scan changed fixture outside train bounds");
+        d.setEngineOn(true,l.getGameTime());com.snowyrails.train.TrainPower.sync(l,d);
+        require(l.getBlockState(first).getLightEmission()>0&&l.getBlockState(last).getLightEmission()>0,"boundary fixtures did not restart");
+        require(!l.getBlockState(disabled).getValue(com.snowyrails.block.FlickeringLampBlock.ENABLED)
+            &&!l.getBlockState(disabled).getValue(com.snowyrails.block.FlickeringLampBlock.LIT),"power sync lost user's disabled lamp setting");
+        int fuel=d.getCoalTicks();var state=l.getBlockState(last);com.snowyrails.train.TrainPower.sync(l,d);
+        require(l.getBlockState(last).equals(state)&&d.getCoalTicks()==fuel,"unchanged power scan altered fixture/fuel");
+        succeedAndLog(helper,"trainPowerSkipsUnloadedAndRespectsBounds");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
     public static void trainIgnitionPowersLightsAndCooling(GameTestHelper helper){
         var l=helper.getLevel();int ox=38016,by=180,oz=38120;
         var d=new com.snowyrails.train.TrainSavedData();d.setShipOrigin(ox,by,oz);d.setHasTrain(true);d.setCoalTicks(4000);

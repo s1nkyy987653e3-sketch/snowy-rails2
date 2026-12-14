@@ -31,19 +31,13 @@ run() {
   fail=1
 }
 
-run "route math, layouts, aurora"      bash tests/test-route-math.sh
-run "frost texture visibility"         python3 tests/test-frost-textures.py
-run "station one models and textures"  python3 tests/test-station-one-assets.py
-run "station two models and textures"  python3 tests/test-station-two-assets.py
-run "abandoned rural assets and stock" python3 tests/test-rural-assets.py
-run "station three models and textures" python3 tests/test-station-three-assets.py
-run "yeti boss artwork and UV atlas"    python3 tests/test-yeti-assets.py
-run "radio distance and filtering"     bash tests/test-radio-acoustics.sh
-run "tv effects and speaker filter"    bash tests/test-tv-effects.sh
-run "tv models, sounds and lang"       python3 tests/test-tv-assets.py
-run "northern depot furniture and audio" python3 tests/test-depot-assets.py
-run "Dubles notes and currency loot" python3 tests/test-currency-assets.py
-run "automatic rifle model and recipe" python3 tests/test-automatic-rifle-assets.py
+# Discover asset regressions automatically: new tests must not silently be omitted.
+for test in tests/test-*.py; do
+  run "$(basename "$test")" python3 -B "$test"
+done
+run "route math, layouts, aurora" bash tests/test-route-math.sh
+run "radio distance and filtering" bash tests/test-radio-acoustics.sh
+run "tv effects and speaker filter" bash tests/test-tv-effects.sh
 
 echo
 if [ "$skip" -ne 0 ]; then

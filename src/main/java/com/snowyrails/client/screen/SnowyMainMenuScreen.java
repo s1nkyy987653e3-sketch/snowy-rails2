@@ -10,7 +10,6 @@ import net.minecraft.client.gui.screens.OptionsScreen;
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.Mth;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ScreenEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -22,12 +21,15 @@ public final class SnowyMainMenuScreen extends Screen {
     private static final ResourceLocation BACKDROP=new ResourceLocation("snowyrails","textures/gui/main_menu_winter.png");
     private int age;
     private java.time.LocalTime clockTime=java.time.LocalTime.now();
+    private String clockText=MenuInstruments.clockText(clockTime);
+    private String version="";
     private int cardY,cardWidth,left;
     public SnowyMainMenuScreen(){super(Component.translatable("menu.snowyrails.title"));}
     @SubscribeEvent public static void open(ScreenEvent.Opening e){
         if(e.getNewScreen() instanceof net.minecraft.client.gui.screens.TitleScreen)e.setNewScreen(new SnowyMainMenuScreen());
     }
     @Override protected void init(){
+        version=net.minecraftforge.fml.ModList.get().getModContainerById("snowyrails").map(c->c.getModInfo().getVersion().toString()).orElse("");
         int total=Math.min(500,width-24);left=(width-total)/2;cardWidth=(total-10)/2;
         cardY=Math.min(height-82,Math.max(92,height/2+9));
         addRenderableWidget(new RailButton(left,cardY,cardWidth,48,"player","01",()->minecraft.setScreen(new SelectWorldScreen(this))));
@@ -36,7 +38,7 @@ public final class SnowyMainMenuScreen extends Screen {
         addRenderableWidget(new RailButton(width/2-104,footY,100,19,"options","",()->minecraft.setScreen(new OptionsScreen(this,minecraft.options))));
         addRenderableWidget(new RailButton(width/2+4,footY,100,19,"quit","",()->minecraft.stop()));
     }
-    @Override public void tick(){age++;if(age%20==0)clockTime=java.time.LocalTime.now();}
+    @Override public void tick(){age++;if(age%20==0){clockTime=java.time.LocalTime.now();clockText=MenuInstruments.clockText(clockTime);}}
     @Override public boolean shouldCloseOnEsc(){return false;}
     public static void backdrop(GuiGraphics g,int width,int height,float time){
         float scale=Math.max(width/1600F,height/900F);
@@ -46,7 +48,7 @@ public final class SnowyMainMenuScreen extends Screen {
         // Warm window glow and a faint cold glass wash over the painted scene.
         g.fillGradient(0,height*2/3,width,height,0x001B343B,0x55101E28);
         for(int i=0;i<64;i++){
-            int x=(int)((i*97+Math.sin(time*.009+i)*16)%width);
+            int x=Math.floorMod((int)(i*97+Math.sin(time*.009+i)*16),width);
             int y=(int)((i*43+time*(.15+(i%4)*.055))%height);
             g.fill(x,y,x+1+(i%9==0?1:0),y+1,0x668AB1BF);
         }
@@ -69,7 +71,7 @@ public final class SnowyMainMenuScreen extends Screen {
         backdrop(g,width,height,age+partial);
         MenuInstruments.frame(g,width,height,age+partial);
         MenuInstruments.nameplate(g,font);
-        MenuInstruments.clock(g,font,width,clockTime);
+        MenuInstruments.clock(g,font,width,clockTime,clockText);
         int total=cardWidth*2+10;
         int top=Math.max(12,cardY-85);
         // Floating enamel title plate: engraved outlines, layered brass and glass.
@@ -95,7 +97,6 @@ public final class SnowyMainMenuScreen extends Screen {
         if(total>=450&&cardY+125<height-36){
             MenuInstruments.dispatch(g,font,left,cardY+78,total,age+partial);
         }
-        String version=net.minecraftforge.fml.ModList.get().getModContainerById("snowyrails").map(c->c.getModInfo().getVersion().toString()).orElse("");
         g.drawString(font,"SR / "+version,8,height-10,0xFF7E969B,false);
         super.render(g,mouseX,mouseY,partial);
     }

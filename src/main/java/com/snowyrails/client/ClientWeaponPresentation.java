@@ -4,7 +4,6 @@ import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.math.Axis;
 import com.snowyrails.SnowyRailsMod;
 import com.snowyrails.item.GunItem;
-import com.snowyrails.registry.ModItems;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
@@ -25,12 +24,12 @@ import org.lwjgl.glfw.GLFW;
 @Mod.EventBusSubscriber(modid=SnowyRailsMod.MOD_ID,value=Dist.CLIENT)
 public final class ClientWeaponPresentation {
     private static final KeyMapping AIM=new KeyMapping("key.snowyrails.aim",KeyConflictContext.IN_GAME,InputConstants.Type.KEYSYM,GLFW.GLFW_KEY_V,"key.categories.snowyrails");
-    private static float aim,oldAim,kick,oldKick,lastCooldown;
+    private static float aim,oldAim,kick,oldKick;
     private static net.minecraft.world.item.Item lastItem;
     private static int lastSlot=-1;
     private static Object lastPlayer;
     private static final com.snowyrails.weapon.WeaponRecoil RECOIL=new com.snowyrails.weapon.WeaponRecoil();
-    private static void resetRecoil(){kick=oldKick=lastCooldown=0;RECOIL.reset();}
+    private static void resetRecoil(){kick=oldKick=0;RECOIL.reset();}
     private static void heldWeapon(Minecraft mc){
         var item=mc.player.getMainHandItem().getItem();int slot=mc.player.getInventory().selected;
         if(lastItem!=item||lastSlot!=slot||lastPlayer!=mc.player){

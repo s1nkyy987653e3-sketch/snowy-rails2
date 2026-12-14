@@ -7,6 +7,8 @@ import net.minecraft.network.chat.Component;
 
 /** Decorative dispatch hardware only: never reads/writes world state or claims a live connection. */
 final class MenuInstruments {
+    private static final double[] DIAL_SIN=new double[48],DIAL_COS=new double[48];
+    static{for(int i=0;i<48;i++){double a=i*Math.PI/24;DIAL_SIN[i]=Math.sin(a);DIAL_COS[i]=Math.cos(a);}}
     private MenuInstruments(){}
     static void screw(GuiGraphics g,int x,int y){
         g.fill(x-2,y-2,x+3,y+3,0xFF151D1E);g.fill(x-1,y-2,x+2,y+2,0xFFB1A080);
@@ -18,7 +20,7 @@ final class MenuInstruments {
     }
     static void dial(GuiGraphics g,int x,int y,int radius,float angle){
         for(int i=0;i<48;i++){
-            double a=i*Math.PI/24;int px=x+(int)Math.round(Math.sin(a)*radius),py=y-(int)Math.round(Math.cos(a)*radius);
+            int px=x+(int)Math.round(DIAL_SIN[i]*radius),py=y-(int)Math.round(DIAL_COS[i]*radius);
             g.fill(px,py,px+1,py+1,i%4==0?0xFFDFC28B:0xFF647D80);
         }
         needle(g,x,y,angle,radius-3,0xFFE6B66B);g.fill(x-1,y-1,x+2,y+2,0xFFAE9975);
@@ -46,12 +48,14 @@ final class MenuInstruments {
         // Small asymmetrical pane reflections, away from the action labels.
         g.fillGradient(13,43,15,height-42,0x2275A0AF,0x006A9CAB);
     }
-    static void clock(GuiGraphics g,Font font,int width,java.time.LocalTime time){
+    static String clockText(java.time.LocalTime time){
+        return (time.getHour()<10?"0":"")+time.getHour()+":"+(time.getMinute()<10?"0":"")+time.getMinute();
+    }
+    static void clock(GuiGraphics g,Font font,int width,java.time.LocalTime time,String value){
         int x=width-87,y=13;
         SnowyMainMenuScreen.panel(g,x,y,71,27);
         dial(g,x+15,y+13,9,time.getMinute()*6+time.getSecond()*.1F);
         needle(g,x+15,y+13,(time.getHour()%12)*30+time.getMinute()*.5F,4,0xFFEDE3C8);
-        String value=String.format(java.util.Locale.ROOT,"%02d:%02d",time.getHour(),time.getMinute());
         g.drawString(font,value,x+30,y+10,0xFFE1D4B5,false);
     }
     static void nameplate(GuiGraphics g,Font font){
