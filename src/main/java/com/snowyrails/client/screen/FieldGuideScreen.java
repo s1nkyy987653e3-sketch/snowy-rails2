@@ -1,0 +1,88 @@
+package com.snowyrails.client.screen;
+
+import com.snowyrails.client.ClientFieldGuide;
+import com.snowyrails.client.ClientProgressionState;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.util.Mth;
+import org.lwjgl.glfw.GLFW;
+import java.util.List;
+import java.util.ArrayList;
+
+/** Four short, scrollable pages about existing mechanics; no new progression system. */
+public final class FieldGuideScreen extends Screen {
+    private int page,scroll,left,top,panelWidth,panelHeight,contentY,visibleLines,lastStage=-1;
+    private List<FormattedCharSequence> lines=List.of();
+    private final List<Button> tabs=new ArrayList<>();
+    public FieldGuideScreen(){super(Component.translatable("guide.snowyrails.title"));}
+    @Override protected void init(){
+        panelWidth=Math.min(460,width-24);panelHeight=Math.min(272,height-24);
+        left=(width-panelWidth)/2;top=(height-panelHeight)/2;
+        contentY=top+61;visibleLines=Math.max(1,(panelHeight-111)/11);
+        tabs.clear();int tabWidth=(panelWidth-24)/4;
+        for(int i=0;i<4;i++){
+            final int selected=i;
+            tabs.add(addRenderableWidget(Button.builder(Component.translatable("guide.snowyrails.tab."+i),b->{page=selected;scroll=0;rebuild();})
+                    .bounds(left+12+i*tabWidth,top+30,tabWidth-3,20).build()));
+        }
+        addRenderableWidget(Button.builder(Component.translatable("gui.done"),b->onClose())
+                .bounds(left+panelWidth-88,top+panelHeight-29,76,20).build());
+        rebuild();
+    }
+    private void rebuild(){
+        lastStage=ClientProgressionState.getStageLevel();
+        Component body=pageText();
+        if(page==3){
+            body=Component.translatable("guide.snowyrails.goal",Component.translatable(ClientProgressionState.getStage().getGoalKey()))
+                    .withStyle(ChatFormatting.GOLD).append(Component.literal("\n\n").withStyle(ChatFormatting.RESET))
+                    .append(pageText().withStyle(ChatFormatting.RESET));
+        }
+        lines=font.split(body,panelWidth-38);scroll=Mth.clamp(scroll,0,maxScroll());
+        for(int i=0;i<tabs.size();i++)tabs.get(i).active=i!=page;
+    }
+    private Component pageText(){
+        return Component.translatable("guide.snowyrails.page."+page,Component.keybind("key.use"),Component.keybind("key.attack"));
+    }
+    private int maxScroll(){return Math.max(0,lines.size()-visibleLines);}
+    @Override public void tick(){if(lastStage!=ClientProgressionState.getStageLevel())rebuild();}
+    @Override public Component getNarrationMessage(){
+        return Component.empty().append(title).append(". ").append(Component.translatable("guide.snowyrails.tab."+page))
+                .append(". ").append(page==3?Component.translatable("guide.snowyrails.goal",Component.translatable(ClientProgressionState.getStage().getGoalKey())):Component.empty())
+                .append(". ").append(pageText());
+    }
+    @Override public boolean mouseScrolled(double x,double y,double amount){
+        if(x>=left&&x<left+panelWidth&&y>=contentY&&y<contentY+visibleLines*11){
+            scroll=Mth.clamp(scroll-(int)Math.signum(amount)*3,0,maxScroll());return true;
+        }
+        return super.mouseScrolled(x,y,amount);
+    }
+    @Override public boolean keyPressed(int key,int scan,int mods){
+        if(ClientFieldGuide.matches(key,scan)){onClose();return true;}
+        if(key==GLFW.GLFW_KEY_PAGE_DOWN||key==GLFW.GLFW_KEY_PAGE_UP){
+            scroll=Mth.clamp(scroll+(key==GLFW.GLFW_KEY_PAGE_DOWN?visibleLines:-visibleLines),0,maxScroll());return true;
+        }
+        return super.keyPressed(key,scan,mods);
+    }
+    @Override public void render(GuiGraphics g,int mx,int my,float partial){
+        renderBackground(g);
+        SnowyMainMenuScreen.panel(g,left,top,panelWidth,panelHeight);
+        g.drawString(font,title,left+14,top+12,0xFFF3DCAC,true);
+        g.drawString(font,(page+1)+" / 4",left+panelWidth-42,top+12,0xFFACC1C2,false);
+        g.enableScissor(left+12,contentY,left+panelWidth-12,contentY+visibleLines*11);
+        for(int row=0;row<visibleLines&&scroll+row<lines.size();row++)
+            g.drawString(font,lines.get(scroll+row),left+16,contentY+row*11,0xFFE0DDD0,false);
+        g.disableScissor();
+        if(maxScroll()>0){
+            int x=left+panelWidth-17,h=visibleLines*11,thumb=Math.max(8,h*visibleLines/lines.size());
+            g.fill(x,contentY,x+2,contentY+h,0xFF354A50);
+            int y=contentY+(h-thumb)*scroll/maxScroll();g.fill(x,y,x+2,y+thumb,0xFFD1B27F);
+        }
+        g.drawString(font,Component.translatable("guide.snowyrails.server_warning"),left+14,top+panelHeight-47,0xFFB5C5C4,false);
+        g.drawString(font,Component.translatable("guide.snowyrails.close",ClientFieldGuide.keyName()),left+14,top+panelHeight-23,0xFFBBA982,false);
+        super.render(g,mx,my,partial);
+    }
+}

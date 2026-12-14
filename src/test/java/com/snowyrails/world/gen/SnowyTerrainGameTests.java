@@ -3355,6 +3355,18 @@ public class SnowyTerrainGameTests {
     }
 
     @GameTest(template="empty",timeoutTicks=100)
+    public static void playerGuideHintPersistsWithoutResettingTravel(GameTestHelper helper){
+        var persisted=new CompoundTag();persisted.putBoolean("SnowyHouseArrivalV2",true);persisted.putInt("OtherModMarker",42);
+        require(com.snowyrails.world.PlayerGuideHints.markFirstHint(persisted),"first player guide hint suppressed");
+        require(!com.snowyrails.world.PlayerGuideHints.markFirstHint(persisted),"guide hint repeats in same session");
+        var saved=persisted.copy();
+        require(!com.snowyrails.world.PlayerGuideHints.markFirstHint(saved),"guide hint repeats after NBT reload");
+        require(saved.getBoolean("SnowyHouseArrivalV2")&&saved.getInt("OtherModMarker")==42,"guide overwrote travel/other-mod data");
+        require(com.snowyrails.world.PlayerGuideHints.markFirstHint(new CompoundTag()),"one player's guide marker affected another player");
+        succeedAndLog(helper,"playerGuideHintPersistsWithoutResettingTravel");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
     public static void developerWorldUsesCreativeAndCommands(GameTestHelper helper){
         var settings=com.snowyrails.world.DeveloperWorldSetup.settings("Developer test");
         require(settings.gameType()==net.minecraft.world.level.GameType.CREATIVE,"developer world is not creative");
