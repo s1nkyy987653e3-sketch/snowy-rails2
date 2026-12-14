@@ -94,6 +94,37 @@ public class SnowyTerrainGameTests {
     }
 
     @GameTest(template="empty",timeoutTicks=100)
+    public static void starterCrowbarUpgradesClaimedReserveWithoutDuplication(GameTestHelper helper) {
+        var route=new RouteSavedData();route.reset(1000,63,-3000,SEED,true);route.markStationBuilt(1);
+        route.claimClothingReserve(1); // A 0.43.1/2 save that already collected clothing.
+        var old=route.save(new CompoundTag());old.remove("StarterCrowbarClaimedV1");
+        route=RouteSavedData.load(old);
+        require(route.isClothingReserveClaimed(1)&&!route.isStarterCrowbarClaimed(),"legacy flags not independent");
+        var inventory=helper.makeMockPlayer().getInventory();inventory.clearContent();
+        for(int i=0;i<inventory.items.size();i++)inventory.setItem(i,new ItemStack(Blocks.DIAMOND_BLOCK));
+        require(com.snowyrails.world.StationClothingReserve.give(route,1,inventory)==com.snowyrails.world.StationClothingReserve.Result.FULL,"full inventory received crowbar");
+        require(!route.isStarterCrowbarClaimed(),"failed legacy claim consumed crowbar");
+        inventory.setItem(8,ItemStack.EMPTY);
+        require(com.snowyrails.world.StationClothingReserve.give(route,1,inventory)==com.snowyrails.world.StationClothingReserve.Result.GIVEN,"one-slot legacy crowbar claim failed");
+        require(inventory.getItem(8).is(ModItems.CROWBAR.get())&&inventory.getItem(8).getCount()==1&&!inventory.getItem(8).isDamaged(),"legacy crowbar is wrong/damaged");
+        for(int i=0;i<inventory.items.size();i++)if(i!=8)require(inventory.getItem(i).is(Blocks.DIAMOND_BLOCK.asItem()),"legacy upgrade overwrote another item");
+        route=RouteSavedData.load(route.save(new CompoundTag()));
+        inventory.clearContent();
+        require(com.snowyrails.world.StationClothingReserve.give(route,1,inventory)==com.snowyrails.world.StationClothingReserve.Result.ALREADY&&inventory.isEmpty(),"reload/lost crowbar caused refill");
+        require(!route.claimStarterCrowbar(),"direct duplicate crowbar claim succeeded");
+        route.reset(1000,63,-3000,SEED,true);
+        require(!route.isStarterCrowbarClaimed()&&!route.isClothingReserveClaimed(1),"new route kept claim flags");
+        require(!route.claimStarterCrowbar(),"unbuilt station granted crowbar");
+        // Fresh reserves require all3slots: clothing cannot be consumed while crowbar fails.
+        route.markStationBuilt(1);
+        for(int i=0;i<inventory.items.size();i++)inventory.setItem(i,new ItemStack(Blocks.DIAMOND_BLOCK));
+        inventory.setItem(0,ItemStack.EMPTY);inventory.setItem(1,ItemStack.EMPTY);
+        require(com.snowyrails.world.StationClothingReserve.give(route,1,inventory)==com.snowyrails.world.StationClothingReserve.Result.FULL,"fresh reserve partially granted into2slots");
+        require(!route.isStarterCrowbarClaimed()&&!route.isClothingReserveClaimed(1)&&inventory.getItem(0).isEmpty(),"capacity failure mutated inventory/flags");
+        succeedAndLog(helper,"starterCrowbarUpgradesClaimedReserveWithoutDuplication");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
     public static void yetiAcceptsGunCadenceWithoutWeakeningMeleeOrIce(GameTestHelper helper) {
         var level=helper.getLevel();Player player=helper.makeMockPlayer();
         var boss=ModEntities.YETI.get().create(level);var capped=ModEntities.YETI.get().create(level);
@@ -147,6 +178,7 @@ public class SnowyTerrainGameTests {
             require(com.snowyrails.world.StationClothingReserve.give(route,station,inv)==com.snowyrails.world.StationClothingReserve.Result.GIVEN,"valid reserve claim failed");
             var expected=com.snowyrails.world.StationClothingReserve.contents(station);
             for(int n=0;n<expected.length;n++)require(ItemStack.matches(expected[n],inv.getItem(n)),"wrong reserve quantity");
+            if(station==1)require(inv.getItem(2).is(ModItems.CROWBAR.get())&&!inv.getItem(2).isDamaged()&&route.isStarterCrowbarClaimed(),"fresh station1 reserve lacks new crowbar");
             var totals=new java.util.HashMap<net.minecraft.world.item.Item,Integer>();
             for(var stack:expected)totals.merge(stack.getItem(),stack.getCount(),Integer::sum);
             // Audited baseline caches: stations1/2 one city-scale; station3 two ordinary.

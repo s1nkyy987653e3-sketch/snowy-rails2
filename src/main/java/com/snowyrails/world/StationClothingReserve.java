@@ -31,12 +31,19 @@ public final class StationClothingReserve {
     /** Deliberately require empty main-inventory slots: all-or-nothing, no drops or merging. */
     public static Result give(RouteSavedData route,int station,Inventory inventory) {
         if(station<1||station>3||!route.isInitialized()||!route.isStationBuilt(station))return Result.UNAVAILABLE;
-        if(route.isClothingReserveClaimed(station))return Result.ALREADY;
-        var stacks=contents(station);var slots=new java.util.ArrayList<Integer>();
-        for(int i=0;i<inventory.items.size()&&slots.size()<stacks.length;i++)if(inventory.items.get(i).isEmpty())slots.add(i);
-        if(slots.size()<stacks.length)return Result.FULL;
-        if(!route.claimClothingReserve(station))return Result.ALREADY;
-        for(int i=0;i<stacks.length;i++)inventory.setItem(slots.get(i),stacks[i]);
+        boolean clothingPending=!route.isClothingReserveClaimed(station);
+        boolean crowbarPending=station==1&&!route.isStarterCrowbarClaimed();
+        if(!clothingPending&&!crowbarPending)return Result.ALREADY;
+        var stacks=new java.util.ArrayList<ItemStack>();
+        if(clothingPending)java.util.Collections.addAll(stacks,contents(station));
+        if(crowbarPending)stacks.add(new ItemStack(ModItems.CROWBAR.get()));
+        var slots=new java.util.ArrayList<Integer>();
+        for(int i=0;i<inventory.items.size()&&slots.size()<stacks.size();i++)if(inventory.items.get(i).isEmpty())slots.add(i);
+        if(slots.size()<stacks.size())return Result.FULL;
+        // All eligibility/capacity checks precede either persisted claim; main server thread.
+        if(clothingPending)route.claimClothingReserve(station);
+        if(crowbarPending)route.claimStarterCrowbar();
+        for(int i=0;i<stacks.size();i++)inventory.setItem(slots.get(i),stacks.get(i));
         inventory.setChanged();return Result.GIVEN;
     }
     public static int stationAt(RouteSavedData route,double x,double y,double z) {

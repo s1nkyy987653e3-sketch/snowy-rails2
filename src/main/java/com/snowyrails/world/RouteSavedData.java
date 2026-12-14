@@ -67,6 +67,7 @@ public class RouteSavedData extends SavedData {
     private boolean yetiDefeated = false;
     private boolean campaignCompleted = false;
     private int clothingReservesClaimed;
+    private boolean starterCrowbarClaimed;
 
     private final List<ShelterBox> coldRuins = new ArrayList<>();
     private final List<ShelterBox> warmShelters = new ArrayList<>();
@@ -108,6 +109,7 @@ public class RouteSavedData extends SavedData {
         d.yetiDefeated = tag.getBoolean("YetiDefeated");
         d.campaignCompleted = tag.getBoolean("CampaignCompleted");
         d.clothingReservesClaimed = tag.getInt("ClothingReservesClaimedV1") & 14;
+        d.starterCrowbarClaimed = tag.getBoolean("StarterCrowbarClaimedV1");
 
         if (tag.contains("BuiltPois", Tag.TAG_INT_ARRAY)) {
             for (int id : tag.getIntArray("BuiltPois")) {
@@ -172,6 +174,7 @@ public class RouteSavedData extends SavedData {
         tag.putBoolean("YetiDefeated", yetiDefeated);
         tag.putBoolean("CampaignCompleted", campaignCompleted);
         tag.putInt("ClothingReservesClaimedV1", clothingReservesClaimed);
+        tag.putBoolean("StarterCrowbarClaimedV1", starterCrowbarClaimed);
 
         int[] arr = new int[builtPoiIds.size()];
         int idx = 0;
@@ -210,6 +213,7 @@ public class RouteSavedData extends SavedData {
         this.yetiDefeated = false;
         this.campaignCompleted = false;
         this.clothingReservesClaimed = 0;
+        this.starterCrowbarClaimed = false;
         this.cachedPois = null;
         setDirty();
     }
@@ -323,6 +327,12 @@ public class RouteSavedData extends SavedData {
     boolean isStationThreeLampChecked(int index) {
         return (stationThreeLampsChecked & (1L << index)) != 0L;
     }
+    public boolean isStarterCrowbarClaimed() { return starterCrowbarClaimed; }
+    public boolean claimStarterCrowbar() {
+        if(!initialized||!isStationBuilt(1)||starterCrowbarClaimed)return false;
+        starterCrowbarClaimed=true;setDirty();return true;
+    }
+
     public boolean isClothingReserveClaimed(int station) {
         return station>=1&&station<=3&&(clothingReservesClaimed&(1<<station))!=0;
     }

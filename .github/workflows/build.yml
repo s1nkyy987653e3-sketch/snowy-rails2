@@ -130,6 +130,9 @@ jobs:
       - name: Audit fuel and ammunition scenarios (not client acceptance)
         run: python3 tests/test-fuel-ammo-budget.py
 
+      - name: Check one-time starter crowbar and old reserve compatibility
+        run: python3 tests/test-starter-crowbar.py
+
       - name: Check non-destructive station clothing reserves
         run: python3 tests/test-station-reserve.py
 
