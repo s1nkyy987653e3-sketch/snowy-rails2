@@ -39,7 +39,7 @@ public final class FieldGuideScreen extends Screen {
         if(page==3){
             body=Component.translatable("guide.snowyrails.goal",Component.translatable(ClientProgressionState.getStage().getGoalKey()))
                     .withStyle(ChatFormatting.GOLD).append(Component.literal("\n\n").withStyle(ChatFormatting.RESET))
-                    .append(pageText().withStyle(ChatFormatting.RESET));
+                    .append(pageText().copy().withStyle(ChatFormatting.RESET));
         }
         lines=font.split(body,panelWidth-38);scroll=Mth.clamp(scroll,0,maxScroll());
         for(int i=0;i<tabs.size();i++)tabs.get(i).active=i!=page;
