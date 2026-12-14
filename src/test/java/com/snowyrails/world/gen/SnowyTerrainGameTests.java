@@ -94,6 +94,19 @@ public class SnowyTerrainGameTests {
     }
 
     @GameTest(template="empty",timeoutTicks=100)
+    public static void mansionLightHintStaysInsideSavedPlot(GameTestHelper helper) {
+        for(int ox:new int[]{0,12345,-12345})for(int oz:new int[]{0,6789,-6789}) {
+            for(int x=-141;x<=-103;x++)for(int z=-20;z<=20;z++) {
+                boolean expected=x>=com.snowyrails.world.StartingMansion.MIN_X&&x<=com.snowyrails.world.StartingMansion.MAX_X
+                        &&z>=com.snowyrails.world.StartingMansion.MIN_Z&&z<=com.snowyrails.world.StartingMansion.MAX_Z;
+                require(com.snowyrails.client.MansionHintBounds.contains(ox,oz,ox+x,oz+z)==expected,"hint outside plot or missing edge");
+            }
+        }
+        require(!com.snowyrails.client.MansionHintBounds.contains(Integer.MAX_VALUE,0,Integer.MIN_VALUE,0),"hint coordinate overflow");
+        succeedAndLog(helper,"mansionLightHintStaysInsideSavedPlot");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
     public static void starterCrowbarUpgradesClaimedReserveWithoutDuplication(GameTestHelper helper) {
         var route=new RouteSavedData();route.reset(1000,63,-3000,SEED,true);route.markStationBuilt(1);
         route.claimClothingReserve(1); // A 0.43.1/2 save that already collected clothing.

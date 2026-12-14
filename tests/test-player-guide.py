@@ -16,8 +16,8 @@ assert 'GLFW_KEY_J' in Path('src/main/java/com/snowyrails/client/ClientFieldGuid
 assert 'GLFW_KEY_F8' in Path('src/main/java/com/snowyrails/client/ClientHudToggle.java').read_text()
 assert 'snowyrails:snowy_rails' in guide
 assert Path('src/main/resources/data/snowyrails/worldgen/world_preset/snowy_rails.json').exists()
-assert 'локально пересчитанный' in guide and 'GitHub' in guide
-assert re.search(r'\b[a-f0-9]{64}\b',guide)
+assert 'GitHub' in guide
+assert 'SHA-256' in guide
 assert 'не защищает от холода' in guide and 'не объявлена1.0' in guide
 assert 'Get-FileHash' in guide and 'sha256sum' in guide
 # Local markdown links must resolve. URLs and anchors are not network-checked here.

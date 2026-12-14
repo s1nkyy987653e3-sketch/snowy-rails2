@@ -5,10 +5,10 @@
 
 Сюжетный мод про выживание на поезде в вечной зиме для **Minecraft 1.20.1 (Forge)** с последующей интеграцией **Valkyrien Skies 2**.
 
-## Сейчас: 0.43.3 (до 1.0)
+## Сейчас: 0.43.4 (до 1.0)
 
 **[Установка, управление, бэкапы и ограничения](docs/PLAYER-GUIDE.md)** ·
-[Скачать JAR 0.43.3](https://github.com/s1nkyy987653e3-sketch/snowy-rails2/releases/download/v0.43.3-build.333-65a57c9/snowyrails-1.20.1-0.43.3.jar)
+[Скачать JAR 0.43.4](https://github.com/s1nkyy987653e3-sketch/snowy-rails2/releases/latest/download/snowyrails-1.20.1-0.43.4.jar)
 
 Minecraft **1.20.1**, Forge (сборка на **47.4.0**), Java **17**.
 Для движения нужен **Valkyrien Skies 2 с зависимостями выбранной Forge-сборки**;

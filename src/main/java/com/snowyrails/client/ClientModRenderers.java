@@ -106,7 +106,15 @@ public final class ClientModRenderers {
         Component text = null;
         int accentColor = 0xFFE8C068;
 
-        if (block instanceof ThrottleLeverBlock) {
+        var pos = blockHit.getBlockPos();
+        if (mc.level.dimension() == net.minecraft.world.level.Level.OVERWORLD
+                && ClientTrainState.isRouteInitialized()
+                && com.snowyrails.client.MansionHintBounds.contains(ClientTrainState.getTrackOriginX(), ClientTrainState.getRouteOriginZ(), pos.getX(), pos.getZ())
+                && com.snowyrails.world.MansionLighting.controlled(mc.level.getBlockState(pos))) {
+            text = Component.translatable("hud.snowyrails.hint.mansion_light",
+                    Component.keybind("key.sneak"), Component.keybind("key.use"));
+            accentColor = 0xFFF6E2A2;
+        } else if (block instanceof ThrottleLeverBlock) {
             Component label = ThrottleLeverBlock.throttleLabel(ClientTrainState.getThrottleLevel());
             text = Component.translatable("hud.snowyrails.hint.throttle_scroll", label);
             accentColor = 0xFFF2C974;
@@ -185,13 +193,17 @@ public final class ClientModRenderers {
         }
 
         Font font = mc.font;
-        int tw = font.width(text);
+        // Wrap long localized or rebound-key hints instead of shrinking text off-screen.
+        var lines = font.split(text, Math.max(40, Math.min(360, width - 28)));
+        int tw = 0;
+        for (var line : lines) tw = Math.max(tw, font.width(line));
         int pw = tw + 12;
-        int ph = 15;
+        int ph = lines.size() * 10 + 8;
         int px = (width - pw) / 2;
-        int py = height / 2 + 14;
+        int py = Math.max(4, Math.min(height / 2 + 14, height - ph - 8));
 
         HudTheme.drawThemedPanel(g, px, py, pw, ph, 0.0F, false, 0.88F);
-        g.drawString(font, text, px + 6, py + 4, accentColor, true);
+        for (int i = 0; i < lines.size(); i++)
+            g.drawString(font, lines.get(i), px + 6, py + 4 + i * 10, accentColor, true);
     }
 }

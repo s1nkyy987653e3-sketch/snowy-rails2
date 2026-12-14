@@ -826,5 +826,6 @@
   "message.snowyrails.campaign.saved": "This team has completed the journey. Completion is saved and the world remains open for further play.",
   "message.snowyrails.reserve.given": "Remaining one-time station %s supplies received: clothing materials and/or station 1 crowbar. Storage contents unchanged.",
   "message.snowyrails.reserve.already": "Your team already claimed station %s reserve. Open the storage normally without sneaking.",
-  "message.snowyrails.reserve.full": "Free 3 main inventory slots for station %s reserve. If station 1 clothing was already claimed, the crowbar needs only 1 slot. Nothing has been consumed."
+  "message.snowyrails.reserve.full": "Free 3 main inventory slots for station %s reserve. If station 1 clothing was already claimed, the crowbar needs only 1 slot. Nothing has been consumed.",
+  "hud.snowyrails.hint.mansion_light": "Mansion lights and hearth: %s + %s on this light. Both hands empty."
 }

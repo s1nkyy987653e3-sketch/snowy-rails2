@@ -130,6 +130,9 @@ jobs:
       - name: Audit fuel and ammunition scenarios (not client acceptance)
         run: python3 tests/test-fuel-ammo-budget.py
 
+      - name: Check contextual mansion light hint and HUD wrapping
+        run: python3 tests/test-mansion-hint.py
+
       - name: Check current player guide, source version and local links
         run: python3 tests/test-player-guide.py
 
