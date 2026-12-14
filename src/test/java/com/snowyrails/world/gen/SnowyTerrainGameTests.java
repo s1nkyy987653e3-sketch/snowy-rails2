@@ -94,6 +94,35 @@ public class SnowyTerrainGameTests {
     }
 
     @GameTest(template="empty",timeoutTicks=100)
+    public static void campaignCompletesOnlyOnLivingArrivalAndSurvivesReload(GameTestHelper helper) {
+        var route=new RouteSavedData();
+        require(!route.tryCompleteCampaign(true,true),"uninitialized route completed");
+        route.reset(1234,63,-9876,SEED,true);
+        require(!route.tryCompleteCampaign(true,true),"unbuilt depot completed journey");
+        route.markStationBuilt(4);
+        require(!route.tryCompleteCampaign(true,true),"live guardian allowed completion");
+        route.markYetiDefeated();
+        require(!route.tryCompleteCampaign(false,true),"locked finale allowed completion");
+        require(!route.tryCompleteCampaign(true,false),"station build/guardian death completed without arrival");
+        for(double[] p:new double[][]{{-38,0,-52},{38,27,58},{0,2,0}})
+            require(com.snowyrails.world.CampaignCompletion.eligiblePlayer(true,false,p[0],p[1],p[2]),"depot boundary excluded");
+        for(double[] p:new double[][]{{-38.01,2,0},{38.01,2,0},{0,-.01,0},{0,27.01,0},{0,2,-52.01},{0,2,58.01},{Double.NaN,2,0},{0,Double.POSITIVE_INFINITY,0}})
+            require(!com.snowyrails.world.CampaignCompletion.insideDepot(p[0],p[1],p[2]),"outside/invalid coordinate counted as depot");
+        require(!com.snowyrails.world.CampaignCompletion.eligiblePlayer(false,false,0,2,0),"dead player completed journey");
+        require(!com.snowyrails.world.CampaignCompletion.eligiblePlayer(true,true,0,2,0),"spectator completed journey");
+        require(route.tryCompleteCampaign(true,true)&&route.isDirty(),"valid team arrival did not persist milestone");
+        require(!route.tryCompleteCampaign(true,true),"second player/tick repeated completion");
+        var restored=RouteSavedData.load(route.save(new CompoundTag()));
+        require(restored.isCampaignCompleted()&&restored.isYetiDefeated(),"completion/guardian victory lost on reload");
+        require(!restored.tryCompleteCampaign(true,true),"reload repeated completion celebration");
+        var legacy=route.save(new CompoundTag());legacy.remove("CampaignCompleted");
+        require(!RouteSavedData.load(legacy).isCampaignCompleted(),"old save inferred completion without arrival");
+        restored.reset(1234,63,-9876,SEED,true);
+        require(!restored.isCampaignCompleted()&&!restored.isYetiDefeated(),"new route retained old result");
+        succeedAndLog(helper,"campaignCompletesOnlyOnLivingArrivalAndSurvivesReload");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
     public static void progressionSetsAndReloadKeepRouteReachable(GameTestHelper helper) {
         var data=new com.snowyrails.progression.ProgressionSavedData();
         require(data.getStageLevel()==0&&data.getStage().isStationUnlocked(1),"first station unavailable");

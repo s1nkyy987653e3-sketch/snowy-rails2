@@ -65,6 +65,7 @@ public class RouteSavedData extends SavedData {
     // Route milestone: the yeti between stations 3 and 4 has been killed, so its drift must stay
     // cleared even after chunks are unloaded and reloaded. Old saves start undefeated.
     private boolean yetiDefeated = false;
+    private boolean campaignCompleted = false;
 
     private final List<ShelterBox> coldRuins = new ArrayList<>();
     private final List<ShelterBox> warmShelters = new ArrayList<>();
@@ -104,6 +105,7 @@ public class RouteSavedData extends SavedData {
                 & ALL_STATION_THREE_ROAD_INTERSECTIONS;
         d.stationThreeLampsChecked = tag.getLong("StationThreeLampsChecked") & ALL_STATION_THREE_LAMPS;
         d.yetiDefeated = tag.getBoolean("YetiDefeated");
+        d.campaignCompleted = tag.getBoolean("CampaignCompleted");
 
         if (tag.contains("BuiltPois", Tag.TAG_INT_ARRAY)) {
             for (int id : tag.getIntArray("BuiltPois")) {
@@ -166,6 +168,7 @@ public class RouteSavedData extends SavedData {
         tag.putLong("StationThreeRoadIntersectionsChecked", stationThreeRoadIntersectionsChecked);
         tag.putLong("StationThreeLampsChecked", stationThreeLampsChecked);
         tag.putBoolean("YetiDefeated", yetiDefeated);
+        tag.putBoolean("CampaignCompleted", campaignCompleted);
 
         int[] arr = new int[builtPoiIds.size()];
         int idx = 0;
@@ -202,6 +205,7 @@ public class RouteSavedData extends SavedData {
         this.stationThreeRoadIntersectionsChecked = 0L;
         this.stationThreeLampsChecked = 0L;
         this.yetiDefeated = false;
+        this.campaignCompleted = false;
         this.cachedPois = null;
         setDirty();
     }
@@ -315,6 +319,14 @@ public class RouteSavedData extends SavedData {
     boolean isStationThreeLampChecked(int index) {
         return (stationThreeLampsChecked & (1L << index)) != 0L;
     }
+    public boolean isCampaignCompleted() { return campaignCompleted; }
+
+    /** Team milestone, never inferred merely from generating or announcing the station. */
+    public boolean tryCompleteCampaign(boolean finaleUnlocked, boolean eligibleArrival) {
+        if(campaignCompleted||!initialized||!isStationBuilt(4)||!yetiDefeated||!finaleUnlocked||!eligibleArrival)return false;
+        campaignCompleted=true;setDirty();return true;
+    }
+
     public boolean isYetiDefeated() { return yetiDefeated; }
 
     public void markYetiDefeated() {
