@@ -94,6 +94,48 @@ public class SnowyTerrainGameTests {
     }
 
     @GameTest(template="empty",timeoutTicks=100)
+    public static void stationClothingReservesAreSufficientAndOncePerTeam(GameTestHelper helper) {
+        var route=new RouteSavedData();route.reset(1000,63,-3000,SEED,true);
+        Player first=helper.makeMockPlayer(),second=helper.makeMockPlayer();
+        var inv=first.getInventory();inv.clearContent();second.getInventory().clearContent();
+        require(com.snowyrails.world.StationClothingReserve.give(route,1,inv)==com.snowyrails.world.StationClothingReserve.Result.UNAVAILABLE,"unbuilt station grants reserve");
+        for(int station=1;station<=3;station++) {
+            route.markStationBuilt(station);inv.clearContent();
+            for(int slot=0;slot<inv.items.size();slot++)inv.setItem(slot,new ItemStack(Blocks.DIAMOND_BLOCK));
+            inv.setItem(0,ItemStack.EMPTY);
+            require(com.snowyrails.world.StationClothingReserve.give(route,station,inv)==com.snowyrails.world.StationClothingReserve.Result.FULL,"partial space grants partial reserve");
+            require(!route.isClothingReserveClaimed(station)&&inv.getItem(0).isEmpty(),"failed claim consumed reserve or changed inventory");
+            require(inv.getItem(1).is(Blocks.DIAMOND_BLOCK.asItem()),"reserve overwrote player item");
+            inv.clearContent();
+            require(com.snowyrails.world.StationClothingReserve.give(route,station,inv)==com.snowyrails.world.StationClothingReserve.Result.GIVEN,"valid reserve claim failed");
+            var expected=com.snowyrails.world.StationClothingReserve.contents(station);
+            for(int n=0;n<expected.length;n++)require(ItemStack.matches(expected[n],inv.getItem(n)),"wrong reserve quantity");
+            var totals=new java.util.HashMap<net.minecraft.world.item.Item,Integer>();
+            for(var stack:expected)totals.merge(stack.getItem(),stack.getCount(),Integer::sum);
+            // Audited baseline caches: stations1/2 one city-scale; station3 two ordinary.
+            for(var stack:expected)totals.merge(stack.getItem(),station==1?6:(stack.getItem()==ModItems.COPPER_WIRING.get()||stack.getItem()==ModItems.HEATING_COIL.get()?4:6),Integer::sum);
+            if(station==1)totals.put(ModItems.SCRAP_METAL.get(),6);
+            var needed=new java.util.HashMap<net.minecraft.world.item.Item,Integer>();
+            for(var recipe:com.snowyrails.progression.TrainRecipeRegistry.all())if(recipe.armorTier()==station+1)
+                for(var cost:recipe.costs())needed.merge(cost.item().get(),cost.count(),Integer::sum);
+            for(var need:needed.entrySet())require(totals.getOrDefault(need.getKey(),0)>=need.getValue(),"reserve+audited cache no longer covers suit");
+            route=RouteSavedData.load(route.save(new CompoundTag()));
+            require(route.isClothingReserveClaimed(station),"reserve claim lost on reload");
+            require(com.snowyrails.world.StationClothingReserve.give(route,station,second.getInventory())==com.snowyrails.world.StationClothingReserve.Result.ALREADY,"second teammate/reload duplicates reserve");
+            require(second.getInventory().isEmpty(),"duplicate claim mutated second inventory");
+            require(com.snowyrails.world.StationClothingReserve.stationAt(route,1000,64,-3000+station*5000)==station,"offset station not detected");
+        }
+        require(!route.claimClothingReserve(0)&&!route.claimClothingReserve(4),"invalid station claimed reserve");
+        require(com.snowyrails.world.StationClothingReserve.stationAt(route,1091,64,2000)==0,"outside station accepted");
+        require(com.snowyrails.world.StationClothingReserve.stationAt(route,1000,64,Double.NaN)==0,"invalid coordinate accepted");
+        var legacy=route.save(new CompoundTag());legacy.remove("ClothingReservesClaimedV1");
+        require(!RouteSavedData.load(legacy).isClothingReserveClaimed(1),"old built station lost eligibility");
+        route.reset(1000,63,-3000,SEED,true);
+        require(!route.isClothingReserveClaimed(1),"fresh route kept old reserve marker");
+        succeedAndLog(helper,"stationClothingReservesAreSufficientAndOncePerTeam");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
     public static void campaignCompletesOnlyOnLivingArrivalAndSurvivesReload(GameTestHelper helper) {
         var route=new RouteSavedData();
         require(!route.tryCompleteCampaign(true,true),"uninitialized route completed");

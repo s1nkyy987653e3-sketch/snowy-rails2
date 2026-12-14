@@ -53,3 +53,10 @@ for tier in (2,3,4):
  for item,required in needs[tier].items():
   print(f'    {item}: need={required}, guaranteed={supplies[item]}, shortage={deficit[item]}')
 print('Known-deficit arithmetic regression OK; sufficiency acceptance remains OPEN.')
+
+reserve=(r/'world/StationClothingReserve.java').read_text()
+for station in (1,2,3):
+ body=reserve.split(f'case {station} ->')[1].split(';')[0]
+ extra={item:int(n) for item,n in re.findall(r'new ItemStack\(ModItems\.(\w+)\.get\(\),([0-9]+)\)',body)}
+ assert extra=={item:n for item,n in expected[station+1].items() if n},(station,extra)
+print('0.43.1 reserve exactly covers audited baseline deficits; physical cache accessibility/whole campaign not certified.')

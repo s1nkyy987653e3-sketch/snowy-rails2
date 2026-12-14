@@ -66,6 +66,7 @@ public class RouteSavedData extends SavedData {
     // cleared even after chunks are unloaded and reloaded. Old saves start undefeated.
     private boolean yetiDefeated = false;
     private boolean campaignCompleted = false;
+    private int clothingReservesClaimed;
 
     private final List<ShelterBox> coldRuins = new ArrayList<>();
     private final List<ShelterBox> warmShelters = new ArrayList<>();
@@ -106,6 +107,7 @@ public class RouteSavedData extends SavedData {
         d.stationThreeLampsChecked = tag.getLong("StationThreeLampsChecked") & ALL_STATION_THREE_LAMPS;
         d.yetiDefeated = tag.getBoolean("YetiDefeated");
         d.campaignCompleted = tag.getBoolean("CampaignCompleted");
+        d.clothingReservesClaimed = tag.getInt("ClothingReservesClaimedV1") & 14;
 
         if (tag.contains("BuiltPois", Tag.TAG_INT_ARRAY)) {
             for (int id : tag.getIntArray("BuiltPois")) {
@@ -169,6 +171,7 @@ public class RouteSavedData extends SavedData {
         tag.putLong("StationThreeLampsChecked", stationThreeLampsChecked);
         tag.putBoolean("YetiDefeated", yetiDefeated);
         tag.putBoolean("CampaignCompleted", campaignCompleted);
+        tag.putInt("ClothingReservesClaimedV1", clothingReservesClaimed);
 
         int[] arr = new int[builtPoiIds.size()];
         int idx = 0;
@@ -206,6 +209,7 @@ public class RouteSavedData extends SavedData {
         this.stationThreeLampsChecked = 0L;
         this.yetiDefeated = false;
         this.campaignCompleted = false;
+        this.clothingReservesClaimed = 0;
         this.cachedPois = null;
         setDirty();
     }
@@ -319,6 +323,14 @@ public class RouteSavedData extends SavedData {
     boolean isStationThreeLampChecked(int index) {
         return (stationThreeLampsChecked & (1L << index)) != 0L;
     }
+    public boolean isClothingReserveClaimed(int station) {
+        return station>=1&&station<=3&&(clothingReservesClaimed&(1<<station))!=0;
+    }
+    public boolean claimClothingReserve(int station) {
+        if(station<1||station>3||!initialized||!isStationBuilt(station)||isClothingReserveClaimed(station))return false;
+        clothingReservesClaimed|=1<<station;setDirty();return true;
+    }
+
     public boolean isCampaignCompleted() { return campaignCompleted; }
 
     /** Team milestone, never inferred merely from generating or announcing the station. */

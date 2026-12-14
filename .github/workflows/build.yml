@@ -124,7 +124,10 @@ jobs:
       - name: Check Dubles currency assets and loot
         run: python3 tests/test-currency-assets.py
 
-      - name: Audit known clothing resource deficits (not sufficiency acceptance)
+      - name: Check non-destructive station clothing reserves
+        run: python3 tests/test-station-reserve.py
+
+      - name: Audit baseline clothing deficits and exact reserve top-up
         run: python3 tests/test-resource-budget.py
 
       - name: Check persistent arrival-based campaign completion
