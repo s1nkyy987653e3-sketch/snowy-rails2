@@ -800,5 +800,8 @@
   "menu.snowyrails.creating": "Подготовка зимнего мира",
   "menu.snowyrails.creating_hint": "Наша генерация · Творчество · Команды",
   "menu.snowyrails.error": "Не удалось создать мир",
-  "menu.snowyrails.error_hint": "Проверьте latest.log и наличие генерации Snowy Rails. Существующие миры не изменены."
+  "menu.snowyrails.error_hint": "Проверьте latest.log и наличие генерации Snowy Rails. Существующие миры не изменены.",
+  "menu.snowyrails.pressure": "Манометр",
+  "menu.snowyrails.dispatch": "Пульт связи",
+  "menu.snowyrails.frequency": "Радиошкала"
 }

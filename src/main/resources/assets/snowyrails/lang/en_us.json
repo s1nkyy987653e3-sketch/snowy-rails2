@@ -800,5 +800,8 @@
   "menu.snowyrails.creating": "Preparing winter world",
   "menu.snowyrails.creating_hint": "Snowy Rails · Creative · Commands",
   "menu.snowyrails.error": "Could not create world",
-  "menu.snowyrails.error_hint": "Check latest.log and the Snowy Rails world preset. Existing saves were not changed."
+  "menu.snowyrails.error_hint": "Check latest.log and the Snowy Rails world preset. Existing saves were not changed.",
+  "menu.snowyrails.pressure": "Pressure",
+  "menu.snowyrails.dispatch": "Dispatch",
+  "menu.snowyrails.frequency": "Radio dial"
 }

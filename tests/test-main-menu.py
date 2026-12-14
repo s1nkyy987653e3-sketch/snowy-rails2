@@ -23,3 +23,21 @@ for width,height in [(320,240),(427,240),(640,360),(960,540),(344,240)]:
  assert left>=0 and left+card*2+10<=width
  assert y>=0 and y+48<height-27
  assert card>=140
+
+# Detail pass is render-only and extra instruments are omitted, not miniaturized, on small GUIs.
+decor=(r/'MenuInstruments.java').read_text()
+for token in ['static void clock','static void frame','static void route','static void dispatch','static void dial','static void screw','java.time.LocalTime','Axis.ZP.rotationDegrees']:
+ assert token in decor,token
+for bad in ['getLevelSource','createFreshLevel','getMainHandItem','setGameMode','getConnection','setBlock','sendToServer']:
+ assert bad not in decor,bad
+assert 'if(total>=450&&cardY+125<height-36)' in s
+assert 'clockTime=java.time.LocalTime.now()' in s
+for width,height in [(320,240),(427,240),(640,360),(960,540),(1280,720)]:
+ total=min(500,width-24);y=min(height-82,max(92,height//2+9))
+ if total>=450 and y+125<height-36:
+  assert y+78+43<height-36
+ else:assert width<474 or height<330
+for lang in ['ru_ru','en_us']:
+ data=json.loads((R/f'lang/{lang}.json').read_text())
+ for key in ['pressure','dispatch','frequency']:assert 'menu.snowyrails.'+key in data
+print('Menu detail: real local clock, frost/bolts/bevels, animated route/dials, responsive optional instruments; no world-state changes')

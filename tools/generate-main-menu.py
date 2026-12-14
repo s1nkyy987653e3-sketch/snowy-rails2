@@ -71,6 +71,37 @@ for x in [160,410,600]:
 # Distant signal: warm ruby lamp and iron ladder.
 d.rectangle((1025,575,1031,693),fill=(32,45,49));d.rounded_rectangle((1016,550,1041,591),radius=8,fill=(20,30,35))
 d.ellipse((1023,557,1035,569),fill=(214,90,57));d.ellipse((1025,559,1033,567),fill=(255,164,83))
+# Distant station hut: timber boards, warm door, glazed transom, gutter and snow.
+d.polygon([(1352,598),(1430,566),(1533,596)],fill=(45,62,67))
+d.rectangle((1367,596,1518,695),fill=(40,59,60))
+for xx in range(1370,1516,8):d.line((xx,598,xx,692),fill=(52,72,71))
+d.polygon([(1347,595),(1429,559),(1539,593),(1535,600),(1430,571),(1353,602)],fill=(170,191,188))
+d.rectangle((1422,628,1456,696),fill=(25,38,42));d.rectangle((1426,632,1452,663),fill=(190,146,79))
+d.rectangle((1429,635,1449,660),fill=(220,178,103));d.line((1439,635,1439,660),fill=(73,77,61),width=2)
+d.rectangle((1390,615,1412,645),fill=(135,151,139));d.rectangle((1393,618,1409,641),fill=(208,167,99))
+d.rectangle((1472,615,1494,645),fill=(135,151,139));d.rectangle((1475,618,1491,641),fill=(208,167,99))
+d.rectangle((1414,604,1466,619),fill=(18,35,41),outline=(142,132,97));d.text((1422,606),'SR 47',fill=(213,196,153))
+for xx in range(1357,1535,11):
+ yy=599 if xx<1400 or xx>1470 else 578
+ d.polygon([(xx,yy),(xx+3,yy),(xx+1,yy+r.randrange(4,12))],fill=(151,181,185))
+d.rectangle((1478,562,1490,582),fill=(37,51,54));d.rectangle((1475,559,1494,564),fill=(143,163,163))
+# Fine carriage panel hardware and separate snow-capped entrance step.
+for xx in range(85,679,27):
+ for yy in [530,675,707]:
+  d.ellipse((xx,yy,xx+2,yy+2),fill=(95,113,96))
+for xx in [118,298,478]:
+ d.rectangle((xx,656,xx+43,669),fill=(16,35,36),outline=(89,104,82))
+ for yy in [660,664]:d.line((xx+5,yy,xx+38,yy),fill=(58,78,69))
+d.rectangle((637,696,683,705),fill=(37,49,47));d.rectangle((637,695,683,698),fill=(153,176,177))
+# Foreground semaphore base with iron bolts, ladder and enamel identification plate.
+d.rectangle((1017,688,1040,698),fill=(46,59,59));d.line((1037,590,1037,690),fill=(90,108,107),width=2)
+for yy in range(603,686,12):d.line((1029,yy,1037,yy),fill=(88,107,106),width=2)
+d.rectangle((1020,617,1036,635),fill=(164,163,137));d.text((1024,620),'4',fill=(28,44,48))
+# Soft localized light halos, kept behind snow and UI (never animate a full-screen flash).
+glow=Image.new('RGBA',(w,h));gd=ImageDraw.Draw(glow)
+for xx in range(105,645,90):gd.ellipse((xx-19,552,xx+72,671),fill=(231,159,65,32))
+gd.ellipse((999,539,1059,594),fill=(255,114,52,38))
+glow=glow.filter(ImageFilter.GaussianBlur(16));im=Image.alpha_composite(im.convert('RGBA'),glow).convert('RGB');d=ImageDraw.Draw(im)
 # Snow particles painted in background; UI adds a second slow layer.
 for i in range(1100):
  x=r.randrange(w);y=r.randrange(h);v=r.randrange(1,3);c=r.choice([(117,144,152),(142,165,169),(94,122,132)])
