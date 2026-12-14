@@ -124,6 +124,9 @@ jobs:
       - name: Check Dubles currency assets and loot
         run: python3 tests/test-currency-assets.py
 
+      - name: Audit fuel and ammunition scenarios (not client acceptance)
+        run: python3 tests/test-fuel-ammo-budget.py
+
       - name: Check non-destructive station clothing reserves
         run: python3 tests/test-station-reserve.py
 
