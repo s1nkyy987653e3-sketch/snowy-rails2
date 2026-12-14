@@ -104,6 +104,29 @@ public final class StartingMansion {
         }
         for(int x=Math.floorDiv(route.getOriginX()+MIN_X,16);x<=Math.floorDiv(route.getOriginX()+MAX_X,16);x++)
             for(int z=Math.floorDiv(route.getOriginZ()+MIN_Z,16);z<=Math.floorDiv(route.getOriginZ()+MAX_Z,16);z++)level.getChunk(x,z);
+        int changed=setLights(level,route,mode);
+        boolean on=!lightsOff(level);
+        source.sendSuccess(()->net.minecraft.network.chat.Component.literal("Свет и камин в особняке "+(on?"включены":"выключены")+". Изменено источников: "+changed),true);return 1;
+    }
+    /** Physical interaction is local, survival-safe and never force-loads the house. */
+    public static boolean toggleLightsFromFixture(ServerLevel level,BlockPos pos,net.minecraft.world.entity.player.Player player) {
+        if(player.isSpectator()||!player.mayBuild()||player.distanceToSqr(pos.getX()+.5,pos.getY()+.5,pos.getZ()+.5)>36)return false;
+        var route=RouteSavedData.get(level);
+        if(!contains(route,pos)||!progress(level).sites.getCompound(key(route)).getBoolean("Complete")
+                ||!MansionLighting.controlled(level.getBlockState(pos)))return false;
+        for(int x=Math.floorDiv(route.getOriginX()+MIN_X,16);x<=Math.floorDiv(route.getOriginX()+MAX_X,16);x++)
+            for(int z=Math.floorDiv(route.getOriginZ()+MIN_Z,16);z<=Math.floorDiv(route.getOriginZ()+MAX_Z,16);z++)
+                if(level.getChunkSource().getChunkNow(x,z)==null){
+                    player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.snowyrails.mansion_switch_unloaded"),true);return false;
+                }
+        setLights(level,route,"toggle");
+        player.displayClientMessage(net.minecraft.network.chat.Component.translatable(lightsOff(level)
+                ?"message.snowyrails.mansion_switch_off":"message.snowyrails.mansion_switch_on"),true);
+        level.playSound(null,pos,net.minecraft.sounds.SoundEvents.LEVER_CLICK,net.minecraft.sounds.SoundSource.BLOCKS,.6F,lightsOff(level)?.6F:.8F);
+        return true;
+    }
+    private static int setLights(ServerLevel level,RouteSavedData route,String mode) {
+        var saved=progress(level);var state=saved.sites.getCompound(key(route));
         MansionLighting.migrate(level,route);
         boolean on=mode.equals("on")||(mode.equals("toggle")&&state.getBoolean("LightsOff"));
         int changed=MansionLighting.apply(level,route,on);
@@ -112,7 +135,7 @@ public final class StartingMansion {
         if(on)for(var player:level.players())if(contains(route,player.blockPosition())&&player.containerMenu!=player.inventoryMenu)player.closeContainer();
         MansionSupplies.populate(level,route);
         state.putBoolean("LightsOff",!on);state.putInt("LightingVersion",1);saved.sites.put(key(route),state);saved.setDirty();
-        source.sendSuccess(()->net.minecraft.network.chat.Component.literal("Свет и камин в особняке "+(on?"включены":"выключены")+". Изменено источников: "+changed),true);return 1;
+        return changed;
     }
     public static boolean buildStep(ServerLevel level,RouteSavedData route,int budget) {
         var progress=progress(level);var state=progress.sites.getCompound(key(route));

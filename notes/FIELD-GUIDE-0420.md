@@ -26,3 +26,23 @@ one-time marker idempotent after NBTcopy, travel/othermod markers preserved,
 independent player compound. No new world rebuild/generator/inventory changes.
 No graphical-client field-guide test available yet. Existing confirmed smoke
 checks of0.41.2remain scoped to that version; do not claim new screen verified.
+
+## 0.42.1 — survival access to the existing mansion supplies
+
+Audit confirmed no player-facing call to controlLights: only OP2 command. Existing
+storage locks made authored loot inaccessible by normal container use while lit.
+Added deliberate sneak+use on any controlled mansion light, with both hands empty.
+This uses existing fixtures (including reachable lamps/garlands), adds no blocks
+and never rebuilds the house. Ordinary clicks and item placement remain unchanged.
+Server checks survival/build permission, non-spectator, six-block reach, completed
+house bounds, controlled fixture and all house chunks already FULL/getChunkNow.
+If any chunk is unavailable, refuses instead of force-loading or partially toggling.
+Commands retain OP2 and their previous explicit chunk-loading behavior.
+
+Both interaction and commands use a shared setLights lifecycle: migration, all
+lights/hearth, one-time supplies fill, existing 600-tick warmth grace, no refresh
+of grace on repeated off commands, menu closure when lights re-lock containers,
+persisted LightsOff/HeatUntil and dirty flag. Localized success/failure/locked
+hints and the repeatable guide explain the action and its warmth cost.
+Added static guard/lifecycle/localization regression. Existing Forge house,
+supplies, cooling tests remain relevant; no claim of graphical survival verification.
