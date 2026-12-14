@@ -124,6 +124,9 @@ jobs:
       - name: Check Dubles currency assets and loot
         run: python3 tests/test-currency-assets.py
 
+      - name: Check progression save recovery and route invariants
+        run: python3 tests/test-progression-recovery.py
+
       - name: Check survival mansion light interaction
         run: python3 tests/test-mansion-switch.py
 

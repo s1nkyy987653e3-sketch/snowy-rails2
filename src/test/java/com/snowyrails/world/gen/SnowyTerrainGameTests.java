@@ -94,6 +94,45 @@ public class SnowyTerrainGameTests {
     }
 
     @GameTest(template="empty",timeoutTicks=100)
+    public static void progressionSetsAndReloadKeepRouteReachable(GameTestHelper helper) {
+        var data=new com.snowyrails.progression.ProgressionSavedData();
+        require(data.getStageLevel()==0&&data.getStage().isStationUnlocked(1),"first station unavailable");
+        for(int tier=2;tier<=4;tier++) {
+            for(int invalid:new int[]{-1,4,31,32,Integer.MIN_VALUE,Integer.MAX_VALUE})
+                require(!data.markArmorPiece(tier,invalid),"invalid slot credited armor");
+            require(data.getTierMask(tier)==0,"invalid slots changed armor mask");
+            for(int slot=0;slot<4;slot++) {
+                require(data.markArmorPiece(tier,slot),"new armor piece not credited");
+                require(!data.markArmorPiece(tier,slot),"duplicate armor piece credited twice");
+                boolean advanced=data.recomputeStageUnlock();
+                require(advanced==(slot==3),"stage advanced before full set or failed to advance");
+                require(data.getStageLevel()==tier-2+(slot==3?1:0),"wrong stage for partial/full set");
+            }
+            require(data.getStage().isStationUnlocked(tier),"complete suit did not open next station");
+            if(tier<4)require(!data.getStage().isStationUnlocked(tier+1),"later station opened early");
+            data=com.snowyrails.progression.ProgressionSavedData.load(data.save(new CompoundTag()));
+            require(data.getStageLevel()==tier-1&&data.getTierMask(tier)==15,"progress lost on reload");
+        }
+        require(data.getStage().isFinaleUnlocked(),"tier4 did not open finale");
+        require(!data.recomputeStageUnlock(),"unchanged progress emitted another unlock");
+        var stale=data.save(new CompoundTag());stale.putInt("StageLevel",0);
+        var repaired=com.snowyrails.progression.ProgressionSavedData.load(stale);
+        require(repaired.getStageLevel()==3&&repaired.isDirty(),"stale stage was not repaired and marked for saving");
+        var ahead=new CompoundTag();ahead.putInt("StageLevel",3);
+        require(com.snowyrails.progression.ProgressionSavedData.load(ahead).getStageLevel()==3,"load downgraded admin/legacy unlock");
+        var outOfOrder=new CompoundTag();outOfOrder.putInt("Tier3Mask",15);outOfOrder.putInt("Tier4Mask",15);
+        require(com.snowyrails.progression.ProgressionSavedData.load(outOfOrder).getStageLevel()==0,"load skipped missing tier2");
+        outOfOrder.putInt("Tier2Mask",255);
+        var sanitized=com.snowyrails.progression.ProgressionSavedData.load(outOfOrder);
+        require(sanitized.getTier2Mask()==15&&sanitized.getStageLevel()==3,"mask sanitation/chain recovery failed");
+        for(var gate:RouteConstants.GATES) {
+            require(!com.snowyrails.progression.ProgressionStage.byLevel(gate.requiredStage()-1).isStationUnlocked(gate.targetStationNumber()),"gate stage opens station early");
+            require(com.snowyrails.progression.ProgressionStage.byLevel(gate.requiredStage()).isStationUnlocked(gate.targetStationNumber()),"gate disagrees with station unlock");
+        }
+        succeedAndLog(helper,"progressionSetsAndReloadKeepRouteReachable");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
     public static void depotSpeakerGridCoversWholeHall(GameTestHelper helper) {
         var speakers=com.snowyrails.world.DepotPublicAddress.SPEAKERS;
         require(speakers.size()==25&&new java.util.HashSet<>(speakers).size()==25,"PA grid must contain 25 distinct sources");
