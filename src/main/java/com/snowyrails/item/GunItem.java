@@ -138,7 +138,9 @@ public class GunItem extends Item {
             boolean headshot = entityHitPoint.y >= hitTarget.getEyeY() - 0.18;
             float dmg = headshot ? baseDamage * headshotMultiplier : baseDamage;
             hitTarget.invulnerableTime = Math.min(hitTarget.invulnerableTime, 3);
-            boolean hurt = hitTarget.hurt(player.damageSources().playerAttack(player), dmg);
+            var source = player.damageSources().playerAttack(player);
+            boolean hurt = hitTarget instanceof com.snowyrails.entity.YetiBossEntity yeti
+                    ? yeti.hurtByGun(source, dmg) : hitTarget.hurt(source, dmg);
             if (hurt) {
                 hitTarget.knockback(0.32, -look.x, -look.z);
                 // No arcade hit-confirm particles or XP/arrow-hit chime.

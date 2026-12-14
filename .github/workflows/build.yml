@@ -124,6 +124,9 @@ jobs:
       - name: Check Dubles currency assets and loot
         run: python3 tests/test-currency-assets.py
 
+      - name: Check guardian firearm cadence and preserved damage reductions
+        run: python3 tests/test-yeti-gun-cadence.py
+
       - name: Audit fuel and ammunition scenarios (not client acceptance)
         run: python3 tests/test-fuel-ammo-budget.py
 

@@ -27,11 +27,11 @@ for step,speed in enumerate([3.5,7,10.5,14],1):
  print(f'  T{step}: {times[0]} ticks; fuel={min(fuels)}..{max(fuels)} / 14400 starter; idle margin >= {(14400-max(fuels))/5:.1f}s at 5 fuel/s')
 assert [sum(burn(s,t) for t in range(20)) for s in range(1,5)]==[8,12,17,23]
 y=(r/'entity/YetiBossEntity.java').read_text()
-for t in ['Attributes.MAX_HEALTH, 700.0','Attributes.ARMOR, 6.0','Math.min(18,amount)','hasIceArmor()?0.35F:1','now-lastPlayerHit<4']:
+for t in ['Attributes.MAX_HEALTH, 700.0','Attributes.ARMOR, 6.0','Math.min(18,amount)','hasIceArmor()?0.35F:1','hurtPlayer(source,amount,4)']:
  assert t in y,t
 assert 'SHOT_INTERVAL=2' in (r/'item/AutomaticRifleItem.java').read_text()
 g=(r/'item/GunItem.java').read_text()
-assert g.index('ammoStack.shrink(1)')<g.index('hitTarget.hurt(')
+assert g.index('ammoStack.shrink(1)')<g.index('yeti.hurtByGun(')
 print('700HP/6armor/0toughness model, no other modifiers, all accepted body hits:')
 for name,raw in [('pistol',8),('rifle',15),('automatic',6)]:
  values=[]
@@ -41,5 +41,5 @@ for name,raw in [('pistol',8),('rifle',15),('automatic',6)]:
   damage=amount*(1-armor_reduction/25)
   values.append(math.ceil(700/damage))
  print(f'  {name}: ice-off={values[0]}, ice-on={values[1]} accepted body hits (not rounds guaranteed)')
-print('Continuous automatic fire2ticks vs boss4tick accepted-hit gate can spend rounds without damage.')
+print('0.43.2: dedicated server gun path accepts two-tick cadence; ordinary player attacks retain four-tick gate.')
 print('Scenario regression OK; actual route/fight/loot accessibility remain unverified.')

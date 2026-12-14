@@ -121,14 +121,20 @@ public class YetiBossEntity extends Monster {
     public boolean hasIceArmor(){return getTarget()!=null&&combatCycle%200<120&&waveTicks==0;}
     @Override public boolean hurt(DamageSource source,float amount) {
         if(source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY))return super.hurt(source,amount);
-        if(source.getEntity() instanceof Player) {
-            long now=level().getGameTime();
-            if(now-lastPlayerHit<4)return false;
-            boolean hit=super.hurt(source,Math.min(18,amount)*(hasIceArmor()?0.35F:1));
-            if(hit)lastPlayerHit=now;
-            return hit;
-        }
+        if(source.getEntity() instanceof Player)return hurtPlayer(source,amount,4);
         return super.hurt(source,hasIceArmor()?amount*0.5F:amount);
+    }
+    /** Called only by server-authorized GunItem hits; melee keeps its four-tick gate. */
+    public boolean hurtByGun(DamageSource source,float amount) {
+        if(!(source.getEntity() instanceof Player)||source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY))return hurt(source,amount);
+        return hurtPlayer(source,amount,com.snowyrails.item.AutomaticRifleItem.SHOT_INTERVAL);
+    }
+    private boolean hurtPlayer(DamageSource source,float amount,int interval) {
+        long now=level().getGameTime();
+        if(now-lastPlayerHit<interval)return false;
+        boolean hit=super.hurt(source,Math.min(18,amount)*(hasIceArmor()?0.35F:1));
+        if(hit)lastPlayerHit=now;
+        return hit;
     }
     private int leapCooldown = 150;
     private int throwCooldown = 50;

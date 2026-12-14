@@ -94,6 +94,43 @@ public class SnowyTerrainGameTests {
     }
 
     @GameTest(template="empty",timeoutTicks=100)
+    public static void yetiAcceptsGunCadenceWithoutWeakeningMeleeOrIce(GameTestHelper helper) {
+        var level=helper.getLevel();Player player=helper.makeMockPlayer();
+        var boss=ModEntities.YETI.get().create(level);var capped=ModEntities.YETI.get().create(level);
+        var ice=ModEntities.YETI.get().create(level);
+        require(boss!=null&&capped!=null&&ice!=null,"yeti fixture missing");
+        var source=level.damageSources().playerAttack(player);
+        float hp=boss.getHealth();require(boss.hurtByGun(source,6),"first automatic hit rejected");
+        float firstDamage=hp-boss.getHealth();require(firstDamage>0,"first hit caused no damage");
+        boss.invulnerableTime=0;
+        require(!boss.hurtByGun(source,6),"same-tick gun spam accepted");
+        require(!boss.hurt(source,6),"same-tick melee spam accepted");
+        float cappedHp=capped.getHealth();require(capped.hurtByGun(source,100),"capped hit rejected");
+        var reference=ModEntities.YETI.get().create(level);float referenceHp=reference.getHealth();
+        require(reference.hurtByGun(source,18),"reference hit rejected");
+        require(Math.abs((cappedHp-capped.getHealth())-(referenceHp-reference.getHealth()))<.001,"gun bypasses player damage cap");
+        ice.setTarget(player);require(ice.hasIceArmor(),"ice phase fixture inactive");
+        float iceHp=ice.getHealth();require(ice.hurtByGun(source,6),"ice hit rejected");
+        require(iceHp-ice.getHealth()>0&&iceHp-ice.getHealth()<firstDamage,"gun bypasses ice/armor reduction");
+        helper.runAfterDelay(1,()->{
+            boss.invulnerableTime=0;
+            require(!boss.hurtByGun(source,6),"one-tick gun spam accepted");
+        });
+        helper.runAfterDelay(2,()->{
+            // GunItem resets vanilla iframes to<=3 before applying a hitscan hit.
+            boss.invulnerableTime=3;float before=boss.getHealth();
+            require(boss.hurtByGun(source,6),"legitimate second automatic hit still rejected");
+            require(Math.abs((before-boss.getHealth())-firstDamage)<.001,"second automatic bullet has inconsistent damage");
+            boss.invulnerableTime=0;require(!boss.hurt(source,6),"gun path relaxed ordinary melee gate");
+        });
+        helper.runAfterDelay(6,()->{
+            boss.invulnerableTime=0;require(boss.hurt(source,6),"ordinary melee never recovers");
+            require(boss.getMaxHealth()==700,"cadence fix changed boss health");
+            succeedAndLog(helper,"yetiAcceptsGunCadenceWithoutWeakeningMeleeOrIce");
+        });
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
     public static void stationClothingReservesAreSufficientAndOncePerTeam(GameTestHelper helper) {
         var route=new RouteSavedData();route.reset(1000,63,-3000,SEED,true);
         Player first=helper.makeMockPlayer(),second=helper.makeMockPlayer();
