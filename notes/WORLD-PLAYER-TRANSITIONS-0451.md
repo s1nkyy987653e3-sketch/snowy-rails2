@@ -65,3 +65,20 @@ mode/environment branches. No graphical client, real End return, physical VS2 wo
 swap, actual item-use animation or two-client progression delivery claimed.
 Local Python suite passed,3standalone Java scripts skipped without javac. CIpending.
 One gameplay JAR for all workstreams, protocol26. Back up; same0.45.1all players.
+
+## Verified publication
+
+Gameplay commit75df2c5; CI49661403718succeeded: Java17build,102headless Forge tests
+(97terrain/state +5campfire/beacon), required eight new success markers, strict JAR
+identity/CRC/structure verifier and GitHub publication. An earlier dispatch was
+cancelled by the push/manual concurrency race before tests; this is the completed
+publishing run, not a claim that a cancelled run passed.
+Release v0.45.1-build.362-75df2c5 contains one JAR plus checksum/build-info.
+JAR size12956461bytes, SHA-256 `8df1e19cb99e85b5d36ea12cc461d82e9e127875a5fb9e23c896a01c99de1459`.
+GitHub asset digest matches the CI release-note checksum; no local redownload.
+https://github.com/s1nkyy987653e3-sketch/snowy-rails2/releases/download/v0.45.1-build.362-75df2c5/snowyrails-1.20.1-0.45.1.jar
+
+This replaces pending-CI status above; client acceptance limits remain. One useful
+later2min check: leave a working train world to the menu and reopen without closing
+Minecraft; normal ignition/short movement should still work. This is proposed,
+not performed. Back up first; no route or house reset needed.
