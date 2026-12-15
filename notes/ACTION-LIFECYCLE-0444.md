@@ -46,3 +46,15 @@ Local Python suite passed, three Java scripts skipped without javac; CI pending.
 
 No price/recipe/resource/route/world-generation/protected-house changes. All server
 and client players should use0.44.4; protocol remains26. One JAR for entire batch.
+
+## Verified publication
+
+Gameplay commit087eeda; CI49506574782 succeeded: Java17build,86headless Forge
+GameTests(81terrain/state +5campfire/beacon), required new test success markers,
+JAR validation and GitHub publication. Release v0.44.4-build.352-087eeda:
+https://github.com/s1nkyy987653e3-sketch/snowy-rails2/releases/download/v0.44.4-build.352-087eeda/snowyrails-1.20.1-0.44.4.jar
+One gameplay JAR for all fixes. This replaces pending-CI status above, not client
+acceptance limits. Optional later two-client check: cold-downed or boss-frozen
+player holding gun cannot fire/spend ammo; after revive/thaw normal fire returns.
+Leave/rejoin tracking or change world; no lingering downed cold HUD/hover should
+come from cached cold state. Not performed here; no save reset needed. Back up.
