@@ -75,3 +75,20 @@ failed because strict masking removed opaque bit0from old saves. No release was
 published. Fixed loader to preserve bit0alongside legitimate bits; public ID0still
 refuses access/mutation. Existing old-save test unchanged, new malformed-mask test
 now also asserts opaque bit0never acts as a gameplay flag. Full rerun required.
+
+## Verified publication
+
+Final gameplay commit6d0ceaa(includes b3b115c); rerun49518940784succeeded:
+Java17build,94headless Forge tests(89terrain/state +5campfire/beacon), required
+markers including unchanged legacyRouteStateRoundTrips, strict JAR verifier and
+publication. Release v0.45.0-build.357-6d0ceaa contains exactly the JAR and two
+verification sidecars. JAR size12,951,680bytes; SHA-256:
+`79013f3ca57782e34478bd1a483046a4ec7f36f888168fe726aa5bf1737a86b1`.
+GitHub release API asset digest independently matches the checksum printed by CI
+in release notes; this is metadata comparison, not a local redownload of the JAR.
+
+https://github.com/s1nkyy987653e3-sketch/snowy-rails2/releases/download/v0.45.0-build.357-6d0ceaa/snowyrails-1.20.1-0.45.0.jar
+
+All selected package blocks implemented/tested/published in one gameplay artifact;
+above pending-CI entries are historical, acceptance limitations remain open.
+Do not claim full1.0readiness or certified client/VS2matrix from this result.
