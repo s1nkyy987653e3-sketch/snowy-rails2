@@ -188,6 +188,7 @@
   "message.snowyrails.gauge.speed": "Speed: %1$s km/h (%2$s) | Throttle: %3$s",
   "message.snowyrails.gauge.coal": "Coal Reserve: %1$s%% (%2$s / %3$s coal)",
   "message.snowyrails.firebox.hint": "Firebox: %1$s%% (%2$s/%3$s) — RMB with Coal, Railway Coal or Briquette",
+  "message.snowyrails.firebox.not_train": "This firebox is not aboard an existing train. No fuel was spent.",
   "message.snowyrails.firebox.full": "Firebox is already full (100%)!",
   "message.snowyrails.firebox.loaded": "Loaded +%1$s fuel into firebox (%2$s%% full).",
   "message.snowyrails.coffee.sip": "You take a cozy sip of hot railway coffee.",

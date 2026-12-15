@@ -1,0 +1,15 @@
+from pathlib import Path
+r=Path('src/main/java/com/snowyrails')
+trader=(r/'entity/SurvivorEntity.java').read_text()
+for token in ['setRole(tag.contains("Role")?tag.getInt("Role"):ROLE_HOUSE_RESIDENT)','homePos=null','Math.min(level().getGameTime(),tag.getLong("MoneyRestock"))','this.tradingPlayer=null']:
+ assert token in trader,token
+fire=(r/'block/TrainFireboxBlock.java').read_text()
+for token in ['PlayerActionState.isIncapacitated(player)','if(!canRefuel(data,pos))','TrainFuelLoading.load','TrainManager.syncFuelState(serverLevel,data)']:assert token in fire,token
+assert 'TrainManager.addCoalFuel(' not in fire
+assert fire.index('if(!canRefuel(data,pos))')<fire.index('TrainFuelLoading.load')
+assert fire.count('TrainManager.syncFuelState(serverLevel,data)')==1
+for name in ['ClientMuzzleFlash','ClientWeaponInput','ClientWeaponPresentation']:
+ assert 'LevelEvent.Unload' in (r/f'client/{name}.java').read_text(),name
+assert '!m.isPaused()' in (r/'client/ClientWeaponInput.java').read_text()
+assert 'EntityLeaveLevelEvent' in (r/'client/ClientMuzzleFlash.java').read_text()
+print('Trade/fuel: reused entity clears role/customer, restock clock bounded; authorized ship-space refuel, one batch sync and preserved partial policy; weapon state unload and paused input guard')

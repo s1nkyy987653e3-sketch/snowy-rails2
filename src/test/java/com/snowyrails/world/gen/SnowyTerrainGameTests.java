@@ -95,6 +95,68 @@ public class SnowyTerrainGameTests {
     }
 
     @GameTest(template="empty",timeoutTicks=100)
+    public static void traderReloadPreservesOffersUsesAndRestockClock(GameTestHelper helper) {
+        var trader=ModEntities.SURVIVOR.get().create(helper.getLevel());require(trader!=null,"missing trader");
+        trader.setRole(com.snowyrails.entity.SurvivorEntity.ROLE_STATION_TRADER);var offers=trader.getOffers();offers.get(0).increaseUses();offers.get(0).increaseUses();
+        var expected=offers.createTag();var tag=new CompoundTag();trader.addAdditionalSaveData(tag);
+        var restored=ModEntities.SURVIVOR.get().create(helper.getLevel());require(restored!=null,"missing restored trader");restored.readAdditionalSaveData(tag);
+        require(restored.isTrader()&&restored.getOffers().createTag().equals(expected),"reload changed offers/prices/uses");
+        tag.putLong("MoneyRestock",Long.MAX_VALUE);restored.readAdditionalSaveData(tag);restored.restockIfNeeded();
+        var saved=new CompoundTag();restored.addAdditionalSaveData(saved);
+        require(saved.getLong("MoneyRestock")<=helper.getLevel().getGameTime()&&restored.getOffers().get(0).getUses()==2,"bad future clock blocked forever or granted free restock");
+        succeedAndLog(helper,"traderReloadPreservesOffersUsesAndRestockClock");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void traderReloadAndRoleMigrationClearTransientCustomers(GameTestHelper helper) {
+        var trader=ModEntities.SURVIVOR.get().create(helper.getLevel());require(trader!=null,"missing trader");trader.setRole(com.snowyrails.entity.SurvivorEntity.ROLE_STATION_TRADER);
+        trader.setTradingPlayer(helper.makeMockPlayer());trader.readAdditionalSaveData(new CompoundTag());
+        require(!trader.isTrader()&&trader.getTradingPlayer()==null,"legacy empty load retained trader role/customer");
+        trader.setRole(com.snowyrails.entity.SurvivorEntity.ROLE_STATION_TRADER);trader.setTradingPlayer(helper.makeMockPlayer());
+        trader.setRole(com.snowyrails.entity.SurvivorEntity.ROLE_TRADER_FUEL);
+        require(trader.getRole()==com.snowyrails.entity.SurvivorEntity.ROLE_DEPOT_RESIDENT&&!trader.isTrader()&&trader.getTradingPlayer()==null,"retired depot trader reenabled or kept old customer");
+        succeedAndLog(helper,"traderReloadAndRoleMigrationClearTransientCustomers");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void fireboxEligibilityUsesAuthoredShipSpaceBounds(GameTestHelper helper) {
+        var data=new com.snowyrails.train.TrainSavedData();data.setShipOrigin(-34000,180,-35000);
+        require(!com.snowyrails.block.TrainFireboxBlock.canRefuel(data,data.localToShipBlock(0,2,24)),"absent train refuel allowed");data.setHasTrain(true);
+        require(com.snowyrails.block.TrainFireboxBlock.canRefuel(data,data.localToShipBlock(0,2,24)),"authored shipyard firebox rejected");
+        require(!com.snowyrails.block.TrainFireboxBlock.canRefuel(data,new BlockPos(0,70,0)),"detached world firebox could refuel shipyard train");
+        require(!com.snowyrails.block.TrainFireboxBlock.canRefuel(data,data.localToShipBlock(4,2,24)),"outside hull refuel allowed");
+        succeedAndLog(helper,"fireboxEligibilityUsesAuthoredShipSpaceBounds");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void fuelBatchPreservesExistingPartialPolicyAndCreativeCosts(GameTestHelper helper) {
+        for(int value:new int[]{1200,10800,3600,12000})for(int before:new int[]{0,1,6000,12000,22000,23999,24000})for(int count:new int[]{1,2,64})for(boolean batch:new boolean[]{false,true})for(boolean creative:new boolean[]{false,true}) {
+            int expectedCoal=before,expectedItems=0;
+            for(int i=0;i<(batch?count:1);i++) {
+                int space=24000-expectedCoal;if(space<=0||(expectedItems>0&&space<value/2))break;
+                expectedCoal+=Math.min(space,value);expectedItems++;
+            }
+            var data=new com.snowyrails.train.TrainSavedData();data.setHasTrain(true);data.setCoalTicks(before);var stack=new ItemStack(Items.COAL,count);
+            var loaded=com.snowyrails.train.TrainFuelLoading.load(data,stack,value,batch,creative);
+            require(data.getCoalTicks()==expectedCoal&&loaded.ticks()==expectedCoal-before&&loaded.items()==expectedItems,"fuel capacity/partial policy changed");
+            require(stack.getCount()==count-(creative?0:expectedItems),"fuel item consumption changed");
+        }
+        succeedAndLog(helper,"fuelBatchPreservesExistingPartialPolicyAndCreativeCosts");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void rejectedFuelLoadingDoesNotConsumeOrMutateSavedData(GameTestHelper helper) {
+        var data=new com.snowyrails.train.TrainSavedData();var stack=new ItemStack(Items.COAL,5);int before=data.getCoalTicks();
+        require(com.snowyrails.train.TrainFuelLoading.load(data,stack,1200,true,false).items()==0&&stack.getCount()==5&&data.getCoalTicks()==before,"missing train consumed fuel");
+        data.setHasTrain(true);
+        require(com.snowyrails.train.TrainFuelLoading.load(data,stack,-1,true,false).items()==0&&stack.getCount()==5,"invalid fuel value consumed item");
+        data.setCoalTicks(24000);
+        require(com.snowyrails.train.TrainFuelLoading.load(data,stack,1200,true,false).items()==0&&data.getCoalTicks()==24000&&stack.getCount()==5,"full train consumed fuel");
+        var restored=com.snowyrails.train.TrainSavedData.load(data.save(new CompoundTag()));require(restored.getCoalTicks()==24000,"fuel save changed");
+        succeedAndLog(helper,"rejectedFuelLoadingDoesNotConsumeOrMutateSavedData");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
     public static void coldClonePreservesTemporaryWarmthExceptOnDeath(GameTestHelper helper) {
         var source=new com.snowyrails.cold.PlayerColdData();source.setMaxColdTicks(6000);source.setColdTimerTicks(1234);source.setInitialized(true);source.setReceivedStarterGear(true);
         source.startWarmthSource(125,120);source.setDownPosition(12.5,-9.5);source.setActiveRescuer(new java.util.UUID(1,1));source.setReviveProgressTicks(10);

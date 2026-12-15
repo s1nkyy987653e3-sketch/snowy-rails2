@@ -130,6 +130,8 @@ jobs:
       - name: Audit fuel and ammunition scenarios (not client acceptance)
         run: python3 tests/test-fuel-ammo-budget.py
 
+      - name: Check trading reload, refuel authorization and weapon world cleanup
+        run: python3 tests/test-trading-refuel-lifecycle.py
       - name: Check player/world transition and delayed consumable invariants
         run: python3 tests/test-world-player-transitions.py
       - name: Check save, storage, route and release regressions
@@ -317,7 +319,12 @@ jobs:
                       energyDrinkRequiresActiveUseAndCannotDoubleComplete \
                       physicsBindingsFollowLiveRegistryAcrossWorlds \
                       physicsBindingsRetryFailureAndLeaveForeignEntriesAlone \
-                      equippedProgressionOnlyCreditsLivingCollectors; do
+                      equippedProgressionOnlyCreditsLivingCollectors \
+                      traderReloadPreservesOffersUsesAndRestockClock \
+                      traderReloadAndRoleMigrationClearTransientCustomers \
+                      fireboxEligibilityUsesAuthoredShipSpaceBounds \
+                      fuelBatchPreservesExistingPartialPolicyAndCreativeCosts \
+                      rejectedFuelLoadingDoesNotConsumeOrMutateSavedData; do
             if ! grep -Fq "SNOWYRAILS_GAME_TEST_PASS $test" "$LOG"; then
               echo "::error::Missing successful GameTest: $test"
               exit 1

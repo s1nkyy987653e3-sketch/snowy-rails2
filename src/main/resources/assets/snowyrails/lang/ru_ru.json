@@ -188,6 +188,7 @@
   "message.snowyrails.gauge.speed": "Скорость: %1$s км/ч (%2$s) | Газ: %3$s",
   "message.snowyrails.gauge.coal": "Запас угля: %1$s%% (%2$s / %3$s угля)",
   "message.snowyrails.firebox.hint": "Топка: %1$s%% (%2$s/%3$s) — ПКМ обычным, поездным углём или брикетом",
+  "message.snowyrails.firebox.not_train": "Эта топка не подключена к существующему поезду. Топливо не потрачено.",
   "message.snowyrails.firebox.full": "Топка уже заполнена на 100%!",
   "message.snowyrails.firebox.loaded": "Загружено топлива: +%1$s (топка: %2$s%%).",
   "message.snowyrails.coffee.sip": "Вы делаете уютный глоток горячего кофе.",

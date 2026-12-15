@@ -127,6 +127,11 @@ public class SurvivorEntity extends PathfinderMob implements Merchant {
         int clamped = Mth.clamp(role, ROLE_HOUSE_RESIDENT, ROLE_STATION_TRADER);
         // Legacy depot merchants become ordinary residents; the terminal has no trading.
         if (clamped >= ROLE_TRADER_FUEL && clamped <= ROLE_TRADER_GEAR) clamped = ROLE_DEPOT_RESIDENT;
+        if(this.tradingPlayer!=null) {
+            Player previous=this.tradingPlayer;this.tradingPlayer=null;
+            if(previous instanceof net.minecraft.server.level.ServerPlayer serverPlayer
+                    &&serverPlayer.containerMenu instanceof net.minecraft.world.inventory.MerchantMenu)serverPlayer.closeContainer();
+        }
         this.entityData.set(DATA_ROLE, clamped);
         if (clamped == ROLE_DEPOT_RESIDENT) {
             this.setCustomName(Component.literal("Житель Северной"));
@@ -306,15 +311,17 @@ public class SurvivorEntity extends PathfinderMob implements Merchant {
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         setVariant(tag.getInt("Variant"));
-        if (tag.contains("Role")) {
-            setRole(tag.getInt("Role"));
-        }
+        // Reused entities must not inherit a previous trader role, offers or customer.
+        setRole(tag.contains("Role")?tag.getInt("Role"):ROLE_HOUSE_RESIDENT);
         if(getRole()==ROLE_STATION_TRADER && tag.contains("MoneyOffers")) {
-            offers=new MerchantOffers(tag.getCompound("MoneyOffers"));lastRestockTick=tag.getLong("MoneyRestock");
+            offers=new MerchantOffers(tag.getCompound("MoneyOffers"));
+            lastRestockTick=Math.max(0L,Math.min(level().getGameTime(),tag.getLong("MoneyRestock")));
         }
         setVasya(tag.getBoolean("Vasya"));
         homeRadius = Mth.clamp(tag.contains("HomeRadius") ? tag.getInt("HomeRadius") : 4, 1, 14);
-        if (tag.contains("HomeX")) {
+        homePos=null;
+        lastTalkTick=-200L;
+        if (tag.contains("HomeX")&&tag.contains("HomeY")&&tag.contains("HomeZ")) {
             homePos = new BlockPos(tag.getInt("HomeX"), tag.getInt("HomeY"), tag.getInt("HomeZ"));
         }
     }
@@ -342,7 +349,8 @@ public class SurvivorEntity extends PathfinderMob implements Merchant {
 
     // ==================== MERCHANT IMPLEMENTATION (DEPOT TRADERS) ====================
 
-    private void restockIfNeeded() {
+    public void restockIfNeeded() {
+        if(level().isClientSide)return;
         long now = this.level().getGameTime();
         if (this.offers != null && now - lastRestockTick >= 6000L) {
             for (MerchantOffer offer : this.offers) {

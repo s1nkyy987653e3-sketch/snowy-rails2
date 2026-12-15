@@ -24,6 +24,12 @@ public final class ClientMuzzleFlash {
             if(entity==mc.player)ClientWeaponPresentation.onShot();
         }
     }
+    @SubscribeEvent public static void unload(net.minecraftforge.event.level.LevelEvent.Unload e){
+        if(e.getLevel() instanceof net.minecraft.client.multiplayer.ClientLevel)SHOTS.clear();
+    }
+    @SubscribeEvent public static void leave(net.minecraftforge.event.entity.EntityLeaveLevelEvent e){
+        if(e.getLevel().isClientSide)SHOTS.remove(e.getEntity().getUUID());
+    }
     @SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggingOut e){SHOTS.clear();}
     @SubscribeEvent public static void tick(TickEvent.ClientTickEvent e){
         if(e.phase!=TickEvent.Phase.END)return;

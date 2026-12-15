@@ -42,6 +42,10 @@ public final class ClientWeaponPresentation {
         @SubscribeEvent public static void register(RegisterKeyMappingsEvent e){e.register(AIM);}
     }
     private static boolean active(Minecraft mc){return mc.player!=null&&mc.level!=null&&mc.screen==null&&!mc.isPaused()&&mc.player.isAlive()&&mc.options.getCameraType().isFirstPerson()&&!mc.player.isSpectator()&&!ClientColdState.isKnockedDown(mc.player.getId())&&!com.snowyrails.cold.PlayerActionState.isIncapacitated(mc.player)&&mc.getCameraEntity()==mc.player&&mc.player.getMainHandItem().getItem() instanceof GunItem;}
+    @SubscribeEvent public static void unload(net.minecraftforge.event.level.LevelEvent.Unload e){
+        if(!(e.getLevel() instanceof net.minecraft.client.multiplayer.ClientLevel))return;
+        aim=oldAim=0;resetRecoil();lastItem=null;lastSlot=-1;lastPlayer=null;
+    }
     @SubscribeEvent public static void tick(TickEvent.ClientTickEvent e){
         if(e.phase!=TickEvent.Phase.END)return;var mc=Minecraft.getInstance();
         if(!active(mc)){aim=oldAim=0;resetRecoil();lastItem=null;lastSlot=-1;lastPlayer=null;return;}

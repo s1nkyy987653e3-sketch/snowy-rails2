@@ -831,22 +831,24 @@ public final class TrainManager {
      */
     public static int addCoalFuel(ServerLevel level, int amountTicks) {
         TrainSavedData data = TrainSavedData.get(level);
+        if(!data.hasTrain()||amountTicks<=0)return 0;
         int before = data.getCoalTicks();
         int space = TrainConstants.MAX_COAL_TICKS - before;
         int added = Math.min(space, Math.max(0, amountTicks));
         if (added > 0) {
             int after = before + added;
             data.setCoalTicks(after);
-            if (after > TrainConstants.LOW_FUEL_WARN_15_TICKS) {
-                lowFuel15Warned = false;
-            }
-            if (after > TrainConstants.LOW_FUEL_WARN_5_TICKS) {
-                lowFuel5Warned = false;
-            }
-            syncFireboxLitState(level, data, data.isEngineRunning());
-            broadcastTrainState(level, data);
+            syncFuelState(level,data);
         }
         return added;
+    }
+
+    /** Publish once after an entire fuel interaction, not once for every item in its batch. */
+    public static void syncFuelState(ServerLevel level, TrainSavedData data) {
+        if(data.getCoalTicks()>TrainConstants.LOW_FUEL_WARN_15_TICKS)lowFuel15Warned=false;
+        if(data.getCoalTicks()>TrainConstants.LOW_FUEL_WARN_5_TICKS)lowFuel5Warned=false;
+        syncFireboxLitState(level,data,data.isEngineRunning());
+        broadcastTrainState(level,data);
     }
 
     public static void syncCabControlBlocks(ServerLevel level, TrainSavedData data) {
