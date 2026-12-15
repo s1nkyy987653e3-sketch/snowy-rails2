@@ -47,13 +47,27 @@ video. File content stays local; this does not distribute custom files to teamma
 
 ## Tests and acceptance
 
-Six new Forge tests(expected113total): cache byte/LRU/replacement/oversize/clear;
+Six new Forge tests(113total): cache byte/LRU/replacement/oversize/clear;
 count/overflow/zero/negative weights; real PNG+forged oversized IHDR without giant
 allocation; real two-frame GIF/scaling/loop/payload; cancellation at entry; Unicode/
 control/length names+real temporary discovery/sidecar/immutability. New static
 wiring checks. Extended existing standalone radio JVM test for real WAV(not another
-Forge test). Local Python suite passed;3Java suites skipped without javac. CIpending.
+Forge test). Local Python suite passed;3Java suites skipped without javac. Full CI49668015726 passed, including standalone WAV,113Forge tests, strict JAR verification and publication.
 All temporary media generated in OS temp dirs/cleaned, not committed assets.
 No changes to models, route, physics, weapon recoil, protected house, prices or
 resource balance. New limits on user media are intentional and documented.
 Protocol26; same0.45.3for clients/server. One JAR plus verification sidecars.
+
+## Published evidence
+
+Release `v0.45.3-build.369-0ab0d41`, gameplay066bad4 + runtime-path fix0ab0d41.
+First full run49667127625 compiled and ran113tests, but3real decode tests failed:
+JCodec was embedded only for packaging, absent from Forge source-run module path.
+Added same pinned0.2.5 via minecraftLibrary; no decoder stub/test weakened.
+Rerun49668015726 succeeded, all113Forge tests and standalone Java suites passed.
+Published JAR12,963,763bytes. SHA-256:
+`f6ff3a1b3b3f1ef3df0b3cd95f1cf3d1efda2146a3126fa8dd448fade1e8e5ae`.
+GitHub asset digest independently matched release/CI checksum via API; not a local
+redownload or signature. Exactly JAR + sha256 + build.json assets. Only JAR in mods.
+No graphical client launch, full route, actual MP4/Vorbis/OpenAL/shader/VS2/coop
+acceptance claimed. Existing owner reopen-world quickcheck still unconfirmed.
