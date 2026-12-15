@@ -53,3 +53,15 @@ client event wiring. Test scenarios are not336separate GameTests or client launc
 Local Python suite passed; three Java scripts skipped without javac. Full Java CI
 and publication pending. Existing client/co-op/full-route acceptance remains open.
 Back up; same0.45.2on all clients/server; one JAR plus verification sidecars.
+
+## Verified publication
+
+Gameplay commit3d593e0, CI49664967301succeeded: Java17build,107headless Forge
+tests(102terrain/state +5campfire/beacon), required new markers, strict JAR checks,
+sidecar generation and publication. Release v0.45.2-build.365-3d593e0:
+https://github.com/s1nkyy987653e3-sketch/snowy-rails2/releases/download/v0.45.2-build.365-3d593e0/snowyrails-1.20.1-0.45.2.jar
+JAR size12959331bytes; SHA-256 `d1a41d9a84bafd1a5a1fd3a79abd6059459bbc605e5e5398ac7cdd57bdadfc07`.
+GitHub API asset digest matches CIrelease-note checksum; no local redownload.
+One gameplay JAR plus .sha256/.build.json. This supersedes pending-CI status, not
+client/VS2acceptance limits. No new manual check requested while previous same-JVM
+world-reopen train check remains unconfirmed.
