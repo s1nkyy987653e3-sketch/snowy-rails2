@@ -67,7 +67,11 @@ public class GunItem extends Item {
     }
 
     public InteractionResultHolder<ItemStack> fire(Level level, Player player, InteractionHand hand) {
-        if(level.isClientSide||!player.isAlive()||player.isSpectator()||hand!=InteractionHand.MAIN_HAND)
+        if(!(level instanceof ServerLevel)||level != player.level()||!player.isAlive()||player.isRemoved()
+                ||player.isSpectator()||hand!=InteractionHand.MAIN_HAND
+                ||player.containerMenu!=player.inventoryMenu
+                ||com.snowyrails.cold.PlayerActionState.isIncapacitated(player)
+                ||!player.getItemInHand(hand).is(this))
             return InteractionResultHolder.fail(player.getItemInHand(hand));
         ItemStack gun = player.getItemInHand(hand);
         if (player.getCooldowns().isOnCooldown(this)) {

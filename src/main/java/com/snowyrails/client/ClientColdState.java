@@ -23,6 +23,14 @@ public final class ClientColdState {
             int reviveProgressTicks,
             int mansionHeatTicks
     ) {
+        public Snapshot {
+            maxColdTicks = Math.max(1, maxColdTicks);
+            coldTimerTicks = Mth.clamp(coldTimerTicks, 0, maxColdTicks);
+            cozyReason = cozyReason == null ? CozyReason.NONE : cozyReason;
+            knockdownTicksLeft = knockedDown ? Mth.clamp(knockdownTicksLeft, 0, ColdConstants.KNOCKDOWN_DURATION_TICKS) : 0;
+            reviveProgressTicks = knockedDown ? Mth.clamp(reviveProgressTicks, 0, ColdConstants.REVIVE_HOLD_TICKS) : 0;
+            mansionHeatTicks = Mth.clamp(mansionHeatTicks, 0, 60 * ColdConstants.TICKS_PER_SECOND);
+        }
         public boolean isCozy() {
             return cozyReason != CozyReason.NONE;
         }
@@ -57,6 +65,7 @@ public final class ClientColdState {
     }
 
     public static void update(SyncColdDataS2CPacket pkt) {
+        if (pkt.entityId() < 0) return;
         STATES.put(pkt.entityId(), new Snapshot(
                 pkt.coldTimerTicks(),
                 pkt.maxColdTicks(),
@@ -72,6 +81,15 @@ public final class ClientColdState {
     @Nullable
     public static Snapshot get(int entityId) {
         return STATES.get(entityId);
+    }
+
+    /** Entity IDs are scoped to a level/tracking lifetime, not a login session. */
+    public static void forget(int entityId) {
+        STATES.remove(entityId);
+        if (hoveredDownedPlayerId == entityId) {
+            hoveredDownedPlayerId = -1;
+            holdingRevive = false;
+        }
     }
 
     public static boolean isKnockedDown(int entityId) {
@@ -217,6 +235,8 @@ public final class ClientColdState {
         prevColdBlend = 0.0F;
         coldBlend = 0.0F;
         displayInitialized = false;
+        prevDisplayColdTicks = ColdConstants.BASE_COLD_SECONDS * ColdConstants.TICKS_PER_SECOND;
+        displayColdTicks = prevDisplayColdTicks;
         wasFreezingLastTick = false;
         thawFlash = 0.0F;
         animTicks = 0.0F;

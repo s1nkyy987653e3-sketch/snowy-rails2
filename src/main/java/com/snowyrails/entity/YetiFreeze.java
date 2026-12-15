@@ -68,7 +68,10 @@ public final class YetiFreeze {
     }
 
     public static void clear(ServerPlayer player) {
-        FROZEN.remove(player.getUUID());
+        boolean tracked = FROZEN.remove(player.getUUID()) != null;
+        boolean effect = player.hasEffect(com.snowyrails.registry.ModEffects.YETI_FREEZE.get());
+        if (effect) player.removeEffect(com.snowyrails.registry.ModEffects.YETI_FREEZE.get());
+        if (tracked || effect) player.setTicksFrozen(0);
     }
 
     /** Counts the freeze down every server tick and holds the player still. */
@@ -88,7 +91,7 @@ public final class YetiFreeze {
                 return;
             }
             if (left <= 0 || !player.isAlive()) {
-                FROZEN.remove(player.getUUID());
+                clear(player);
                 return;
             }
             // Hold position without teleporting: cancel horizontal drift, allow a short fall only.
@@ -110,7 +113,7 @@ public final class YetiFreeze {
             }
             int next = left - 1;
             if (next <= 0) {
-                FROZEN.remove(player.getUUID());
+                clear(player);
                 player.displayClientMessage(
                         Component.translatable("message.snowyrails.yeti.thawed").withStyle(ChatFormatting.GRAY), true);
                 if (player.level() instanceof ServerLevel level) {
@@ -125,7 +128,7 @@ public final class YetiFreeze {
         @SubscribeEvent
         public static void onDeath(LivingDeathEvent event) {
             if (event.getEntity() instanceof ServerPlayer player) {
-                FROZEN.remove(player.getUUID());
+                clear(player);
             }
         }
 
@@ -138,8 +141,13 @@ public final class YetiFreeze {
         }
 
         @SubscribeEvent
+        public static void onServerStopped(net.minecraftforge.event.server.ServerStoppedEvent event) {
+            FROZEN.clear();
+        }
+
+        @SubscribeEvent
         public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-            FROZEN.remove(event.getEntity().getUUID());
+            if (event.getEntity() instanceof ServerPlayer player) clear(player);
         }
     }
 }

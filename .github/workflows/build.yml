@@ -130,6 +130,8 @@ jobs:
       - name: Audit fuel and ammunition scenarios (not client acceptance)
         run: python3 tests/test-fuel-ammo-budget.py
 
+      - name: Check incapacitation authorization and cold state lifetime
+        run: python3 tests/test-action-lifecycle.py
       - name: Check client media session and asynchronous cleanup
         run: python3 tests/test-media-lifecycle.py
       - name: Check co-op rescue, trade ownership and media replay safety
@@ -290,7 +292,10 @@ jobs:
                       mediaReplayRejectsUnlitRemovedAndUnloadedDevices \
                       traderEligibilityRejectsDistantAndDeadCustomers \
                       mediaGenerationRejectsRetunedClosedAndQueuedCompletions \
-                      lateMediaResourcesCloseInsteadOfStartingStoppedPlayback; do
+                      lateMediaResourcesCloseInsteadOfStartingStoppedPlayback \
+                      coldSnapshotsClampAndForgetEntityLifetimes \
+                      blockedGunActionsPreserveAmmoDurabilityAndCooldown \
+                      incapacitationConsistentlyBlocksCraftingAndTrade; do
             if ! grep -Fq "SNOWYRAILS_GAME_TEST_PASS $test" "$LOG"; then
               echo "::error::Missing successful GameTest: $test"
               exit 1

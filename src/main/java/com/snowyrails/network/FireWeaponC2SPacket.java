@@ -9,7 +9,7 @@ public record FireWeaponC2SPacket() {
     public static FireWeaponC2SPacket decode(FriendlyByteBuf b){return new FireWeaponC2SPacket();}
     public static void handle(FireWeaponC2SPacket p,Supplier<NetworkEvent.Context> context){
         var player=context.get().getSender();
-        if(player==null||!player.isAlive()||player.isSpectator()||player.containerMenu!=player.inventoryMenu)return;
+        if(player==null||!player.isAlive()||player.isSpectator()||player.containerMenu!=player.inventoryMenu||com.snowyrails.cold.PlayerActionState.isIncapacitated(player))return;
         if(player.getMainHandItem().getItem() instanceof com.snowyrails.item.GunItem gun)
             gun.fire(player.serverLevel(),player,InteractionHand.MAIN_HAND);
     }

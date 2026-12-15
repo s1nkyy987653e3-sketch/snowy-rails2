@@ -11,7 +11,7 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid=SnowyRailsMod.MOD_ID,value=Dist.CLIENT)
 public final class ClientWeaponInput {
     private static long nextShot;
-    private static boolean ready(Minecraft m){return m.player!=null&&m.level!=null&&m.screen==null&&!m.player.isSpectator()&&m.player.isAlive()&&m.player.getMainHandItem().getItem() instanceof GunItem;}
+    private static boolean ready(Minecraft m){return m.player!=null&&m.level!=null&&m.screen==null&&!m.player.isSpectator()&&!ClientColdState.isKnockedDown(m.player.getId())&&!com.snowyrails.cold.PlayerActionState.isIncapacitated(m.player)&&m.player.isAlive()&&m.player.getMainHandItem().getItem() instanceof GunItem;}
     private static void shoot(Minecraft m){
         if(m.player.getCooldowns().isOnCooldown(m.player.getMainHandItem().getItem()))return;
         ModNetwork.sendToServer(new FireWeaponC2SPacket());nextShot=m.level.getGameTime()+2;

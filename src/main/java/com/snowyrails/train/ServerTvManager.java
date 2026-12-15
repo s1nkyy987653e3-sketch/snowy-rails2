@@ -50,12 +50,7 @@ public final class ServerTvManager {
         if (sender == null || !sender.isAlive() || sender.isSpectator()) {
             return;
         }
-        boolean knockedDown = sender.getCapability(PlayerColdProvider.PLAYER_COLD)
-                .map(d -> d.isKnockedDown())
-                .orElse(false);
-        if (knockedDown) {
-            return;
-        }
+        if (com.snowyrails.cold.PlayerActionState.isIncapacitated(sender)) return;
 
         ServerLevel level = sender.serverLevel();
         BlockPos pos = msg.pos().immutable();

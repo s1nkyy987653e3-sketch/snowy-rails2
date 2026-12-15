@@ -8,9 +8,9 @@ handler=(r/'cold/ColdEventHandler.java').read_text()
 for token in ['for (ServerPlayer other : rescuer.serverLevel().players())','if (other == target) continue;','otherData.resetRevive();','getValidRescuer(target, targetData) == null']:
  assert token in handler,token
 assert handler.index('otherData.resetRevive();') < handler.index('targetData.setActiveRescuer(rescuer.getUUID())')
-menu=(r/'menu/TrainWorkbenchMenu.java').read_text();assert 'data.isKnockedDown()' in menu
+menu=(r/'menu/TrainWorkbenchMenu.java').read_text();assert 'PlayerActionState.isIncapacitated(player)' in menu
 trader=(r/'entity/SurvivorEntity.java').read_text()
-for token in ['player.level() == this.level()','!player.isRemoved()','player.distanceToSqr(this) <= 64.0','data.isKnockedDown()','!canTradeWith(tradingPlayer)','serverPlayer.closeContainer()']:
+for token in ['player.level() == this.level()','!player.isRemoved()','player.distanceToSqr(this) <= 64.0','PlayerActionState.isIncapacitated(player)','!canTradeWith(tradingPlayer)','serverPlayer.closeContainer()']:
  assert token in trader,token
 for name in ['Radio','Tv']:
  s=(r/f'train/Server{name}Manager.java').read_text()

@@ -204,15 +204,13 @@ public class SurvivorEntity extends PathfinderMob implements Merchant {
     public boolean canTradeWith(Player player) {
         return this.isAlive() && player.isAlive() && !player.isRemoved() && !player.isSpectator()
                 && player.level() == this.level() && player.distanceToSqr(this) <= 64.0
-                && !player.getCapability(com.snowyrails.cold.PlayerColdProvider.PLAYER_COLD)
-                        .map(data -> data.isKnockedDown()).orElse(false);
+                && !com.snowyrails.cold.PlayerActionState.isIncapacitated(player);
     }
 
     @Override
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
         if (!player.isAlive() || player.isSpectator()
-                || player.getCapability(com.snowyrails.cold.PlayerColdProvider.PLAYER_COLD)
-                        .map(data -> data.isKnockedDown()).orElse(false)) {
+                || com.snowyrails.cold.PlayerActionState.isIncapacitated(player)) {
             return InteractionResult.PASS;
         }
         if (hand != InteractionHand.MAIN_HAND) {

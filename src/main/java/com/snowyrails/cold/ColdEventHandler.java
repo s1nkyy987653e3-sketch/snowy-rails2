@@ -470,7 +470,7 @@ public final class ColdEventHandler {
         if (!rescuer.isAlive() || rescuer.isSpectator()) {
             return;
         }
-        if (isPlayerKnockedDown(rescuer)) {
+        if (PlayerActionState.isIncapacitated(rescuer)) {
             return;
         }
 
@@ -529,7 +529,7 @@ public final class ColdEventHandler {
         if (rescuer == null || !rescuer.isAlive() || rescuer.isSpectator() || rescuer.level() != level) {
             return null;
         }
-        if (isPlayerKnockedDown(rescuer)) {
+        if (PlayerActionState.isIncapacitated(rescuer)) {
             return null;
         }
         double maxDistSqr = ColdConstants.REVIVE_REACH_BLOCKS * ColdConstants.REVIVE_REACH_BLOCKS;

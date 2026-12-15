@@ -95,6 +95,62 @@ public class SnowyTerrainGameTests {
     }
 
     @GameTest(template="empty",timeoutTicks=100)
+    public static void coldSnapshotsClampAndForgetEntityLifetimes(GameTestHelper helper) {
+        var bad=new com.snowyrails.client.ClientColdState.Snapshot(-100,0,null,true,true,Integer.MAX_VALUE,Integer.MAX_VALUE,Integer.MAX_VALUE);
+        require(bad.maxColdTicks()==1&&bad.coldTimerTicks()==0&&bad.cozyReason()==com.snowyrails.cold.CozyReason.NONE,"invalid warmth bounds");
+        require(bad.knockdownFractionRemaining()==1&&bad.reviveFraction()==1&&bad.mansionHeatTicks()==1200,"invalid status duration bounds");
+        var alive=new com.snowyrails.client.ClientColdState.Snapshot(300,200,com.snowyrails.cold.CozyReason.INDOORS,true,false,70,20,-1);
+        require(alive.coldTimerTicks()==200&&alive.knockdownTicksLeft()==0&&alive.reviveProgressTicks()==0&&alive.mansionHeatTicks()==0,"living snapshot retained downed timers");
+        com.snowyrails.client.ClientColdState.clear();
+        var packet=new com.snowyrails.network.SyncColdDataS2CPacket(123,0,200,(byte)0,true,true,80,20,0);
+        com.snowyrails.client.ClientColdState.update(packet);
+        com.snowyrails.client.ClientColdState.setHoveredDownedPlayerId(123);com.snowyrails.client.ClientColdState.setHoldingRevive(true);
+        require(com.snowyrails.client.ClientColdState.isKnockedDown(123),"downed packet lost");
+        com.snowyrails.client.ClientColdState.forget(123);
+        require(com.snowyrails.client.ClientColdState.get(123)==null&&com.snowyrails.client.ClientColdState.getHoveredDownedPlayerId()==-1&&!com.snowyrails.client.ClientColdState.isHoldingRevive(),"departed entity retained rescue state");
+        com.snowyrails.client.ClientColdState.update(new com.snowyrails.network.SyncColdDataS2CPacket(123,200,200,(byte)1,true,false,0,0,0));
+        require(!com.snowyrails.client.ClientColdState.isKnockedDown(123),"reused entity id inherited downed state");
+        com.snowyrails.client.ClientColdState.clear();
+        succeedAndLog(helper,"coldSnapshotsClampAndForgetEntityLifetimes");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void blockedGunActionsPreserveAmmoDurabilityAndCooldown(GameTestHelper helper) {
+        Player player=helper.makeMockPlayer();var level=helper.getLevel();var inventory=player.getInventory();inventory.clearContent();
+        var gun=(com.snowyrails.item.GunItem)ModItems.SCRAP_PISTOL.get();
+        var stack=new ItemStack(gun);player.setItemInHand(InteractionHand.MAIN_HAND,stack);
+        inventory.setItem(10,new ItemStack(ModItems.AMMO_BULLET.get(),8));
+        var cold=player.getCapability(com.snowyrails.cold.PlayerColdProvider.PLAYER_COLD).orElseThrow(()->new IllegalStateException("missing cold capability"));
+        cold.setKnockedDown(true);
+        require(gun.fire(level,player,InteractionHand.MAIN_HAND).getResult()==net.minecraft.world.InteractionResult.FAIL,"downed player fired");
+        cold.resetKnockdown();player.addEffect(com.snowyrails.cold.YetiFreezeMobEffect.instance(60));
+        require(gun.fire(level,player,InteractionHand.MAIN_HAND).getResult()==net.minecraft.world.InteractionResult.FAIL,"frozen player fired");
+        player.removeEffect(com.snowyrails.registry.ModEffects.YETI_FREEZE.get());
+        require(gun.fire(level,player,InteractionHand.OFF_HAND).getResult()==net.minecraft.world.InteractionResult.FAIL,"offhand action fired");
+        var previous=player.containerMenu;player.containerMenu=new com.snowyrails.menu.TrainWorkbenchMenu(17,inventory,0);
+        require(gun.fire(level,player,InteractionHand.MAIN_HAND).getResult()==net.minecraft.world.InteractionResult.FAIL,"menu-open action fired");
+        player.containerMenu=previous;player.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(Items.STICK));
+        require(gun.fire(level,player,InteractionHand.MAIN_HAND).getResult()==net.minecraft.world.InteractionResult.FAIL,"mismatched held item fired");
+        require(inventory.getItem(10).getCount()==8&&stack.getDamageValue()==0&&!player.getCooldowns().isOnCooldown(gun),"blocked action spent ammo/durability/cooldown");
+        succeedAndLog(helper,"blockedGunActionsPreserveAmmoDurabilityAndCooldown");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void incapacitationConsistentlyBlocksCraftingAndTrade(GameTestHelper helper) {
+        Player player=helper.makeMockPlayer();var menu=new com.snowyrails.menu.TrainWorkbenchMenu(18,player.getInventory(),0);
+        var trader=ModEntities.SURVIVOR.get().create(helper.getLevel());require(trader!=null,"missing survivor");
+        var pos=helper.absolutePos(new BlockPos(1,3,1));trader.moveTo(pos.getX(),pos.getY(),pos.getZ());player.moveTo(pos.getX()+1,pos.getY(),pos.getZ());
+        require(menu.stillValid(player)&&trader.canTradeWith(player),"healthy action rejected");
+        player.addEffect(com.snowyrails.cold.YetiFreezeMobEffect.instance(60));
+        require(com.snowyrails.cold.PlayerActionState.isIncapacitated(player)&&!menu.stillValid(player)&&!trader.canTradeWith(player),"freeze bypassed crafting/trade");
+        player.removeEffect(com.snowyrails.registry.ModEffects.YETI_FREEZE.get());
+        var cold=player.getCapability(com.snowyrails.cold.PlayerColdProvider.PLAYER_COLD).orElseThrow(()->new IllegalStateException("missing cold capability"));cold.setKnockedDown(true);
+        require(!menu.stillValid(player)&&!trader.canTradeWith(player),"knockdown bypassed crafting/trade");
+        cold.resetKnockdown();require(menu.stillValid(player)&&trader.canTradeWith(player),"thawed/revived player stayed blocked");
+        succeedAndLog(helper,"incapacitationConsistentlyBlocksCraftingAndTrade");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
     public static void mediaGenerationRejectsRetunedClosedAndQueuedCompletions(GameTestHelper helper) {
         var session=new com.snowyrails.audio.MediaGeneration();
         require(!session.isCurrent(0)&&!session.isCurrent(-1),"invalid ticket accepted");

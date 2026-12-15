@@ -36,12 +36,7 @@ public record LeverScrollC2SPacket(BlockPos pos, byte direction) {
         if (player == null || !player.isAlive() || player.isSpectator() || msg.direction == 0) {
             return;
         }
-        boolean knockedDown = player.getCapability(PlayerColdProvider.PLAYER_COLD)
-                .map(d -> d.isKnockedDown())
-                .orElse(false);
-        if (knockedDown) {
-            return;
-        }
+        if (com.snowyrails.cold.PlayerActionState.isIncapacitated(player)) return;
 
         ServerLevel level = player.serverLevel();
         if (!level.isLoaded(msg.pos)) {
