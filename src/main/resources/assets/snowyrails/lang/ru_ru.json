@@ -827,5 +827,16 @@
   "message.snowyrails.reserve.given": "Получена оставшаяся разовая выдача станции %s: материалы одежды и/или лом станции 1. Содержимое ящика не изменено.",
   "message.snowyrails.reserve.already": "Команда уже получила резерв станции %s. Обычное открытие ящика — без приседания.",
   "message.snowyrails.reserve.full": "Освободите 3 ячейки основного инвентаря для резерва станции %s. Если одежду станции 1 уже получали, для лома нужна 1 ячейка. Выдача пока не потрачена.",
-  "hud.snowyrails.hint.mansion_light": "Свет и камин особняка: %s + %s по светильнику. Обе руки пустые."
+  "hud.snowyrails.hint.mansion_light": "Свет и камин особняка: %s + %s по светильнику. Обе руки пустые.",
+  "guide.snowyrails.goal.completed": "Путешествие завершено. Можно свободно продолжать игру.",
+  "guide.snowyrails.goal.guardian": "Победите маршрутного йети и откройте путь к Северной.",
+  "guide.snowyrails.goal.depot": "Путь свободен: войдите в крытое депо станции Северная.",
+  "guide.snowyrails.team_set": "Командный комплект Тир %s: %s/4",
+  "guide.snowyrails.route_unknown": "Состояние маршрута пока не получено или маршрут не создан.",
+  "guide.snowyrails.reserve_state": "Материалы станции %s: %s",
+  "guide.snowyrails.crowbar_state": "Лом станции 1: %s",
+  "guide.snowyrails.claimed": "получено командой",
+  "guide.snowyrails.unclaimed": "ещё не получено",
+  "hud.snowyrails.hint.reserve": "Резерв станции %s: %s + %s, обе руки пустые. Нужно пустых ячеек: %s.",
+  "hud.snowyrails.hint.reserve_claimed": "Резерв станции %s уже получен командой. Открыть ящик — без приседания."
 }

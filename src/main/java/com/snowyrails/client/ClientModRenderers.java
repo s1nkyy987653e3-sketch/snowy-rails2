@@ -108,8 +108,7 @@ public final class ClientModRenderers {
 
         var pos = blockHit.getBlockPos();
         if (mc.level.dimension() == net.minecraft.world.level.Level.OVERWORLD
-                && ClientTrainState.isRouteInitialized()
-                && com.snowyrails.client.MansionHintBounds.contains(ClientTrainState.getTrackOriginX(), ClientTrainState.getRouteOriginZ(), pos.getX(), pos.getZ())
+                && ClientJourneyState.mansionAt(pos.getX(), pos.getY(), pos.getZ())
                 && com.snowyrails.world.MansionLighting.controlled(mc.level.getBlockState(pos))) {
             text = Component.translatable("hud.snowyrails.hint.mansion_light",
                     Component.keybind("key.sneak"), Component.keybind("key.use"));
@@ -186,6 +185,16 @@ public final class ClientModRenderers {
                 && storage.isSurvivorLocked()) {
             text = Component.translatable("hud.snowyrails.hint.storage_locked");
             accentColor = 0xFFE6A85C;
+        } else if (mc.level.dimension() == net.minecraft.world.level.Level.OVERWORLD
+                && block instanceof TrainStorageBlock
+                && mc.level.getBlockEntity(pos) instanceof TrainStorageBlockEntity) {
+            int station = ClientJourneyState.stationAt(pos.getX(), pos.getY(), pos.getZ());
+            if (station != 0 && ClientProgressionState.getStage().isStationUnlocked(station)) {
+                int slots = ClientJourneyState.reserveSlots(station);
+                text = slots == 0 ? Component.translatable("hud.snowyrails.hint.reserve_claimed", station)
+                        : Component.translatable("hud.snowyrails.hint.reserve", station,
+                                Component.keybind("key.sneak"), Component.keybind("key.use"), slots);
+            }
         }
 
         if (text == null) {

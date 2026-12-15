@@ -4,7 +4,7 @@ r=Path('src/main/java/com/snowyrails')
 client=(r/'client/ClientFieldGuide.java').read_text();screen=(r/'client/screen/FieldGuideScreen.java').read_text();hint=(r/'world/PlayerGuideHints.java').read_text()
 for text in ['Dist.CLIENT','GLFW.GLFW_KEY_J','KeyConflictContext.IN_GAME','GUIDE.consumeClick()','mc.screen==null','new FieldGuideScreen()']:
  assert text in client,text
-for text in ['font.split','visibleLines','maxScroll()','enableScissor','GLFW_KEY_PAGE_DOWN','ClientProgressionState.getStage()','getGoalKey()','getNarrationMessage','Component.keybind("key.use")','Component.keybind("key.attack")']:
+for text in ['font.split','visibleLines','maxScroll()','enableScissor','GLFW_KEY_PAGE_DOWN','ClientJourneyState.goalKey','ClientProgressionState.getTierCount(tier)','getNarrationMessage','Component.keybind("key.use")','Component.keybind("key.attack")']:
  assert text in screen,text
 for text in ['Player.PERSISTED_NBT_TAG','SnowyPlainsChunkGenerator.isSnowyRailsWorld','markFirstHint','sendSystemMessage','Component.keybind("key.snowyrails.guide")']:
  assert text in hint,text

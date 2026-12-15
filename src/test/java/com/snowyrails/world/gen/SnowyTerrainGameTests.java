@@ -94,6 +94,88 @@ public class SnowyTerrainGameTests {
     }
 
     @GameTest(template="empty",timeoutTicks=100)
+    public static void journeySnapshotCodecAndLegacyDefaults(GameTestHelper helper) {
+        var legacy=new CompoundTag();legacy.putBoolean("Init",true);legacy.putInt("OriginX",-12345);legacy.putInt("BedY",81);legacy.putInt("OriginZ",6789);
+        var route=RouteSavedData.load(legacy);
+        var initial=com.snowyrails.network.SyncJourneyS2CPacket.from(route);
+        require(initial.initialized()&&!initial.crowbarClaimed()&&!initial.completed()&&!initial.yetiDefeated()&&initial.reservesClaimed()==0,"legacy snapshot invented progress");
+        for(int station=1;station<=4;station++)route.markStationBuilt(station);
+        route.claimClothingReserve(1);route.claimClothingReserve(3);route.claimStarterCrowbar();route.markYetiDefeated();
+        require(route.tryCompleteCampaign(true,true),"fixture completion failed");
+        var snapshot=com.snowyrails.network.SyncJourneyS2CPacket.from(route);
+        var buffer=new FriendlyByteBuf(Unpooled.buffer());
+        try {
+            com.snowyrails.network.SyncJourneyS2CPacket.encode(snapshot,buffer);
+            require(buffer.readableBytes()==18,"unexpected journey payload size");
+            var decoded=com.snowyrails.network.SyncJourneyS2CPacket.decode(buffer);
+            require(decoded.equals(snapshot)&&buffer.readableBytes()==0,"snapshot codec lost data or left bytes");
+            require(decoded.originX()==-12345&&decoded.bedY()==81&&decoded.originZ()==6789,"snapshot lost route coordinates");
+            require(decoded.claimed(1)&&!decoded.claimed(2)&&decoded.claimed(3)&&decoded.built(4),"snapshot lost individual station bits");
+            require(!decoded.claimed(-1)&&!decoded.built(32),"out of range bit index wrapped");
+            require(snapshot.equals(com.snowyrails.network.SyncJourneyS2CPacket.from(RouteSavedData.load(route.save(new CompoundTag())))),"snapshot changed after reload");
+        } finally {buffer.release();}
+        var sanitized=new com.snowyrails.network.SyncJourneyS2CPacket(true,0,63,0,255,255,true,true,true);
+        require(sanitized.stationsBuilt()==30&&sanitized.reservesClaimed()==14,"wire masks not sanitized");
+        require(new com.snowyrails.network.SyncJourneyS2CPacket(false,1,2,3,30,14,true,true,true).equals(com.snowyrails.network.SyncJourneyS2CPacket.EMPTY),"uninitialized snapshot retains old world state");
+        succeedAndLog(helper,"journeySnapshotCodecAndLegacyDefaults");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void journeyClientUpdatesGoalsAndClearsOnWorldChange(GameTestHelper helper) {
+        com.snowyrails.client.ClientJourneyState.clear();
+        var route=new RouteSavedData();route.reset(-1000,80,3000,SEED,true);route.markStationBuilt(1);
+        var before=com.snowyrails.network.SyncJourneyS2CPacket.from(route);
+        com.snowyrails.client.ClientJourneyState.update(before);
+        long revision=com.snowyrails.client.ClientJourneyState.revision();
+        com.snowyrails.client.ClientJourneyState.update(before);
+        require(com.snowyrails.client.ClientJourneyState.revision()==revision,"unchanged snapshot keeps rebuilding guide");
+        require(com.snowyrails.client.ClientJourneyState.stationAt(-1000,81,8000)==1,"client station ignores saved origin/height");
+        require(com.snowyrails.client.ClientJourneyState.stationAt(-1000,79,8000)==0,"client reserve hint below valid station");
+        require(com.snowyrails.client.ClientJourneyState.stationAt(-1000,81,13000)==0,"unbuilt station shows reserve hint");
+        require(com.snowyrails.client.ClientJourneyState.mansionAt(-1107,81,3000),"saved mansion hint missing");
+        require(!com.snowyrails.client.ClientJourneyState.mansionAt(-1107,107,3000),"mansion hint appears above plot height");
+        require(com.snowyrails.client.ClientJourneyState.goalKey(3).endsWith("guardian"),"open finale lacks guardian objective");
+        route.markYetiDefeated();com.snowyrails.client.ClientJourneyState.update(com.snowyrails.network.SyncJourneyS2CPacket.from(route));
+        require(com.snowyrails.client.ClientJourneyState.goalKey(3).endsWith("depot"),"victory still tells player to kill guardian");
+        route.markStationBuilt(4);route.tryCompleteCampaign(true,true);
+        com.snowyrails.client.ClientJourneyState.update(com.snowyrails.network.SyncJourneyS2CPacket.from(route));
+        require(com.snowyrails.client.ClientJourneyState.goalKey(3).endsWith("completed"),"completion guide still shows an unfinished objective");
+        require(com.snowyrails.client.ClientJourneyState.revision()>revision,"milestone did not refresh guide");
+        for(int flags=0;flags<4;flags++) {
+            boolean clothes=(flags&1)!=0,crowbar=(flags&2)!=0;
+            com.snowyrails.client.ClientJourneyState.update(new com.snowyrails.network.SyncJourneyS2CPacket(true,0,63,0,2,clothes?2:0,crowbar,false,false));
+            require(com.snowyrails.client.ClientJourneyState.reserveSlots(1)==(clothes?0:2)+(crowbar?0:1),"hint slot count disagrees with pending legacy/fresh bundle");
+            require(com.snowyrails.client.ClientJourneyState.reserveSlots(2)==0,"unbuilt station hints pending slots");
+            require(com.snowyrails.client.ClientJourneyState.reserveSlots(-1)==0&&com.snowyrails.client.ClientJourneyState.reserveSlots(4)==0,"invalid reserve station returns slots");
+        }
+        com.snowyrails.client.ClientJourneyState.clear();
+        require(com.snowyrails.client.ClientJourneyState.get().equals(com.snowyrails.network.SyncJourneyS2CPacket.EMPTY),"logout retains previous world milestones");
+        require(!com.snowyrails.client.ClientJourneyState.goalKey(0).endsWith("completed"),"new world inherits old ending");
+        succeedAndLog(helper,"journeyClientUpdatesGoalsAndClearsOnWorldChange");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void journeyReserveSnapshotsFollowSharedClaimsAndReset(GameTestHelper helper) {
+        var route=new RouteSavedData();route.reset(500,70,-500,SEED,true);route.markStationBuilt(1);
+        var first=helper.makeMockPlayer().getInventory();var second=helper.makeMockPlayer().getInventory();
+        first.clearContent();second.clearContent();
+        var old=com.snowyrails.network.SyncJourneyS2CPacket.from(route);
+        require(com.snowyrails.world.StationClothingReserve.give(route,1,first)==com.snowyrails.world.StationClothingReserve.Result.GIVEN,"first team reserve not granted");
+        var claimed=com.snowyrails.network.SyncJourneyS2CPacket.from(route);
+        require(!old.equals(claimed)&&claimed.claimed(1)&&claimed.crowbarClaimed(),"claim does not change synced team state");
+        route=RouteSavedData.load(route.save(new CompoundTag()));
+        require(claimed.equals(com.snowyrails.network.SyncJourneyS2CPacket.from(route)),"new recipient/reload sees different reserve state");
+        require(com.snowyrails.world.StationClothingReserve.give(route,1,second)==com.snowyrails.world.StationClothingReserve.Result.ALREADY&&second.isEmpty(),"second teammate duplicates synced claim");
+        route.reset(500,70,-500,SEED,true);route.markStationBuilt(1);
+        require(old.equals(com.snowyrails.network.SyncJourneyS2CPacket.from(route)),"new route retains stale claim snapshot");
+        long oldRevision=com.snowyrails.client.ClientProgressionState.revision();
+        com.snowyrails.client.ClientProgressionState.update(new com.snowyrails.network.SyncProgressionS2CPacket((byte)0,(byte)1,(byte)0,(byte)0));
+        require(com.snowyrails.client.ClientProgressionState.getTierCount(2)==1&&com.snowyrails.client.ClientProgressionState.revision()!=oldRevision,"partial suit doesn't refresh guide until next stage");
+        com.snowyrails.client.ClientProgressionState.clear();
+        succeedAndLog(helper,"journeyReserveSnapshotsFollowSharedClaimsAndReset");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
     public static void mansionLightHintStaysInsideSavedPlot(GameTestHelper helper) {
         for(int ox:new int[]{0,12345,-12345})for(int oz:new int[]{0,6789,-6789}) {
             for(int x=-141;x<=-103;x++)for(int z=-20;z<=20;z++) {

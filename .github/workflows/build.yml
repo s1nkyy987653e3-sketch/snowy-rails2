@@ -130,6 +130,9 @@ jobs:
       - name: Audit fuel and ammunition scenarios (not client acceptance)
         run: python3 tests/test-fuel-ammo-budget.py
 
+      - name: Check journey snapshot, live progress and station reserve hints
+        run: python3 tests/test-journey-status.py
+
       - name: Check contextual mansion light hint and HUD wrapping
         run: python3 tests/test-mansion-hint.py
 
@@ -268,7 +271,12 @@ jobs:
                       workshopRearIciclesHaveRoofSupport panelExitsPostersAndLootStayIntact \
                       campfireBurnoutPersistsAndCannotRelight poiConstructionPreservesBothRails \
                       oldRailGapsRepairWithoutOverwritingOrLoading redBeaconsMarkOnlyDarkHouseRoofs \
-                      roofBeaconRetrofitIsLoadedSafeAndOnceOnly playerHouseTemplateCopiesEveryExportedBlock houseLoginPreparationIsAutomaticAndIdempotent snowCoverIncludesGlassAndUpperFloors winterBiomeUsesDaylightSkyPalette houseSnowApronFeathersAndPreservesOccupancy mansionRelightAndWindingApproach carCollisionMatchesNormalProportions; do
+                      roofBeaconRetrofitIsLoadedSafeAndOnceOnly playerHouseTemplateCopiesEveryExportedBlock houseLoginPreparationIsAutomaticAndIdempotent snowCoverIncludesGlassAndUpperFloors winterBiomeUsesDaylightSkyPalette houseSnowApronFeathersAndPreservesOccupancy mansionRelightAndWindingApproach carCollisionMatchesNormalProportions \
+                      journeySnapshotCodecAndLegacyDefaults journeyClientUpdatesGoalsAndClearsOnWorldChange \
+                      journeyReserveSnapshotsFollowSharedClaimsAndReset mansionLightHintStaysInsideSavedPlot \
+                      starterCrowbarUpgradesClaimedReserveWithoutDuplication stationClothingReservesAreSufficientAndOncePerTeam \
+                      yetiAcceptsGunCadenceWithoutWeakeningMeleeOrIce campaignCompletesOnlyOnLivingArrivalAndSurvivesReload \
+                      progressionSetsAndReloadKeepRouteReachable; do
             if ! grep -Fq "SNOWYRAILS_GAME_TEST_PASS $test" "$LOG"; then
               echo "::error::Missing successful GameTest: $test"
               exit 1

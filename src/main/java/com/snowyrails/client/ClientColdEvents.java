@@ -37,6 +37,7 @@ public final class ClientColdEvents {
         ClientColdState.clear();
         ClientTrainState.clear();
         ClientProgressionState.clear();
+        ClientJourneyState.clear();
         lastReviveTargetId = -1;
         wasHoldingRevive = false;
         reviveHeartbeatCounter = 0;

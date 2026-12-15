@@ -827,5 +827,16 @@
   "message.snowyrails.reserve.given": "Remaining one-time station %s supplies received: clothing materials and/or station 1 crowbar. Storage contents unchanged.",
   "message.snowyrails.reserve.already": "Your team already claimed station %s reserve. Open the storage normally without sneaking.",
   "message.snowyrails.reserve.full": "Free 3 main inventory slots for station %s reserve. If station 1 clothing was already claimed, the crowbar needs only 1 slot. Nothing has been consumed.",
-  "hud.snowyrails.hint.mansion_light": "Mansion lights and hearth: %s + %s on this light. Both hands empty."
+  "hud.snowyrails.hint.mansion_light": "Mansion lights and hearth: %s + %s on this light. Both hands empty.",
+  "guide.snowyrails.goal.completed": "Journey complete. You can keep playing freely.",
+  "guide.snowyrails.goal.guardian": "Defeat the route guardian yeti to open the line to Northern Station.",
+  "guide.snowyrails.goal.depot": "The line is open: enter the covered Northern Station depot.",
+  "guide.snowyrails.team_set": "Team Tier %s set: %s/4",
+  "guide.snowyrails.route_unknown": "Route status has not arrived or no route exists yet.",
+  "guide.snowyrails.reserve_state": "Station %s materials: %s",
+  "guide.snowyrails.crowbar_state": "Station 1 crowbar: %s",
+  "guide.snowyrails.claimed": "already claimed by the team",
+  "guide.snowyrails.unclaimed": "not claimed yet",
+  "hud.snowyrails.hint.reserve": "Station %s reserve: %s + %s, both hands empty. Free slots needed: %s.",
+  "hud.snowyrails.hint.reserve_claimed": "Station %s reserve already claimed by team. Open storage without sneaking."
 }

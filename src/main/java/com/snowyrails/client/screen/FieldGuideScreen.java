@@ -2,6 +2,7 @@ package com.snowyrails.client.screen;
 
 import com.snowyrails.client.ClientFieldGuide;
 import com.snowyrails.client.ClientProgressionState;
+import com.snowyrails.client.ClientJourneyState;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -15,7 +16,8 @@ import java.util.ArrayList;
 
 /** Four short, scrollable pages about existing mechanics; no new progression system. */
 public final class FieldGuideScreen extends Screen {
-    private int page,scroll,left,top,panelWidth,panelHeight,contentY,visibleLines,lastStage=-1;
+    private int page,scroll,left,top,panelWidth,panelHeight,contentY,visibleLines;
+    private long lastProgress=-1,lastJourney=-1;
     private List<FormattedCharSequence> lines=List.of();
     private final List<Button> tabs=new ArrayList<>();
     public FieldGuideScreen(){super(Component.translatable("guide.snowyrails.title"));}
@@ -34,24 +36,37 @@ public final class FieldGuideScreen extends Screen {
         rebuild();
     }
     private void rebuild(){
-        lastStage=ClientProgressionState.getStageLevel();
+        lastProgress=ClientProgressionState.revision();lastJourney=ClientJourneyState.revision();
         Component body=pageText();
         if(page==3){
-            body=Component.translatable("guide.snowyrails.goal",Component.translatable(ClientProgressionState.getStage().getGoalKey()))
+            body=goalText()
                     .withStyle(ChatFormatting.GOLD).append(Component.literal("\n\n").withStyle(ChatFormatting.RESET))
+                    .append(statusText().copy().withStyle(ChatFormatting.RESET)).append("\n\n")
                     .append(pageText().copy().withStyle(ChatFormatting.RESET));
         }
         lines=font.split(body,panelWidth-38);scroll=Mth.clamp(scroll,0,maxScroll());
         for(int i=0;i<tabs.size();i++)tabs.get(i).active=i!=page;
     }
+    private net.minecraft.network.chat.MutableComponent goalText(){
+        return Component.translatable("guide.snowyrails.goal",Component.translatable(ClientJourneyState.goalKey(ClientProgressionState.getStageLevel())));
+    }
+    private Component statusText(){
+        var text=Component.empty();
+        for(int tier=2;tier<=4;tier++)text.append(Component.translatable("guide.snowyrails.team_set",tier,ClientProgressionState.getTierCount(tier))).append("\n");
+        var journey=ClientJourneyState.get();
+        if(!journey.initialized())return text.append(Component.translatable("guide.snowyrails.route_unknown"));
+        for(int station=1;station<=3;station++)text.append(Component.translatable("guide.snowyrails.reserve_state",station,
+                Component.translatable(journey.claimed(station)?"guide.snowyrails.claimed":"guide.snowyrails.unclaimed"))).append("\n");
+        return text.append(Component.translatable("guide.snowyrails.crowbar_state",Component.translatable(journey.crowbarClaimed()?"guide.snowyrails.claimed":"guide.snowyrails.unclaimed")));
+    }
     private Component pageText(){
         return Component.translatable("guide.snowyrails.page."+page,Component.keybind("key.use"),Component.keybind("key.attack"));
     }
     private int maxScroll(){return Math.max(0,lines.size()-visibleLines);}
-    @Override public void tick(){if(lastStage!=ClientProgressionState.getStageLevel())rebuild();}
+    @Override public void tick(){if(lastProgress!=ClientProgressionState.revision()||lastJourney!=ClientJourneyState.revision())rebuild();}
     @Override public Component getNarrationMessage(){
         return Component.empty().append(title).append(". ").append(Component.translatable("guide.snowyrails.tab."+page))
-                .append(". ").append(page==3?Component.translatable("guide.snowyrails.goal",Component.translatable(ClientProgressionState.getStage().getGoalKey())):Component.empty())
+                .append(". ").append(page==3?Component.empty().append(goalText()).append(". ").append(statusText()):Component.empty())
                 .append(". ").append(pageText());
     }
     @Override public boolean mouseScrolled(double x,double y,double amount){

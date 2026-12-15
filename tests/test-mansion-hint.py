@@ -2,10 +2,10 @@ from pathlib import Path
 import json
 r=Path('src/main/java/com/snowyrails')
 s=(r/'client/ClientModRenderers.java').read_text()
-for t in ['mc.level.dimension() == net.minecraft.world.level.Level.OVERWORLD','ClientTrainState.isRouteInitialized()','MansionHintBounds.contains','MansionLighting.controlled','Component.keybind("key.sneak")','Component.keybind("key.use")','font.split(text','lines.size() * 10 + 8','width - 28']:
+for t in ['mc.level.dimension() == net.minecraft.world.level.Level.OVERWORLD','ClientJourneyState.mansionAt','MansionLighting.controlled','Component.keybind("key.sneak")','Component.keybind("key.use")','font.split(text','lines.size() * 10 + 8','width - 28']:
  assert t in s,t
-assert s.index('mc.player.isSpectator()')<s.index('MansionHintBounds.contains')
-assert s.index('ClientColdState.isKnockedDown')<s.index('MansionHintBounds.contains')
+assert s.index('mc.player.isSpectator()')<s.index('ClientJourneyState.mansionAt')
+assert s.index('ClientColdState.isKnockedDown')<s.index('ClientJourneyState.mansionAt')
 assert 'train_interact_hint' in s and 'registerAbove(VanillaGuiOverlay.CROSSHAIR.id()' in s
 assert 'if(!hidden)return;' in (r/'client/ClientHudToggle.java').read_text()
 b=(r/'client/MansionHintBounds.java').read_text()

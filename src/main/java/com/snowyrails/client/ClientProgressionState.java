@@ -6,6 +6,8 @@ import com.snowyrails.progression.ProgressionStage;
 
 public final class ClientProgressionState {
     private static int stageLevel = 0;
+    private static long revision;
+    public static long revision(){return revision;}
     private static int tier2Mask = 0;
     private static int tier3Mask = 0;
     private static int tier4Mask = 0;
@@ -14,6 +16,7 @@ public final class ClientProgressionState {
     }
 
     public static void update(SyncProgressionS2CPacket pkt) {
+        revision++;
         stageLevel = Math.max(0, Math.min(3, pkt.stageLevel()));
         tier2Mask = pkt.tier2Mask() & ProgressionSavedData.FULL_SET_MASK;
         tier3Mask = pkt.tier3Mask() & ProgressionSavedData.FULL_SET_MASK;
@@ -21,6 +24,7 @@ public final class ClientProgressionState {
     }
 
     public static void clear() {
+        revision++;
         stageLevel = 0;
         tier2Mask = 0;
         tier3Mask = 0;
