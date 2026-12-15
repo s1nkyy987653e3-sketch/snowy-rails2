@@ -67,3 +67,12 @@ No actual two-client VS2 session, new screen screenshot or complete survival rou
 claimed. No balance/generation/player edits/house replacement/sound/recoil change.
 Guide/README current artifact filenames and mandatory matching network versions
 updated together; previous owner evidence remains scoped to0.43.3.
+
+## Published result
+
+Commit3142bd6, workflow49436673216 succeeded: build, Forge tests, JAR validation
+and publish. Release v0.44.0-build.340-3142bd6; one gameplay artifact for the package:
+https://github.com/s1nkyy987653e3-sketch/snowy-rails2/releases/download/v0.44.0-build.340-3142bd6/snowyrails-1.20.1-0.44.0.jar
+Source now contains75GameTests; new required markers are checked in CI. Local
+Python checks passed; Java suites ran in CI(no local javac). Real client/co-op
+acceptance remains separate, not asserted by successful server automation.
