@@ -79,6 +79,9 @@ configurations {
 dependencies {
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
     embed('org.jcodec:jcodec:0.2.5')
+    // Forge's source runs need non-mod libraries on its runtime module path too.
+    // Production still receives the same classes through the embedded JAR payload.
+    minecraftLibrary 'org.jcodec:jcodec:0.2.5'
 }
 
 tasks.named('processResources', ProcessResources).configure {
