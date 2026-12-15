@@ -62,28 +62,13 @@ public final class TrainRecipeRegistry {
         }
 
         public boolean canAfford(Inventory inv) {
+            var required = new java.util.HashMap<Item, Integer>();
             for (Cost c : costs) {
-                if (countItem(inv, c.item().get()) < c.count()) {
-                    return false;
-                }
+                if (c.count() <= 0) return false;
+                required.merge(c.item().get(), c.count(), Integer::sum);
             }
+            for (var cost : required.entrySet()) if (countItem(inv, cost.getKey()) < cost.getValue()) return false;
             return true;
-        }
-
-        public void consumeIngredients(Inventory inv) {
-            for (Cost c : costs) {
-                int remaining = c.count();
-                Item target = c.item().get();
-                for (int i = 0; i < inv.getContainerSize() && remaining > 0; i++) {
-                    ItemStack st = inv.getItem(i);
-                    if (st.is(target) && !st.isEmpty()) {
-                        int take = Math.min(remaining, st.getCount());
-                        st.shrink(take);
-                        remaining -= take;
-                    }
-                }
-            }
-            inv.setChanged();
         }
     }
 

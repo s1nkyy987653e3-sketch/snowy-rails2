@@ -130,6 +130,9 @@ jobs:
       - name: Audit fuel and ammunition scenarios (not client acceptance)
         run: python3 tests/test-fuel-ammo-budget.py
 
+      - name: Check transactional workbench and lifecycle resynchronization
+        run: python3 tests/test-workbench-transaction.py
+
       - name: Check journey snapshot, live progress and station reserve hints
         run: python3 tests/test-journey-status.py
 
@@ -276,7 +279,9 @@ jobs:
                       journeyReserveSnapshotsFollowSharedClaimsAndReset mansionLightHintStaysInsideSavedPlot \
                       starterCrowbarUpgradesClaimedReserveWithoutDuplication stationClothingReservesAreSufficientAndOncePerTeam \
                       yetiAcceptsGunCadenceWithoutWeakeningMeleeOrIce campaignCompletesOnlyOnLivingArrivalAndSurvivesReload \
-                      progressionSetsAndReloadKeepRouteReachable; do
+                      progressionSetsAndReloadKeepRouteReachable \
+                      workbenchCraftingNeverConsumesOnCapacityFailure workbenchRecipesPreserveCountsAndTaggedItems \
+                      workbenchCreativeAndProgressLifecycleStayReadOnlyOnFailure; do
             if ! grep -Fq "SNOWYRAILS_GAME_TEST_PASS $test" "$LOG"; then
               echo "::error::Missing successful GameTest: $test"
               exit 1

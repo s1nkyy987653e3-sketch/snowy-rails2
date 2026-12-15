@@ -40,6 +40,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.Difficulty;
@@ -91,6 +92,81 @@ public class SnowyTerrainGameTests {
         return state.is(ModBlocks.RURAL_FLUE.get())||state.is(ModBlocks.RURAL_FLUE_FLOOR.get())
                 ||state.is(ModBlocks.RURAL_FLUE_ROOF.get())||state.is(ModBlocks.RURAL_BOARDS.get())
                 ||state.is(ModBlocks.RURAL_FLOOR.get())||state.is(ModBlocks.RURAL_ROOF.get());
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void workbenchCraftingNeverConsumesOnCapacityFailure(GameTestHelper helper) {
+        var inv=helper.makeMockPlayer().getInventory();inv.clearContent();
+        var recipe=com.snowyrails.progression.TrainRecipeRegistry.byId("ammo_bullet");
+        for(int i=0;i<inv.items.size();i++)inv.setItem(i,new ItemStack(Items.DIAMOND,64));
+        inv.setItem(0,new ItemStack(ModItems.SCRAP_METAL.get(),3));inv.setItem(1,new ItemStack(Items.GUNPOWDER,2));
+        var before=new ArrayList<ItemStack>();for(int i=0;i<inv.getContainerSize();i++)before.add(inv.getItem(i).copy());
+        require(com.snowyrails.progression.WorkbenchCrafting.preview(inv,recipe,false)==com.snowyrails.progression.WorkbenchCrafting.Result.NO_SPACE,"full inventory preview wrong");
+        require(com.snowyrails.progression.WorkbenchCrafting.tryCraft(inv,recipe,false)==com.snowyrails.progression.WorkbenchCrafting.Result.NO_SPACE,"full inventory consumed craft");
+        for(int i=0;i<before.size();i++)require(ItemStack.matches(before.get(i),inv.getItem(i)),"failed preview/craft changed inventory");
+        inv.setItem(2,new ItemStack(ModItems.AMMO_BULLET.get(),63));
+        require(com.snowyrails.progression.WorkbenchCrafting.tryCraft(inv,recipe,false)==com.snowyrails.progression.WorkbenchCrafting.Result.NO_SPACE,"partial stack space accepted whole batch");
+        require(inv.getItem(2).getCount()==63&&inv.getItem(0).getCount()==3,"partial capacity consumed ingredients or output");
+        var namedAmmo=new ItemStack(ModItems.AMMO_BULLET.get(),56);namedAmmo.setHoverName(Component.literal("special rounds"));inv.setItem(2,namedAmmo);
+        require(com.snowyrails.progression.WorkbenchCrafting.tryCraft(inv,recipe,false)==com.snowyrails.progression.WorkbenchCrafting.Result.NO_SPACE&&inv.getItem(2).getCount()==56,"craft merged unlike-tag output");
+        inv.setItem(2,new ItemStack(ModItems.AMMO_BULLET.get(),56));
+        require(com.snowyrails.progression.WorkbenchCrafting.tryCraft(inv,recipe,false)==com.snowyrails.progression.WorkbenchCrafting.Result.CRAFTED,"valid output merge refused");
+        require(inv.getItem(2).getCount()==64&&inv.getItem(0).getCount()==1&&inv.getItem(1).getCount()==1,"merged craft has wrong quantities");
+        inv.setItem(0,new ItemStack(ModItems.SCRAP_METAL.get(),2));inv.setItem(1,new ItemStack(Items.GUNPOWDER,1));
+        require(com.snowyrails.progression.WorkbenchCrafting.tryCraft(inv,recipe,false)==com.snowyrails.progression.WorkbenchCrafting.Result.CRAFTED,"slots freed by ingredients ignored");
+        require(inv.getItem(0).is(ModItems.AMMO_BULLET.get())&&inv.getItem(0).getCount()==8&&inv.getItem(1).isEmpty(),"freed-slot output wrong");
+        succeedAndLog(helper,"workbenchCraftingNeverConsumesOnCapacityFailure");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void workbenchRecipesPreserveCountsAndTaggedItems(GameTestHelper helper) {
+        var inv=helper.makeMockPlayer().getInventory();
+        for(var recipe:com.snowyrails.progression.TrainRecipeRegistry.all()) {
+            inv.clearContent();var protectedItem=new ItemStack(Items.DIAMOND,7);protectedItem.setHoverName(Component.literal("keep me"));inv.setItem(0,protectedItem.copy());
+            int slot=1;for(var cost:recipe.costs())inv.setItem(slot++,cost.asStack());
+            require(com.snowyrails.progression.WorkbenchCrafting.tryCraft(inv,recipe,false)==com.snowyrails.progression.WorkbenchCrafting.Result.CRAFTED,"catalog recipe failed: "+recipe.id());
+            require(ItemStack.matches(inv.getItem(0),protectedItem),"craft replaced protected named item");
+            int count=0;for(int i=1;i<inv.getContainerSize();i++) {
+                var item=inv.getItem(i);if(!item.isEmpty())require(item.is(recipe.output().get()),"craft left ingredient or generated extra item: "+recipe.id());
+                count+=item.getCount();
+            }
+            require(count==recipe.outputCount(),"craft changed output count: "+recipe.id());
+        }
+        var ammo=com.snowyrails.progression.TrainRecipeRegistry.byId("ammo_bullet");
+        inv.clearContent();inv.setItem(0,new ItemStack(ModItems.SCRAP_METAL.get(),6));inv.setItem(1,new ItemStack(Items.GUNPOWDER,3));
+        int crafts=0;for(int n=0;n<4;n++)if(com.snowyrails.progression.WorkbenchCrafting.tryCraft(inv,ammo,false)==com.snowyrails.progression.WorkbenchCrafting.Result.CRAFTED)crafts++;
+        require(crafts==3,"partial batch consumed beyond affordable crafts");
+        int bullets=0;for(var item:inv.items)if(item.is(ModItems.AMMO_BULLET.get()))bullets+=item.getCount();
+        require(bullets==24,"partial batch lost/duplicated rounds");
+        // Two cost entries for the same item must not spend one supply twice.
+        var duplicate=new com.snowyrails.progression.TrainRecipeRegistry.TrainRecipe("duplicate_test",com.snowyrails.progression.TrainRecipeRegistry.Category.SUPPLIES,0,0,-1,()->Items.BREAD,1,"test",
+                java.util.List.of(new com.snowyrails.progression.TrainRecipeRegistry.Cost(()->Items.IRON_INGOT,2),new com.snowyrails.progression.TrainRecipeRegistry.Cost(()->Items.IRON_INGOT,2)));
+        inv.clearContent();inv.setItem(0,new ItemStack(Items.IRON_INGOT,3));
+        require(!duplicate.canAfford(inv),"duplicate cost preview undercounts ingredient total");
+        require(com.snowyrails.progression.WorkbenchCrafting.tryCraft(inv,duplicate,false)==com.snowyrails.progression.WorkbenchCrafting.Result.MISSING_INGREDIENTS&&inv.getItem(0).getCount()==3,"duplicate costs underpaid or partially consumed");
+        succeedAndLog(helper,"workbenchRecipesPreserveCountsAndTaggedItems");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void workbenchCreativeAndProgressLifecycleStayReadOnlyOnFailure(GameTestHelper helper) {
+        Player player=helper.makeMockPlayer();var inv=player.getInventory();inv.clearContent();
+        var recipe=com.snowyrails.progression.TrainRecipeRegistry.byId("ammo_bullet");
+        for(int i=0;i<inv.items.size();i++)inv.setItem(i,new ItemStack(Items.DIAMOND,64));
+        require(com.snowyrails.progression.WorkbenchCrafting.tryCraft(inv,recipe,true)==com.snowyrails.progression.WorkbenchCrafting.Result.NO_SPACE,"creative output lost to full inventory");
+        inv.setItem(5,ItemStack.EMPTY);
+        require(com.snowyrails.progression.WorkbenchCrafting.tryCraft(inv,recipe,true)==com.snowyrails.progression.WorkbenchCrafting.Result.CRAFTED&&inv.getItem(5).getCount()==8,"creative craft wrongly needs ingredients");
+        require(inv.getItem(0).is(Items.DIAMOND)&&inv.getItem(0).getCount()==64,"creative craft consumed item");
+        com.snowyrails.client.ClientProgressionState.clear();
+        var data=new com.snowyrails.progression.ProgressionSavedData();data.markArmorPiece(2,0);
+        var packet=com.snowyrails.network.SyncProgressionS2CPacket.from(data);
+        com.snowyrails.client.ClientProgressionState.update(packet);long revision=com.snowyrails.client.ClientProgressionState.revision();
+        com.snowyrails.client.ClientProgressionState.update(packet);
+        require(com.snowyrails.client.ClientProgressionState.revision()==revision,"lifecycle re-sync of identical state rebuilds guide");
+        require(com.snowyrails.client.ClientProgressionState.getTierCount(2)==1,"lifecycle re-sync cleared progress");
+        data.markArmorPiece(2,1);com.snowyrails.client.ClientProgressionState.update(com.snowyrails.network.SyncProgressionS2CPacket.from(data));
+        require(com.snowyrails.client.ClientProgressionState.revision()>revision&&com.snowyrails.client.ClientProgressionState.getTierCount(2)==2,"real new piece didn't refresh state");
+        com.snowyrails.client.ClientProgressionState.clear();
+        succeedAndLog(helper,"workbenchCreativeAndProgressLifecycleStayReadOnlyOnFailure");
     }
 
     @GameTest(template="empty",timeoutTicks=100)

@@ -35,6 +35,6 @@ public class TrainWorkbenchMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        return player.isAlive() && !player.isRemoved();
+        return player.isAlive() && !player.isRemoved() && !player.isSpectator();
     }
 }

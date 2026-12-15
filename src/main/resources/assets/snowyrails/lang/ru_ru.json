@@ -838,5 +838,7 @@
   "guide.snowyrails.claimed": "получено командой",
   "guide.snowyrails.unclaimed": "ещё не получено",
   "hud.snowyrails.hint.reserve": "Резерв станции %s: %s + %s, обе руки пустые. Нужно пустых ячеек: %s.",
-  "hud.snowyrails.hint.reserve_claimed": "Резерв станции %s уже получен командой. Открыть ящик — без приседания."
+  "hud.snowyrails.hint.reserve_claimed": "Резерв станции %s уже получен командой. Открыть ящик — без приседания.",
+  "message.snowyrails.workbench.no_space": "Нет места для результата. Материалы не потрачены.",
+  "gui.snowyrails.workbench.btn_no_space": "НЕТ МЕСТА"
 }

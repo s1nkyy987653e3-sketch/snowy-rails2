@@ -47,14 +47,18 @@ public final class ProgressionManager {
         return overworld != null && ProgressionSavedData.get(overworld).getStage().isFinaleUnlocked();
     }
 
-    @SubscribeEvent
-    public static void onPlayerLogin(PlayerEvent.PlayerLoggedInEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) {
-            ServerLevel overworld = player.server.getLevel(Level.OVERWORLD);
-            if (overworld != null) {
-                ModNetwork.sendToPlayer(player, SyncProgressionS2CPacket.from(ProgressionSavedData.get(overworld)));
-            }
-        }
+    public static void syncPlayer(ServerPlayer player) {
+        ServerLevel overworld=player.server.getLevel(Level.OVERWORLD);
+        if(overworld!=null)ModNetwork.sendToPlayer(player,SyncProgressionS2CPacket.from(ProgressionSavedData.get(overworld)));
+    }
+    @SubscribeEvent public static void onPlayerLogin(PlayerEvent.PlayerLoggedInEvent event) {
+        if(event.getEntity() instanceof ServerPlayer player)syncPlayer(player);
+    }
+    @SubscribeEvent public static void onPlayerRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        if(event.getEntity() instanceof ServerPlayer player)syncPlayer(player);
+    }
+    @SubscribeEvent public static void onPlayerDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+        if(event.getEntity() instanceof ServerPlayer player)syncPlayer(player);
     }
 
     @SubscribeEvent

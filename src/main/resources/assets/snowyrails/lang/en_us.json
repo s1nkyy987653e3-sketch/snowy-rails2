@@ -838,5 +838,7 @@
   "guide.snowyrails.claimed": "already claimed by the team",
   "guide.snowyrails.unclaimed": "not claimed yet",
   "hud.snowyrails.hint.reserve": "Station %s reserve: %s + %s, both hands empty. Free slots needed: %s.",
-  "hud.snowyrails.hint.reserve_claimed": "Station %s reserve already claimed by team. Open storage without sneaking."
+  "hud.snowyrails.hint.reserve_claimed": "Station %s reserve already claimed by team. Open storage without sneaking.",
+  "message.snowyrails.workbench.no_space": "No room for the result. Ingredients were not consumed.",
+  "gui.snowyrails.workbench.btn_no_space": "NO ROOM"
 }

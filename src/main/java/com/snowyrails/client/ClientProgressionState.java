@@ -16,6 +16,10 @@ public final class ClientProgressionState {
     }
 
     public static void update(SyncProgressionS2CPacket pkt) {
+        if(stageLevel==Math.max(0,Math.min(3,pkt.stageLevel()))
+                &&tier2Mask==(pkt.tier2Mask()&ProgressionSavedData.FULL_SET_MASK)
+                &&tier3Mask==(pkt.tier3Mask()&ProgressionSavedData.FULL_SET_MASK)
+                &&tier4Mask==(pkt.tier4Mask()&ProgressionSavedData.FULL_SET_MASK))return;
         revision++;
         stageLevel = Math.max(0, Math.min(3, pkt.stageLevel()));
         tier2Mask = pkt.tier2Mask() & ProgressionSavedData.FULL_SET_MASK;

@@ -28,6 +28,20 @@ public final class JourneyStatusSync {
             ModNetwork.sendToPlayer(player,snapshot);LAST.put(player,snapshot);
         }
     }
+    public static void syncPlayer(ServerPlayer player){
+        var overworld=player.server.getLevel(Level.OVERWORLD);if(overworld==null)return;
+        var snapshot=SyncJourneyS2CPacket.from(RouteSavedData.get(overworld));
+        ModNetwork.sendToPlayer(player,snapshot);LAST.put(player,snapshot);
+    }
+    @SubscribeEvent public static void login(PlayerEvent.PlayerLoggedInEvent event){
+        if(event.getEntity() instanceof ServerPlayer player)syncPlayer(player);
+    }
+    @SubscribeEvent public static void respawn(PlayerEvent.PlayerRespawnEvent event){
+        if(event.getEntity() instanceof ServerPlayer player)syncPlayer(player);
+    }
+    @SubscribeEvent public static void dimension(PlayerEvent.PlayerChangedDimensionEvent event){
+        if(event.getEntity() instanceof ServerPlayer player)syncPlayer(player);
+    }
     @SubscribeEvent public static void logout(PlayerEvent.PlayerLoggedOutEvent event){
         if(event.getEntity() instanceof ServerPlayer player)LAST.remove(player);
     }
