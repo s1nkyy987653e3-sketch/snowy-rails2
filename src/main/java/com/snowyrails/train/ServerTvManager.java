@@ -146,6 +146,14 @@ public final class ServerTvManager {
         }
     }
 
+    /** Read-only replay gate: never loads chunks or restarts a powered-off device. */
+    public static boolean canReplay(ServerLevel level, BlockPos pos) {
+        if (!level.isLoaded(pos)) return false;
+        BlockState state = level.getBlockState(pos);
+        return state.getBlock() instanceof TrainTvBlock && state.getValue(TrainTvBlock.LIT)
+                && TrainPower.canUseDevice(level, pos);
+    }
+
     private static void syncActiveToPlayer(ServerPlayer player) {
         ServerLevel level = player.serverLevel();
         Map<BlockPos, TvEntry> dimMap = ACTIVE.get(level.dimension());
@@ -153,6 +161,8 @@ public final class ServerTvManager {
             return;
         }
         for (Map.Entry<BlockPos, TvEntry> e : dimMap.entrySet()) {
+            // Runtime broadcasts are not persisted playback. Never replay stale/unloaded devices.
+            if (!canReplay(level, e.getKey())) continue;
             ModNetwork.sendToPlayer(player, new TvStateS2CPacket(
                     e.getKey(), true, e.getValue().channelFile(), true
             ));
@@ -161,6 +171,13 @@ public final class ServerTvManager {
 
     @SubscribeEvent
     public static void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            syncActiveToPlayer(player);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onPlayerRespawn(PlayerEvent.PlayerRespawnEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             syncActiveToPlayer(player);
         }

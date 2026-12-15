@@ -200,15 +200,27 @@ public class SurvivorEntity extends PathfinderMob implements Merchant {
         return data;
     }
 
+    /** Server interaction and stale customer ownership use the same eligibility rule. */
+    public boolean canTradeWith(Player player) {
+        return this.isAlive() && player.isAlive() && !player.isRemoved() && !player.isSpectator()
+                && player.level() == this.level() && player.distanceToSqr(this) <= 64.0
+                && !player.getCapability(com.snowyrails.cold.PlayerColdProvider.PLAYER_COLD)
+                        .map(data -> data.isKnockedDown()).orElse(false);
+    }
+
     @Override
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
+        if (!player.isAlive() || player.isSpectator()
+                || player.getCapability(com.snowyrails.cold.PlayerColdProvider.PLAYER_COLD)
+                        .map(data -> data.isKnockedDown()).orElse(false)) {
+            return InteractionResult.PASS;
+        }
         if (hand != InteractionHand.MAIN_HAND) {
             return InteractionResult.PASS;
         }
         if (!this.level().isClientSide) {
-            if (isTrader() && this.isAlive()) {
-                if (this.tradingPlayer != null && (!this.tradingPlayer.isAlive()
-                        || this.tradingPlayer.distanceToSqr(this) > 64.0)) {
+            if (isTrader() && canTradeWith(player)) {
+                if (this.tradingPlayer != null && !canTradeWith(this.tradingPlayer)) {
                     this.tradingPlayer = null;
                 }
                 if (this.tradingPlayer == null) {
@@ -344,6 +356,15 @@ public class SurvivorEntity extends PathfinderMob implements Merchant {
 
     @Override public void aiStep() {
         super.aiStep();
+        if (!level().isClientSide && tradingPlayer != null && !canTradeWith(tradingPlayer)) {
+            Player previous = tradingPlayer;
+            tradingPlayer = null;
+            // Return vanilla merchant payment slots rather than leave a downed customer trading.
+            if (previous instanceof net.minecraft.server.level.ServerPlayer serverPlayer
+                    && serverPlayer.containerMenu instanceof net.minecraft.world.inventory.MerchantMenu) {
+                serverPlayer.closeContainer();
+            }
+        }
         if(isTrader()) {
             clearFire();setAirSupply(getMaxAirSupply());
             if(!level().isClientSide&&isAlive()&&getHealth()<getMaxHealth())setHealth(getMaxHealth());

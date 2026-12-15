@@ -143,6 +143,14 @@ public final class ServerRadioManager {
         }
     }
 
+    /** Read-only replay gate: never loads chunks or restarts a powered-off device. */
+    public static boolean canReplay(ServerLevel level, BlockPos pos) {
+        if (!level.isLoaded(pos)) return false;
+        BlockState state = level.getBlockState(pos);
+        return state.getBlock() instanceof TrainRadioBlock && state.getValue(TrainRadioBlock.LIT)
+                && TrainPower.canUseDevice(level, pos);
+    }
+
     private static void syncActiveToPlayer(ServerPlayer player) {
         ServerLevel level = player.serverLevel();
         Map<BlockPos, RadioEntry> dimMap = ACTIVE.get(level.dimension());
@@ -150,6 +158,8 @@ public final class ServerRadioManager {
             return;
         }
         for (Map.Entry<BlockPos, RadioEntry> e : dimMap.entrySet()) {
+            // Runtime broadcasts are not persisted playback. Never replay stale/unloaded devices.
+            if (!canReplay(level, e.getKey())) continue;
             RadioEntry entry = e.getValue();
             ModNetwork.sendToPlayer(player, new RadioStateS2CPacket(
                     e.getKey(), true, entry.builtinIndex(), entry.customFile(), true
@@ -159,6 +169,13 @@ public final class ServerRadioManager {
 
     @SubscribeEvent
     public static void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            syncActiveToPlayer(player);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onPlayerRespawn(PlayerEvent.PlayerRespawnEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             syncActiveToPlayer(player);
         }

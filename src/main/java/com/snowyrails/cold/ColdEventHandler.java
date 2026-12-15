@@ -499,6 +499,16 @@ public final class ColdEventHandler {
             UUID current = targetData.getActiveRescuer();
             if (current == null || current.equals(rescuer.getUUID()) || getValidRescuer(target, targetData) == null) {
                 if (!rescuer.getUUID().equals(current)) {
+                    // One rescuer cannot advance several downed teammates with alternating packets.
+                    for (ServerPlayer other : rescuer.serverLevel().players()) {
+                        if (other == target) continue;
+                        other.getCapability(PlayerColdProvider.PLAYER_COLD).ifPresent(otherData -> {
+                            if (rescuer.getUUID().equals(otherData.getActiveRescuer())) {
+                                otherData.resetRevive();
+                                syncPlayerToAll(other, otherData);
+                            }
+                        });
+                    }
                     targetData.setActiveRescuer(rescuer.getUUID());
                 }
                 targetData.setLastReviveInputTick(target.serverLevel().getGameTime());

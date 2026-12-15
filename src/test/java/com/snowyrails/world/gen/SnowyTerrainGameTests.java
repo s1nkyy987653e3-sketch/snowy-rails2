@@ -95,6 +95,65 @@ public class SnowyTerrainGameTests {
     }
 
     @GameTest(template="empty",timeoutTicks=100)
+    public static void reviveOwnershipCannotInheritAnotherHelpersProgress(GameTestHelper helper) {
+        var data=new com.snowyrails.cold.PlayerColdData();
+        var first=new java.util.UUID(1,1);var second=new java.util.UUID(2,2);
+        data.setActiveRescuer(first);data.setReviveProgressTicks(17);data.setLastReviveInputTick(100);
+        data.setActiveRescuer(first);
+        require(data.getReviveProgressTicks()==17&&data.getLastReviveInputTick()==100,"heartbeat reset ongoing rescue");
+        data.setActiveRescuer(second);
+        require(second.equals(data.getActiveRescuer())&&data.getReviveProgressTicks()==0&&data.getLastReviveInputTick()==0,"new helper inherited old progress/input");
+        data.setReviveProgressTicks(12);data.setLastReviveInputTick(105);data.setActiveRescuer(null);
+        require(data.getActiveRescuer()==null&&data.getReviveProgressTicks()==0&&data.getLastReviveInputTick()==0,"released ownership retained progress");
+        data.setActiveRescuer(first);data.setReviveProgressTicks(10);data.resetRevive();
+        require(data.getActiveRescuer()==null&&data.getReviveProgressTicks()==0,"explicit cancellation retained helper");
+        data.setActiveRescuer(first);data.setReviveProgressTicks(9);data.setLastReviveInputTick(111);
+        var saved=new CompoundTag();data.saveNBT(saved);data.loadNBT(saved);
+        require(data.getActiveRescuer()==null&&data.getReviveProgressTicks()==0&&data.getLastReviveInputTick()==0,"save reload retained live rescue session");
+        data.setActiveRescuer(second);data.setReviveProgressTicks(9);
+        var source=new com.snowyrails.cold.PlayerColdData();data.copyFrom(source,false);
+        require(data.getActiveRescuer()==null&&data.getReviveProgressTicks()==0,"clone retained stale rescue session");
+        succeedAndLog(helper,"reviveOwnershipCannotInheritAnotherHelpersProgress");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void mediaReplayRejectsUnlitRemovedAndUnloadedDevices(GameTestHelper helper) {
+        var level=helper.getLevel();var pos=helper.absolutePos(new BlockPos(1,3,1));
+        var radio=ModBlocks.TRAIN_RADIO.get().defaultBlockState();
+        var tv=ModBlocks.TRAIN_TV.get().defaultBlockState();
+        level.setBlock(pos,radio.setValue(BlockStateProperties.LIT,false),3);
+        require(!com.snowyrails.train.ServerRadioManager.canReplay(level,pos),"unlit radio replayed");
+        level.setBlock(pos,radio.setValue(BlockStateProperties.LIT,true),3);
+        require(com.snowyrails.train.ServerRadioManager.canReplay(level,pos),"lit outside-train radio did not replay");
+        require(!com.snowyrails.train.ServerTvManager.canReplay(level,pos),"radio mistaken for TV");
+        level.setBlock(pos,tv.setValue(BlockStateProperties.LIT,true),3);
+        require(com.snowyrails.train.ServerTvManager.canReplay(level,pos),"lit outside-train TV did not replay");
+        require(!com.snowyrails.train.ServerRadioManager.canReplay(level,pos),"TV mistaken for radio");
+        level.setBlock(pos,tv.setValue(BlockStateProperties.LIT,false),3);
+        require(!com.snowyrails.train.ServerTvManager.canReplay(level,pos),"unlit TV replayed");
+        level.setBlock(pos,Blocks.AIR.defaultBlockState(),3);
+        require(!com.snowyrails.train.ServerRadioManager.canReplay(level,pos)&&!com.snowyrails.train.ServerTvManager.canReplay(level,pos),"removed device replayed");
+        var far=new BlockPos(29000000,70,29000000);
+        require(!level.isLoaded(far),"far fixture already loaded");
+        require(!com.snowyrails.train.ServerRadioManager.canReplay(level,far)&&!com.snowyrails.train.ServerTvManager.canReplay(level,far)&&!level.isLoaded(far),"replay force-loaded a chunk");
+        succeedAndLog(helper,"mediaReplayRejectsUnlitRemovedAndUnloadedDevices");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void traderEligibilityRejectsDistantAndDeadCustomers(GameTestHelper helper) {
+        var trader=ModEntities.SURVIVOR.get().create(helper.getLevel());
+        require(trader!=null,"missing trader");
+        var pos=helper.absolutePos(new BlockPos(1,3,1));trader.moveTo(pos.getX(),pos.getY(),pos.getZ());
+        Player player=helper.makeMockPlayer();player.moveTo(pos.getX()+1,pos.getY(),pos.getZ());
+        require(trader.canTradeWith(player),"near living customer rejected");
+        player.moveTo(pos.getX()+9,pos.getY(),pos.getZ());
+        require(!trader.canTradeWith(player),"distant customer retained ownership");
+        player.moveTo(pos.getX()+1,pos.getY(),pos.getZ());player.setHealth(0);
+        require(!trader.canTradeWith(player),"dead customer retained ownership");
+        succeedAndLog(helper,"traderEligibilityRejectsDistantAndDeadCustomers");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
     public static void workbenchCraftingNeverConsumesOnCapacityFailure(GameTestHelper helper) {
         var inv=helper.makeMockPlayer().getInventory();inv.clearContent();
         var recipe=com.snowyrails.progression.TrainRecipeRegistry.byId("ammo_bullet");

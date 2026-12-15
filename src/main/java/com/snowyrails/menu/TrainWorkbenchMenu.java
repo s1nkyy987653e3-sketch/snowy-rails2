@@ -35,6 +35,8 @@ public class TrainWorkbenchMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        return player.isAlive() && !player.isRemoved() && !player.isSpectator();
+        return player.isAlive() && !player.isRemoved() && !player.isSpectator()
+                && !player.getCapability(com.snowyrails.cold.PlayerColdProvider.PLAYER_COLD)
+                        .map(data -> data.isKnockedDown()).orElse(false);
     }
 }

@@ -172,6 +172,11 @@ public class PlayerColdData {
     }
 
     public void setActiveRescuer(@Nullable UUID activeRescuer) {
+        if (!java.util.Objects.equals(this.activeRescuer, activeRescuer)) {
+            // A new helper must hold for the full interval; never inherit stale progress.
+            this.reviveProgressTicks = 0;
+            this.lastReviveInputTick = 0L;
+        }
         this.activeRescuer = activeRescuer;
     }
 
@@ -205,6 +210,7 @@ public class PlayerColdData {
     }
 
     public void copyFrom(PlayerColdData other, boolean wasDeath) {
+        resetRevive();
         this.receivedStarterGear = other.receivedStarterGear;
         if (wasDeath) {
             this.initialized = false;
@@ -235,6 +241,7 @@ public class PlayerColdData {
     }
 
     public void loadNBT(CompoundTag tag) {
+        resetRevive();
         if (tag.contains(TAG_MAX_COLD)) {
             this.maxColdTicks = Math.max(ColdConstants.TICKS_PER_SECOND, tag.getInt(TAG_MAX_COLD));
             this.coldTimerTicks = Math.max(0, Math.min(tag.getInt(TAG_COLD_TIMER), this.maxColdTicks));
