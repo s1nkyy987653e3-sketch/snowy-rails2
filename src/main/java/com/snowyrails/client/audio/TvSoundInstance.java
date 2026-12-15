@@ -37,8 +37,10 @@ public final class TvSoundInstance extends AbstractTickableSoundInstance {
     private static final int WARMUP_TICKS = 8;
 
     private final BlockPos tvPos;
+    private final net.minecraft.client.multiplayer.ClientLevel playbackLevel;
     @Nullable
     private final Path sidecar;
+    private volatile boolean disposed;
     private int ageTicks = 0;
     private float smoothedObstruction = 0.0F;
     private volatile float targetMuffling = 0.0F;
@@ -47,6 +49,7 @@ public final class TvSoundInstance extends AbstractTickableSoundInstance {
         super(sidecar != null ? ModSounds.TV_CUSTOM.get() : ModSounds.TV_STATIC.get(),
                 SoundSource.RECORDS, SoundInstance.createUnseededRandom());
         this.tvPos = tvPos.immutable();
+        this.playbackLevel = Minecraft.getInstance().level;
         this.sidecar = sidecar;
         this.looping = true;
         this.delay = 0;
@@ -60,6 +63,7 @@ public final class TvSoundInstance extends AbstractTickableSoundInstance {
     }
 
     public void stopNow() {
+        disposed = true;
         this.stop();
     }
 
@@ -76,12 +80,16 @@ public final class TvSoundInstance extends AbstractTickableSoundInstance {
     @Override
     public void tick() {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null || mc.player == null) {
-            this.stop();
+        if (mc.level == null || mc.player == null || mc.level != playbackLevel) {
+            this.stopNow();
             return;
         }
-        if (mc.level.isLoaded(tvPos) && !(mc.level.getBlockState(tvPos).getBlock() instanceof TrainTvBlock)) {
-            this.stop();
+        if (!mc.level.isLoaded(tvPos)) {
+            this.volume = 0.0F;
+            return;
+        }
+        if (!(mc.level.getBlockState(tvPos).getBlock() instanceof TrainTvBlock)) {
+            this.stopNow();
             return;
         }
 
@@ -126,7 +134,8 @@ public final class TvSoundInstance extends AbstractTickableSoundInstance {
                                                     boolean looping) {
         if (sidecar == null) {
             return super.getStream(soundBuffers, sound, looping)
-                    .thenApply(stream -> new FilteredRadioAudioStream(stream, () -> targetMuffling));
+                    .thenApply(stream -> new FilteredRadioAudioStream(
+                        com.snowyrails.audio.MediaResourceGate.accept(stream, () -> !disposed), () -> targetMuffling));
         }
         return CompletableFuture.supplyAsync(() -> {
             try {
@@ -135,7 +144,7 @@ public final class TvSoundInstance extends AbstractTickableSoundInstance {
                 SnowyRailsMod.LOGGER.warn("Failed to stream TV sound {}: {}", sidecar, ex.getMessage());
                 Minecraft mc = Minecraft.getInstance();
                 mc.execute(() -> {
-                    if (mc.player != null) {
+                    if (!disposed && mc.level == playbackLevel && mc.player != null) {
                         mc.player.displayClientMessage(
                                 Component.translatable("message.snowyrails.tv.audio_error",
                                                 sidecar.getFileName().toString())
@@ -149,6 +158,7 @@ public final class TvSoundInstance extends AbstractTickableSoundInstance {
         }, Util.backgroundExecutor()).thenCompose(stream -> stream != null
                 ? CompletableFuture.completedFuture(stream)
                 : super.getStream(soundBuffers, sound, looping))
-                .thenApply(stream -> new FilteredRadioAudioStream(stream, () -> targetMuffling));
+                .thenApply(stream -> new FilteredRadioAudioStream(
+                        com.snowyrails.audio.MediaResourceGate.accept(stream, () -> !disposed), () -> targetMuffling));
     }
 }

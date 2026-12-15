@@ -95,6 +95,44 @@ public class SnowyTerrainGameTests {
     }
 
     @GameTest(template="empty",timeoutTicks=100)
+    public static void mediaGenerationRejectsRetunedClosedAndQueuedCompletions(GameTestHelper helper) {
+        var session=new com.snowyrails.audio.MediaGeneration();
+        require(!session.isCurrent(0)&&!session.isCurrent(-1),"invalid ticket accepted");
+        long first=session.next();require(session.isCurrent(first),"first channel rejected");
+        var published=new ArrayList<String>();var queued=new ArrayList<Runnable>();
+        queued.add(()->{if(session.isCurrent(first))published.add("old");});
+        long second=session.next();require(!session.isCurrent(first)&&session.isCurrent(second),"retune retained old decoder");
+        queued.add(()->{if(session.isCurrent(second))published.add("new");});
+        queued.forEach(Runnable::run);
+        require(published.equals(java.util.List.of("new")),"queued obsolete preview replaced new channel");
+        queued.clear();queued.add(()->{if(session.isCurrent(second))published.add("after-close");});
+        session.close();session.close();queued.forEach(Runnable::run);
+        require(!session.isCurrent(second)&&session.next()==-1&&published.size()==1,"closed session reopened or published stale completion");
+        var nextWorld=new com.snowyrails.audio.MediaGeneration();
+        require(nextWorld.isCurrent(nextWorld.next())&&!session.isCurrent(first),"next world reused closed session");
+        succeedAndLog(helper,"mediaGenerationRejectsRetunedClosedAndQueuedCompletions");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void lateMediaResourcesCloseInsteadOfStartingStoppedPlayback(GameTestHelper helper) {
+        class Resource implements AutoCloseable {
+            int closes;boolean fail;
+            public void close() throws Exception {closes++;if(fail)throw new java.io.IOException("fixture");}
+        }
+        var live=new Resource();
+        require(com.snowyrails.audio.MediaResourceGate.accept(live,()->true)==live&&live.closes==0,"live stream closed before handoff");
+        var late=new Resource();boolean cancelled=false;
+        try {com.snowyrails.audio.MediaResourceGate.accept(late,()->false);}
+        catch(java.util.concurrent.CancellationException expected){cancelled=true;}
+        require(cancelled&&late.closes==1,"late stream leaked or played after stop");
+        var failedClose=new Resource();failedClose.fail=true;cancelled=false;
+        try {com.snowyrails.audio.MediaResourceGate.accept(failedClose,()->false);}
+        catch(java.util.concurrent.CancellationException expected){cancelled=expected.getSuppressed().length==1;}
+        require(cancelled&&failedClose.closes==1,"close failure hid cancellation or retried resource");
+        succeedAndLog(helper,"lateMediaResourcesCloseInsteadOfStartingStoppedPlayback");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
     public static void reviveOwnershipCannotInheritAnotherHelpersProgress(GameTestHelper helper) {
         var data=new com.snowyrails.cold.PlayerColdData();
         var first=new java.util.UUID(1,1);var second=new java.util.UUID(2,2);

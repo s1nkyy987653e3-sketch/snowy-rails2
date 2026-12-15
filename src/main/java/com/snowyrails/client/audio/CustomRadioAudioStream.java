@@ -102,7 +102,7 @@ public final class CustomRadioAudioStream implements AudioStream {
     }
 
     @Override
-    public ByteBuffer read(int capacity) throws IOException {
+    public synchronized ByteBuffer read(int capacity) throws IOException {
         int target = Math.max(2, capacity & ~1);
         ByteBuffer out = BufferUtils.createByteBuffer(target);
         if (closed) {
@@ -148,7 +148,7 @@ public final class CustomRadioAudioStream implements AudioStream {
     }
 
     @Override
-    public void close() throws IOException {
+    public synchronized void close() throws IOException {
         closed = true;
         if (currentSource != null) {
             RawSource src = currentSource;

@@ -350,6 +350,9 @@ public final class ClientRadioManager {
     }
 
     private static void startLocal(BlockPos pos, int builtinIdx, String customName, @Nullable Path customPath) {
+        ActiveRadio existing = ACTIVE.get(pos);
+        if (existing != null && !existing.instance().isStopped()
+                && existing.builtinIndex() == builtinIdx && existing.customFile().equals(customName)) return;
         stopLocal(pos);
         Minecraft mc = Minecraft.getInstance();
         SoundEvent event = customPath != null ? ModSounds.RADIO_CUSTOM.get() : builtinSound(builtinIdx);
@@ -363,6 +366,12 @@ public final class ClientRadioManager {
         if (prev != null) {
             prev.instance().stopNow();
             Minecraft.getInstance().getSoundManager().stop(prev.instance());
+        }
+    }
+
+    public static void pruneStopped() {
+        for (BlockPos pos : new ArrayList<>(ACTIVE.keySet())) {
+            if (ACTIVE.get(pos).instance().isStopped()) stopLocal(pos);
         }
     }
 

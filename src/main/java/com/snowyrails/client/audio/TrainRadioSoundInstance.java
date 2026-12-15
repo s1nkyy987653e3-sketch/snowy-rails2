@@ -37,8 +37,10 @@ public final class TrainRadioSoundInstance extends AbstractTickableSoundInstance
     private static final int WARMUP_TICKS = 12;
 
     private final BlockPos radioPos;
+    private final net.minecraft.client.multiplayer.ClientLevel playbackLevel;
     @Nullable
     private final Path customFile;
+    private volatile boolean disposed;
     private int ageTicks = 0;
     private float smoothedObstruction = 0.0F;
     // Written by the client tick thread and read while streaming on the sound thread.
@@ -47,6 +49,7 @@ public final class TrainRadioSoundInstance extends AbstractTickableSoundInstance
     public TrainRadioSoundInstance(BlockPos radioPos, SoundEvent event, @Nullable Path customFile) {
         super(event, SoundSource.RECORDS, SoundInstance.createUnseededRandom());
         this.radioPos = radioPos.immutable();
+        this.playbackLevel = Minecraft.getInstance().level;
         this.customFile = customFile;
         this.looping = true;
         this.delay = 0;
@@ -62,6 +65,7 @@ public final class TrainRadioSoundInstance extends AbstractTickableSoundInstance
     }
 
     public void stopNow() {
+        disposed = true;
         this.stop();
     }
 
@@ -78,12 +82,16 @@ public final class TrainRadioSoundInstance extends AbstractTickableSoundInstance
     @Override
     public void tick() {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null || mc.player == null) {
-            this.stop();
+        if (mc.level == null || mc.player == null || mc.level != playbackLevel) {
+            this.stopNow();
             return;
         }
-        if (mc.level.isLoaded(radioPos) && !(mc.level.getBlockState(radioPos).getBlock() instanceof TrainRadioBlock)) {
-            this.stop();
+        if (!mc.level.isLoaded(radioPos)) {
+            this.volume = 0.0F;
+            return;
+        }
+        if (!(mc.level.getBlockState(radioPos).getBlock() instanceof TrainRadioBlock)) {
+            this.stopNow();
             return;
         }
 
@@ -140,7 +148,7 @@ public final class TrainRadioSoundInstance extends AbstractTickableSoundInstance
                     SnowyRailsMod.LOGGER.warn("Failed to stream custom radio file {}: {}", customFile, ex.getMessage());
                     Minecraft mc = Minecraft.getInstance();
                     mc.execute(() -> {
-                        if (mc.player != null) {
+                        if (!disposed && mc.level == playbackLevel && mc.player != null) {
                             mc.player.displayClientMessage(
                                     Component.translatable("message.snowyrails.radio.load_error",
                                                     customFile.getFileName().toString())
@@ -155,6 +163,7 @@ public final class TrainRadioSoundInstance extends AbstractTickableSoundInstance
                     ? CompletableFuture.completedFuture(stream)
                     : super.getStream(soundBuffers, sound, looping));
         }
-        return raw.thenApply(stream -> new FilteredRadioAudioStream(stream, () -> targetMuffling));
+        return raw.thenApply(stream -> new FilteredRadioAudioStream(
+                        com.snowyrails.audio.MediaResourceGate.accept(stream, () -> !disposed), () -> targetMuffling));
     }
 }

@@ -8,7 +8,8 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.Future;
+import com.snowyrails.audio.MediaGeneration;
 
 /**
  * Per-TV runtime state on the client: the current channel asset, when it was switched
@@ -28,7 +29,8 @@ public final class TvScreenState {
     private static final Map<String, TvChannelAsset> CACHE = new HashMap<>();
 
     private final TvScreenTexture texture = new TvScreenTexture();
-    private final AtomicBoolean decodeQueued = new AtomicBoolean(false);
+    private final MediaGeneration generation = new MediaGeneration();
+    private Future<?> decodeTask;
 
     private Path channelFile;
     private String channelKey = "";
@@ -78,14 +80,17 @@ public final class TvScreenState {
         channelSwitchUntilMs = nowMs + TvEffectMath.CHANNEL_SWITCH_TICKS * 50L;
         lastGifFrame = null;
         lastGifIndex = -1;
-        if (normalized == null || same) {
-            return;
-        }
+        if (same) return;
+        long ticket = generation.next();
+        if (decodeTask != null) decodeTask.cancel(true);
+        asset = null;
+        channelKey = "";
+        if (normalized == null || ticket < 0) return;
         channelKey = TvChannelList.cacheKey(normalized);
         channelStartedMs = nowMs;
         asset = cached(channelKey);
         if (asset == null) {
-            queueDecode(normalized, channelKey);
+            queueDecode(normalized, channelKey, ticket);
         }
     }
 
@@ -96,43 +101,56 @@ public final class TvScreenState {
         }
     }
 
-    private void queueDecode(Path file, String key) {
-        if (!decodeQueued.compareAndSet(false, true)) {
-            return;
-        }
-        DECODER.submit(() -> {
+    private void queueDecode(Path file, String key, long ticket) {
+        decodeTask = DECODER.submit(() -> {
+            if (!generation.isCurrent(ticket)) return;
             try {
-                TvChannelAsset loaded = TvChannelAsset.load(file, preview -> {
-                    if (key.equals(channelKey) && file.equals(channelFile)) {
-                        asset = preview;
-                    }
-                });
-                synchronized (CACHE) {
-                    // Keep the cache small: a dozen channels is far more than a train TV needs.
-                    if (CACHE.size() > 12) {
-                        CACHE.clear();
-                    }
-                    CACHE.put(key, loaded);
-                }
-                if (key.equals(channelKey) && file.equals(channelFile)) {
-                    asset = loaded;
-                    if (!loaded.isReady()) {
-                        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
-                        mc.execute(() -> {
-                            if (mc.player != null) {
-                                mc.player.displayClientMessage(net.minecraft.network.chat.Component.literal(
-                                        "[TV] " + file.getFileName() + ": " + loaded.error())
-                                        .withStyle(net.minecraft.ChatFormatting.YELLOW), false);
-                            }
-                        });
-                    }
-                }
+                TvChannelAsset loaded = TvChannelAsset.load(file, preview ->
+                        publish(file, key, ticket, preview, false));
+                publish(file, key, ticket, loaded, true);
             } catch (Throwable t) {
-                SnowyRailsMod.LOGGER.warn("TV channel {} failed: {}", file.getFileName(), t.toString());
-            } finally {
-                decodeQueued.set(false);
+                if (generation.isCurrent(ticket))
+                    SnowyRailsMod.LOGGER.warn("TV channel {} failed: {}", file.getFileName(), t.toString());
             }
         });
+    }
+
+    private void publish(Path file, String key, long ticket, TvChannelAsset loaded, boolean complete) {
+        if (!generation.isCurrent(ticket)) return;
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        mc.execute(() -> {
+            // Check again on the client thread: tuning/unloading may happen while queued.
+            if (!generation.isCurrent(ticket)) return;
+            asset = loaded;
+            if (complete) {
+                synchronized (CACHE) {
+                    if (CACHE.size() >= 12) CACHE.clear();
+                    CACHE.put(key, loaded);
+                }
+                if (!loaded.isReady() && mc.player != null) {
+                    mc.player.displayClientMessage(net.minecraft.network.chat.Component.literal(
+                            "[TV] " + file.getFileName() + ": " + loaded.error())
+                            .withStyle(net.minecraft.ChatFormatting.YELLOW), false);
+                }
+            }
+        });
+    }
+
+    /** Called on client thread when switched off, replaced or its world is unloaded. */
+    public void close() {
+        generation.close();
+        if (decodeTask != null) decodeTask.cancel(true);
+        decodeTask = null;
+        asset = null;
+        channelFile = null;
+        channelKey = "";
+        lastGifFrame = null;
+        lastGifIndex = -1;
+        texture.close();
+    }
+
+    public static void clearSessionCache() {
+        synchronized (CACHE) { CACHE.clear(); }
     }
 
     public void powerOn(long nowMs) {

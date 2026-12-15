@@ -130,6 +130,8 @@ jobs:
       - name: Audit fuel and ammunition scenarios (not client acceptance)
         run: python3 tests/test-fuel-ammo-budget.py
 
+      - name: Check client media session and asynchronous cleanup
+        run: python3 tests/test-media-lifecycle.py
       - name: Check co-op rescue, trade ownership and media replay safety
         run: python3 tests/test-coop-actions.py
       - name: Check transactional workbench and lifecycle resynchronization
@@ -286,7 +288,9 @@ jobs:
                       workbenchCreativeAndProgressLifecycleStayReadOnlyOnFailure \
                       reviveOwnershipCannotInheritAnotherHelpersProgress \
                       mediaReplayRejectsUnlitRemovedAndUnloadedDevices \
-                      traderEligibilityRejectsDistantAndDeadCustomers; do
+                      traderEligibilityRejectsDistantAndDeadCustomers \
+                      mediaGenerationRejectsRetunedClosedAndQueuedCompletions \
+                      lateMediaResourcesCloseInsteadOfStartingStoppedPlayback; do
             if ! grep -Fq "SNOWYRAILS_GAME_TEST_PASS $test" "$LOG"; then
               echo "::error::Missing successful GameTest: $test"
               exit 1

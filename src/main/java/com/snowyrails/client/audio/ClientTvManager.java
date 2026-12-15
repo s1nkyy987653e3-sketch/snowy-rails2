@@ -314,7 +314,7 @@ public final class ClientTvManager {
                 prev.sound().stopNow();
                 Minecraft.getInstance().getSoundManager().stop(prev.sound());
             }
-            prev.screen().texture().close();
+            prev.screen().close();
         }
         if (notifyServer) {
             ModNetwork.sendToServer(new TvActionC2SPacket(pos, false, true, ""));
@@ -323,6 +323,15 @@ public final class ClientTvManager {
 
     public static void stopLocal(BlockPos pos) {
         turnOffLocal(pos, false);
+    }
+
+    public static void pruneRemoved() {
+        var level = Minecraft.getInstance().level;
+        if (level == null) return;
+        for (BlockPos pos : new ArrayList<>(ACTIVE.keySet())) {
+            if (level.isLoaded(pos) && !(level.getBlockState(pos).getBlock()
+                    instanceof com.snowyrails.block.TrainTvBlock)) stopLocal(pos);
+        }
     }
 
     public static void stopAllLocal() {
@@ -369,6 +378,9 @@ public final class ClientTvManager {
             startLocal(pos, local);
             return;
         }
+        ActiveTv existing = ACTIVE.get(pos);
+        if (existing != null && existing.screen().channelFile() == null
+                && (existing.sound() == null || !existing.sound().isStopped())) return;
         startSnow(pos, now);
         Minecraft mc = Minecraft.getInstance();
         if (!msg.silent() && mc.player != null) {
