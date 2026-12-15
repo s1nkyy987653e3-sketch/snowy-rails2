@@ -40,3 +40,18 @@ world generation, protected house or protocol26. One release/JAR for whole batch
 
 Local Python suite passed; three standalone Java checks skipped without javac.
 CI compilation, Forge tests, JAR validation/publication pending at this entry.
+
+## Verified publication
+
+Gameplay commit67a0aa9; CI49475897661 succeeded: Java17build,83headless Forge
+GameTests(78terrain/state +5campfire/beacon), required success markers, JAR
+validation and publication. Release v0.44.3-build.349-67a0aa9, one gameplay JAR:
+https://github.com/s1nkyy987653e3-sketch/snowy-rails2/releases/download/v0.44.3-build.349-67a0aa9/snowyrails-1.20.1-0.44.3.jar
+This supersedes pending-CI status above, not the graphical/audio acceptance limits.
+
+Optional next graphical acceptance: start radio/TV, leave the world and enter
+another without restarting Minecraft; old audio/picture must not follow. In the
+original world tune several channels quickly then switch off; no delayed old
+picture/error message should return. This is a proposed check, not a recorded
+result or prerequisite for further server-side work. Back up first; all co-op
+clients/server use0.44.3. Protocol remains26.
