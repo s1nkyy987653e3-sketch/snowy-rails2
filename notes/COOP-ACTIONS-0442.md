@@ -39,3 +39,18 @@ Full Java compilation, headless Forge tests and release require CI confirmation.
 No recipes, prices, route flags, world generation, protected house or protocol26
 changes. One gameplay build for this entire package. Back up before updating;
 all players should use the same version.
+
+## Verified publication
+
+Gameplay commit d9ea85d; CI49457604962 succeeded: Java17 compilation/JAR build,
+headless Forge81tests and required markers, JAR verification and release upload.
+Release v0.44.2-build.346-d9ea85d contains one gameplay artifact:
+https://github.com/s1nkyy987653e3-sketch/snowy-rails2/releases/download/v0.44.2-build.346-d9ea85d/snowyrails-1.20.1-0.44.2.jar
+This supersedes the pre-CI status above, not the client acceptance limits.
+
+Optional later two-client acceptance (not performed here): knock one player down,
+hold rescue, change helper and verify full fresh hold; stop/release and verify
+reset; confirm opened workbench cannot craft while down; verify a disconnected/
+distant customer does not permanently reserve trader; respawn near an active radio
+and confirm shared playback without restarting an off TV. No need to reset a save
+or rebuild a house for these checks. Keep backup before upgrading.
