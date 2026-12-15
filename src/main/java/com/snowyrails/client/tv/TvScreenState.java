@@ -26,7 +26,8 @@ public final class TvScreenState {
     });
 
     /** Decoded channels shared by all TVs in the session (file -> asset). */
-    private static final Map<String, TvChannelAsset> CACHE = new HashMap<>();
+    private static final com.snowyrails.audio.WeightedMediaCache<String,TvChannelAsset> CACHE =
+            new com.snowyrails.audio.WeightedMediaCache<>(12,64L*1024*1024,TvChannelAsset::decodedBytes);
 
     private final TvScreenTexture texture = new TvScreenTexture();
     private final MediaGeneration generation = new MediaGeneration();
@@ -124,7 +125,6 @@ public final class TvScreenState {
             asset = loaded;
             if (complete) {
                 synchronized (CACHE) {
-                    if (CACHE.size() >= 12) CACHE.clear();
                     CACHE.put(key, loaded);
                 }
                 if (!loaded.isReady() && mc.player != null) {

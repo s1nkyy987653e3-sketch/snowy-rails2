@@ -40,12 +40,12 @@ public final class TvChannelList {
     }
 
     public List<Channel> channels() {
-        return channels;
+        return java.util.List.copyOf(channels);
     }
 
     /** Files the player dropped in that the tube cannot show. */
     public List<String> rejected() {
-        return rejected;
+        return java.util.List.copyOf(rejected);
     }
 
     public static TvChannelList scan(Path dir) {
@@ -66,11 +66,16 @@ public final class TvChannelList {
             SnowyRailsMod.LOGGER.warn("Could not scan TV folder {}: {}", dir, ex.getMessage());
             return list;
         }
-        files.sort(Comparator.comparing(p -> p.getFileName().toString().toLowerCase(Locale.ROOT)));
+        files.sort(Comparator.comparing((Path p) -> p.getFileName().toString().toLowerCase(Locale.ROOT))
+                .thenComparing(p -> p.getFileName().toString()));
 
         List<Path> videos = new ArrayList<>();
         List<Path> audios = new ArrayList<>();
         for (Path p : files) {
+            String name=p.getFileName().toString();
+            if(!com.snowyrails.network.RadioActionC2SPacket.sanitizeFileName(name).equals(name)) {
+                list.rejected.add(name);continue;
+            }
             String ext = extension(p);
             if (VIDEO_EXT.contains(ext)) {
                 videos.add(p);

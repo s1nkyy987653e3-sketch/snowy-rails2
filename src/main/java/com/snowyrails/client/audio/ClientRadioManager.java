@@ -145,7 +145,9 @@ public final class ClientRadioManager {
             List<Path> found = new ArrayList<>();
             List<String> unsupported = new ArrayList<>();
             try (Stream<Path> stream = Files.list(dir)) {
-                stream.filter(Files::isRegularFile).forEach(p -> {
+                stream.filter(Files::isRegularFile)
+                        .filter(p -> RadioActionC2SPacket.sanitizeFileName(p.getFileName().toString()).equals(p.getFileName().toString()))
+                        .forEach(p -> {
                     String name = p.getFileName().toString();
                     String lower = name.toLowerCase(Locale.ROOT);
                     if (lower.endsWith(".ogg") || lower.endsWith(".oga") || lower.endsWith(".wav")) {

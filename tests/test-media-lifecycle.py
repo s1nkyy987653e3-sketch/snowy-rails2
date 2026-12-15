@@ -3,7 +3,7 @@ r=Path('src/main/java/com/snowyrails')
 life=(r/'client/audio/ClientMediaLifecycle.java').read_text()
 for token in ['value = Dist.CLIENT','instanceof ClientLevel','ClientRadioManager.stopAllLocal()','ClientTvManager.stopAllLocal()','TvScreenState.clearSessionCache()','ClientRadioManager.pruneStopped()','ClientTvManager.pruneRemoved()']:assert token in life,token
 screen=(r/'client/tv/TvScreenState.java').read_text()
-for token in ['MediaGeneration generation','generation.next()','decodeTask.cancel(true)','asset = null','channelKey = ""','mc.execute(() ->','generation.close()','texture.close()','CACHE.size() >= 12']:
+for token in ['MediaGeneration generation','generation.next()','decodeTask.cancel(true)','asset = null','channelKey = ""','mc.execute(() ->','generation.close()','texture.close()','WeightedMediaCache<>(12,64L*1024*1024']:
  assert token in screen,token
 assert screen.count('generation.isCurrent(ticket)')>=3
 assert 'decodeQueued' not in screen

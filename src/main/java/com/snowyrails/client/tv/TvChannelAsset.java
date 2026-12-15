@@ -48,6 +48,7 @@ public final class TvChannelAsset {
     public static final double VIDEO_FPS = 6.0;
     /** Only the first minute of a clip is decoded (360 frames at {@link #VIDEO_FPS}). */
     public static final int MAX_VIDEO_SECONDS = 60;
+    public static final int MAX_VIDEO_SOURCE_FRAMES = MAX_VIDEO_SECONDS * 240;
 
     private final Path file;
     private final Kind kind;
@@ -127,6 +128,22 @@ public final class TvChannelAsset {
         delaysMs.add(Math.max(20, delayMs));
     }
 
+    /** Pixel payload only; excludes decoder working memory and active screens. */
+    public synchronized long decodedBytes() {
+        long bytes=0;for(int[] frame:frames)bytes+=(long)frame.length*Integer.BYTES;
+        return bytes;
+    }
+    public static final int MAX_IMAGE_SIDE=4096;
+    public static final long MAX_IMAGE_PIXELS=8L*1024*1024;
+    public static final long MAX_FILE_BYTES=256L*1024*1024;
+    private static void checkDimensions(int width,int height) throws IOException {
+        if(width<1||height<1||width>MAX_IMAGE_SIDE||height>MAX_IMAGE_SIDE||(long)width*height>MAX_IMAGE_PIXELS)
+            throw new IOException("Media dimensions exceed4096side/8Mpixel limit: "+width+"x"+height);
+    }
+    private static void checkCancelled() throws java.io.InterruptedIOException {
+        if(Thread.currentThread().isInterrupted())throw new java.io.InterruptedIOException("TV decode cancelled");
+    }
+
     public String displayName() {
         return TvChannelList.prettyName(file.getFileName().toString());
     }
@@ -141,6 +158,8 @@ public final class TvChannelAsset {
     public static TvChannelAsset load(Path file, Consumer<TvChannelAsset> preview) {
         String lower = file.getFileName().toString().toLowerCase(Locale.ROOT);
         try {
+            checkCancelled();
+            if(java.nio.file.Files.size(file)>MAX_FILE_BYTES)throw new IOException("TV media file exceeds256MiB");
             if (lower.endsWith(".gif")) {
                 return loadGif(file);
             }
@@ -151,6 +170,8 @@ public final class TvChannelAsset {
                 return loadVideo(file, preview);
             }
             return new TvChannelAsset(file, Kind.STILL, "unsupported file type");
+        } catch (java.io.InterruptedIOException cancelled) {
+            throw new java.util.concurrent.CancellationException(cancelled.getMessage());
         } catch (Throwable t) {
             SnowyRailsMod.LOGGER.warn("TV channel {} could not be decoded: {}", file.getFileName(), t.toString());
             return new TvChannelAsset(file, Kind.STILL, t.getMessage() == null ? t.toString() : t.getMessage());
@@ -158,13 +179,21 @@ public final class TvChannelAsset {
     }
 
     private static TvChannelAsset loadStill(Path file) throws IOException {
-        BufferedImage img = ImageIO.read(file.toFile());
-        if (img == null) {
-            throw new IOException("not a readable PNG/JPEG");
+        try(ImageInputStream in=ImageIO.createImageInputStream(file.toFile())) {
+            if(in==null)throw new IOException("Unreadable image");
+            Iterator<ImageReader> readers=ImageIO.getImageReaders(in);
+            if(!readers.hasNext())throw new IOException("not a readable PNG/JPEG");
+            ImageReader reader=readers.next();
+            try {
+                reader.setInput(in,true,true);
+                checkDimensions(reader.getWidth(0),reader.getHeight(0));
+                checkCancelled();
+                BufferedImage image=reader.read(0);
+                checkCancelled();
+                TvChannelAsset asset=new TvChannelAsset(file,Kind.STILL,null);
+                asset.addFrame(toScreen(image),1000);return asset;
+            } finally {reader.dispose();}
         }
-        TvChannelAsset asset = new TvChannelAsset(file, Kind.STILL, null);
-        asset.addFrame(toScreen(img), 1000);
-        return asset;
     }
 
     private static TvChannelAsset loadGif(Path file) throws IOException {
@@ -177,13 +206,25 @@ public final class TvChannelAsset {
             ImageReader reader = readers.next();
             try {
                 reader.setInput(in, false, false);
-                int count = Math.min(MAX_FRAMES, Math.max(1, reader.getNumImages(true)));
                 int canvasW = Math.max(1, reader.getWidth(0));
                 int canvasH = Math.max(1, reader.getHeight(0));
+                IIOMetadata streamMeta=reader.getStreamMetadata();
+                if(streamMeta!=null) {
+                    var root=(IIOMetadataNode)streamMeta.getAsTree("javax_imageio_gif_stream_1.0");
+                    var logical=child(root,"LogicalScreenDescriptor");
+                    if(logical!=null){canvasW=intAttr(logical,"logicalScreenWidth");canvasH=intAttr(logical,"logicalScreenHeight");}
+                }
+                checkDimensions(canvasW,canvasH);
                 BufferedImage canvas = new BufferedImage(canvasW, canvasH, BufferedImage.TYPE_INT_ARGB);
                 Graphics2D g = canvas.createGraphics();
-                for (int i = 0; i < count; i++) {
-                    BufferedImage frame = reader.read(i);
+                try {
+                for (int i = 0; i < MAX_FRAMES; i++) {
+                    checkCancelled();
+                    BufferedImage frame;
+                    try {
+                        checkDimensions(reader.getWidth(i),reader.getHeight(i));
+                        frame=reader.read(i);
+                    } catch(IndexOutOfBoundsException end) {break;}
                     int delay = gifDelayMs(reader, i);
                     int offX = 0, offY = 0, disposal = 0;
                     IIOMetadataNode root = gifRoot(reader, i);
@@ -213,7 +254,7 @@ public final class TvChannelAsset {
                         g = canvas.createGraphics();
                     }
                 }
-                g.dispose();
+                } finally {g.dispose();}
             } finally {
                 reader.dispose();
             }
@@ -309,7 +350,8 @@ public final class TvChannelAsset {
             double firstTimestamp = Double.NaN;
             // Decode in a single forward pass. Re-seeking each sample re-decodes
             // the entire GOP and may throw at EOF, discarding the whole clip.
-            while (good < maxFrames) {
+            for(int sourceFrames=0;good<maxFrames&&sourceFrames<MAX_VIDEO_SOURCE_FRAMES;sourceFrames++) {
+                checkCancelled();
                 long workStart = System.nanoTime();
                 PictureWithMetadata decoded;
                 try {
@@ -325,6 +367,7 @@ public final class TvChannelAsset {
                 if (decoded == null) {
                     break;
                 }
+                if(!Double.isFinite(decoded.getTimestamp()))throw new IOException("Nonfinite MP4 timestamp");
                 if (Double.isNaN(firstTimestamp)) {
                     firstTimestamp = decoded.getTimestamp();
                 }
@@ -333,6 +376,7 @@ public final class TvChannelAsset {
                     break;
                 }
                 if (time + 0.0001 >= nextSample) {
+                    checkDimensions(decoded.getPicture().getWidth(),decoded.getPicture().getHeight());
                     asset.addFrame(videoToScreen(decoded.getPicture().cropped()), delayMs);
                     good++;
                     nextSample = time + 1.0 / VIDEO_FPS;
@@ -347,7 +391,7 @@ public final class TvChannelAsset {
                     Thread.sleep(pauseMs);
                 } catch (InterruptedException ex) {
                     Thread.currentThread().interrupt();
-                    break;
+                    throw new java.io.InterruptedIOException("TV decode cancelled");
                 }
             }
             if (good == 0) {

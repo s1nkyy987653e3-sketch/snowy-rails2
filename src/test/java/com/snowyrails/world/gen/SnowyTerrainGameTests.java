@@ -95,6 +95,93 @@ public class SnowyTerrainGameTests {
     }
 
     @GameTest(template="empty",timeoutTicks=100)
+    public static void mediaCacheEvictsByBytesAndRecentlyUsedOrder(GameTestHelper helper) {
+        var cache=new com.snowyrails.audio.WeightedMediaCache<String,byte[]>(3,10,a->a.length);
+        cache.put("a",new byte[4]);cache.put("b",new byte[4]);cache.get("a");cache.put("c",new byte[4]);
+        require(cache.get("b")==null&&cache.get("a")!=null&&cache.get("c")!=null&&cache.bytes()==8,"byte cap/LRU eviction failed");
+        cache.put("a",new byte[2]);require(cache.bytes()==6,"replacement double-counted payload");
+        cache.put("huge",new byte[11]);require(cache.get("huge")==null&&cache.bytes()==6,"oversize entry evicted valid cache or exceeded budget");
+        cache.clear();cache.clear();require(cache.bytes()==0&&cache.size()==0,"clear retained cached payload");
+        succeedAndLog(helper,"mediaCacheEvictsByBytesAndRecentlyUsedOrder");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void mediaCacheBoundsEntryCountAndOverflowWeights(GameTestHelper helper) {
+        var cache=new com.snowyrails.audio.WeightedMediaCache<String,Long>(2,Long.MAX_VALUE,a->a);
+        cache.put("a",Long.MAX_VALUE-5);cache.put("b",10L);
+        require(cache.get("a")==null&&cache.bytes()==10,"cache sum overflowed");
+        cache.put("c",0L);cache.put("d",0L);
+        require(cache.size()==2&&cache.get("b")==null,"zero-byte entries bypassed count limit");
+        cache.put("bad",-1L);require(cache.get("bad")==null&&cache.size()==2,"negative weight bypassed bounds");
+        succeedAndLog(helper,"mediaCacheBoundsEntryCountAndOverflowWeights");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void realPngDecodeScalesAndRejectsOversizedHeader(GameTestHelper helper) throws Exception {
+        var dir=java.nio.file.Files.createTempDirectory("snowy-png");var file=dir.resolve("tiny.png");
+        try {
+            var image=new java.awt.image.BufferedImage(4,4,java.awt.image.BufferedImage.TYPE_INT_ARGB);
+            for(int y=0;y<4;y++)for(int x=0;x<4;x++)image.setRGB(x,y,0xffaa3300);
+            javax.imageio.ImageIO.write(image,"png",file.toFile());
+            var asset=com.snowyrails.client.tv.TvChannelAsset.load(file);
+            require(asset.isReady()&&asset.frameCount()==1&&asset.frame(0)[0]==0xffaa3300&&asset.decodedBytes()==128L*96*4,"real PNG scale/payload changed");
+            byte[] bytes=java.nio.file.Files.readAllBytes(file);
+            java.nio.ByteBuffer.wrap(bytes).putInt(16,5000);var crc=new java.util.zip.CRC32();crc.update(bytes,12,17);java.nio.ByteBuffer.wrap(bytes).putInt(29,(int)crc.getValue());
+            java.nio.file.Files.write(file,bytes);
+            var rejected=com.snowyrails.client.tv.TvChannelAsset.load(file);
+            require(!rejected.isReady()&&rejected.error()!=null&&rejected.error().contains("dimensions"),"oversize PNG header not rejected before pixel decode");
+        } finally {java.nio.file.Files.deleteIfExists(file);java.nio.file.Files.deleteIfExists(dir);}
+        succeedAndLog(helper,"realPngDecodeScalesAndRejectsOversizedHeader");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void realGifDecodeKeepsFramesLoopAndPayload(GameTestHelper helper) throws Exception {
+        var dir=java.nio.file.Files.createTempDirectory("snowy-gif");var file=dir.resolve("loop.gif");
+        try {
+            var writer=javax.imageio.ImageIO.getImageWritersByFormatName("gif").next();
+            try(var output=javax.imageio.ImageIO.createImageOutputStream(file.toFile())) {
+                writer.setOutput(output);writer.prepareWriteSequence(null);
+                for(int color:new int[]{0xffff0000,0xff0000ff}) {
+                    var image=new java.awt.image.BufferedImage(4,4,java.awt.image.BufferedImage.TYPE_INT_RGB);
+                    for(int y=0;y<4;y++)for(int x=0;x<4;x++)image.setRGB(x,y,color);
+                    writer.writeToSequence(new javax.imageio.IIOImage(image,null,null),null);
+                }
+                writer.endWriteSequence();
+            } finally {writer.dispose();}
+            var asset=com.snowyrails.client.tv.TvChannelAsset.load(file);
+            require(asset.isReady()&&asset.frameCount()==2&&asset.kind()==com.snowyrails.client.tv.TvChannelAsset.Kind.GIF,"real two-frame GIF failed");
+            require(asset.frame(0)[0]!=asset.frame(1)[0]&&asset.frameAt(asset.totalDurationMs())==0&&asset.decodedBytes()==2L*128*96*4,"GIF frame/loop/weight changed");
+        } finally {java.nio.file.Files.deleteIfExists(file);java.nio.file.Files.deleteIfExists(dir);}
+        succeedAndLog(helper,"realGifDecodeKeepsFramesLoopAndPayload");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void interruptedMediaDecodeDoesNotPublishPartialSuccess(GameTestHelper helper) throws Exception {
+        var file=java.nio.file.Files.createTempFile("snowy-interrupt",".png");boolean cancelled=false;
+        try {
+            Thread.currentThread().interrupt();
+            try {com.snowyrails.client.tv.TvChannelAsset.load(file);}catch(java.util.concurrent.CancellationException expected){cancelled=true;}
+            require(cancelled,"cancelled decoder returned a successful asset");
+        } finally {Thread.interrupted();java.nio.file.Files.deleteIfExists(file);}
+        succeedAndLog(helper,"interruptedMediaDecodeDoesNotPublishPartialSuccess");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void mediaNamesAndChannelListsStayShareableAndImmutable(GameTestHelper helper) throws Exception {
+        require(com.snowyrails.network.RadioActionC2SPacket.sanitizeFileName("C:\\folder\\песня.ogg").equals("песня.ogg"),"Cyrillic basename changed");
+        for(String bad:new String[]{"bad\nfile.ogg","bad\tfile.wav","..","x".repeat(161)})require(com.snowyrails.network.RadioActionC2SPacket.sanitizeFileName(bad).isEmpty(),"unshareable/control filename accepted");
+        var dir=java.nio.file.Files.createTempDirectory("snowy-channels");
+        try {
+            java.nio.file.Files.write(dir.resolve("a.png"),new byte[0]);java.nio.file.Files.write(dir.resolve("a.wav"),new byte[0]);
+            var list=com.snowyrails.client.tv.TvChannelList.scan(dir);
+            require(list.channels().size()==1&&list.channels().get(0).audio()!=null,"sidecar became standalone channel or pairing failed");
+            boolean immutable=false;try{list.channels().clear();}catch(UnsupportedOperationException expected){immutable=true;}
+            require(immutable&&list.channels().size()==1,"caller mutated shared channel discovery");
+        } finally {try(var paths=java.nio.file.Files.list(dir)){for(var path:paths.toList())java.nio.file.Files.delete(path);}java.nio.file.Files.delete(dir);}
+        succeedAndLog(helper,"mediaNamesAndChannelListsStayShareableAndImmutable");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
     public static void traderReloadPreservesOffersUsesAndRestockClock(GameTestHelper helper) {
         var trader=ModEntities.SURVIVOR.get().create(helper.getLevel());require(trader!=null,"missing trader");
         trader.setRole(com.snowyrails.entity.SurvivorEntity.ROLE_STATION_TRADER);var offers=trader.getOffers();offers.get(0).increaseUses();offers.get(0).increaseUses();

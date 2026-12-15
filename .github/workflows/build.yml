@@ -130,6 +130,8 @@ jobs:
       - name: Audit fuel and ammunition scenarios (not client acceptance)
         run: python3 tests/test-fuel-ammo-budget.py
 
+      - name: Check bounded media decoding and payload cache
+        run: python3 tests/test-media-bounds.py
       - name: Check trading reload, refuel authorization and weapon world cleanup
         run: python3 tests/test-trading-refuel-lifecycle.py
       - name: Check player/world transition and delayed consumable invariants
@@ -324,7 +326,13 @@ jobs:
                       traderReloadAndRoleMigrationClearTransientCustomers \
                       fireboxEligibilityUsesAuthoredShipSpaceBounds \
                       fuelBatchPreservesExistingPartialPolicyAndCreativeCosts \
-                      rejectedFuelLoadingDoesNotConsumeOrMutateSavedData; do
+                      rejectedFuelLoadingDoesNotConsumeOrMutateSavedData \
+                      mediaCacheEvictsByBytesAndRecentlyUsedOrder \
+                      mediaCacheBoundsEntryCountAndOverflowWeights \
+                      realPngDecodeScalesAndRejectsOversizedHeader \
+                      realGifDecodeKeepsFramesLoopAndPayload \
+                      interruptedMediaDecodeDoesNotPublishPartialSuccess \
+                      mediaNamesAndChannelListsStayShareableAndImmutable; do
             if ! grep -Fq "SNOWYRAILS_GAME_TEST_PASS $test" "$LOG"; then
               echo "::error::Missing successful GameTest: $test"
               exit 1
