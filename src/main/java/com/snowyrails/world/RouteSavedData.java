@@ -88,10 +88,11 @@ public class RouteSavedData extends SavedData {
         d.originZ = tag.getInt("OriginZ");
         d.routeSeed = tag.contains("RouteSeed") ? tag.getLong("RouteSeed") : 0x5E0E1201L;
         d.depotBuilt = tag.getBoolean("DepotBuilt");
-        d.stationsBuiltMask = tag.getInt("StationsBuilt") & 30;
-        d.stationsAnnouncedMask = tag.getInt("StationsAnnounced") & 30;
-        d.gatesBuiltMask = tag.getInt("GatesBuilt") & 14;
-        d.gatesOpenMask = tag.getInt("GatesOpen") & 14;
+        // Bit0 is opaque legacy data: preserve on disk, but never expose ID0 as a station/gate.
+        d.stationsBuiltMask = tag.getInt("StationsBuilt") & 31;
+        d.stationsAnnouncedMask = tag.getInt("StationsAnnounced") & 31;
+        d.gatesBuiltMask = tag.getInt("GatesBuilt") & 15;
+        d.gatesOpenMask = tag.getInt("GatesOpen") & 15;
         d.snowfallEnabled = !tag.contains("Snowfall") || tag.getBoolean("Snowfall");
         d.poiLayoutVersion = tag.contains("PoiLayoutVersion") ? tag.getInt("PoiLayoutVersion") : 0;
         d.powerLineLayoutVersion = tag.contains("PowerLineLayoutVersion") ? tag.getInt("PowerLineLayoutVersion") : 0;
@@ -101,7 +102,7 @@ public class RouteSavedData extends SavedData {
         if (tag.contains("BeaconCheckedPois", Tag.TAG_INT_ARRAY)) {
             for (int id : tag.getIntArray("BeaconCheckedPois")) d.beaconCheckedPois.add(id);
         }
-        d.beaconCheckedStations = tag.getInt("BeaconCheckedStations") & 30;
+        d.beaconCheckedStations = tag.getInt("BeaconCheckedStations") & 31;
         d.stationOneWallColumnsChecked = tag.getLong("StationOneWallColumnsChecked") & ALL_STATION_ONE_WALL_COLUMNS;
         d.stationThreeRoadIntersectionsChecked = tag.getLong("StationThreeRoadIntersectionsChecked")
                 & ALL_STATION_THREE_ROAD_INTERSECTIONS;

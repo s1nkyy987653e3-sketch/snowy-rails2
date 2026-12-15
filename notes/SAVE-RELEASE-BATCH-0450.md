@@ -35,7 +35,8 @@ HUD accepts finite telemetry/valid ranges and clears fuel fields on disconnect.
 
 Public station/beacon IDs limited1..4, gate IDs1..3; invalid IDs cannot alias real
 bits through Java shift modulo32(including invalid clear). Load masks only supported
-bits. Legitimate claims, guardian defeat and completed-campaign flags retained;
+bits plus opaque legacy bit0, which is preserved on disk but never addressable by
+ID0. Legitimate claims, guardian defeat and completed-campaign flags retained;
 never infer victory or regrant resources from malformed masks. Explicit route reset
 continues to clear milestones/claims. This does not repair missing generated world
 blocks or rebuild marked stations. Clothing reserve interaction explicitly rejects
@@ -66,3 +67,11 @@ Full Java/Forge/release status pending at this entry. Client storage/VS2 movemen
 actual network lifecycle, two-player reserve access and full route remain open.
 Protected schematic/interiors and completed world builds untouched. Protocol26.
 Back up; all clients/server should use0.45.0. One gameplay JAR for entire package.
+
+## Regression caught before publication
+
+First CI49517785719 compiled and ran94tests, but existing legacyRouteStateRoundTrips
+failed because strict masking removed opaque bit0from old saves. No release was
+published. Fixed loader to preserve bit0alongside legitimate bits; public ID0still
+refuses access/mutation. Existing old-save test unchanged, new malformed-mask test
+now also asserts opaque bit0never acts as a gameplay flag. Full rerun required.

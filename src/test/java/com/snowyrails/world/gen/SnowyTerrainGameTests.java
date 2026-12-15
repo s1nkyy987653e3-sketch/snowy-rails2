@@ -215,7 +215,8 @@ public class SnowyTerrainGameTests {
         var tag=route.save(new CompoundTag());
         for(String field:new String[]{"StationsBuilt","StationsAnnounced","GatesBuilt","GatesOpen","BeaconCheckedStations"})tag.putInt(field,-1);
         var restored=RouteSavedData.load(tag);var normalized=restored.save(new CompoundTag());
-        require(normalized.getInt("StationsBuilt")==30&&normalized.getInt("StationsAnnounced")==30&&normalized.getInt("GatesBuilt")==14&&normalized.getInt("GatesOpen")==14&&normalized.getInt("BeaconCheckedStations")==30,"invalid mask bits retained");
+        require(normalized.getInt("StationsBuilt")==31&&normalized.getInt("StationsAnnounced")==31&&normalized.getInt("GatesBuilt")==15&&normalized.getInt("GatesOpen")==15&&normalized.getInt("BeaconCheckedStations")==31,"invalid high mask bits retained or opaque legacy bit lost");
+        require(!restored.isStationBuilt(0)&&!restored.isGateOpen(0),"opaque legacy bit became addressable gameplay flag");
         require(restored.isCampaignCompleted()&&restored.isClothingReserveClaimed(2)&&restored.isStarterCrowbarClaimed(),"mask cleanup reset claims/finale");
         require(!restored.claimClothingReserve(2)&&!restored.claimStarterCrowbar(),"reload regranted supplies");
         restored.reset(-100,73,50,42,true);

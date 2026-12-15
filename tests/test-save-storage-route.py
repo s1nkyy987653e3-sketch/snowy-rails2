@@ -8,7 +8,7 @@ train=(r/'train/TrainSavedData.java').read_text()
 for token in ['Double.isFinite(data.currentSpeed)','Double.isFinite(data.lastShipWorldZ)','if(!hasTrain||isEngineRunning())return 0','Long.MAX_VALUE-1200L','if(!Double.isFinite(x)||!Double.isFinite(y)||!Double.isFinite(z))return;']:assert token in train,token
 route=(r/'world/RouteSavedData.java').read_text()
 assert 'num>=1&&num<=4 ? 1<<num : 0' in route and 'num>=1&&num<=3 ? 1<<num : 0' in route
-for field,mask in [('StationsBuilt',30),('StationsAnnounced',30),('GatesBuilt',14),('GatesOpen',14),('BeaconCheckedStations',30)]:assert f'tag.getInt("{field}") & {mask}' in route
+for field,mask in [('StationsBuilt',31),('StationsAnnounced',31),('GatesBuilt',15),('GatesOpen',15),('BeaconCheckedStations',31)]:assert f'tag.getInt("{field}") & {mask}' in route
 reserve=(r/'world/StationClothingReserve.java').read_text();assert 'PlayerActionState.isIncapacitated(player)' in reserve
 flow=Path('.github/workflows/build.yml').read_text()
 for token in ['python3 tools/verify-release.py','${JAR_PATH}.sha256','${JAR_PATH}.build.json','storageReloadReplacesLootSourceWithoutLosingNamedItems','routeMasksNormalizeWithoutResettingClaimsOrFinale']:assert token in flow,token
