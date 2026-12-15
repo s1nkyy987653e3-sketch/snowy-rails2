@@ -186,6 +186,8 @@ public final class ColdEventHandler {
     private static void tickServerPlayer(ServerPlayer player, PlayerColdData data) {
         boolean forceSync = false;
         boolean activeInCold = isColdActiveFor(player);
+        // Timed drinks expire in game ticks, even indoors/in other modes; never bank the effect.
+        int sourceGain=data.tickWarmthSource();
         if (activeInCold != data.isActiveInCold()) {
             data.setActiveInCold(activeInCold);
             data.setNeedsWarmthRecheck(true);
@@ -273,11 +275,10 @@ public final class ColdEventHandler {
             }
         } else {
             // A hot energy drink keeps the gauge rising for a few seconds even outdoors.
-            int gain = data.tickWarmthSource();
+            int gain = sourceGain;
             if (gain > 0) {
-                int next = Math.min(newMax, data.getColdTimerTicks() + gain);
-                data.setColdTimerTicks(next);
-                warmingUp = next > 0;
+                data.addWarmth(gain);
+                warmingUp = data.getColdTimerTicks() > 0;
                 if (player.tickCount % 8 == 0 && player.level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
                     serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.FLAME,
                             player.getX(), player.getY() + 0.9, player.getZ(),
@@ -317,6 +318,7 @@ public final class ColdEventHandler {
             player.setDeltaMovement(0.0, Math.min(0.0, motion.y), 0.0);
         }
 
+        if(!data.hasValidDownPosition())data.setDownPosition(player.getX(),player.getZ());
         double dx = player.getX() - data.getDownX();
         double dz = player.getZ() - data.getDownZ();
         if (dx * dx + dz * dz > 0.0625) {

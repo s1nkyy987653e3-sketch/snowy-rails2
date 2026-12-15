@@ -130,6 +130,8 @@ jobs:
       - name: Audit fuel and ammunition scenarios (not client acceptance)
         run: python3 tests/test-fuel-ammo-budget.py
 
+      - name: Check player/world transition and delayed consumable invariants
+        run: python3 tests/test-world-player-transitions.py
       - name: Check save, storage, route and release regressions
         run: |
           python3 tests/test-save-storage-route.py
@@ -307,7 +309,15 @@ jobs:
                       trainClearAndCoolingCannotLeakAcrossRebuilds \
                       trainHudRejectsNaNAndClearsFuelOnDisconnect \
                       routeMilestoneIndicesCannotAliasStationsOrGates \
-                      routeMasksNormalizeWithoutResettingClaimsOrFinale; do
+                      routeMasksNormalizeWithoutResettingClaimsOrFinale \
+                      coldClonePreservesTemporaryWarmthExceptOnDeath \
+                      coldReloadClearsStaleStateAndRejectsInvalidAnchors \
+                      warmthDurationAndSaturatingRecoveryAreExact \
+                      delayedMedicineRejectsInterruptedAndIncapacitatedCompletion \
+                      energyDrinkRequiresActiveUseAndCannotDoubleComplete \
+                      physicsBindingsFollowLiveRegistryAcrossWorlds \
+                      physicsBindingsRetryFailureAndLeaveForeignEntriesAlone \
+                      equippedProgressionOnlyCreditsLivingCollectors; do
             if ! grep -Fq "SNOWYRAILS_GAME_TEST_PASS $test" "$LOG"; then
               echo "::error::Missing successful GameTest: $test"
               exit 1

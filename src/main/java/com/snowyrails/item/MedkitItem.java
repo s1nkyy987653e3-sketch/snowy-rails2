@@ -63,6 +63,7 @@ public class MedkitItem extends Item {
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
+        if(!ConsumableUse.canStart(player,level,stack,this))return InteractionResultHolder.fail(stack);
         boolean needsHeal = player.getHealth() < player.getMaxHealth() - 0.05F;
         boolean needsWarmth = false;
         if (warmthSeconds > 0) {
@@ -88,6 +89,7 @@ public class MedkitItem extends Item {
 
     @Override
     public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity entity) {
+        if(!(entity instanceof Player user)||!ConsumableUse.canFinish(user,level,stack,this))return stack;
         if (entity instanceof Player player && !level.isClientSide) {
             player.heal(healAmount);
             if (regenTicks > 0) {
@@ -99,8 +101,7 @@ public class MedkitItem extends Item {
             if (warmthSeconds > 0 && player instanceof ServerPlayer sp) {
                 sp.getCapability(PlayerColdProvider.PLAYER_COLD).ifPresent(data -> {
                     int add = warmthSeconds * ColdConstants.TICKS_PER_SECOND;
-                    int next = Math.min(data.getMaxColdTicks(), data.getColdTimerTicks() + add);
-                    data.setColdTimerTicks(next);
+                    data.addWarmth(add);
                     ColdEventHandler.syncPlayerToAll(sp, data);
                 });
             }

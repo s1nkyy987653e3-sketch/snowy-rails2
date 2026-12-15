@@ -69,8 +69,28 @@ public final class TrainManager {
     private TrainManager() {
     }
 
+    /** Volatile schedules only; never touch TrainSavedData, route milestones or player builds. */
+    public static void resetRuntimeState() {
+        tickCounter=0;
+        java.util.Arrays.fill(lampCooldown,0);
+        java.util.Arrays.fill(lampPatternIdx,0);
+        java.util.Arrays.fill(lampStepIdx,0);
+        lampsInitialized=false;
+        globalLampSoundCooldown=140;
+        railClackCooldown=railRollCooldown=railChugCooldown=0;
+        lowFuel15Warned=lowFuel5Warned=false;
+        RouteManager.resetRuntimeState();
+    }
+    @SubscribeEvent
+    public static void onServerStopped(net.minecraftforge.event.server.ServerStoppedEvent event) {
+        resetRuntimeState();
+        ValkyrienSkiesBridge.resetRuntimeState();
+    }
+
     @SubscribeEvent
     public static void onServerStarted(ServerStartedEvent event) {
+        resetRuntimeState();
+        ValkyrienSkiesBridge.resetRuntimeState();
         ServerLevel overworld = event.getServer().getLevel(Level.OVERWORLD);
         if (overworld != null) {
             RouteManager.bootstrapFlatWorldIfNeeded(overworld);
@@ -85,14 +105,8 @@ public final class TrainManager {
     public static void onLevelUnload(LevelEvent.Unload event) {
         if (event.getLevel() instanceof ServerLevel level && level.dimension() == Level.OVERWORLD) {
             ValkyrienSkiesBridge.clearPhysTarget(level);
-            lampsInitialized = false;
-            globalLampSoundCooldown = 140;
-            railClackCooldown = 0;
-            railRollCooldown = 0;
-            railChugCooldown = 0;
-            lowFuel15Warned = false;
-            lowFuel5Warned = false;
-            RouteManager.resetRuntimeState();
+            ValkyrienSkiesBridge.releaseLevel(level);
+            resetRuntimeState();
         }
     }
 

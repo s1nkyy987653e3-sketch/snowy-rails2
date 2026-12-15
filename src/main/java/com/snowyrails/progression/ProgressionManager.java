@@ -61,6 +61,15 @@ public final class ProgressionManager {
         if(event.getEntity() instanceof ServerPlayer player)syncPlayer(player);
     }
 
+    /** Creative acquisition remains supported; dead/removed/spectator equipment cannot credit the team. */
+    public static boolean collectEquipped(ProgressionSavedData data, net.minecraft.world.entity.player.Player player) {
+        if(!player.isAlive()||player.isRemoved()||player.isSpectator())return false;
+        boolean changed=false;
+        for(EquipmentSlot slot:new EquipmentSlot[]{EquipmentSlot.HEAD,EquipmentSlot.CHEST,EquipmentSlot.LEGS,EquipmentSlot.FEET})
+            changed|=recordItemIfArmor(data,player.getItemBySlot(slot).getItem());
+        return changed;
+    }
+
     @SubscribeEvent
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) {
@@ -75,19 +84,14 @@ public final class ProgressionManager {
             return;
         }
         ProgressionSavedData data = ProgressionSavedData.get(overworld);
-        boolean changed = false;
-        for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
-            ItemStack stack = player.getItemBySlot(slot);
-            if (recordItemIfArmor(data, stack.getItem())) {
-                changed = true;
-            }
-        }
+        boolean changed = collectEquipped(data,player);
         if (changed) {
             checkUnlockAndBroadcast(overworld, data);
         }
     }
 
     public static void onItemCrafted(ServerPlayer player, Item item) {
+        if(!player.isAlive()||player.isRemoved()||player.isSpectator())return;
         ServerLevel overworld = player.server.getLevel(Level.OVERWORLD);
         if (overworld == null) {
             return;

@@ -95,6 +95,111 @@ public class SnowyTerrainGameTests {
     }
 
     @GameTest(template="empty",timeoutTicks=100)
+    public static void coldClonePreservesTemporaryWarmthExceptOnDeath(GameTestHelper helper) {
+        var source=new com.snowyrails.cold.PlayerColdData();source.setMaxColdTicks(6000);source.setColdTimerTicks(1234);source.setInitialized(true);source.setReceivedStarterGear(true);
+        source.startWarmthSource(125,120);source.setDownPosition(12.5,-9.5);source.setActiveRescuer(new java.util.UUID(1,1));source.setReviveProgressTicks(10);
+        var clone=new com.snowyrails.cold.PlayerColdData();clone.copyFrom(source,false);
+        require(clone.getColdTimerTicks()==1234&&clone.getMaxColdTicks()==6000&&clone.getWarmthSourceTicks()==125&&clone.getWarmthSourceRate()==120,"nondeath clone lost cold/drink state");
+        require(clone.hasReceivedStarterGear()&&clone.hasValidDownPosition()&&clone.getActiveRescuer()==null&&clone.getReviveProgressTicks()==0,"clone copied live rescue or lost durable flags");
+        clone.copyFrom(source,true);
+        require(!clone.isInitialized()&&!clone.hasWarmthSource()&&!clone.isKnockedDown()&&!clone.hasValidDownPosition()&&clone.hasReceivedStarterGear(),"death copied temporary state or regranted starter flag");
+        succeedAndLog(helper,"coldClonePreservesTemporaryWarmthExceptOnDeath");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void coldReloadClearsStaleStateAndRejectsInvalidAnchors(GameTestHelper helper) {
+        var data=new com.snowyrails.cold.PlayerColdData();data.setMaxColdTicks(6000);data.setInitialized(true);data.setCozyReason(com.snowyrails.cold.CozyReason.INDOORS);data.setActiveInCold(true);data.startWarmthSource(100,120);data.setDownPosition(5,6);
+        data.loadNBT(new CompoundTag());
+        require(!data.isInitialized()&&data.getMaxColdTicks()==200&&data.getColdTimerTicks()==200&&!data.isActiveInCold()&&!data.isCozy()&&!data.hasWarmthSource()&&!data.hasValidDownPosition(),"empty legacy load retained reused-object state");
+        var bad=new CompoundTag();bad.putInt("MaxColdTicks",1000);bad.putInt("ColdTimerTicks",-2);bad.putBoolean("KnockedDown",true);bad.putInt("KnockdownTicksLeft",Integer.MAX_VALUE);bad.putDouble("DownX",Double.NaN);bad.putDouble("DownZ",Double.POSITIVE_INFINITY);
+        data.loadNBT(bad);require(data.getColdTimerTicks()==0&&data.getKnockdownTicksLeft()==100&&!data.hasValidDownPosition(),"invalid downed save accepted");
+        var stillInvalid=new CompoundTag();data.saveNBT(stillInvalid);data.loadNBT(stillInvalid);
+        require(!data.hasValidDownPosition(),"save turned an invalid anchor into origin0,0");
+        data.setDownPosition(30,40);data.setDownPosition(Double.NaN,1);
+        require(data.hasValidDownPosition()&&data.getDownX()==30&&data.getDownZ()==40,"invalid reanchor replaced valid position");
+        var saved=new CompoundTag();data.saveNBT(saved);data.loadNBT(saved);
+        require(data.hasValidDownPosition()&&data.getDownX()==30&&data.getDownZ()==40,"valid anchor roundtrip failed");
+        succeedAndLog(helper,"coldReloadClearsStaleStateAndRejectsInvalidAnchors");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void warmthDurationAndSaturatingRecoveryAreExact(GameTestHelper helper) {
+        var data=new com.snowyrails.cold.PlayerColdData();data.startWarmthSource(200,120);int total=0;
+        for(int i=0;i<200;i++)total+=data.tickWarmthSource();
+        require(total==1200&&!data.hasWarmthSource()&&data.tickWarmthSource()==0,"ten-second source has missing/extra final tick");
+        data.startWarmthSource(1,120);require(data.tickWarmthSource()==6&&!data.hasWarmthSource(),"one-tick source lost final gain");
+        data.setMaxColdTicks(Integer.MAX_VALUE);data.setColdTimerTicks(Integer.MAX_VALUE-10);data.addWarmth(500);
+        require(data.getColdTimerTicks()==Integer.MAX_VALUE,"warmth addition overflowed");
+        data.addWarmth(-999);require(data.getColdTimerTicks()==Integer.MAX_VALUE,"negative gain removed warmth");
+        succeedAndLog(helper,"warmthDurationAndSaturatingRecoveryAreExact");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void delayedMedicineRejectsInterruptedAndIncapacitatedCompletion(GameTestHelper helper) {
+        Player player=helper.makeMockPlayer();player.getAbilities().instabuild=false;player.setHealth(5);
+        var item=(com.snowyrails.item.MedkitItem)ModItems.BANDAGE.get();var stack=new ItemStack(item,3);player.setItemInHand(InteractionHand.MAIN_HAND,stack);
+        var cold=player.getCapability(com.snowyrails.cold.PlayerColdProvider.PLAYER_COLD).orElseThrow(()->new IllegalStateException("cold missing"));
+        player.startUsingItem(InteractionHand.MAIN_HAND);cold.setKnockedDown(true);item.finishUsingItem(stack,helper.getLevel(),player);
+        require(player.getHealth()==5&&stack.getCount()==3&&!player.getCooldowns().isOnCooldown(item),"downed completion healed/spent item");cold.resetKnockdown();
+        player.addEffect(com.snowyrails.cold.YetiFreezeMobEffect.instance(60));item.finishUsingItem(stack,helper.getLevel(),player);
+        require(player.getHealth()==5&&stack.getCount()==3,"frozen completion healed/spent item");player.removeEffect(com.snowyrails.registry.ModEffects.YETI_FREEZE.get());
+        player.stopUsingItem();item.finishUsingItem(stack,helper.getLevel(),player);require(player.getHealth()==5&&stack.getCount()==3,"inactive use completed");
+        player.startUsingItem(InteractionHand.MAIN_HAND);item.finishUsingItem(stack,helper.getLevel(),player);
+        require(player.getHealth()==9&&stack.getCount()==2&&player.getCooldowns().isOnCooldown(item),"valid medicine behavior changed");
+        item.finishUsingItem(stack,helper.getLevel(),player);require(player.getHealth()==9&&stack.getCount()==2,"duplicate completion bypassed cooldown");
+        succeedAndLog(helper,"delayedMedicineRejectsInterruptedAndIncapacitatedCompletion");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void energyDrinkRequiresActiveUseAndCannotDoubleComplete(GameTestHelper helper) {
+        Player player=helper.makeMockPlayer();player.getAbilities().instabuild=false;
+        var item=(com.snowyrails.item.EnergyDrinkItem)ModItems.ENERGY_DRINK.get();var stack=new ItemStack(item,2);player.setItemInHand(InteractionHand.MAIN_HAND,stack);
+        var cold=player.getCapability(com.snowyrails.cold.PlayerColdProvider.PLAYER_COLD).orElseThrow(()->new IllegalStateException("cold missing"));cold.setMaxColdTicks(6000);cold.setColdTimerTicks(100);
+        item.finishUsingItem(stack,helper.getLevel(),player);require(stack.getCount()==2&&cold.getColdTimerTicks()==100&&!cold.hasWarmthSource(),"unused drink applied benefits");
+        player.startUsingItem(InteractionHand.MAIN_HAND);item.finishUsingItem(stack,helper.getLevel(),player);
+        require(stack.getCount()==1&&cold.getColdTimerTicks()==600&&cold.getWarmthSourceTicks()==200&&player.getCooldowns().isOnCooldown(item),"valid energy drink changed configured benefit");
+        item.finishUsingItem(stack,helper.getLevel(),player);require(stack.getCount()==1&&cold.getColdTimerTicks()==600,"drink double-completed");
+        require(item.use(helper.getLevel(),player,InteractionHand.MAIN_HAND).getResult()==net.minecraft.world.InteractionResult.FAIL,"cooldown did not block direct use");
+        succeedAndLog(helper,"energyDrinkRequiresActiveUseAndCannotDoubleComplete");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void physicsBindingsFollowLiveRegistryAcrossWorlds(GameTestHelper helper) {
+        var bindings=new com.snowyrails.train.vs.ListenerBindings();var first=new java.util.HashMap<Integer,Object>();var second=new java.util.HashMap<Integer,Object>();var a=new Object();var b=new Object();
+        require(bindings.ensure("overworld",first,-1,()->a)&&first.get(-1)==a,"first binding missing");
+        require(!bindings.ensure("overworld",first,-1,()->{throw new IllegalStateException("duplicate factory");}),"unchanged registry restarted binding");
+        require(bindings.ensure("overworld",second,-1,()->b)&&!first.containsKey(-1)&&second.get(-1)==b,"new world with same dimension reused old listener");
+        require(!bindings.isCurrent("overworld",first,-1,a)&&bindings.isCurrent("overworld",second,-1,b),"old callback remained current after world swap");
+        bindings.release("overworld");require(second.isEmpty()&&!bindings.isCurrent("overworld",second,-1,b),"level unload left listener/callback");
+        require(bindings.ensure("overworld",second,-1,()->a),"reloaded level could not bind");bindings.clear();bindings.clear();require(second.isEmpty(),"server stop retained listener");
+        succeedAndLog(helper,"physicsBindingsFollowLiveRegistryAcrossWorlds");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void physicsBindingsRetryFailureAndLeaveForeignEntriesAlone(GameTestHelper helper) {
+        var bindings=new com.snowyrails.train.vs.ListenerBindings();var registry=new java.util.HashMap<Integer,Object>();boolean failed=false;
+        try{bindings.ensure("overworld",registry,-1,()->{throw new IllegalStateException("fixture registration failure");});}catch(IllegalStateException expected){failed=true;}
+        require(failed&&registry.isEmpty(),"failed construction installed/poisoned binding");
+        var ours=new Object();require(bindings.ensure("overworld",registry,-1,()->ours),"retry skipped failed dimension");
+        var foreign=new Object();registry.put(-1,foreign);bindings.release("overworld");require(registry.get(-1)==foreign,"cleanup removed a replacement listener it did not own");
+        var nether=new java.util.HashMap<Integer,Object>();bindings.ensure("nether",nether,-2,()->ours);bindings.clear();
+        require(nether.isEmpty()&&registry.get(-1)==foreign,"cleanup crossed ownership/dimension boundary");
+        succeedAndLog(helper,"physicsBindingsRetryFailureAndLeaveForeignEntriesAlone");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void equippedProgressionOnlyCreditsLivingCollectors(GameTestHelper helper) {
+        Player player=helper.makeMockPlayer();player.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD,new ItemStack(ModItems.INSULATED_HAT.get()));
+        var data=new com.snowyrails.progression.ProgressionSavedData();
+        require(com.snowyrails.progression.ProgressionManager.collectEquipped(data,player)&&data.getTier2Mask()==1,"living collector not credited");
+        require(!com.snowyrails.progression.ProgressionManager.collectEquipped(data,player),"unchanged equipped set churned progression");
+        player.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD,new ItemStack(ModItems.ARCTIC_HOOD.get()));player.setHealth(0);
+        require(!com.snowyrails.progression.ProgressionManager.collectEquipped(data,player)&&data.getTier3Mask()==0,"dead collector credited team");
+        require(data.getTier2Mask()==1,"ineligible player revoked valid shared progress");
+        succeedAndLog(helper,"equippedProgressionOnlyCreditsLivingCollectors");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
     public static void storageReloadReplacesLootSourceWithoutLosingNamedItems(GameTestHelper helper) {
         var state=ModBlocks.TRAIN_CRATE.get().defaultBlockState();
         var box=new TrainStorageBlockEntity(BlockPos.ZERO,state);

@@ -59,7 +59,8 @@ public final class ValkyrienSkiesBridge {
     }
 
     private static final Map<String, PhysTarget> PHYS_TARGETS = new ConcurrentHashMap<>();
-    private static final Set<String> REGISTERED_DIMENSIONS = ConcurrentHashMap.newKeySet();
+    private static final ListenerBindings LISTENER_BINDINGS = new ListenerBindings();
+    private static boolean listenerFailureWarned;
     private static final AtomicLong LAST_PHYS_TICK_MS = new AtomicLong(0L);
 
     private static boolean initialized = false;
@@ -196,21 +197,24 @@ public final class ValkyrienSkiesBridge {
         }
         try {
             String dimId = getDimensionId(level);
-            if (dimId == null || !REGISTERED_DIMENSIONS.add(dimId)) {
+            if (dimId == null) {
                 return;
             }
             @SuppressWarnings("unchecked")
             ConcurrentHashMap<String, ConcurrentHashMap<Integer, Object>> allListeners =
                     (ConcurrentHashMap<String, ConcurrentHashMap<Integer, Object>>) getEntityPhysListenersMethod.invoke(vsModInstance);
 
+            var registry=allListeners.computeIfAbsent(dimId, k -> new ConcurrentHashMap<>());
+            boolean installed=LISTENER_BINDINGS.ensure(dimId,registry,RESERVED_PHYS_LISTENER_ID,()-> {
             final String[] holderDim = {dimId};
-            Object proxy = Proxy.newProxyInstance(
+            return Proxy.newProxyInstance(
                     entityPhysListenerInterface.getClassLoader(),
                     new Class<?>[]{entityPhysListenerInterface},
                     (p, method, args) -> {
                         String name = method.getName();
                         if ("physTick".equals(name) && args != null && args.length >= 1) {
-                            onPhysicsTick(holderDim[0], args[0]);
+                            if(LISTENER_BINDINGS.isCurrent(dimId,registry,RESERVED_PHYS_LISTENER_ID,p))
+                                onPhysicsTick(holderDim[0], args[0]);
                             return null;
                         }
                         if ("getDimension".equals(name)) {
@@ -232,11 +236,12 @@ public final class ValkyrienSkiesBridge {
                         return null;
                     }
             );
-            allListeners.computeIfAbsent(dimId, k -> new ConcurrentHashMap<>())
-                    .put(RESERVED_PHYS_LISTENER_ID, proxy);
-            SnowyRailsMod.LOGGER.info("Registered 60Hz Valkyrien Skies train physics controller for {}", dimId);
+            });
+            listenerFailureWarned=false;
+            if(installed)SnowyRailsMod.LOGGER.info("Registered 60Hz Valkyrien Skies train physics controller for {}", dimId);
         } catch (Throwable t) {
-            SnowyRailsMod.LOGGER.warn("Could not register VS 2.4 EntityPhysicsListener (will use fallback drive): {}", t.toString());
+            if(!listenerFailureWarned)SnowyRailsMod.LOGGER.warn("Could not register VS 2.4 EntityPhysicsListener (will retry, using fallback drive): {}", t.toString());
+            listenerFailureWarned=true;
         }
     }
 
@@ -268,6 +273,18 @@ public final class ValkyrienSkiesBridge {
                 target.shipId = -1L;
             }
         }
+    }
+
+    /** Level/server disposal must release the old registry, not just stop its current target. */
+    public static void releaseLevel(ServerLevel level) {
+        String dimId=available?getDimensionId(level):null;
+        if(dimId!=null){PHYS_TARGETS.remove(dimId);LISTENER_BINDINGS.release(dimId);}
+    }
+    public static void resetRuntimeState() {
+        LISTENER_BINDINGS.clear();
+        PHYS_TARGETS.clear();
+        LAST_PHYS_TICK_MS.set(0L);
+        listenerFailureWarned=false;
     }
 
     private static void onPhysicsTick(String dimId, Object physLevel) {

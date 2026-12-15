@@ -63,6 +63,7 @@ public class EnergyDrinkItem extends Item {
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
+        if(!ConsumableUse.canStart(player,level,stack,this))return InteractionResultHolder.fail(stack);
         player.startUsingItem(hand);
         level.playSound(null, player.getX(), player.getY(), player.getZ(),
                 SoundEvents.GENERIC_DRINK, SoundSource.PLAYERS, 0.6F, 1.1F);
@@ -71,6 +72,7 @@ public class EnergyDrinkItem extends Item {
 
     @Override
     public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity entity) {
+        if(!(entity instanceof Player user)||!ConsumableUse.canFinish(user,level,stack,this))return stack;
         if (!(entity instanceof Player player)) {
             return stack;
         }
@@ -102,7 +104,7 @@ public class EnergyDrinkItem extends Item {
         int max = Math.max(data.getMaxColdTicks(), ColdEventHandler.calculateMaxColdTicks(player));
         data.setMaxColdTicks(max);
         int add = INSTANT_WARMTH_SECONDS * ColdConstants.TICKS_PER_SECOND;
-        data.setColdTimerTicks(Math.min(max, data.getColdTimerTicks() + add));
+        data.addWarmth(add);
         // Refresh the "warm" feeling so the HUD glow switches immediately. A drink never revives:
         // getting a knocked-down teammate up is still another player's job.
         data.setNeedsWarmthRecheck(true);

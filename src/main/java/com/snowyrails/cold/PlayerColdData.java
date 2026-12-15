@@ -32,6 +32,7 @@ public class PlayerColdData {
     private int knockdownTicksLeft = 0;
     private double downX = 0.0;
     private double downZ = 0.0;
+    private boolean downPositionValid;
 
     @Nullable
     private UUID activeRescuer = null;
@@ -44,6 +45,11 @@ public class PlayerColdData {
 
     public void setColdTimerTicks(int coldTimerTicks) {
         this.coldTimerTicks = Math.max(0, Math.min(coldTimerTicks, maxColdTicks));
+    }
+
+    /** Saturate without overflow; callers never need to add two untrusted saved ints. */
+    public void addWarmth(int ticks) {
+        this.coldTimerTicks=(int)Math.min(maxColdTicks,(long)coldTimerTicks+Math.max(0,ticks));
     }
 
     public int getMaxColdTicks() {
@@ -119,17 +125,11 @@ public class PlayerColdData {
 
     /** Advances the source by one tick and returns the warmth to add this tick. */
     public int tickWarmthSource() {
-        if (warmthSourceTicks <= 0) {
-            return 0;
-        }
+        if (!hasWarmthSource()) { clearWarmthSource();return 0; }
+        int gain=Math.max(1,warmthSourceRate/ColdConstants.TICKS_PER_SECOND);
         warmthSourceTicks--;
-        if (warmthSourceTicks <= 0 || warmthSourceRate <= 0) {
-            warmthSourceTicks = 0;
-            warmthSourceRate = 0;
-            return 0;
-        }
-        // Spread the whole bonus evenly across the duration (rate * seconds / ticks).
-        return Math.max(1, warmthSourceRate / ColdConstants.TICKS_PER_SECOND);
+        if(warmthSourceTicks==0)clearWarmthSource();
+        return gain;
     }
 
     public void clearWarmthSource() {
@@ -150,7 +150,7 @@ public class PlayerColdData {
     }
 
     public void setKnockdownTicksLeft(int knockdownTicksLeft) {
-        this.knockdownTicksLeft = Math.max(0, knockdownTicksLeft);
+        this.knockdownTicksLeft = Math.max(0, Math.min(ColdConstants.KNOCKDOWN_DURATION_TICKS,knockdownTicksLeft));
     }
 
     public double getDownX() {
@@ -161,7 +161,10 @@ public class PlayerColdData {
         return downZ;
     }
 
+    public boolean hasValidDownPosition() { return downPositionValid; }
     public void setDownPosition(double x, double z) {
+        if(!Double.isFinite(x)||!Double.isFinite(z))return;
+        downPositionValid=true;
         this.downX = x;
         this.downZ = z;
     }
@@ -206,11 +209,15 @@ public class PlayerColdData {
         this.knockedDown = false;
         this.clearWarmthSource();
         this.knockdownTicksLeft = 0;
+        this.downPositionValid=false;
         resetRevive();
     }
 
     public void copyFrom(PlayerColdData other, boolean wasDeath) {
         resetRevive();
+        clearWarmthSource();
+        cozyReason=CozyReason.NONE;
+        activeInCold=false;
         this.receivedStarterGear = other.receivedStarterGear;
         if (wasDeath) {
             this.initialized = false;
@@ -224,6 +231,9 @@ public class PlayerColdData {
             this.knockdownTicksLeft = other.knockdownTicksLeft;
             this.downX = other.downX;
             this.downZ = other.downZ;
+            this.downPositionValid = other.downPositionValid;
+            this.warmthSourceTicks = other.warmthSourceTicks;
+            this.warmthSourceRate = other.warmthSourceRate;
             this.needsWarmthRecheck = true;
         }
     }
@@ -233,8 +243,8 @@ public class PlayerColdData {
         tag.putInt(TAG_MAX_COLD, maxColdTicks);
         tag.putBoolean(TAG_KNOCKED_DOWN, knockedDown);
         tag.putInt(TAG_KNOCKDOWN_LEFT, knockdownTicksLeft);
-        tag.putDouble(TAG_DOWN_X, downX);
-        tag.putDouble(TAG_DOWN_Z, downZ);
+        if(downPositionValid){tag.putDouble(TAG_DOWN_X, downX);tag.putDouble(TAG_DOWN_Z, downZ);}
+        else {tag.remove(TAG_DOWN_X);tag.remove(TAG_DOWN_Z);}
         tag.putBoolean(TAG_RECEIVED_STARTER, receivedStarterGear);
         tag.putInt("WarmthSourceTicks", warmthSourceTicks);
         tag.putInt("WarmthSourceRate", warmthSourceRate);
@@ -242,18 +252,27 @@ public class PlayerColdData {
 
     public void loadNBT(CompoundTag tag) {
         resetRevive();
+        initialized=false;
+        maxColdTicks=ColdConstants.BASE_COLD_SECONDS*ColdConstants.TICKS_PER_SECOND;
+        coldTimerTicks=maxColdTicks;
+        cozyReason=CozyReason.NONE;
+        activeInCold=false;
         if (tag.contains(TAG_MAX_COLD)) {
             this.maxColdTicks = Math.max(ColdConstants.TICKS_PER_SECOND, tag.getInt(TAG_MAX_COLD));
             this.coldTimerTicks = Math.max(0, Math.min(tag.getInt(TAG_COLD_TIMER), this.maxColdTicks));
             this.initialized = true;
         }
         this.knockedDown = tag.getBoolean(TAG_KNOCKED_DOWN);
-        this.knockdownTicksLeft = Math.max(0, tag.getInt(TAG_KNOCKDOWN_LEFT));
+        setKnockdownTicksLeft(knockedDown?tag.getInt(TAG_KNOCKDOWN_LEFT):0);
         this.downX = tag.getDouble(TAG_DOWN_X);
         this.downZ = tag.getDouble(TAG_DOWN_Z);
+        downPositionValid=tag.contains(TAG_DOWN_X)&&tag.contains(TAG_DOWN_Z)
+                &&Double.isFinite(downX)&&Double.isFinite(downZ);
+        if(!downPositionValid){downX=0;downZ=0;}
         this.receivedStarterGear = tag.getBoolean(TAG_RECEIVED_STARTER);
         this.warmthSourceTicks = Math.max(0, tag.getInt("WarmthSourceTicks"));
         this.warmthSourceRate = Math.max(0, tag.getInt("WarmthSourceRate"));
+        if(!hasWarmthSource())clearWarmthSource();
         this.needsWarmthRecheck = true;
     }
 }
