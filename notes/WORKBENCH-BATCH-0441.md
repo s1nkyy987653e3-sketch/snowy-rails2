@@ -57,3 +57,13 @@ Three new Forge tests(expected78total):
 CIexplicitly requires success markers for all3new tests. UI rendering, actual
 respawn/dimension network delivery and moving VS2crafting still require a client;
 these are not validated by mock inventory/state tests alone.
+
+## Published package
+
+Gameplay commit b6bd29b, workflow49452712233 passed build, headless Forge tests,
+required per-test markers, JAR validation and publication.78Forge tests across
+both test suites. Release v0.44.1-build.343-b6bd29b:
+https://github.com/s1nkyy987653e3-sketch/snowy-rails2/releases/download/v0.44.1-build.343-b6bd29b/snowyrails-1.20.1-0.44.1.jar
+One gameplay artifact for all package tasks. Local Python tests passed; Java tests
+executed in CI(no local javac). Graphical/VS2/multiplayer lifecycle acceptance
+remains open, as above.
