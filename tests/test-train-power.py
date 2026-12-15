@@ -2,7 +2,7 @@ from pathlib import Path
 import json
 r=Path('src/main/java/com/snowyrails')
 s=(r/'train/TrainSavedData.java').read_text()
-for token in ['TrainHeatUntil','EngineOn','now+1200','if(engineOn==on)return','isEngineRunning()','initializeEngineOff']:
+for token in ['TrainHeatUntil','EngineOn','Math.min(Long.MAX_VALUE-1200L,Math.max(0L,now))+1200L','if(engineOn==on)return','isEngineRunning()','initializeEngineOff']:
  assert token in s,token
 p=(r/'train/TrainPower.java').read_text()
 for token in ['KEY_X=2,KEY_Y=3,KEY_Z=24','localToShipBlock','isEngineRunning()','ServerRadioManager.stopRadio','ServerTvManager.stopTv','FlickeringLampBlock.POWERED','PoweredTrainDecoBlock','TrainGaugeBlock','setThrottleLevel(0)','setBrakeEngaged(true)']:

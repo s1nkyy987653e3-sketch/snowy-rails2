@@ -236,7 +236,7 @@ public final class TrainManager {
         double currentTrainZ = data.getLastShipWorldZ();
         if (vsReady) {
             Vector3d shipPos = ValkyrienSkiesBridge.getShipWorldPosition(level, data.getShipId());
-            if (shipPos != null) {
+            if (shipPos != null && Double.isFinite(shipPos.x) && Double.isFinite(shipPos.y) && Double.isFinite(shipPos.z)) {
                 currentTrainZ = shipPos.z;
                 data.setLastShipWorldZ(shipPos.z);
 

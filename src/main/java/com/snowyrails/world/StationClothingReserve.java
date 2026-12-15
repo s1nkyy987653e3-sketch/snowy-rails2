@@ -58,7 +58,7 @@ public final class StationClothingReserve {
     @SubscribeEvent public static void interact(PlayerInteractEvent.RightClickBlock event) {
         var player=event.getEntity();var pos=event.getPos();
         if(event.getHand()!=InteractionHand.MAIN_HAND||!player.isShiftKeyDown()||!player.isAlive()||player.isSpectator()
-                ||!player.mayBuild()||!player.getMainHandItem().isEmpty()||!player.getOffhandItem().isEmpty()
+                ||com.snowyrails.cold.PlayerActionState.isIncapacitated(player)||!player.mayBuild()||!player.getMainHandItem().isEmpty()||!player.getOffhandItem().isEmpty()
                 ||!(event.getLevel() instanceof ServerLevel level)||level.dimension()!=Level.OVERWORLD
                 ||player.distanceToSqr(pos.getX()+.5,pos.getY()+.5,pos.getZ()+.5)>36)return;
         // Query only the clicked, already FULL chunk; never request a chunk or touch loot NBT.

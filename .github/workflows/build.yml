@@ -130,6 +130,10 @@ jobs:
       - name: Audit fuel and ammunition scenarios (not client acceptance)
         run: python3 tests/test-fuel-ammo-budget.py
 
+      - name: Check save, storage, route and release regressions
+        run: |
+          python3 tests/test-save-storage-route.py
+          python3 tests/test-release-verification.py
       - name: Check incapacitation authorization and cold state lifetime
         run: python3 tests/test-action-lifecycle.py
       - name: Check client media session and asynchronous cleanup
@@ -295,7 +299,15 @@ jobs:
                       lateMediaResourcesCloseInsteadOfStartingStoppedPlayback \
                       coldSnapshotsClampAndForgetEntityLifetimes \
                       blockedGunActionsPreserveAmmoDurabilityAndCooldown \
-                      incapacitationConsistentlyBlocksCraftingAndTrade; do
+                      incapacitationConsistentlyBlocksCraftingAndTrade \
+                      storageReloadReplacesLootSourceWithoutLosingNamedItems \
+                      lockedStorageRejectsAutomationAndStaleMenus \
+                      storageSyncDoesNotExposeCargoOrUnopenedLoot \
+                      trainSavePreservesControlsFuelAndRejectsNonfiniteTelemetry \
+                      trainClearAndCoolingCannotLeakAcrossRebuilds \
+                      trainHudRejectsNaNAndClearsFuelOnDisconnect \
+                      routeMilestoneIndicesCannotAliasStationsOrGates \
+                      routeMasksNormalizeWithoutResettingClaimsOrFinale; do
             if ! grep -Fq "SNOWYRAILS_GAME_TEST_PASS $test" "$LOG"; then
               echo "::error::Missing successful GameTest: $test"
               exit 1
@@ -314,7 +326,7 @@ jobs:
           MOD_VERSION="$(grep -E '^mod_version=' gradle.properties | cut -d'=' -f2- | tr -d '\r')"
           MC_VERSION="$(grep -E '^minecraft_version=' gradle.properties | cut -d'=' -f2- | tr -d '\r')"
           FORGE_VERSION="$(grep -E '^forge_version=' gradle.properties | cut -d'=' -f2- | tr -d '\r')"
-          JAR_PATH="$(find build/libs -maxdepth 1 -type f -name '*.jar' ! -name '*-sources.jar' ! -name '*-javadoc.jar' ! -name '*-dev.jar' | sort | head -n 1)"
+          JAR_PATH="build/libs/snowyrails-${MC_VERSION}-${MOD_VERSION}.jar"
 
           if [[ -z "${JAR_PATH}" || ! -s "${JAR_PATH}" ]]; then
             echo "ERROR: Built mod JAR not found in build/libs"
@@ -328,6 +340,9 @@ jobs:
           unzip -tq "${JAR_PATH}"
           JAR_SHA256="$(sha256sum "${JAR_PATH}" | cut -d' ' -f1)"
           echo "::notice title=Built JAR SHA-256::${JAR_SHA256}"
+          python3 tools/verify-release.py --jar "${JAR_PATH}" --version "${MOD_VERSION}" \
+            --minecraft "${MC_VERSION}" --forge "${FORGE_VERSION}" --commit "${GITHUB_SHA}" \
+            --run-url "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
 
           if unzip -p "${JAR_PATH}" META-INF/mods.toml | grep -q '\${'; then
             echo "ERROR: Unexpanded placeholder found in META-INF/mods.toml"
@@ -372,7 +387,10 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ${{ steps.verify.outputs.jar_name }}
-          path: ${{ steps.verify.outputs.jar_path }}
+          path: |
+            ${{ steps.verify.outputs.jar_path }}
+            ${{ steps.verify.outputs.jar_path }}.sha256
+            ${{ steps.verify.outputs.jar_path }}.build.json
           if-no-files-found: error
 
       - name: Explain skipped release
@@ -401,17 +419,19 @@ jobs:
           {
             printf 'Автоматическая сборка **Snowy Rails** (`%s`).\n\n' "${JAR_NAME}"
             printf -- '- **Minecraft:** %s\n' "${MC_VERSION}"
-            printf -- '- **Forge:** %s (рекомендуется 47.3.0–47.4.0 для совместимости с Valkyrien Skies 2)\n' "${FORGE_VERSION}"
+            printf -- '- **Forge сборки:** %s; VS2 и зависимости выбирайте по требованиям его дистрибутива.\n' "${FORGE_VERSION}"
             printf -- '- **Ветка:** `%s`\n' "${GITHUB_REF_NAME}"
             printf -- '- **Коммит:** `%s` — %s\n\n' "${SHORT_SHA}" "${COMMIT_MSG}"
+            printf -- '- **SHA-256:** `%s`\n' "$(cut -d' ' -f1 "${JAR_PATH}.sha256")"
+            printf 'Рядом приложены `.sha256` и `.build.json`: контрольная сумма и сведения о сборке, не подтверждение полного клиентского прохождения.\n\n'
             printf '### Установка\n'
             printf 'Скачайте `%s` и поместите файл в папку `mods/` вашего клиента/сервера Minecraft Forge %s.\n' "${JAR_NAME}" "${MC_VERSION}"
           } > "${NOTES_FILE}"
 
           if gh release view "${TAG}" >/dev/null 2>&1; then
-            gh release upload "${TAG}" "${JAR_PATH}" --clobber
+            gh release upload "${TAG}" "${JAR_PATH}" "${JAR_PATH}.sha256" "${JAR_PATH}.build.json" --clobber
           else
-            gh release create "${TAG}" "${JAR_PATH}" \
+            gh release create "${TAG}" "${JAR_PATH}" "${JAR_PATH}.sha256" "${JAR_PATH}.build.json" \
               --target "${GITHUB_SHA}" \
               --title "Snowy Rails v${MOD_VERSION} (build #${GITHUB_RUN_NUMBER})" \
               --notes-file "${NOTES_FILE}"

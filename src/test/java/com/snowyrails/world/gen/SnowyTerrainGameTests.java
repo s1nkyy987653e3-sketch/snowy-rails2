@@ -95,6 +95,135 @@ public class SnowyTerrainGameTests {
     }
 
     @GameTest(template="empty",timeoutTicks=100)
+    public static void storageReloadReplacesLootSourceWithoutLosingNamedItems(GameTestHelper helper) {
+        var state=ModBlocks.TRAIN_CRATE.get().defaultBlockState();
+        var box=new TrainStorageBlockEntity(BlockPos.ZERO,state);
+        box.setLootTable(new net.minecraft.resources.ResourceLocation("snowyrails","chests/station_1"),123);
+        var item=new ItemStack(Items.DIAMOND,7);item.setHoverName(Component.literal("saved cargo"));
+        var original=new TrainStorageBlockEntity(BlockPos.ZERO,state);original.setItem(26,item.copy());
+        original.setCustomName(Component.literal("Crew supplies"));
+        var tag=original.saveWithoutMetadata();box.load(tag);
+        require(!box.saveWithoutMetadata().contains("LootTable"),"ordinary inventory retained previous loot source");
+        require(ItemStack.matches(item,box.getItem(26))&&box.getItem(0).isEmpty(),"reload lost named item or slot");
+        require(box.getCustomName()!=null&&box.getCustomName().getString().equals("Crew supplies"),"storage custom name lost");
+        var restored=new TrainStorageBlockEntity(BlockPos.ZERO,state);restored.load(box.saveWithoutMetadata());
+        require(ItemStack.matches(item,restored.getItem(26)),"second roundtrip changed cargo");
+        succeedAndLog(helper,"storageReloadReplacesLootSourceWithoutLosingNamedItems");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void lockedStorageRejectsAutomationAndStaleMenus(GameTestHelper helper) {
+        var box=new TrainStorageBlockEntity(BlockPos.ZERO,ModBlocks.TRAIN_CRATE.get().defaultBlockState());
+        box.setSurvivorLocked(true);var item=new ItemStack(Items.DIAMOND,3);
+        require(!box.canPlaceItem(0,item)&&!box.canTakeItem(new net.minecraft.world.SimpleContainer(1),0,item),"locked storage allows automation");
+        box.setItem(0,item.copy());
+        require(box.getItem(0).isEmpty()&&box.removeItem(0,1).isEmpty()&&box.removeItemNoUpdate(0).isEmpty(),"locked storage accepted or released cargo");
+        var player=helper.makeMockPlayer();
+        require(!box.stillValid(player)&&box.createMenu(1,player.getInventory(),player)==null,"locked storage kept a usable menu");
+        var tag=box.saveWithoutMetadata();require(tag.getBoolean("SurvivorLocked")&&!tag.contains("Items")&&!tag.contains("LootTable"),"locked save contains contents or loot source");
+        box.setSurvivorLocked(false);box.setItem(0,item.copy());
+        require(box.canPlaceItem(0,item)&&box.getItem(0).getCount()==3,"unlocked storage stayed blocked");
+        require(box.removeItem(0,1).getCount()==1&&box.getItem(0).getCount()==2,"unlocked removal changed");
+        succeedAndLog(helper,"lockedStorageRejectsAutomationAndStaleMenus");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void storageSyncDoesNotExposeCargoOrUnopenedLoot(GameTestHelper helper) {
+        var box=new TrainStorageBlockEntity(BlockPos.ZERO,ModBlocks.TRAIN_LOCKER.get().defaultBlockState());
+        box.setItem(4,new ItemStack(Items.EMERALD,13));
+        var update=box.getUpdateTag();require(update.getAllKeys().equals(java.util.Set.of("SurvivorLocked")),"chunk update leaked private inventory metadata");
+        box.setLootTable(new net.minecraft.resources.ResourceLocation("snowyrails","chests/station_1"),987);
+        var saved=box.saveWithoutMetadata();
+        require(saved.contains("LootTable")&&saved.getLong("LootTableSeed")==987,"unopened loot seed lost");
+        update=box.getUpdateTag();require(!update.contains("LootTable")&&!update.contains("Items"),"unopened loot exposed in update");
+        box.setSurvivorLocked(true);var locked=box.saveWithoutMetadata();
+        // Loading into the same object must discard its old deferred loot table too.
+        box.load(locked);require(!box.saveWithoutMetadata().contains("LootTable")&&box.getItem(4).isEmpty(),"locked reload retained deferred loot");
+        succeedAndLog(helper,"storageSyncDoesNotExposeCargoOrUnopenedLoot");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void trainSavePreservesControlsFuelAndRejectsNonfiniteTelemetry(GameTestHelper helper) {
+        var data=new com.snowyrails.train.TrainSavedData();data.setHasTrain(true);data.setShipId(42);
+        data.setTrackBounds(-30,75,-100,12000);data.setShipOrigin(-34000,180,-35000);
+        data.setRailCenter(-29.5,77.5,8100.25);data.setThrottleLevel(-1);data.setBrakeEngaged(false);data.setCurrentSpeed(-3.25);data.setCoalTicks(12001);
+        data.setCatUuid(new java.util.UUID(1,2));data.setEngineOn(false,100);
+        var restored=com.snowyrails.train.TrainSavedData.load(data.save(new CompoundTag()));
+        require(restored.hasTrain()&&restored.getShipId()==42&&restored.getShipOriginX()==-34000&&restored.getTrackMaxZ()==12000,"train geometry/identity lost");
+        require(restored.getThrottleLevel()==-1&&!restored.isBrakeEngaged()&&restored.getCurrentSpeed()==-3.25&&restored.getCoalTicks()==12001,"controls/fuel lost");
+        require(!restored.isEngineOn()&&restored.coolingTicks(600)==700&&restored.getCatUuid().equals(new java.util.UUID(1,2)),"engine/cooling/cat lost");
+        restored.setRailCenter(Double.NaN,5,9);restored.setLastShipWorldZ(Double.POSITIVE_INFINITY);
+        require(restored.getRailCenterX()==-29.5&&restored.getLastShipWorldZ()==8100.25,"bad live position replaced last valid state");
+        var broken=data.save(new CompoundTag());broken.putDouble("CurrentSpeed",Double.NaN);broken.putDouble("RailCenterX",Double.POSITIVE_INFINITY);broken.putDouble("RailCenterY",Double.NaN);broken.putDouble("LastShipWorldZ",Double.NEGATIVE_INFINITY);
+        var safe=com.snowyrails.train.TrainSavedData.load(broken);
+        require(safe.getCurrentSpeed()==0&&Double.isFinite(safe.getRailCenterX())&&Double.isFinite(safe.getRailCenterY())&&Double.isFinite(safe.getLastShipWorldZ()),"nonfinite save reached telemetry");
+        require(safe.getCoalTicks()==12001&&safe.hasTrain(),"telemetry repair destroyed valid train/fuel");
+        succeedAndLog(helper,"trainSavePreservesControlsFuelAndRejectsNonfiniteTelemetry");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void trainClearAndCoolingCannotLeakAcrossRebuilds(GameTestHelper helper) {
+        var data=new com.snowyrails.train.TrainSavedData();data.setHasTrain(true);data.setCoalTicks(5000);data.setEngineOn(false,100);
+        require(data.coolingTicks(100)==1200&&data.coolingTicks(1300)==0,"normal cooling interval changed");
+        data.clearTrain();require(!data.hasTrain()&&!data.isEngineOn()&&data.getCoalTicks()==0&&data.coolingTicks(101)==0,"removed train retained fuel or warmth");
+        var restored=com.snowyrails.train.TrainSavedData.load(data.save(new CompoundTag()));
+        require(!restored.hasTrain()&&restored.coolingTicks(102)==0,"absent train regained warmth after reload");
+        restored.setHasTrain(true);restored.setCoalTicks(14400);restored.initializeEngineOff();
+        require(!restored.isEngineRunning()&&restored.coolingTicks(103)==0,"fresh train inherited old engine heat");
+        restored.setEngineOn(true,1);restored.setEngineOn(false,Long.MAX_VALUE);
+        require(restored.coolingTicks(Long.MAX_VALUE)==0,"cooling deadline wrapped around");
+        var legacy=restored.save(new CompoundTag());legacy.remove("EngineOn");legacy.remove("TrainHeatUntil");
+        require(com.snowyrails.train.TrainSavedData.load(legacy).isEngineOn(),"legacy ignition default changed");
+        succeedAndLog(helper,"trainClearAndCoolingCannotLeakAcrossRebuilds");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void trainHudRejectsNaNAndClearsFuelOnDisconnect(GameTestHelper helper) {
+        var packet=new SyncTrainDataS2CPacket(true,false,Float.NaN,Float.NaN,-1,0,(byte)127,false,Float.POSITIVE_INFINITY,3,true,4,true);
+        com.snowyrails.client.ClientTrainState.update(packet);com.snowyrails.client.ClientTrainState.tickLocalAnimations();
+        require(Float.isFinite(com.snowyrails.client.ClientTrainState.getInterpolatedSpeedFraction(.5F))&&Float.isFinite(com.snowyrails.client.ClientTrainState.getInterpolatedCoalFraction(.5F)),"invalid HUD interpolation");
+        require(com.snowyrails.client.ClientTrainState.getCoalTicks()==0&&com.snowyrails.client.ClientTrainState.getThrottleLevel()==4&&Float.isFinite(com.snowyrails.client.ClientTrainState.getTrainWorldZ()),"HUD raw values not sanitized");
+        com.snowyrails.client.ClientTrainState.update(new SyncTrainDataS2CPacket(true,false,7,14,12000,24000,(byte)2,true,8000,0,true,0,true));
+        require(com.snowyrails.client.ClientTrainState.getCurrentSpeed()==7&&com.snowyrails.client.ClientTrainState.getCoalTicks()==12000,"valid telemetry changed");
+        com.snowyrails.client.ClientTrainState.clear();
+        require(!com.snowyrails.client.ClientTrainState.hasTrain()&&com.snowyrails.client.ClientTrainState.getCoalTicks()==0&&com.snowyrails.client.ClientTrainState.getMaxCoalTicks()==24000,"disconnect retained old fuel");
+        succeedAndLog(helper,"trainHudRejectsNaNAndClearsFuelOnDisconnect");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void routeMilestoneIndicesCannotAliasStationsOrGates(GameTestHelper helper) {
+        var route=new RouteSavedData();route.reset(10,70,-20,42,true);
+        for(int invalid:new int[]{Integer.MIN_VALUE,-31,-1,0,32,33,34,35,36,Integer.MAX_VALUE}) {
+            route.markStationBuilt(invalid);route.markStationAnnounced(invalid);route.markGateBuilt(invalid);route.setGateOpen(invalid,true);route.markBeaconStationChecked(invalid);
+            require(!route.isStationBuilt(invalid)&&!route.isStationAnnounced(invalid)&&!route.isGateBuilt(invalid)&&!route.isGateOpen(invalid)&&!route.isBeaconStationChecked(invalid),"invalid index accepted");
+        }
+        for(int station=1;station<=4;station++)require(!route.isStationBuilt(station)&&!route.isStationAnnounced(station),"invalid shift aliased valid station");
+        route.markStationBuilt(1);route.markStationBuilt(4);route.markGateBuilt(1);route.setGateOpen(1,true);
+        route.setGateOpen(33,false);require(route.isGateOpen(1)&&route.isStationBuilt(1)&&route.isStationBuilt(4),"invalid clear altered legitimate milestone");
+        require(!route.tryCompleteCampaign(true,true),"unbeaten guardian allowed completion");
+        route.markYetiDefeated();require(route.tryCompleteCampaign(true,true),"valid depot arrival rejected");
+        var restored=RouteSavedData.load(route.save(new CompoundTag()));
+        require(restored.isCampaignCompleted()&&restored.isStationBuilt(4)&&restored.isGateOpen(1),"valid milestones lost on save");
+        succeedAndLog(helper,"routeMilestoneIndicesCannotAliasStationsOrGates");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void routeMasksNormalizeWithoutResettingClaimsOrFinale(GameTestHelper helper) {
+        var route=new RouteSavedData();route.reset(-100,73,50,42,true);
+        for(int station=1;station<=4;station++)route.markStationBuilt(station);
+        require(route.claimClothingReserve(2)&&route.claimStarterCrowbar(),"claim fixture failed");route.markYetiDefeated();route.tryCompleteCampaign(true,true);
+        var tag=route.save(new CompoundTag());
+        for(String field:new String[]{"StationsBuilt","StationsAnnounced","GatesBuilt","GatesOpen","BeaconCheckedStations"})tag.putInt(field,-1);
+        var restored=RouteSavedData.load(tag);var normalized=restored.save(new CompoundTag());
+        require(normalized.getInt("StationsBuilt")==30&&normalized.getInt("StationsAnnounced")==30&&normalized.getInt("GatesBuilt")==14&&normalized.getInt("GatesOpen")==14&&normalized.getInt("BeaconCheckedStations")==30,"invalid mask bits retained");
+        require(restored.isCampaignCompleted()&&restored.isClothingReserveClaimed(2)&&restored.isStarterCrowbarClaimed(),"mask cleanup reset claims/finale");
+        require(!restored.claimClothingReserve(2)&&!restored.claimStarterCrowbar(),"reload regranted supplies");
+        restored.reset(-100,73,50,42,true);
+        require(!restored.isCampaignCompleted()&&!restored.isClothingReserveClaimed(2)&&!restored.isStarterCrowbarClaimed()&&!restored.isStationBuilt(4),"explicit new route kept milestones");
+        succeedAndLog(helper,"routeMasksNormalizeWithoutResettingClaimsOrFinale");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
     public static void coldSnapshotsClampAndForgetEntityLifetimes(GameTestHelper helper) {
         var bad=new com.snowyrails.client.ClientColdState.Snapshot(-100,0,null,true,true,Integer.MAX_VALUE,Integer.MAX_VALUE,Integer.MAX_VALUE);
         require(bad.maxColdTicks()==1&&bad.coldTimerTicks()==0&&bad.cozyReason()==com.snowyrails.cold.CozyReason.NONE,"invalid warmth bounds");

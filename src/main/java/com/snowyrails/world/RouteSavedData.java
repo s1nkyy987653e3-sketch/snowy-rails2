@@ -88,10 +88,10 @@ public class RouteSavedData extends SavedData {
         d.originZ = tag.getInt("OriginZ");
         d.routeSeed = tag.contains("RouteSeed") ? tag.getLong("RouteSeed") : 0x5E0E1201L;
         d.depotBuilt = tag.getBoolean("DepotBuilt");
-        d.stationsBuiltMask = tag.getInt("StationsBuilt");
-        d.stationsAnnouncedMask = tag.getInt("StationsAnnounced");
-        d.gatesBuiltMask = tag.getInt("GatesBuilt");
-        d.gatesOpenMask = tag.getInt("GatesOpen");
+        d.stationsBuiltMask = tag.getInt("StationsBuilt") & 30;
+        d.stationsAnnouncedMask = tag.getInt("StationsAnnounced") & 30;
+        d.gatesBuiltMask = tag.getInt("GatesBuilt") & 14;
+        d.gatesOpenMask = tag.getInt("GatesOpen") & 14;
         d.snowfallEnabled = !tag.contains("Snowfall") || tag.getBoolean("Snowfall");
         d.poiLayoutVersion = tag.contains("PoiLayoutVersion") ? tag.getInt("PoiLayoutVersion") : 0;
         d.powerLineLayoutVersion = tag.contains("PowerLineLayoutVersion") ? tag.getInt("PowerLineLayoutVersion") : 0;
@@ -101,7 +101,7 @@ public class RouteSavedData extends SavedData {
         if (tag.contains("BeaconCheckedPois", Tag.TAG_INT_ARRAY)) {
             for (int id : tag.getIntArray("BeaconCheckedPois")) d.beaconCheckedPois.add(id);
         }
-        d.beaconCheckedStations = tag.getInt("BeaconCheckedStations");
+        d.beaconCheckedStations = tag.getInt("BeaconCheckedStations") & 30;
         d.stationOneWallColumnsChecked = tag.getLong("StationOneWallColumnsChecked") & ALL_STATION_ONE_WALL_COLUMNS;
         d.stationThreeRoadIntersectionsChecked = tag.getLong("StationThreeRoadIntersectionsChecked")
                 & ALL_STATION_THREE_ROAD_INTERSECTIONS;
@@ -260,33 +260,37 @@ public class RouteSavedData extends SavedData {
     public boolean isDepotBuilt() { return depotBuilt; }
     public void setDepotBuilt(boolean built) { this.depotBuilt = built; setDirty(); }
 
-    public boolean isStationBuilt(int num) { return (stationsBuiltMask & (1 << num)) != 0; }
-    public void markStationBuilt(int num) { this.stationsBuiltMask |= (1 << num); setDirty(); }
-
-    public boolean isStationAnnounced(int num) { return (stationsAnnouncedMask & (1 << num)) != 0; }
-    public void markStationAnnounced(int num) { this.stationsAnnouncedMask |= (1 << num); setDirty(); }
-
-    public boolean isGateBuilt(int num) { return (gatesBuiltMask & (1 << num)) != 0; }
-    public void markGateBuilt(int num) { this.gatesBuiltMask |= (1 << num); setDirty(); }
-
-    public boolean isGateOpen(int num) { return (gatesOpenMask & (1 << num)) != 0; }
+    private static int stationBit(int num) { return num>=1&&num<=4 ? 1<<num : 0; }
+    private static int gateBit(int num) { return num>=1&&num<=3 ? 1<<num : 0; }
+    public boolean isStationBuilt(int num) { return (stationsBuiltMask & stationBit(num)) != 0; }
+    public void markStationBuilt(int num) {
+        int next=stationsBuiltMask|stationBit(num);
+        if(next!=stationsBuiltMask){stationsBuiltMask=next;setDirty();}
+    }
+    public boolean isStationAnnounced(int num) { return (stationsAnnouncedMask & stationBit(num)) != 0; }
+    public void markStationAnnounced(int num) {
+        int next=stationsAnnouncedMask|stationBit(num);
+        if(next!=stationsAnnouncedMask){stationsAnnouncedMask=next;setDirty();}
+    }
+    public boolean isGateBuilt(int num) { return (gatesBuiltMask & gateBit(num)) != 0; }
+    public void markGateBuilt(int num) {
+        int next=gatesBuiltMask|gateBit(num);
+        if(next!=gatesBuiltMask){gatesBuiltMask=next;setDirty();}
+    }
+    public boolean isGateOpen(int num) { return (gatesOpenMask & gateBit(num)) != 0; }
     public void setGateOpen(int num, boolean open) {
-        int bit = 1 << num;
-        if (open) {
-            this.gatesOpenMask |= bit;
-        } else {
-            this.gatesOpenMask &= ~bit;
-        }
-        setDirty();
+        int bit=gateBit(num);
+        int next=open?gatesOpenMask|bit:gatesOpenMask&~bit;
+        if(next!=gatesOpenMask){gatesOpenMask=next;setDirty();}
     }
 
     public boolean isBeaconPoiChecked(int id) { return beaconCheckedPois.contains(id); }
     public void markBeaconPoiChecked(int id) {
         if (beaconCheckedPois.add(id)) setDirty();
     }
-    public boolean isBeaconStationChecked(int num) { return (beaconCheckedStations & (1 << num)) != 0; }
+    public boolean isBeaconStationChecked(int num) { return (beaconCheckedStations & stationBit(num)) != 0; }
     public void markBeaconStationChecked(int num) {
-        int next = beaconCheckedStations | (1 << num);
+        int next = beaconCheckedStations | stationBit(num);
         if (next != beaconCheckedStations) { beaconCheckedStations = next; setDirty(); }
     }
 
