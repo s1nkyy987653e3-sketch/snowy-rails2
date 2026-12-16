@@ -36,7 +36,7 @@ mechanical transport; vanilla/modded containers outside this custom BE remain un
 
 ## 4. Integration coverage for persistence and drops
 
-Nine new Forge tests(expected129total): real cargo menu range/incapacity/removal;
+Nine new Forge tests(129total): real cargo menu range/incapacity/removal;
 rejected menu preserves deferred loot; real Forge handler simulated/real operations
 and names/input; cached lock/removal guards; LazyOptional invalidation/explicit revival;
 replacement rejects old menu/handler;27named-slot NBT relocation to different storage
@@ -50,7 +50,19 @@ NBT relocation is a storage serialization test, not actual VS2 assembly.
 ## Verification
 
 Local Python/wiring/asset checks passed. Three standalone JVM suites skipped locally
-without javac; full Java17 build/129Forge/strictJAR/publication pending. Protocol26,
+without javac; full Java17 CI49690104533 passed: build/129Forge/standaloneJVM/strictJAR/publication. Protocol26,
 packet layout, recipes, fuel, balance, exact house schematic, models and recoil unchanged.
 Matching0.45.5required for all participants. Graphical client, actualVS2/co-op/whole-route
 and shader acceptance remain open; no additional owner check queued here.
+
+## Published evidence
+
+Release `v0.45.5-build.379-9d6680d`; gameplay7a5c945 + fixture9d6680d.
+First CI49689049564 ran129tests:128passed. Legacy kitchen migration fixture's
+MenuProbe stood at world0 rather than beside its test fridge. Moved that probe to
+fixture's nearby position; all six variant/migration/NBT/drop assertions retained.
+Full rerun49690104533 succeeded, including9new tests and real Forge ITEM_HANDLER.
+JAR12,968,265bytes; SHA-256:
+`43b12b177bd6ffcea5e6813479b4721b379dacb07639493834570c2a4ab65719`.
+GitHub API asset digest matched release/CI checksum. No local redownload/signature
+claim. Exactly JAR + .sha256 + .build.json. No client/VS2/whole-route certification.
