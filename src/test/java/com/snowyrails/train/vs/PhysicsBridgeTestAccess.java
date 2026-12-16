@@ -28,7 +28,8 @@ public final class PhysicsBridgeTestAccess implements AutoCloseable {
             var field=ValkyrienSkiesBridge.class.getDeclaredField("DRIVE_STATE");field.setAccessible(true);state=(NativeDriveState)field.get(null);
         }catch(ReflectiveOperationException e){throw new IllegalStateException(e);}
     }
-    public void tick(Object level){
+    public void tick(Object level){tick(dimension,level);}
+    public void tick(String dimension,Object level){
         try{
             var method=ValkyrienSkiesBridge.class.getDeclaredMethod("onPhysicsTick",String.class,Object.class);
             method.setAccessible(true);method.invoke(null,dimension,level);

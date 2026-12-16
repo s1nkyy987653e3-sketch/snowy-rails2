@@ -374,36 +374,12 @@ public final class TrainManager {
         if (vsReady) {
             boolean moving = Math.abs(speed) > 0.01;
             if (moving) {
-                forgetStoppedShip();
-                ValkyrienSkiesBridge.setShipStatic(level, data.getShipId(), false);
-                ValkyrienSkiesBridge.updatePhysTarget(
-                        level, data.getShipId(), true,
-                        data.getRailCenterX(), data.getRailCenterY(), speed
-                );
-
-                Vector3d curPos = ValkyrienSkiesBridge.getShipWorldPosition(level, data.getShipId());
-                if (finitePosition(curPos)) {
-                    if (!ValkyrienSkiesBridge.isNativePhysTickActive(level,data.getShipId())) {
-                        // VS 2.3 fallback / safety velocity-assisted drive
-                        double nextZ = curPos.z + speed * 0.05;
-                        ValkyrienSkiesBridge.teleportShip(
-                                level, data.getShipId(),
-                                data.getRailCenterX(), data.getRailCenterY(), nextZ,
-                                0.0, 0.0, speed
-                        );
-                        data.setLastShipWorldZ(nextZ);
-                    } else {
-                        // Guard against extreme external displacement (e.g. explosion)
-                        double offX = Math.abs(curPos.x - data.getRailCenterX());
-                        double offY = Math.abs(curPos.y - data.getRailCenterY());
-                        if (offX > 1.5 || offY > 1.5) {
-                            ValkyrienSkiesBridge.teleportShip(
-                                    level, data.getShipId(),
-                                    data.getRailCenterX(), data.getRailCenterY(), curPos.z,
-                                    0.0, 0.0, speed
-                            );
-                        }
-                    }
+                if(!driveMovingShip(level,data,speed)){
+                    speed=0;
+                    syncParkedSpeed(level,data);
+                    ValkyrienSkiesBridge.clearPhysTarget(level);
+                    holdStoppedShip(level,data);
+                    dirtyForSync=true;
                 }
             } else {
                 ValkyrienSkiesBridge.updatePhysTarget(
@@ -920,6 +896,24 @@ public final class TrainManager {
     private static void playCabSound(ServerLevel level, TrainSavedData data, net.minecraft.sounds.SoundEvent sound, float volume, float pitch) {
         Vector3d cab = localToWorld(level, data, TrainConstants.CAB_TP_X, TrainConstants.CAB_TP_Y, TrainConstants.CAB_TP_Z);
         level.playSound(null, cab.x, cab.y, cab.z, sound, SoundSource.BLOCKS, volume, pitch);
+    }
+
+    /** Shared by the live tick and test-only access: acknowledge fallback progress only after a successful API call. */
+    private static boolean driveMovingShip(ServerLevel level,TrainSavedData data,double speed){
+        forgetStoppedShip();
+        if(!Double.isFinite(speed)||Math.abs(speed)<=.01)return false;
+        if(!ValkyrienSkiesBridge.setShipStatic(level,data.getShipId(),false))return false;
+        ValkyrienSkiesBridge.updatePhysTarget(level,data.getShipId(),true,data.getRailCenterX(),data.getRailCenterY(),speed);
+        Vector3d curPos=ValkyrienSkiesBridge.getShipWorldPosition(level,data.getShipId());
+        if(!finitePosition(curPos))return false;
+        if(!ValkyrienSkiesBridge.isNativePhysTickActive(level,data.getShipId())){
+            double nextZ=TrainTravelLimits.next(curPos.z,speed);
+            if(!ValkyrienSkiesBridge.teleportShip(level,data.getShipId(),data.getRailCenterX(),data.getRailCenterY(),nextZ,0,0,speed))return false;
+            data.setLastShipWorldZ(nextZ);
+        }else if(Math.abs(curPos.x-data.getRailCenterX())>1.5||Math.abs(curPos.y-data.getRailCenterY())>1.5){
+            if(!ValkyrienSkiesBridge.teleportShip(level,data.getShipId(),data.getRailCenterX(),data.getRailCenterY(),curPos.z,0,0,speed))return false;
+        }
+        return true;
     }
 
     private static boolean finitePosition(Vector3d pos) {

@@ -773,64 +773,71 @@ public final class ValkyrienSkiesBridge {
      * Teleports/aligns a ship with velocity (used for emergency drift correction, exact stopping,
      * and VS 2.3 fallback driving when 60Hz EntityPhysicsListener is unavailable).
      */
-    public static void teleportShip(ServerLevel level, long shipId, double x, double y, double z, double vx, double vy, double vz) {
+    public static boolean teleportShip(ServerLevel level, long shipId, double x, double y, double z, double vx, double vy, double vz) {
         if (!available || vsCoreInstance == null || !Double.isFinite(x)||!Double.isFinite(y)||!Double.isFinite(z)
-                ||!Double.isFinite(vx)||!Double.isFinite(vy)||!Double.isFinite(vz)) {
-            return;
-        }
+                ||!Double.isFinite(vx)||!Double.isFinite(vy)||!Double.isFinite(vz))return false;
         Object ship = getShipById(level, shipId);
-        if (ship == null) {
-            return;
-        }
+        if (ship == null)return false;
         try {
             Object shipWorld = getShipObjectWorldMethod.invoke(null, level);
             String dimId = getDimensionId(level);
-            Vector3d newPos = new Vector3d(x, y, z);
-            Quaterniond newRot = new Quaterniond();
-            Vector3d newVel = new Vector3d(vx, vy, vz);
-            Vector3d newOmega = new Vector3d(0.0, 0.0, 0.0);
-
-            Object teleportData = null;
-            // VS 2.4: vsCore.newShipTeleportData(newPos, newRot, newVel, newOmega, newDimension, newScale, newScaleVel?)
-            for (Method m : vsCoreInstance.getClass().getMethods()) {
-                if ("newShipTeleportData".equals(m.getName())) {
-                    int n = m.getParameterCount();
-                    if (n == 6) {
-                        teleportData = m.invoke(vsCoreInstance, newPos, newRot, newVel, newOmega, dimId, null);
-                        break;
-                    } else if (n == 5) {
-                        teleportData = m.invoke(vsCoreInstance, newPos, newRot, newVel, newOmega, dimId);
-                        break;
-                    }
+            if(shipWorld==null||dimId==null||dimId.isBlank())return false;
+            Object[] six={new Vector3d(x,y,z),new Quaterniond(),new Vector3d(vx,vy,vz),new Vector3d(),dimId,null};
+            Object[] five=java.util.Arrays.copyOf(six,5);
+            Object teleportData=null;
+            // Select compatible signatures, not the first same-arity overload returned by reflection.
+            for(Object[] args:new Object[][]{six,five}){
+                for(Method factory:matchingMethods(vsCoreInstance.getClass(),"newShipTeleportData",args)){
+                    try{teleportData=factory.invoke(vsCoreInstance,args);}catch(ReflectiveOperationException ignored){}
+                    if(teleportData!=null)break;
                 }
+                if(teleportData!=null)break;
             }
-            // VS 2.3 fallback: new ShipTeleportDataImpl(...)
-            if (teleportData == null) {
-                try {
-                    Class<?> impl = Class.forName("org.valkyrienskies.core.impl.game.ShipTeleportDataImpl");
-                    for (Constructor<?> c : impl.getConstructors()) {
-                        int n = c.getParameterCount();
-                        if (n == 6) {
-                            teleportData = c.newInstance(newPos, newRot, newVel, newOmega, dimId, null);
-                            break;
-                        } else if (n == 5) {
-                            teleportData = c.newInstance(newPos, newRot, newVel, newOmega, dimId);
-                            break;
+            // Legacy constructor path is optional; an unsupported runtime remains an explicit failure.
+            if(teleportData==null){
+                try{
+                    Class<?> impl=Class.forName("org.valkyrienskies.core.impl.game.ShipTeleportDataImpl");
+                    for(Object[] args:new Object[][]{six,five}){
+                        for(Constructor<?> constructor:impl.getConstructors()){
+                            if(!accepts(constructor.getParameterTypes(),args))continue;
+                            try{teleportData=constructor.newInstance(args);}catch(ReflectiveOperationException ignored){}
+                            if(teleportData!=null)break;
                         }
+                        if(teleportData!=null)break;
                     }
-                } catch (Throwable ignored) {
-                }
+                }catch(ClassNotFoundException ignored){}
             }
-
-            if (teleportData != null) {
-                Method tp = findMethodByNameAndArity(vsCoreInstance.getClass(), "teleportShip", 3);
-                if (tp != null) {
-                    tp.invoke(vsCoreInstance, shipWorld, ship, teleportData);
-                }
-            }
-        } catch (Throwable t) {
-            SnowyRailsMod.LOGGER.debug("VS2 teleportShip skipped: {}", t.toString());
+            if(teleportData==null)return false;
+            Object[] args={shipWorld,ship,teleportData};
+            var teleports=matchingMethods(vsCoreInstance.getClass(),"teleportShip",args);
+            if(teleports.isEmpty())return false;
+            // Never retry another teleport after invocation: an exception can occur after an external side effect.
+            Object result=teleports.get(0).invoke(vsCoreInstance,args);
+            return !Boolean.FALSE.equals(result);
+        }catch(Throwable t){
+            SnowyRailsMod.LOGGER.debug("VS2 teleportShip skipped: {}",t.toString());
+            return false;
         }
+    }
+
+    private static boolean accepts(Class<?>[] parameters,Object[] args){
+        if(parameters.length!=args.length)return false;
+        for(int i=0;i<args.length;i++){
+            if(args[i]==null){if(parameters[i].isPrimitive())return false;}
+            else if(!parameters[i].isInstance(args[i]))return false;
+        }
+        return true;
+    }
+
+    private static java.util.List<Method> matchingMethods(Class<?> type,String name,Object[] args){
+        return java.util.Arrays.stream(type.getMethods())
+                .filter(method->method.getName().equals(name)&&accepts(method.getParameterTypes(),args))
+                .sorted(java.util.Comparator.<Method>comparingInt(method->{
+                    int score=0;Class<?>[] parameters=method.getParameterTypes();
+                    for(int i=0;i<args.length;i++)if(args[i]!=null&&parameters[i]!=args[i].getClass())
+                        score+=parameters[i]==Object.class?100:1;
+                    return score;
+                }).thenComparing(Method::toGenericString)).toList();
     }
 
     public static void deleteShip(ServerLevel level, long shipId) {

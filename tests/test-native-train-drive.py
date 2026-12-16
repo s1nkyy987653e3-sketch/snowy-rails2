@@ -35,3 +35,10 @@ for token in ['PHYS_SHIP_BINDINGS.computeIfAbsent','PHYS_LEVEL_BINDINGS.computeI
 for token in ['ship!=stoppedShip','data.getShipId()!=stoppedShipId','else forgetStoppedShip()']:
     assert token in m,token
 print('Lifecycle wiring: server-owned command lease, class-scoped immutable API handles, dimension guard, identity/success-aware stopped-ship hold')
+
+assert 'public static boolean teleportShip(' in b
+assert 'matchingMethods(vsCoreInstance.getClass(),"teleportShip",args)' in b
+assert 'return !Boolean.FALSE.equals(result)' in b
+assert 'if(!driveMovingShip(level,data,speed))' in m
+assert m.index('if(!ValkyrienSkiesBridge.teleportShip(level,data.getShipId(),data.getRailCenterX(),data.getRailCenterY(),nextZ,0,0,speed))return false')<m.index('data.setLastShipWorldZ(nextZ)')
+print('Fallback wiring: typed overloads, explicit success, no acknowledgement before successful teleport, failed live-tick drive parks and clears command')

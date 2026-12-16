@@ -19,7 +19,7 @@ public final class MissingShipBridgeTestAccess implements AutoCloseable {
     public static String dimension(Level ignored){return "snowyrails:missing-ship-test";}
     private void replace(String name,Object value)throws ReflectiveOperationException{
         var field=ValkyrienSkiesBridge.class.getDeclaredField(name);field.setAccessible(true);
-        saved.put(field,field.get(null));field.set(null,value);
+        saved.putIfAbsent(field,field.get(null));field.set(null,value);
     }
     public final World ships=new World();
     public MissingShipBridgeTestAccess(){
@@ -30,6 +30,9 @@ public final class MissingShipBridgeTestAccess implements AutoCloseable {
             replace("getDimensionIdMethod",MissingShipBridgeTestAccess.class.getMethod("dimension",Level.class));
             replace("getEntityPhysListenersMethod",null);
         }catch(ReflectiveOperationException e){throw new IllegalStateException(e);}
+    }
+    public void core(Object core){
+        try{replace("vsCoreInstance",core);}catch(ReflectiveOperationException e){throw new IllegalStateException(e);}
     }
     @Override public void close(){
         try{
