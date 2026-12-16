@@ -44,7 +44,6 @@ import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.jetbrains.annotations.Nullable;
@@ -937,17 +936,6 @@ public class YetiBossEntity extends Monster {
         }
 
         @SubscribeEvent
-        public static void onDeath(LivingDeathEvent event) {
-            if (!(event.getEntity() instanceof YetiBossEntity yeti)) {
-                return;
-            }
-            yeti.getBossEvent().removeAllPlayers();
-            if (yeti.level() instanceof ServerLevel level) {
-                com.snowyrails.world.YetiEncounter.handleDeath(level, yeti);
-            }
-        }
-
-        @SubscribeEvent
         public static void onServerStopped(net.minecraftforge.event.server.ServerStoppedEvent event) {
             dismissAllBars();
         }
@@ -955,10 +943,16 @@ public class YetiBossEntity extends Monster {
 
     @Override public void die(DamageSource source) {
         super.die(source);
-        // Direct lifecycle hook also covers worlds where event-only handling was missed.
-        if(isDeadOrDying()&&level() instanceof ServerLevel server)
+        // Forge may cancel LivingDeathEvent inside super.die. Health <= 0 alone is not
+        // an accepted death: only vanilla's committed dead flag permits route victory.
+        if(hasAcceptedDeath()&&level() instanceof ServerLevel server) {
+            bossEvent.removeAllPlayers();
             com.snowyrails.world.YetiEncounter.handleDeath(server,this);
+        }
     }
+
+    /** Distinguishes an accepted death from zero health during a cancelled Forge event. */
+    public boolean hasAcceptedDeath() { return dead; }
 
     public void beginLairRush(LivingEntity target) {
         Vec3 dir=target.position().subtract(position()).multiply(1,0,1).normalize();

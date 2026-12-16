@@ -30,19 +30,25 @@ public final class CampaignCompletion {
     @SubscribeEvent public static void tick(TickEvent.LevelTickEvent event) {
         if(event.phase!=TickEvent.Phase.END||!(event.level instanceof ServerLevel level)
                 ||level.dimension()!=Level.OVERWORLD||level.getGameTime()%20!=0)return;
+        tryCompleteLoadedArrival(level);
+    }
+    /** Shared production decision/notification path; uses real level players, never a supplied arrival flag. */
+    public static boolean tryCompleteLoadedArrival(ServerLevel level) {
+        if(level.dimension()!=Level.OVERWORLD)return false;
         var route=RouteSavedData.get(level);
         if(!route.isInitialized()||route.isCampaignCompleted()||!route.isStationBuilt(4)||!route.isYetiDefeated()
-                ||!ProgressionManager.isFinaleUnlocked(level))return;
+                ||!ProgressionManager.isFinaleUnlocked(level))return false;
         int sz=RouteConstants.getStation(4).worldZ(route.getOriginZ());
         boolean arrived=level.players().stream().anyMatch(p->eligiblePlayer(p.isAlive(),p.isSpectator(),
                 p.getX()-route.getOriginX(),p.getY()-route.getBedY(),p.getZ()-sz));
-        if(!route.tryCompleteCampaign(true,arrived))return;
+        if(!route.tryCompleteCampaign(true,arrived))return false;
         for(var player:level.getServer().getPlayerList().getPlayers()) {
             player.sendSystemMessage(Component.translatable("message.snowyrails.campaign.completed").withStyle(ChatFormatting.GOLD,ChatFormatting.BOLD));
             player.sendSystemMessage(Component.translatable("message.snowyrails.campaign.continue").withStyle(ChatFormatting.GREEN));
             player.playNotifySound(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE,SoundSource.PLAYERS,.8F,1F);
         }
         SnowyRailsMod.LOGGER.info("Team campaign completed on arrival at final depot, route {},{}",route.getOriginX(),route.getOriginZ());
+        return true;
     }
     @SubscribeEvent public static void login(PlayerEvent.PlayerLoggedInEvent event) {
         if(!(event.getEntity() instanceof ServerPlayer player))return;

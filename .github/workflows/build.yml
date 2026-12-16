@@ -215,6 +215,9 @@ jobs:
       - name: Check avalanche track preservation and loaded-only recovery
         run: python3 tests/test-yeti-track-recovery.py
 
+      - name: Check accepted guardian death and production finale path
+        run: python3 tests/test-finale-lifecycle.py
+
       - name: Build mod JAR
         shell: bash
         run: |
@@ -282,6 +285,15 @@ jobs:
                       villageForestFeaturePreservesOccupiedBlocks builtVillageIsNotReplaced \
                       stationThreeCityIsWalkableAndOneSided stationThreeRoadModelsRotateAndKeepLegacy \
                       stationThreeRoadRetrofitPreservesEdits stationThreeLampRetrofitPreservesEdits \
+                      cancelledLateGuardianDeathKeepsWallAndBossBar \
+                      cancelledZeroHealthIsNotAcceptedGuardianDeath \
+                      acceptedLethalHitClearsLegacyWallAndPersistsVictory \
+                      ordinaryYetiDeathAndLivingGuardianCannotUnlockFinale \
+                      alreadyWonRouteDoesNotCelebrateSecondGuardianDeath \
+                      realLevelArrivalRequiresEveryCampaignPrerequisite \
+                      teamArrivalReloadKeepsCompletedSnapshotWithoutSecondReward \
+                      finaleWithoutPlayersDoesNotLoadDistantDepot \
+                      generatedDepotWalkHeatAcceptedDeathAndArrival \
                       freshAvalanchePreservesRailsAndClearsTrainCollisionEnvelope \
                       avalancheKeepsNonstandardRailState \
                       legacyBuriedRailsRestoreAfterSavedVictory \

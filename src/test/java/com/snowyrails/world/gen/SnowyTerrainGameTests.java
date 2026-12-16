@@ -4979,6 +4979,7 @@ public class SnowyTerrainGameTests {
         if (warmShelters.isEmpty() || !warmShelters.get(0).contains(ox, bed + 2, depotZ)) {
             throw new IllegalStateException("depot interior is not registered as a warm shelter");
         }
+        com.snowyrails.world.GeneratedFinaleTestAccess.verify(helper,ox,bed,depotZ,warmShelters);
         succeedAndLog(helper, "depotApproachPreservesWiresAndTrainClearance");
     }
 

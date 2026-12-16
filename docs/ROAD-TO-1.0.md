@@ -688,3 +688,13 @@ JAR12,988,483байта, SHA-256 `e5d122b6610202e84d5595cf05690fe9ad92ef4d0fe305
 SHA-256 `35780ed5e3e62867a6113d8252123eec3742aa7008b57e6db71f0b0bfab7fd46`
 совпал с GitHubassetdigest; ровно3ожидаемых asset JAR/.sha256/.build.json.
 Это проверка digest API против CI, не локальный повторный download или VS2-заезд.
+
+## Пакет 0.46.3 — настоящая принятая смерть и связанный финал
+
+Исправлен преждевременный зачёт йети из отменяемого death-event и ошибочная
+проверка health<=0 после его отмены. Victory-handler не повторяет выигранный
+маршрут. Восемь Forge-сценариев проверяют настоящий hurt/cancel/accepted death,
+реальных level-player и production-путь финала/второго товарища/NBT reload.
+Существующий generated-depot test дополнен путём внутри портала, детектором
+тепла/cold-tick, принятым lethal hit и arrival/save в одной fixture. Не поездка/
+сыгранный бой/клиентский кооператив: `notes/FINALE-LIFECYCLE-0463.md`.

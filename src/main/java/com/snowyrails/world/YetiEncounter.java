@@ -260,6 +260,7 @@ public final class YetiEncounter {
      * and unlocks the line towards the final depot.
      */
     public static void onGuardianDefeated(ServerLevel level, RouteSavedData route, YetiBossEntity yeti) {
+        if(route.isYetiDefeated())return;
         route.markYetiDefeated();
         yeti.getPersistentData().putBoolean("EncounterDeathHandled",true);
         // Remove loaded duplicates left by older versions as well.
@@ -521,6 +522,7 @@ public final class YetiEncounter {
 
     /** Server-side hook used by the route manager when the yeti dies. */
     public static void handleDeath(ServerLevel level, YetiBossEntity yeti) {
+        if(yeti.level()!=level||!yeti.hasAcceptedDeath())return;
         RouteSavedData route = RouteSavedData.get(level);
         if (!route.isInitialized()) {
             return;
