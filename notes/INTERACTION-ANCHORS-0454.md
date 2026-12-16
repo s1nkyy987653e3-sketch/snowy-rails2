@@ -40,13 +40,26 @@ regression. Actual stale/closed-menu packet path must leave inventory and progre
 unchanged; no cost/result/drop/message before authorization. New tests cover station
 removal/movement, tailor/type replacement/owner/incapacitation, unbound/foreign-world/
 mutable-position anchors, rejected packet transaction, reach NaN/infinity/overflow/
-boundary, rescue timeout and rescue positions. Seven new Forge tests (expected120total).
+boundary, rescue timeout and rescue positions. Seven new Forge tests (120total).
 Additional Python checks require the shared guards remain wired into real entry points.
 
 ## Verification status
 
 Local Python/structural checks passed; standalone JVM suites skipped without javac.
-Full Java17 CI/build/120Forge/strict JAR/publication pending. Protocol26 unchanged;
+Full Java17 CI49682105654 passed: build,120Forge tests, standalone JVM suites, strict JAR verification and publication. Protocol26 unchanged;
 packet layout unchanged; everyone should use matching0.45.4. Graphical menu while
 walking/riding VS2, actual reconnect/route/shaders/co-op remain owner/client acceptance.
 Protected house, models, map generation, sounds and weapon recoil unchanged.
+
+## Published evidence
+
+Release `v0.45.4-build.374-8b33860`, gameplaye618578 + fixture8b33860.
+Initial full CI49681329908 ran120tests:119passed; the legacy healthy/incapacitated
+menu fixture still constructed an unbound menu. It now places a real nearby station
+and binds it; healthy/frozen/downed/recovered assertions all retained. Full rerun
+49682105654 passed. No authorization bypass introduced to satisfy old fixture.
+JAR12,966,230bytes; SHA-256:
+`d2ef708e3fe1e6eed75043d07ccc5514cda8fd9e44fd2a6baaaff53f26a6ed04`.
+GitHub API asset digest matched release/CI checksum. No local redownload or signing
+claim. Exactly JAR + .sha256 + .build.json. Only JAR belongs in mods.
+No graphical client/realVS2/co-op or whole-route acceptance from these tests.
