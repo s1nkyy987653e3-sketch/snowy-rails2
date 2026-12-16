@@ -2543,6 +2543,7 @@ public class SnowyTerrainGameTests {
         }
         MenuProbe probe = new MenuProbe();
         BlockPos local = new BlockPos(2, 1, 2), pos = helper.absolutePos(local);
+        probe.setPos(pos.getX() + .5, pos.getY(), pos.getZ() + 1.5);
         Block[] types = {ModBlocks.DISTRICT_FRIDGE_LOWER.get(), ModBlocks.DISTRICT_FRIDGE_UPPER.get(),
                 ModBlocks.DISTRICT_KITCHEN_DRAWER.get(), ModBlocks.DISTRICT_KITCHEN_CABINET.get(),
                 ModBlocks.DISTRICT_DRESSER.get(), ModBlocks.DISTRICT_CABINET.get()};
