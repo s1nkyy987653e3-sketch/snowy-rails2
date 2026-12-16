@@ -290,6 +290,11 @@ jobs:
                       villageForestFeaturePreservesOccupiedBlocks builtVillageIsNotReplaced \
                       stationThreeCityIsWalkableAndOneSided stationThreeRoadModelsRotateAndKeepLegacy \
                       stationThreeRoadRetrofitPreservesEdits stationThreeLampRetrofitPreservesEdits \
+                      transformedInteractionUsesRequestedHeightAtExactReachBoundary \
+                      transformedInteractionRevokesOldWorldPositionAfterShipMoves \
+                      transformedInteractionRejectsBrokenNonfiniteAndInvalidInputs \
+                      shipyardSeatReachStillWorksWithoutTransformLookup \
+                      actualControlPacketFollowsLiveShipTransformAndSavedAnchor \
                       frozenPlayerCannotUseAnyCabControlOrConsumeFuel \
                       fireboxUseRechecksReachBeforeConsumingStack \
                       onlySavedCabLeversCanChangeTrainControls \

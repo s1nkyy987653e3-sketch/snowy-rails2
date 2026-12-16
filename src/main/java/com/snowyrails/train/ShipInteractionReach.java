@@ -21,11 +21,13 @@ public final class ShipInteractionReach {
     }
 
     public static boolean canReach(Player player, Level level, BlockPos pos, double localHeight, double maxDistanceSquared) {
-        if (player.level() != level || player.isRemoved() || !level.isLoaded(pos)) return false;
+        if (player==null||level==null||pos==null||!Double.isFinite(localHeight)
+                ||!Double.isFinite(maxDistanceSquared)||maxDistanceSquared<0
+                ||player.level()!=level||player.isRemoved()||!level.isLoaded(pos))return false;
         Vec3 eye = player.getEyePosition();
         Vec3 direct = new Vec3(pos.getX() + .5, pos.getY() + localHeight, pos.getZ() + .5);
         if (within(eye, direct, maxDistanceSquared)) return true;
-        var world = ValkyrienSkiesBridge.blockCenterToWorld(level, pos);
+        var world = ValkyrienSkiesBridge.positionToWorld(level,direct.x,direct.y,direct.z);
         return world != null && within(eye, new Vec3(world.x, world.y, world.z), maxDistanceSquared);
     }
 }

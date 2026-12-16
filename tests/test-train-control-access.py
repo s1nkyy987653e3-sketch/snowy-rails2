@@ -10,3 +10,9 @@ for name,kind in [('ThrottleLeverBlock','THROTTLE'),('BrakeLeverBlock','BRAKE'),
 s=(r/'train/TrainPower.java').read_text();assert 'TrainControlAccess.canUse(l,player,p,TrainControlAccess.Control.IGNITION)' in s
 s=(r/'network/LeverScrollC2SPacket.java').read_text();assert 'apply(player,msg)' in s
 print('Control authority: live player, exact saved anchor, loaded current block, shared ship reach; guards at mutating entrypoints; stale block state not restored')
+
+reach=(r/'train/ShipInteractionReach.java').read_text()
+assert '!Double.isFinite(localHeight)' in reach
+assert 'ValkyrienSkiesBridge.positionToWorld(level,direct.x,direct.y,direct.z)' in reach
+assert 'blockCenterToWorld' not in reach
+print('Shared interaction reach: requested device height preserved through production transform, invalid inputs rejected before lookup')
