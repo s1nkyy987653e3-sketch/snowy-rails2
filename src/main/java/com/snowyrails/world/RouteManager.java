@@ -544,7 +544,8 @@ public final class RouteManager {
             boolean wasOpen = route.isGateOpen(gate.number());
             if (wasOpen != shouldBeOpen) {
                 int gz = gate.worldZ(oz);
-                StationBuilder.buildSemaphoreGate(level, ox, by, gz, shouldBeOpen);
+                // Leave unloaded gates pending; the loaded-only reconciler finishes on approach.
+                if(!SemaphoreGateState.applyLoaded(level,ox,by,gz,shouldBeOpen))continue;
                 route.setGateOpen(gate.number(), shouldBeOpen);
 
                 if (shouldBeOpen && announceOpen) {

@@ -110,6 +110,97 @@ public class SnowyTerrainGameTests {
     }
 
     @GameTest(template="empty",timeoutTicks=100)
+    public static void reloadedStageRepairsClosedPhysicalGateWithoutRecrafting(GameTestHelper helper) {
+        var level=helper.getLevel();var oldRoute=RouteSavedData.get(level);var oldProgress=com.snowyrails.progression.ProgressionSavedData.get(level);
+        var route=new RouteSavedData();route.reset(60016,180,60016,level.getSeed(),false);var gate=RouteConstants.GATES.get(0);int gz=gate.worldZ(route.getOriginZ());
+        StationBuilder.buildSemaphoreGate(level,route.getOriginX(),route.getBedY(),gz,false);route.markGateBuilt(1);
+        // Simulate interrupted save: stage unlocked, saved gate says open, blocks still closed.
+        route.setGateOpen(1,true);route=RouteSavedData.load(route.save(new CompoundTag()));
+        var progress=new com.snowyrails.progression.ProgressionSavedData();progress.forceSetStage(1);
+        progress=com.snowyrails.progression.ProgressionSavedData.load(progress.save(new CompoundTag()));
+        level.getDataStorage().set("snowyrails_route",route);level.getDataStorage().set("snowyrails_progression",progress);
+        try {
+            var beam=new BlockPos(route.getOriginX(),route.getBedY()+3,gz);
+            require(level.getBlockState(beam).is(Blocks.RED_CONCRETE),"closed fixture beam missing");
+            com.snowyrails.world.SemaphoreGateState.reconcileLoaded(level);
+            require(level.getBlockState(beam).isAir()&&route.isGateOpen(1),"persisted stage did not clear stale physical gate");
+            require(level.getBlockState(new BlockPos(route.getOriginX()-5,route.getBedY()+9,gz-1)).is(Blocks.EMERALD_BLOCK),"gate signal stayed red");
+            require(com.snowyrails.world.RouteManager.findBlockingGate(level,gz)==null,"stage still logically blocked after repair");
+        } finally {level.getDataStorage().set("snowyrails_route",oldRoute);level.getDataStorage().set("snowyrails_progression",oldProgress);}
+        succeedAndLog(helper,"reloadedStageRepairsClosedPhysicalGateWithoutRecrafting");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void gateOpeningPreservesCargoRailsAndPlayerGantryEdits(GameTestHelper helper) {
+        var level=helper.getLevel();int ox=60512,by=180,gz=60512;
+        StationBuilder.buildSemaphoreGate(level,ox,by,gz,false);
+        var rail=new BlockPos(ox-2,by+1,gz);level.setBlock(rail,Blocks.RAIL.defaultBlockState(),3);
+        var tower=new BlockPos(ox-5,by+4,gz);level.setBlock(tower,Blocks.GOLD_BLOCK.defaultBlockState(),3);
+        var signal=new BlockPos(ox+5,by+9,gz-1);level.setBlock(signal,Blocks.DIAMOND_BLOCK.defaultBlockState(),3);
+        var cargo=new BlockPos(ox,by+3,gz);level.setBlock(cargo,ModBlocks.TRAIN_CRATE.get().defaultBlockState(),3);
+        var box=(TrainStorageBlockEntity)level.getBlockEntity(cargo);var item=new ItemStack(Items.EMERALD,13);item.setHoverName(Component.literal("Gate-side cargo"));box.setItem(0,item.copy());
+        require(com.snowyrails.world.SemaphoreGateState.applyLoaded(level,ox,by,gz,true),"loaded gate update refused");
+        require(level.getBlockEntity(cargo)==box&&ItemStack.matches(box.getItem(0),item),"opening erased player's replacement storage/cargo");
+        require(level.getBlockState(rail).is(Blocks.RAIL)&&level.getBlockState(tower).is(Blocks.GOLD_BLOCK)&&level.getBlockState(signal).is(Blocks.DIAMOND_BLOCK),"opening rebuilt rails/tower/custom signal");
+        require(level.getBlockState(new BlockPos(ox+2,by+3,gz)).isAir(),"authored beam did not open beside preserved edit");
+        succeedAndLog(helper,"gateOpeningPreservesCargoRailsAndPlayerGantryEdits");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void distantGateUnlockDefersWithoutLoadingChunksThenFinishesOnApproach(GameTestHelper helper) {
+        var level=helper.getLevel();var oldRoute=RouteSavedData.get(level);var oldProgress=com.snowyrails.progression.ProgressionSavedData.get(level);
+        var route=new RouteSavedData();route.reset(1100016,180,1100016,level.getSeed(),false);route.markGateBuilt(1);
+        var progress=new com.snowyrails.progression.ProgressionSavedData();progress.forceSetStage(1);
+        level.getDataStorage().set("snowyrails_route",route);level.getDataStorage().set("snowyrails_progression",progress);
+        int gz=RouteConstants.GATES.get(0).worldZ(route.getOriginZ());int cx=Math.floorDiv(route.getOriginX(),16),cz=Math.floorDiv(gz,16);
+        try {
+            require(level.getChunkSource().getChunkNow(cx,cz)==null,"distant fixture unexpectedly loaded");
+            com.snowyrails.world.RouteManager.syncAllBuiltGates(level,1,false);
+            require(level.getChunkSource().getChunkNow(cx,cz)==null&&!route.isGateOpen(1),"unlock force-loaded gate or prematurely marked physical state applied");
+            com.snowyrails.world.SemaphoreGateState.reconcileLoaded(level);
+            require(level.getChunkSource().getChunkNow(cx,cz)==null,"periodic repair force-loaded distant gate");
+            // Test fixture loads/builds it; production waits for ordinary player chunk loading.
+            StationBuilder.buildSemaphoreGate(level,route.getOriginX(),route.getBedY(),gz,false);
+            com.snowyrails.world.SemaphoreGateState.reconcileLoaded(level);
+            require(route.isGateOpen(1)&&level.getBlockState(new BlockPos(route.getOriginX(),route.getBedY()+3,gz)).isAir(),"deferred gate never finished after loading");
+        } finally {level.getDataStorage().set("snowyrails_route",oldRoute);level.getDataStorage().set("snowyrails_progression",oldProgress);}
+        succeedAndLog(helper,"distantGateUnlockDefersWithoutLoadingChunksThenFinishesOnApproach");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void gateCloseOpenCycleMovesOnlyAuthoredArmsAndSignals(GameTestHelper helper) {
+        var level=helper.getLevel();int ox=61008,by=180,gz=61008;StationBuilder.buildSemaphoreGate(level,ox,by,gz,true);
+        var raised=new BlockPos(ox-6,by+4,gz);var lowered=new BlockPos(ox,by+3,gz);
+        require(level.getBlockState(raised).is(Blocks.RED_CONCRETE),"raised arm fixture missing");
+        var edit=new BlockPos(ox+1,by+2,gz+1);level.setBlock(edit,Blocks.DIAMOND_BLOCK.defaultBlockState(),3);
+        require(com.snowyrails.world.SemaphoreGateState.applyLoaded(level,ox,by,gz,false),"close refused loaded gate");
+        require(level.getBlockState(raised).isAir()&&level.getBlockState(lowered).is(Blocks.RED_CONCRETE),"close retained raised arm or lost lowered arm");
+        require(level.getBlockState(new BlockPos(ox-5,by+9,gz-1)).is(Blocks.REDSTONE_BLOCK),"closed signal not red");
+        require(com.snowyrails.world.SemaphoreGateState.applyLoaded(level,ox,by,gz,true),"reopen refused");
+        require(level.getBlockState(raised).is(Blocks.RED_CONCRETE)&&level.getBlockState(lowered).isAir()&&level.getBlockState(edit).is(Blocks.DIAMOND_BLOCK),"cycle erased player edit or failed arm transition");
+        succeedAndLog(helper,"gateCloseOpenCycleMovesOnlyAuthoredArmsAndSignals");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void gateReconcileIsIdempotentAndNeverBuildsUnbuiltSites(GameTestHelper helper) {
+        var level=helper.getLevel();var oldRoute=RouteSavedData.get(level);var oldProgress=com.snowyrails.progression.ProgressionSavedData.get(level);
+        var route=new RouteSavedData();route.reset(61504,180,61504,level.getSeed(),false);route.markGateBuilt(1);
+        var progress=new com.snowyrails.progression.ProgressionSavedData();progress.forceSetStage(1);int gz=RouteConstants.GATES.get(0).worldZ(route.getOriginZ());
+        StationBuilder.buildSemaphoreGate(level,route.getOriginX(),route.getBedY(),gz,false);
+        level.getDataStorage().set("snowyrails_route",route);level.getDataStorage().set("snowyrails_progression",progress);
+        try {
+            com.snowyrails.world.SemaphoreGateState.reconcileLoaded(level);route.setDirty(false);
+            var before=route.save(new CompoundTag()).copy();
+            com.snowyrails.world.SemaphoreGateState.reconcileLoaded(level);
+            require(!route.isDirty()&&before.equals(route.save(new CompoundTag())),"unchanged repair dirties or mutates saved route");
+            require(!route.isGateBuilt(2)&&!route.isGateBuilt(3),"repair built an unbuilt site");
+            int farZ=RouteConstants.GATES.get(1).worldZ(route.getOriginZ());
+            require(level.getChunkSource().getChunkNow(Math.floorDiv(route.getOriginX(),16),Math.floorDiv(farZ,16))==null,"unbuilt gate chunks were loaded");
+        } finally {level.getDataStorage().set("snowyrails_route",oldRoute);level.getDataStorage().set("snowyrails_progression",oldProgress);}
+        succeedAndLog(helper,"gateReconcileIsIdempotentAndNeverBuildsUnbuiltSites");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
     public static void discardedGuardianReleasesOnlyItsIdentityWithoutGrantingVictory(GameTestHelper helper) {
         var level=helper.getLevel();var original=RouteSavedData.get(level);var route=new RouteSavedData();route.reset(56016,180,56016,level.getSeed(),false);
         level.getDataStorage().set("snowyrails_route",route);
