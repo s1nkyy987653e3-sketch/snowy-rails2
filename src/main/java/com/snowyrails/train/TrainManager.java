@@ -47,7 +47,9 @@ import org.joml.Vector3d;
 @Mod.EventBusSubscriber(modid = SnowyRailsMod.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class TrainManager {
     private static int tickCounter = 0;
-    private static boolean unattendedParked;
+    private static Object stoppedShip;
+    private static ServerLevel stoppedLevel;
+    private static long stoppedShipId=-1L;
 
     // Gentle, cozy railway power-line dips (brief soft dim from light 15 -> 11, never dark or spooky)
     private static final boolean[][] FLICKER_PATTERNS = {
@@ -72,7 +74,7 @@ public final class TrainManager {
 
     /** Volatile schedules only; never touch TrainSavedData, route milestones or player builds. */
     public static void resetRuntimeState() {
-        tickCounter=0;unattendedParked=false;
+        tickCounter=0;forgetStoppedShip();
         java.util.Arrays.fill(lampCooldown,0);
         java.util.Arrays.fill(lampPatternIdx,0);
         java.util.Arrays.fill(lampStepIdx,0);
@@ -167,6 +169,8 @@ public final class TrainManager {
 
         TrainSavedData data = TrainSavedData.get(level);
         if (!data.hasTrain()) {
+            ValkyrienSkiesBridge.clearPhysTarget(level);
+            forgetStoppedShip();
             return;
         }
 
@@ -176,7 +180,6 @@ public final class TrainManager {
             parkUnattended(level,data);
             return;
         }
-        unattendedParked=false;
         if(tickCounter%20==0)TrainPower.sync(level,data);
         boolean dirtyForSync = false;
 
@@ -187,9 +190,12 @@ public final class TrainManager {
                 // Loading/deleted ship: no synthetic journey progress or coal consumed while drive is impossible.
                 syncParkedSpeed(level,data);
                 ValkyrienSkiesBridge.clearPhysTarget(level);
+                holdStoppedShip(level,data);
                 return;
             }
         }
+
+        if(!vsReady){ValkyrienSkiesBridge.clearPhysTarget(level);forgetStoppedShip();}
 
         // 1. Compute target speed and consume coal CONTINUOUSLY (even while stopped / parked!)
         int throttle = data.getThrottleLevel();
@@ -368,6 +374,7 @@ public final class TrainManager {
         if (vsReady) {
             boolean moving = Math.abs(speed) > 0.01;
             if (moving) {
+                forgetStoppedShip();
                 ValkyrienSkiesBridge.setShipStatic(level, data.getShipId(), false);
                 ValkyrienSkiesBridge.updatePhysTarget(
                         level, data.getShipId(), true,
@@ -412,10 +419,8 @@ public final class TrainManager {
                             data.getRailCenterX(), data.getRailCenterY(), stopZ,
                             0.0, 0.0, 0.0
                     );
-                    ValkyrienSkiesBridge.setShipStatic(level, data.getShipId(), true);
-                } else if (tickCounter % 40 == 0) {
-                    ValkyrienSkiesBridge.setShipStatic(level, data.getShipId(), true);
                 }
+                holdStoppedShip(level,data);
             }
         }
 
@@ -928,12 +933,25 @@ public final class TrainManager {
         if(changed||tickCounter%20==0)broadcastTrainState(level,data);
     }
 
+    private static void forgetStoppedShip() {
+        stoppedShip=null;stoppedLevel=null;stoppedShipId=-1L;
+    }
+
+    private static void holdStoppedShip(ServerLevel level,TrainSavedData data) {
+        Object ship=ValkyrienSkiesBridge.getShipById(level,data.getShipId());
+        if(ship==null){forgetStoppedShip();return;}
+        // Object identity matters: the same saved id can be unloaded and re-created between ticks.
+        if(ship!=stoppedShip||level!=stoppedLevel||data.getShipId()!=stoppedShipId||tickCounter%40==0){
+            if(ValkyrienSkiesBridge.setShipStatic(level,data.getShipId(),true)){
+                stoppedShip=ship;stoppedLevel=level;stoppedShipId=data.getShipId();
+            }else forgetStoppedShip(); // Retry immediately after a late load/transient reflection failure.
+        }
+    }
+
     private static void parkUnattended(ServerLevel level,TrainSavedData data) {
         syncParkedSpeed(level,data);
-        if(data.isVsAssembled()&&ValkyrienSkiesBridge.isAvailable()) {
-            ValkyrienSkiesBridge.clearPhysTarget(level);
-            if(!unattendedParked||tickCounter%40==0)ValkyrienSkiesBridge.setShipStatic(level,data.getShipId(),true);
-        }
-        unattendedParked=true;
+        ValkyrienSkiesBridge.clearPhysTarget(level);
+        if(data.isVsAssembled()&&ValkyrienSkiesBridge.isAvailable())holdStoppedShip(level,data);
+        else forgetStoppedShip();
     }
 }

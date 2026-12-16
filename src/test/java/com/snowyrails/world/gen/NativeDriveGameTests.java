@@ -67,7 +67,7 @@ public class NativeDriveGameTests {
 
     @GameTest(template="empty",timeoutTicks=100)
     public static void nativeDriveHealthIsScopedFreshAndRequiresAppliedForce(GameTestHelper helper){
-        var state=new NativeDriveState();var target=state.publish("overworld",7,true,10,20,7);
+        var state=new NativeDriveState();var target=state.publish("overworld",7,true,10,20,7,0);
         check(!state.active("overworld",7,100),"publishing target already claims native drive");
         state.applied("overworld",target,100);
         check(state.active("overworld",7,100)&&state.active("overworld",7,100+NativeDriveState.FRESH_NANOS-1),"successful force is not fresh");
@@ -79,16 +79,16 @@ public class NativeDriveGameTests {
 
     @GameTest(template="empty",timeoutTicks=100)
     public static void nativeDriveRejectsStaleCallbacksInvalidTargetsAndStopResume(GameTestHelper helper){
-        var state=new NativeDriveState();var old=state.publish("ow",7,true,1,2,3);
-        var current=state.publish("ow",8,true,4,5,6);state.applied("ow",old,100);
+        var state=new NativeDriveState();var old=state.publish("ow",7,true,1,2,3,0);
+        var current=state.publish("ow",8,true,4,5,6,0);state.applied("ow",old,100);
         check(!state.active("ow",8,101),"stale callback certified new ship");
         state.applied("ow",current,100);state.failed("ow",old);
         check(state.active("ow",8,101),"stale failure erased current drive success");
-        state.publish("ow",8,false,4,5,0);check(!state.active("ow",8,101),"stopped target is still active");
-        state.publish("ow",8,true,4,5,6);check(!state.active("ow",8,101),"resume reused pre-stop success");
+        state.publish("ow",8,false,4,5,0,0);check(!state.active("ow",8,101),"stopped target is still active");
+        state.publish("ow",8,true,4,5,6,0);check(!state.active("ow",8,101),"resume reused pre-stop success");
         check(state.publish("ow",8,true,Double.NaN,5,6)==null&&state.target("ow")==null,"non-finite target accepted");
         state.applied("ow",current,102);check(!state.active("ow",8,103),"cleared target revived by in-flight callback");
-        state.publish("ow",7,true,1,2,3);state.clear();check(state.target("ow")==null,"server reset retained native target");
+        state.publish("ow",7,true,1,2,3,0);state.clear();check(state.target("ow")==null,"server reset retained native target");
         pass(helper,"nativeDriveRejectsStaleCallbacksInvalidTargetsAndStopResume");
     }
 

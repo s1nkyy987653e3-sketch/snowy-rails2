@@ -204,7 +204,7 @@ public final class ValkyrienSkiesBridge {
                     (p, method, args) -> {
                         String name = method.getName();
                         if ("physTick".equals(name) && args != null && args.length >= 1) {
-                            if(LISTENER_BINDINGS.isCurrent(dimId,registry,RESERVED_PHYS_LISTENER_ID,p))
+                            if(dimId.equals(holderDim[0])&&LISTENER_BINDINGS.isCurrent(dimId,registry,RESERVED_PHYS_LISTENER_ID,p))
                                 onPhysicsTick(holderDim[0], args[0]);
                             return null;
                         }
@@ -229,7 +229,10 @@ public final class ValkyrienSkiesBridge {
             );
             });
             listenerFailureWarned=false;
-            if(installed)SnowyRailsMod.LOGGER.info("Registered 60Hz Valkyrien Skies train physics controller for {}", dimId);
+            if(installed){
+                DRIVE_STATE.clear(dimId); // A new registry/listener must earn health using a new server command.
+                SnowyRailsMod.LOGGER.info("Registered 60Hz Valkyrien Skies train physics controller for {}", dimId);
+            }
         } catch (Throwable t) {
             if(!listenerFailureWarned)SnowyRailsMod.LOGGER.warn("Could not register VS 2.4 EntityPhysicsListener (will retry, using fallback drive): {}", t.toString());
             listenerFailureWarned=true;
@@ -265,7 +268,7 @@ public final class ValkyrienSkiesBridge {
 
     private static void onPhysicsTick(String dimId, Object physLevel) {
         var target = DRIVE_STATE.target(dimId);
-        if (target == null || !target.moving() || target.shipId() < 0L) {
+        if (target == null || !target.moving() || target.shipId() < 0L || !DRIVE_STATE.isCurrent(dimId,target)) {
             return;
         }
 
@@ -337,6 +340,7 @@ public final class ValkyrienSkiesBridge {
                 );
                 Vector3d torque = moi.transform(alpha, new Vector3d());
                 if(!Double.isFinite(torque.x)||!Double.isFinite(torque.y)||!Double.isFinite(torque.z))return;
+                if(!DRIVE_STATE.isCurrent(dimId,target))return;
                 physApplyTorque.invoke(physShip, torque);
             }
             success=true;
@@ -521,21 +525,22 @@ public final class ValkyrienSkiesBridge {
         return null;
     }
 
-    public static void setShipStatic(ServerLevel level, long shipId, boolean isStatic) {
+    /** True only after the current loaded ship accepted setStatic; a missing ship is not a successful park. */
+    public static boolean setShipStatic(ServerLevel level, long shipId, boolean isStatic) {
         Object ship = getShipById(level, shipId);
-        if (ship != null) {
-            setShipStaticObject(ship, isStatic);
-        }
+        return ship!=null&&setShipStaticObject(ship,isStatic);
     }
 
-    private static void setShipStaticObject(Object ship, boolean isStatic) {
+    private static boolean setShipStaticObject(Object ship, boolean isStatic) {
         try {
             Method m = findMethodByNameAndArity(ship.getClass(), "setStatic", 1);
             if (m != null) {
                 m.invoke(ship, isStatic);
+                return true;
             }
         } catch (Throwable ignored) {
         }
+        return false;
     }
 
     @Nullable

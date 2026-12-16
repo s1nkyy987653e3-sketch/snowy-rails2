@@ -287,6 +287,13 @@ jobs:
                       villageForestFeaturePreservesOccupiedBlocks builtVillageIsNotReplaced \
                       stationThreeCityIsWalkableAndOneSided stationThreeRoadModelsRotateAndKeepLegacy \
                       stationThreeRoadRetrofitPreservesEdits stationThreeLampRetrofitPreservesEdits \
+                      nativeCommandLeaseExpiresDespiteRecentPhysicsSuccess \
+                      realCallbackRejectsExpiredLeaseAndStopDuringForce \
+                      actualListenerProxyRejectsReplacedRegistryAndUnloadedCallbacks \
+                      actualListenerCannotRedirectCallbackIntoForeignDimension \
+                      stoppedShipHoldIsImmediateAndTracksLoadedObjectIdentity \
+                      unattendedTickReholdsReloadedShipWithoutWaitingFortyTicks \
+                      removedTrainTickClearsOldPhysicsCommandBeforeEarlyReturn \
                       realBridgeSupportsAlternateMassAndTwoArgumentForceApi \
                       nativeDriveHealthIsScopedFreshAndRequiresAppliedForce \
                       nativeDriveRejectsStaleCallbacksInvalidTargetsAndStopResume \

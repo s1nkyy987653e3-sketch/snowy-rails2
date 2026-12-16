@@ -6,7 +6,7 @@ b=(root/'vs/ValkyrienSkiesBridge.java').read_text()
 s=(root/'vs/NativeDriveState.java').read_text()
 assert 'TrainMotion.step(prevSpeed,targetSpeed,brake,vsReady)' in m
 assert m.index('if(level.players().isEmpty())') < m.index('TrainMotion.step(')
-for token in ['parkUnattended(level,data)','data.setCurrentSpeed(0)','ValkyrienSkiesBridge.clearPhysTarget(level)','setShipStatic(level,data.getShipId(),true)','isNativePhysTickActive(level,data.getShipId())','finitePosition(curPos)','syncParkedSpeed(level,data)','if(changed||tickCounter%20==0)broadcastTrainState(level,data)']:
+for token in ['parkUnattended(level,data)','data.setCurrentSpeed(0)','ValkyrienSkiesBridge.clearPhysTarget(level)','holdStoppedShip(level,data)','isNativePhysTickActive(level,data.getShipId())','finitePosition(curPos)','syncParkedSpeed(level,data)','if(changed||tickCounter%20==0)broadcastTrainState(level,data)']:
     assert token in m,token
 for token in ['System.nanoTime()','DRIVE_STATE.publish(','DRIVE_STATE.isCurrent(','finally {','DRIVE_STATE.applied(','DRIVE_STATE.failed(','Double.isFinite(force.x)','Double.isFinite(torque.x)']:
     assert token in b,token
