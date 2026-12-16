@@ -110,6 +110,19 @@ public class SnowyTerrainGameTests {
     }
 
     @GameTest(template="empty",timeoutTicks=100)
+    public static void gatePreflightIncludesUnloadedNeighborNotificationChunk(GameTestHelper helper) {
+        var level=helper.getLevel();int ox=1200009,by=180,gz=1200008;
+        int cx=Math.floorDiv(ox,16),cz=Math.floorDiv(gz,16);level.getChunk(cx,cz);
+        var beam=new BlockPos(ox,by+3,gz);level.setBlock(beam,Blocks.RED_CONCRETE.defaultBlockState(),3);
+        require(level.getChunkSource().getChunkNow(cx+1,cz)==null,"edge fixture neighbor already FULL");
+        require(!com.snowyrails.world.SemaphoreGateState.applyLoaded(level,ox,by,gz,true),"gate updated without neighbor-notification padding loaded");
+        require(level.getChunkSource().getChunkNow(cx+1,cz)==null&&level.getBlockState(beam).is(Blocks.RED_CONCRETE),"edge preflight generated neighbor or partially removed beam");
+        level.getChunk(cx+1,cz);
+        require(com.snowyrails.world.SemaphoreGateState.applyLoaded(level,ox,by,gz,true)&&level.getBlockState(beam).isAir(),"edge gate failed after explicit neighbor load");
+        succeedAndLog(helper,"gatePreflightIncludesUnloadedNeighborNotificationChunk");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
     public static void reloadedStageRepairsClosedPhysicalGateWithoutRecrafting(GameTestHelper helper) {
         var level=helper.getLevel();var oldRoute=RouteSavedData.get(level);var oldProgress=com.snowyrails.progression.ProgressionSavedData.get(level);
         var route=new RouteSavedData();route.reset(60016,180,60016,level.getSeed(),false);var gate=RouteConstants.GATES.get(0);int gz=gate.worldZ(route.getOriginZ());

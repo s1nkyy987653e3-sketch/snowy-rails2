@@ -17,8 +17,9 @@ public final class SemaphoreGateState {
     private SemaphoreGateState() {}
 
     public static boolean fullyLoaded(ServerLevel level,int ox,int gz) {
-        for(int cx=Math.floorDiv(ox-6,16);cx<=Math.floorDiv(ox+6,16);cx++)
-            for(int cz=Math.floorDiv(gz-1,16);cz<=Math.floorDiv(gz,16);cz++)
+        // Include immediate vanilla neighbor notifications from UPDATE_ALL writes at chunk edges.
+        for(int cx=Math.floorDiv(ox-7,16);cx<=Math.floorDiv(ox+7,16);cx++)
+            for(int cz=Math.floorDiv(gz-2,16);cz<=Math.floorDiv(gz+1,16);cz++)
                 if(level.getChunkSource().getChunkNow(cx,cz)==null)return false;
         return true;
     }

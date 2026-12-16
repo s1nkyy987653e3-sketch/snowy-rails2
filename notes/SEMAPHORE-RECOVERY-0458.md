@@ -13,7 +13,7 @@ not a guarantee of collision behavior on real moving VS2 trains.
 
 ## 2. Unlock no longer loads distant gates
 
-Before changing anything, require every chunk covering touched cells(x+-6,z-1..0)
+Before changing anything, require every chunk covering touched cells plus immediate neighbor notifications(x+-7,z-2..1)
 already FULL via getChunkNow. Missing chunk => defer whole operation, leave applied
 saved state pending; same stage is re-evaluated when ordinary player loading brings
 all cells in. No forced chunks, waiting getChunk, ticket map, new saved format or
@@ -37,16 +37,16 @@ as a permanent player edit. No changes to initial gantry geometry or route topol
 
 ## 4. Integration evidence scope
 
-Five new Forge tests(expected142total): saved stage+openflag with CLOSED physical
+Six new Forge tests(expected143total): saved stage+openflag with CLOSED physical
 blocks repaired without recraft; opening preserves real named cargo/rails/tower/
 custom signal; distant actual loaded-chunk lookup stays null during unlock/repair,
 then completes after explicit fixture loading; close/open cycle moves only arms;
-idempotent reconciliation doesn't dirty route/build unbuilt distant sites. Existing
+idempotent reconciliation doesn't dirty route/build unbuilt distant sites; chunk-edge notification padding refuses partial updates. Existing
 3station/12survivalcraft/3gate/3reload resource rehearsal retained. Test fixture loads
 are explicit, not a real journey or proof of client chunk/VS2 timing. Original
 route/progression SavedData restored in finally for affected tests.
 
 Local Python/assets/wiring suite passed;3standaloneJVM skipped locally withoutjavac.
-FullJava17/build/142Forge/strictJAR/publication pending. Protocol26 unchanged,
+FullJava17/build/143Forge/strictJAR/publication pending. Protocol26 unchanged,
 matching0.45.8for everyone. Loot/fuel/recipes/enemy stats/house/models/recoil unchanged.
 No additional owner test stacked here. Full client journey/fight/shader/coop remain open.
