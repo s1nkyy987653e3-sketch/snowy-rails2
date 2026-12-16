@@ -287,12 +287,14 @@ jobs:
                       villageForestFeaturePreservesOccupiedBlocks builtVillageIsNotReplaced \
                       stationThreeCityIsWalkableAndOneSided stationThreeRoadModelsRotateAndKeepLegacy \
                       stationThreeRoadRetrofitPreservesEdits stationThreeLampRetrofitPreservesEdits \
+                      realBridgeSupportsAlternateMassAndTwoArgumentForceApi \
                       nativeDriveHealthIsScopedFreshAndRequiresAppliedForce \
                       nativeDriveRejectsStaleCallbacksInvalidTargetsAndStopResume \
                       nativeTargetsAreAtomicAcrossPublishingThreads \
                       realBridgeCallbackMarksOnlySuccessfulForceApplication \
                       realBridgeRejectsMissingHandlesAndNonfinitePhysics \
                       realBridgeCannotAcknowledgeReplacedInFlightTarget \
+                      actualServerTickDoesNotBurnOrTravelWithMissingOrInvalidShip \
                       productionMotionAcceleratesCoastsBrakesAndReverses \
                       productionFuelScheduleAndMotionCoverAllTickPhases \
                       productionEngineStopCoolingReloadAndRefuelKeepSafeControls \

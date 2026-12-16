@@ -24,7 +24,7 @@ public class NativeDriveGameTests {
         public Quaterniondc getShipToWorldRotation(){return new Quaterniond();}
     }
     public static class Ship {
-        public double mass=1000;public boolean fail;public int forces,torques;public Runnable duringForce;
+        public double mass=1000;public boolean fail,failTorque;public int forces,torques;public Runnable duringForce;
         public final Transform transform=new Transform();public Vector3d force;
         public double getMass(){return mass;}
         public Matrix3dc getMomentOfInertia(){return new Matrix3d();}
@@ -33,7 +33,7 @@ public class NativeDriveGameTests {
         public Transform getTransform(){return transform;}
         public void setDoFluidDrag(boolean ignored){}
         public void applyWorldForce(Vector3dc value){if(fail)throw new IllegalStateException("expected synthetic force failure");forces++;force=new Vector3d(value);if(duringForce!=null)duringForce.run();}
-        public void applyWorldTorque(Vector3dc value){torques++;}
+        public void applyWorldTorque(Vector3dc value){if(failTorque)throw new IllegalStateException("expected synthetic torque failure");torques++;}
     }
     public static class PhysLevel {
         public Object ship=new Ship();
@@ -43,6 +43,26 @@ public class NativeDriveGameTests {
         public double getMass(){return 1000;}
         public Vector3dc getVelocity(){return new Vector3d();}
         public Transform getTransform(){return new Transform();}
+    }
+
+    public static class TwoArgumentForceShip {
+        public int forces;
+        public double get_inertia(){return 1000;}
+        public Vector3dc getVelocity(){return new Vector3d();}
+        public Transform getTransform(){return new Transform();}
+        public void applyWorldForce(Vector3dc force,Object position){
+            check(position==null,"two-argument force unexpectedly received body position");forces++;
+        }
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void realBridgeSupportsAlternateMassAndTwoArgumentForceApi(GameTestHelper helper){
+        try(var access=new PhysicsBridgeTestAccess()){
+            var level=new PhysLevel();var ship=new TwoArgumentForceShip();level.ship=ship;
+            access.state.publish(access.dimension,7,true,10,20,7);access.tick(level);
+            check(ship.forces==1&&access.active(7),"alternate mass/two-argument force API did not drive");
+        }
+        pass(helper,"realBridgeSupportsAlternateMassAndTwoArgumentForceApi");
     }
 
     @GameTest(template="empty",timeoutTicks=100)
@@ -94,6 +114,8 @@ public class NativeDriveGameTests {
             check(ship.force.distance(new Vector3d(0,10000,70000))<.001,"real PD force differs from configured controller");
             ship.fail=true;access.tick(level);check(!access.active(7),"real force exception suppressed fallback");
             ship.fail=false;access.tick(level);check(access.active(7),"native drive did not recover after transient failure");
+            ship.failTorque=true;access.tick(level);check(!access.active(7),"torque exception suppressed fallback");
+            ship.failTorque=false;access.tick(level);check(access.active(7),"torque recovery failed");
             level.ship=null;access.tick(level);check(!access.active(7),"missing physics ship suppressed fallback");
         }
         pass(helper,"realBridgeCallbackMarksOnlySuccessfulForceApplication");
@@ -112,6 +134,8 @@ public class NativeDriveGameTests {
             check(ship.forces==0&&!access.active(7),"invalid mass reached force application");
             ship.mass=1000;ship.transform.position.x=Double.NaN;access.tick(level);
             check(ship.forces==0&&!access.active(7),"non-finite force sent into physics");
+            ship.transform.position.x=Double.POSITIVE_INFINITY;access.tick(level);
+            check(ship.forces==0&&!access.active(7),"infinite position clamped into apparently healthy drive");
             ship.transform.position.x=10;access.tick(level);check(access.active(7),"valid physics could not recover");
         }
         pass(helper,"realBridgeRejectsMissingHandlesAndNonfinitePhysics");

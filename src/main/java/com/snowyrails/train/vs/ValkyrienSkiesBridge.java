@@ -302,6 +302,8 @@ public final class ValkyrienSkiesBridge {
             Vector3dc pos = (Vector3dc) transform.getClass().getMethod("getPositionInWorld").invoke(transform);
             Quaterniondc rot = (Quaterniondc) transform.getClass().getMethod("getShipToWorldRotation").invoke(transform);
 
+            if(!finiteVector(pos)||!finiteVector(vel)||!Double.isFinite(rot.x())||!Double.isFinite(rot.y())
+                    ||!Double.isFinite(rot.z())||!Double.isFinite(rot.w()))return;
             double gravity = readGravity(physLevel);
 
             double ax = clamp(KP_LATERAL * (target.railX() - pos.x()) - KD_LATERAL * vel.x(), -MAX_LINEAR_ACCEL, MAX_LINEAR_ACCEL);
@@ -321,6 +323,7 @@ public final class ValkyrienSkiesBridge {
             if (physApplyTorque != null && physGetOmega != null && physGetMoi != null) {
                 Vector3dc omega = (Vector3dc) physGetOmega.invoke(physShip);
                 Matrix3dc moi = (Matrix3dc) physGetMoi.invoke(physShip);
+                if(!finiteVector(omega))return;
 
                 double sign = rot.w() < 0.0 ? -1.0 : 1.0;
                 double ex = 2.0 * rot.x() * sign;
@@ -346,6 +349,10 @@ public final class ValkyrienSkiesBridge {
             if(success)DRIVE_STATE.applied(dimId,target,System.nanoTime());
             else DRIVE_STATE.failed(dimId,target);
         }
+    }
+
+    private static boolean finiteVector(Vector3dc value) {
+        return value!=null&&Double.isFinite(value.x())&&Double.isFinite(value.y())&&Double.isFinite(value.z());
     }
 
     private static synchronized void bindPhysShipHandles(Class<?> cls) {

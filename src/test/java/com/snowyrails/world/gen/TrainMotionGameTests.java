@@ -17,6 +17,35 @@ public class TrainMotionGameTests {
     private static void pass(GameTestHelper helper,String name){helper.succeed();System.out.println("SNOWYRAILS_GAME_TEST_PASS "+name);}
 
     @GameTest(template="empty",timeoutTicks=100)
+    public static void actualServerTickDoesNotBurnOrTravelWithMissingOrInvalidShip(GameTestHelper helper){
+        var level=helper.getLevel();var old=TrainSavedData.get(level);var oldRoute=com.snowyrails.world.RouteSavedData.get(level);
+        var data=new TrainSavedData();data.setHasTrain(true);data.setShipId(7);
+        data.setShipOrigin(24_000_000,180,24_000_000);data.setCoalTicks(5000);
+        data.setCurrentSpeed(14);data.setThrottleLevel(4);data.setBrakeEngaged(false);data.setLastShipWorldZ(123);
+        var route=new com.snowyrails.world.RouteSavedData();
+        var player=new net.minecraftforge.common.util.FakePlayer(level,new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"sr_missing_ship"));
+        level.getDataStorage().set("snowyrails_train",data);level.getDataStorage().set("snowyrails_route",route);
+        level.addNewPlayer(player);
+        try(var bridge=new com.snowyrails.train.vs.MissingShipBridgeTestAccess()){
+            var tick=new net.minecraftforge.event.TickEvent.LevelTickEvent(net.minecraftforge.fml.LogicalSide.SERVER,
+                    net.minecraftforge.event.TickEvent.Phase.END,level,()->true);
+            for(int variant=0;variant<2;variant++){
+                if(variant==1){var ship=new NativeDriveGameTests.Ship();ship.transform.position.z=Double.NaN;bridge.ships.ship=ship;}
+                data.setCurrentSpeed(14);
+                for(int i=0;i<100;i++)TrainManager.onLevelTick(tick);
+                near(data.getCurrentSpeed(),0);near(data.getLastShipWorldZ(),123);
+                check(data.getCoalTicks()==5000&&data.getThrottleLevel()==4&&!data.isBrakeEngaged(),"unavailable ship consumed fuel or reset controls");
+                check(!route.isInitialized(),"unavailable ship initialized/advanced route");
+            }
+        }finally{
+            level.removePlayerImmediately(player,net.minecraft.world.entity.Entity.RemovalReason.DISCARDED);
+            level.getDataStorage().set("snowyrails_train",old);level.getDataStorage().set("snowyrails_route",oldRoute);
+            TrainManager.resetRuntimeState();
+        }
+        pass(helper,"actualServerTickDoesNotBurnOrTravelWithMissingOrInvalidShip");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
     public static void productionMotionAcceleratesCoastsBrakesAndReverses(GameTestHelper helper){
         for(double target:new double[]{-4,3.5,7,10.5,14}){
             double speed=0;
