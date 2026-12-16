@@ -99,6 +99,179 @@ public class SnowyTerrainGameTests {
                 new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), name));
     }
 
+    private static TrainStorageBlockEntity storageFixture(GameTestHelper helper, BlockPos relative) {
+        var pos=helper.absolutePos(relative);
+        helper.getLevel().setBlock(pos,ModBlocks.TRAIN_CRATE.get().defaultBlockState(),3);
+        return (TrainStorageBlockEntity)helper.getLevel().getBlockEntity(pos);
+    }
+    private static net.minecraftforge.items.IItemHandler storageHandler(TrainStorageBlockEntity box) {
+        return box.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER)
+                .orElseThrow(()->new IllegalStateException("missing storage handler"));
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void mansionPowerLockRevokesCachedCargoWithoutErasingItems(GameTestHelper helper) {
+        var level=helper.getLevel();var box=storageFixture(helper,new BlockPos(2,2,2));var pos=box.getBlockPos();
+        var originalRoute=RouteSavedData.get(level);var route=new RouteSavedData();
+        route.reset(pos.getX()+120,pos.getY()-1,pos.getZ(),level.getSeed(),false);
+        CompoundTag sites=null;String key=route.getOriginX()+","+route.getOriginZ();CompoundTag previous=null;
+        try {
+            // Seed only saved house completion; no template build, terrain edit or resource population.
+            var method=com.snowyrails.world.StartingMansion.class.getDeclaredMethod("progress",net.minecraft.server.level.ServerLevel.class);
+            method.setAccessible(true);var progress=method.invoke(null,level);
+            var field=progress.getClass().getDeclaredField("sites");field.setAccessible(true);sites=(CompoundTag)field.get(progress);
+            previous=sites.contains(key)?sites.getCompound(key).copy():null;
+            var house=new CompoundTag();house.putBoolean("Complete",true);house.putBoolean("LightsOff",true);sites.put(key,house);
+            level.getDataStorage().set("snowyrails_route",route);
+            var cargo=new ItemStack(Items.DIAMOND,11);cargo.setHoverName(Component.literal("Unchanged supplies"));box.setItem(0,cargo.copy());
+            var player=helper.makeMockPlayer();player.setPos(pos.getX()+.5,pos.getY(),pos.getZ()+1);
+            var menu=box.createMenu(1,player.getInventory(),player);var handler=storageHandler(box);var before=box.saveWithoutMetadata();
+            require(menu!=null&&menu.stillValid(player)&&!box.isAccessLocked(),"lights-off mansion cargo refused");
+            house.putBoolean("LightsOff",false);
+            require(box.isAccessLocked()&&!menu.stillValid(player)&&!box.canOpen(player),"lights-on mansion cargo menu remained usable");
+            require(handler.getStackInSlot(0).isEmpty()&&handler.extractItem(0,11,false).isEmpty(),"cached handler bypassed mansion lock");
+            var incoming=new ItemStack(Items.EMERALD,4);
+            require(handler.insertItem(1,incoming,false).getCount()==4,"mansion lock swallowed inserted cargo");
+            ((net.minecraftforge.items.IItemHandlerModifiable)handler).setStackInSlot(0,ItemStack.EMPTY);
+            require(before.equals(box.saveWithoutMetadata()),"temporary mansion lock erased or modified cargo");
+            house.putBoolean("LightsOff",true);
+            require(menu.stillValid(player)&&ItemStack.matches(handler.getStackInSlot(0),cargo),"lights-off did not restore unchanged cargo access");
+        } catch(ReflectiveOperationException e) {throw new IllegalStateException(e);}
+        finally {
+            level.getDataStorage().set("snowyrails_route",originalRoute);
+            if(sites!=null){if(previous==null)sites.remove(key);else sites.put(key,previous);}
+        }
+        succeedAndLog(helper,"mansionPowerLockRevokesCachedCargoWithoutErasingItems");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void cargoMenuRequiresLiveNearbyCapablePlayer(GameTestHelper helper) {
+        var box=storageFixture(helper,new BlockPos(2,2,2));var pos=box.getBlockPos();
+        var player=helper.makeMockPlayer();player.setPos(pos.getX()+.5,pos.getY(),pos.getZ()+1);
+        require(box.canOpen(player)&&box.stillValid(player),"healthy nearby cargo access refused");
+        var menu=box.createMenu(1,player.getInventory(),player);
+        require(menu!=null&&menu.stillValid(player),"real cargo menu refused");
+        player.setPos(pos.getX()+20,pos.getY(),pos.getZ());
+        require(!box.canOpen(player)&&!menu.stillValid(player),"cargo menu remains remote");
+        player.setPos(pos.getX()+.5,pos.getY(),pos.getZ()+1);
+        var cold=player.getCapability(com.snowyrails.cold.PlayerColdProvider.PLAYER_COLD).orElseThrow(()->new IllegalStateException("missing cold capability"));
+        cold.setKnockedDown(true);require(!box.canOpen(player)&&!menu.stillValid(player),"downed player uses cargo menu");
+        cold.resetKnockdown();player.addEffect(com.snowyrails.cold.YetiFreezeMobEffect.instance(60));
+        require(!menu.stillValid(player),"frozen player uses cargo menu");
+        player.removeEffect(com.snowyrails.registry.ModEffects.YETI_FREEZE.get());
+        require(menu.stillValid(player),"recovered player cannot access intact cargo");
+        helper.getLevel().removeBlock(pos,false);require(!menu.stillValid(player),"removed cargo retained valid menu");
+        succeedAndLog(helper,"cargoMenuRequiresLiveNearbyCapablePlayer");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void rejectedCargoOpenDoesNotRollDeferredLoot(GameTestHelper helper) {
+        var box=storageFixture(helper,new BlockPos(2,2,2));var pos=box.getBlockPos();
+        box.setLootTable(new net.minecraft.resources.ResourceLocation("snowyrails","chests/station_1"),987);
+        var before=box.saveWithoutMetadata();var player=helper.makeMockPlayer();player.setPos(pos.getX()+40,pos.getY(),pos.getZ());
+        require(box.createMenu(1,player.getInventory(),player)==null,"remote cargo open created menu");
+        require(before.equals(box.saveWithoutMetadata()),"rejected open rolled or changed deferred loot");
+        var detached=new TrainStorageBlockEntity(pos,box.getBlockState());detached.setLevel(helper.getLevel());
+        player.setPos(pos.getX()+.5,pos.getY(),pos.getZ()+1);
+        require(!detached.canOpen(player)&&!detached.stillValid(player),"same-position detached BE authorized access");
+        succeedAndLog(helper,"rejectedCargoOpenDoesNotRollDeferredLoot");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void cargoCapabilitySimulationPreservesInputAndNamedStacks(GameTestHelper helper) {
+        var box=storageFixture(helper,new BlockPos(2,2,2));var handler=storageHandler(box);
+        var cargo=new ItemStack(Items.DIAMOND,10);cargo.setHoverName(Component.literal("Crew cargo"));var original=cargo.copy();
+        require(handler.insertItem(4,cargo,true).isEmpty()&&box.getItem(4).isEmpty(),"simulated insertion mutated storage");
+        require(ItemStack.matches(cargo,original),"simulated insertion mutated caller stack");
+        require(handler.insertItem(4,cargo,false).isEmpty(),"real insertion refused");
+        require(handler.extractItem(4,3,true).getCount()==3&&box.getItem(4).getCount()==10,"simulated extraction changed count");
+        var extracted=handler.extractItem(4,3,false);
+        require(extracted.getCount()==3&&extracted.getHoverName().getString().equals("Crew cargo")&&box.getItem(4).getCount()==7,"capability lost named cargo or counts");
+        require(ItemStack.matches(cargo,original),"capability mutated caller input");
+        succeedAndLog(helper,"cargoCapabilitySimulationPreservesInputAndNamedStacks");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void cachedCargoCapabilityHonorsLockAndRemoval(GameTestHelper helper) {
+        var box=storageFixture(helper,new BlockPos(2,2,2));var handler=storageHandler(box);
+        box.setSurvivorLocked(true);var incoming=new ItemStack(Items.EMERALD,5);
+        for(boolean simulate:new boolean[]{true,false}) {
+            require(handler.insertItem(0,incoming,simulate).getCount()==5,"cached locked handler swallowed insertion");
+            require(handler.extractItem(0,5,simulate).isEmpty(),"cached locked handler extracted cargo");
+        }
+        require(!handler.isItemValid(0,incoming)&&handler.getStackInSlot(0).isEmpty(),"locked handler exposes inventory");
+        ((net.minecraftforge.items.IItemHandlerModifiable)handler).setStackInSlot(0,incoming.copy());
+        box.setSurvivorLocked(false);require(box.getItem(0).isEmpty(),"locked modifiable handler wrote cargo");
+        require(handler.insertItem(0,incoming.copy(),false).isEmpty(),"unlocked cached handler stayed blocked");
+        box.setRemoved();
+        require(handler.getStackInSlot(0).isEmpty()&&handler.extractItem(0,5,false).isEmpty(),"resolved removed handler stayed usable");
+        require(handler.insertItem(0,incoming,true).getCount()==5,"removed handler swallowed simulated insert");
+        require(box.getItem(0).getCount()==5,"stale handler mutated removed BE data");
+        succeedAndLog(helper,"cachedCargoCapabilityHonorsLockAndRemoval");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void cargoCapabilityInvalidatesAndRevivesWithoutLosingCargo(GameTestHelper helper) {
+        var box=storageFixture(helper,new BlockPos(2,2,2));var cap=box.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER);
+        var handler=cap.orElseThrow(()->new IllegalStateException("missing capability"));
+        box.setItem(1,new ItemStack(Items.EMERALD,9));
+        box.setRemoved();require(!cap.isPresent(),"removed cargo LazyOptional not invalidated");
+        require(handler.extractItem(1,2,false).isEmpty(),"resolved old handler survived removal");
+        box.clearRemoved();box.reviveCaps();
+        require(handler.extractItem(1,2,false).isEmpty(),"old handler reactivated after revival");
+        var revived=storageHandler(box);require(revived.getStackInSlot(1).getCount()==9,"capability revival lost cargo");
+        require(revived.extractItem(1,2,false).getCount()==2&&box.getItem(1).getCount()==7,"revived cargo extraction failed");
+        succeedAndLog(helper,"cargoCapabilityInvalidatesAndRevivesWithoutLosingCargo");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void cargoReplacementRejectsOldMenuAndResolvedHandler(GameTestHelper helper) {
+        var box=storageFixture(helper,new BlockPos(2,2,2));var pos=box.getBlockPos();var level=helper.getLevel();
+        var player=helper.makeMockPlayer();player.setPos(pos.getX()+.5,pos.getY(),pos.getZ()+1);
+        var oldMenu=box.createMenu(1,player.getInventory(),player);var oldHandler=storageHandler(box);
+        level.setBlock(pos,Blocks.STONE.defaultBlockState(),3);
+        level.setBlock(pos,ModBlocks.TRAIN_CRATE.get().defaultBlockState(),3);
+        var replacement=(TrainStorageBlockEntity)level.getBlockEntity(pos);replacement.setItem(0,new ItemStack(Items.DIAMOND,8));
+        require(oldMenu!=null&&!oldMenu.stillValid(player),"replacement reauthorized old menu");
+        require(oldHandler.extractItem(0,8,false).isEmpty(),"old handler extracted from replacement");
+        require(oldHandler.insertItem(0,new ItemStack(Items.EMERALD,2),false).getCount()==2,"old handler consumed insertion after replacement");
+        require(replacement.getItem(0).getCount()==8&&replacement.getItem(1).isEmpty(),"old source altered replacement cargo");
+        succeedAndLog(helper,"cargoReplacementRejectsOldMenuAndResolvedHandler");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void cargoRoundtripKeepsEverySlotAndNeverRefills(GameTestHelper helper) {
+        var box=storageFixture(helper,new BlockPos(2,2,2));box.setCustomName(Component.literal("Expedition"));
+        for(int slot=0;slot<27;slot++) {
+            var stack=new ItemStack(slot%2==0?Items.EMERALD:Items.DIAMOND,slot+1);
+            stack.setHoverName(Component.literal("slot "+slot));box.setItem(slot,stack);
+        }
+        var saved=box.saveWithoutMetadata();
+        var targetPos=helper.absolutePos(new BlockPos(4,2,2));helper.getLevel().setBlock(targetPos,ModBlocks.TRAIN_LOCKER.get().defaultBlockState(),3);
+        var restored=(TrainStorageBlockEntity)helper.getLevel().getBlockEntity(targetPos);restored.load(saved);
+        for(int slot=0;slot<27;slot++)require(ItemStack.matches(box.getItem(slot),restored.getItem(slot)),"relocated NBT lost cargo slot "+slot);
+        require(restored.getDisplayName().getString().equals("Expedition"),"relocated storage lost custom name");
+        var handler=storageHandler(restored);for(int slot=0;slot<27;slot++)handler.extractItem(slot,64,false);
+        var empty=restored.saveWithoutMetadata();restored.load(empty);
+        require(restored.isEmpty()&&!empty.contains("LootTable"),"empty cargo regenerated loot after reload");
+        succeedAndLog(helper,"cargoRoundtripKeepsEverySlotAndNeverRefills");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void brokenCargoDropsExactNamedContentsOnlyOnce(GameTestHelper helper) {
+        var box=storageFixture(helper,new BlockPos(2,2,2));var pos=box.getBlockPos();var level=helper.getLevel();
+        var stack=new ItemStack(Items.DIAMOND,37);stack.setHoverName(Component.literal("Drop cargo"));box.setItem(0,stack);
+        level.removeBlock(pos,false);level.removeBlock(pos,false);
+        var drops=level.getEntitiesOfClass(ItemEntity.class,new AABB(pos).inflate(2));
+        int total=drops.stream().filter(e->e.getItem().is(Items.DIAMOND)&&e.getItem().getHoverName().getString().equals("Drop cargo")).mapToInt(e->e.getItem().getCount()).sum();
+        require(total==37,"broken storage cargo duplicated or lost: "+total);
+        require(box.getItem(0).isEmpty(),"dropped cargo remains in old source");
+        for(var drop:drops)drop.discard();
+        var locked=storageFixture(helper,new BlockPos(4,2,2));locked.setSurvivorLocked(true);level.removeBlock(locked.getBlockPos(),false);
+        require(level.getEntitiesOfClass(ItemEntity.class,new AABB(locked.getBlockPos()).inflate(1)).isEmpty(),"protected empty storage produced cargo");
+        succeedAndLog(helper,"brokenCargoDropsExactNamedContentsOnlyOnce");
+    }
+
     @GameTest(template="empty",timeoutTicks=100)
     public static void workbenchMenuTracksAnchorRangeAndRemoval(GameTestHelper helper) {
         var level=helper.getLevel();var pos=helper.absolutePos(new BlockPos(2,2,2));

@@ -339,7 +339,16 @@ jobs:
                       rejectedCraftPacketLeavesInventoryAndProgressUntouched \
                       shipInteractionReachRejectsNonfiniteAndPreservesBoundary \
                       rescueHeartbeatRejectsFutureStaleAndOverflowTime \
-                      rescueReachRejectsNonfiniteWithoutChangingDistance; do
+                      rescueReachRejectsNonfiniteWithoutChangingDistance \
+                      cargoMenuRequiresLiveNearbyCapablePlayer \
+                      rejectedCargoOpenDoesNotRollDeferredLoot \
+                      cargoCapabilitySimulationPreservesInputAndNamedStacks \
+                      cachedCargoCapabilityHonorsLockAndRemoval \
+                      cargoCapabilityInvalidatesAndRevivesWithoutLosingCargo \
+                      cargoReplacementRejectsOldMenuAndResolvedHandler \
+                      cargoRoundtripKeepsEverySlotAndNeverRefills \
+                      brokenCargoDropsExactNamedContentsOnlyOnce \
+                      mansionPowerLockRevokesCachedCargoWithoutErasingItems; do
             if ! grep -Fq "SNOWYRAILS_GAME_TEST_PASS $test" "$LOG"; then
               echo "::error::Missing successful GameTest: $test"
               exit 1

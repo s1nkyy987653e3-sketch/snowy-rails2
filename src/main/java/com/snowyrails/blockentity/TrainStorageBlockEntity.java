@@ -30,6 +30,7 @@ public class TrainStorageBlockEntity extends RandomizableContainerBlockEntity {
 
     private NonNullList<ItemStack> items = NonNullList.withSize(SLOT_COUNT, ItemStack.EMPTY);
     private boolean survivorLocked = false;
+    private long capabilityGeneration;
 
     public TrainStorageBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.TRAIN_STORAGE.get(), pos, state);
@@ -111,19 +112,72 @@ public class TrainStorageBlockEntity extends RandomizableContainerBlockEntity {
         return this.getBlockState().getBlock().getName();
     }
 
+    /** Mansion power lock hides access, not cargo: never clear items for this temporary lock. */
+    public boolean isAccessLocked() {
+        return survivorLocked || (level instanceof net.minecraft.server.level.ServerLevel server
+                && com.snowyrails.world.StartingMansion.storageLocked(server, worldPosition));
+    }
+
+    private boolean isLiveContainer() {
+        return !isRemoved() && level != null && level.isLoaded(worldPosition)
+                && level.getBlockEntity(worldPosition) == this;
+    }
+
+    public boolean canPlayerAccess(net.minecraft.world.entity.player.Player player) {
+        return !isAccessLocked() && isLiveContainer() && player.isAlive() && !player.isRemoved()
+                && !player.isSpectator() && !com.snowyrails.cold.PlayerActionState.isIncapacitated(player)
+                && com.snowyrails.train.ShipInteractionReach.canReach(player, level, worldPosition, .5, 64.0);
+    }
+
+    private boolean canAutomate() {
+        return isLiveContainer() && !level.isClientSide && !isAccessLocked();
+    }
+
+    @Override
+    public void invalidateCaps() {
+        capabilityGeneration++;
+        super.invalidateCaps();
+    }
+
+    @Override
+    protected net.minecraftforge.items.IItemHandler createUnSidedHandler() {
+        // A consumer may keep the resolved handler after its LazyOptional is invalidated.
+        // Recheck this exact BE on every call; never let a stale handler consume cargo.
+        final long generation = capabilityGeneration;
+        return new net.minecraftforge.items.wrapper.InvWrapper(this) {
+            private boolean available() { return generation == capabilityGeneration && canAutomate(); }
+            @Override public ItemStack getStackInSlot(int slot) {
+                return available() ? super.getStackInSlot(slot) : ItemStack.EMPTY;
+            }
+            @Override public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
+                // InvWrapper's empty-slot fast path stores its input reference. Take our own copy.
+                return available() ? super.insertItem(slot, stack.copy(), simulate) : stack;
+            }
+            @Override public ItemStack extractItem(int slot, int amount, boolean simulate) {
+                return available() ? super.extractItem(slot, amount, simulate) : ItemStack.EMPTY;
+            }
+            @Override public boolean isItemValid(int slot, ItemStack stack) {
+                return available() && super.isItemValid(slot, stack);
+            }
+            @Override public void setStackInSlot(int slot, ItemStack stack) {
+                if (available()) super.setStackInSlot(slot, stack);
+            }
+        };
+    }
+
     @Override
     public boolean canOpen(net.minecraft.world.entity.player.Player player) {
-        return !survivorLocked && super.canOpen(player);
+        return canPlayerAccess(player) && super.canOpen(player);
     }
 
     @Override
     public boolean canPlaceItem(int slot, ItemStack stack) {
-        return !survivorLocked && super.canPlaceItem(slot, stack);
+        return !isAccessLocked() && super.canPlaceItem(slot, stack);
     }
 
     @Override
     public boolean canTakeItem(net.minecraft.world.Container target, int slot, ItemStack stack) {
-        return !survivorLocked && super.canTakeItem(target, slot, stack);
+        return !isAccessLocked() && super.canTakeItem(target, slot, stack);
     }
 
     @Override
@@ -148,7 +202,7 @@ public class TrainStorageBlockEntity extends RandomizableContainerBlockEntity {
 
     @Override
     public boolean stillValid(net.minecraft.world.entity.player.Player player) {
-        return !survivorLocked && super.stillValid(player);
+        return canPlayerAccess(player);
     }
 
     @Override
