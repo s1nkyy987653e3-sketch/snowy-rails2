@@ -321,6 +321,7 @@ jobs:
                       warmthPlanBoundsAndResidualHeatWarnings \
                       permanentFireReallyRefillsAndLeavingConsumesWarmth \
                       timedFireRecoverySurvivesReloadAndEndsAtBurnout \
+                      naturalWarmthSamplingNoticesBurnoutWithinTenTicks \
                       zeroWarmthReallyKnocksDownAndHeatAloneDoesNotRevive \
                       armorUpgradeDoesNotInstantlyRefillInWarmth \
                       delayedMedicineRejectsInterruptedAndIncapacitatedCompletion \

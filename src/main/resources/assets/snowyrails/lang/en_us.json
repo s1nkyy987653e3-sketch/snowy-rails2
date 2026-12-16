@@ -859,7 +859,7 @@
   "guide.snowyrails.warmth.cooling": "Residual warmth ends in about %s.",
   "guide.snowyrails.warmth.short_cooling": "Cooling may end before you fully recover. Turn on heating or find another source.",
   "guide.snowyrails.warmth.scope": "This reserve is for equipped clothing, not a route prediction. Plan your return. The guide does not pause the game.",
-  "guide.snowyrails.warmth.fire": "The reserve is for your equipped clothing. A station fire burns for 30 seconds per lighting: use it without a tool; glowing embers can be stoked again BEFORE burnout, but cold ash cannot relight. One lighting restores at most 30 seconds of gauge. The permanent fires at station 1 are different sources. Do not stand in fire. The guide does not pause the game.",
+  "guide.snowyrails.warmth.fire": "The reserve is for your equipped clothing. A station fire burns for 30 seconds per lighting: use it without a tool; glowing embers can be stoked again BEFORE burnout, but cold ash cannot relight. One lighting provides about 30 seconds of ordinary warming, not necessarily a full gauge. The permanent fires at station 1 are different sources. Do not stand in fire. The guide does not pause the game.",
   "guide.snowyrails.landmark.entrance": "Approach to the required entrance: X %s / Y %s / Z %s. In the city use the stair entrance, not the shop; the village wooden door can be opened.",
   "guide.snowyrails.landmark.title": "CAMPAIGN LANDMARKS",
   "guide.snowyrails.landmark.station.1": "Station 1: fixed clothing materials are in residential storage on the top, 14th floor. The lift is jammed: use the stairs; there are fire rest stops along the way. Empty kitchen drawers are not this cache.",

@@ -111,6 +111,25 @@ public class WarmthPreparationGameTests {
         pass(helper,"timedFireRecoverySurvivesReloadAndEndsAtBurnout");
     }
 
+    @GameTest(template="empty",timeoutTicks=200)
+    public static void naturalWarmthSamplingNoticesBurnoutWithinTenTicks(GameTestHelper helper){
+        int x=82000,z=82000;var player=player(helper,x,z,true);var level=helper.getLevel();var pos=new BlockPos(x,181,z);
+        level.setBlock(pos,ModBlocks.STATION_CAMPFIRE.get().defaultBlockState(),3);
+        var fire=(TimedCampfireBlockEntity)level.getBlockEntity(pos);fire.ignite(600);
+        var data=data(player,100);
+        for(int i=0;i<600;i++){
+            ColdTickTestAccess.tick(player,data); // No forced recheck: actual ten-tick sampling schedule.
+            TimedCampfireBlockEntity.serverTick(level,pos,level.getBlockState(pos),fire);
+        }
+        check(data.getColdTimerTicks()==700,"sampled fire did not provide ordinary recovery");
+        int atBurnout=data.getColdTimerTicks();
+        for(int i=0;i<10;i++)ColdTickTestAccess.tick(player,data);
+        check(data.getCozyReason()==CozyReason.NONE&&data.getColdTimerTicks()<=atBurnout+8,"sampled heat persisted beyond one detector interval");
+        int before=data.getColdTimerTicks();ColdTickTestAccess.tick(player,data);
+        check(data.getColdTimerTicks()==before-1,"cold did not continue after sampled burnout");
+        pass(helper,"naturalWarmthSamplingNoticesBurnoutWithinTenTicks");
+    }
+
     @GameTest(template="empty",timeoutTicks=100)
     public static void zeroWarmthReallyKnocksDownAndHeatAloneDoesNotRevive(GameTestHelper helper){
         int x=80000,z=80000;var player=player(helper,x,z,false);var level=helper.getLevel();
