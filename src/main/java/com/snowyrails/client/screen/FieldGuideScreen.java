@@ -19,6 +19,7 @@ public final class FieldGuideScreen extends Screen {
     private int page,scroll,left,top,panelWidth,panelHeight,contentY,visibleLines;
     private long lastProgress=-1,lastJourney=-1;
     private int refreshTicks;
+    private com.snowyrails.cold.WarmthPreparation.Plan warmth;
     private com.snowyrails.progression.CampaignPreparation.Plan preparation=com.snowyrails.progression.CampaignPreparation.Plan.EMPTY;
     private List<FormattedCharSequence> lines=List.of();
     private final List<Button> tabs=new ArrayList<>();
@@ -39,11 +40,13 @@ public final class FieldGuideScreen extends Screen {
     }
     private void rebuild(){
         lastProgress=ClientProgressionState.revision();lastJourney=ClientJourneyState.revision();
-        preparation=currentPreparation();
+        preparation=currentPreparation();warmth=currentWarmth();
         Component body=pageText();
+        if(page==0)body=warmthText().copy().append("\n\n").append(body);
         if(page==3){
             body=goalText()
                     .withStyle(ChatFormatting.GOLD).append(Component.literal("\n\n").withStyle(ChatFormatting.RESET))
+                    .append(warmthText().copy().withStyle(ChatFormatting.RESET)).append("\n\n")
                     .append(preparationText().copy().withStyle(ChatFormatting.RESET)).append("\n\n")
                     .append(landmarkText().copy().withStyle(ChatFormatting.RESET)).append("\n\n")
                     .append(statusText().copy().withStyle(ChatFormatting.RESET)).append("\n\n")
@@ -112,18 +115,48 @@ public final class FieldGuideScreen extends Screen {
         }else text.append(Component.translatable("guide.snowyrails.goal.completed")).append("\n");
         return text.append(Component.translatable("guide.snowyrails.landmark.scope"));
     }
+    private com.snowyrails.cold.WarmthPreparation.Plan currentWarmth(){
+        var player=net.minecraft.client.Minecraft.getInstance().player;
+        var snap=player==null?null:com.snowyrails.client.ClientColdState.get(player.getId());
+        return snap==null?null:com.snowyrails.cold.WarmthPreparation.plan(snap.coldTimerTicks(),snap.maxColdTicks(),
+                snap.activeInCold(),snap.knockedDown(),snap.cozyReason(),snap.mansionHeatTicks());
+    }
+    private Component warmthText(){
+        if(warmth==null)return Component.translatable("guide.snowyrails.warmth.unknown");
+        var text=Component.translatable("guide.snowyrails.warmth.gauge",
+                com.snowyrails.cold.ColdConstants.formatTicksAsTimer(warmth.currentTicks()),
+                com.snowyrails.cold.ColdConstants.formatTicksAsTimer(warmth.maxTicks())).append("\n")
+                .append(Component.translatable("guide.snowyrails.warmth."+warmth.state().name().toLowerCase(java.util.Locale.ROOT))).append("\n");
+        if(warmth.state()==com.snowyrails.cold.WarmthPreparation.State.WARMING
+                ||warmth.state()==com.snowyrails.cold.WarmthPreparation.State.COLD)
+            text.append(Component.translatable("guide.snowyrails.warmth.recovery",
+                    com.snowyrails.cold.ColdConstants.formatTicksAsTimer(warmth.recoveryTicks()))).append("\n");
+        if(warmth.reason()!=com.snowyrails.cold.CozyReason.NONE)
+            text.append(Component.translatable(warmth.reason().getTranslationKey())).append("\n");
+        if(warmth.reason()==com.snowyrails.cold.CozyReason.MANSION_COOLING||warmth.reason()==com.snowyrails.cold.CozyReason.TRAIN_COOLING)
+            text.append(Component.translatable("guide.snowyrails.warmth.cooling",
+                    com.snowyrails.cold.ColdConstants.formatTicksAsTimer(warmth.coolingTicks()))).append("\n");
+        if(warmth.coolingMayEndBeforeFull())text.append(Component.translatable("guide.snowyrails.warmth.short_cooling")).append("\n");
+        text.append(Component.translatable("guide.snowyrails.warmth.scope"));
+        if(page==0)text.append("\n\n").append(Component.translatable("guide.snowyrails.warmth.fire"));
+        return text;
+    }
+    /** The live guide is not a single-player pause exploit; cold and fire keep ticking. */
+    @Override public boolean isPauseScreen(){return false;}
     private Component pageText(){
         return Component.translatable("guide.snowyrails.page."+page,Component.keybind("key.use"),Component.keybind("key.attack"));
     }
     private int maxScroll(){return Math.max(0,lines.size()-visibleLines);}
     @Override public void tick(){
-        boolean inventoryChanged=page==3&&++refreshTicks%10==0&&!preparation.equals(currentPreparation());
-        if(lastProgress!=ClientProgressionState.revision()||lastJourney!=ClientJourneyState.revision()||inventoryChanged)rebuild();
+        boolean refresh=++refreshTicks%10==0;
+        boolean inventoryChanged=page==3&&refresh&&!preparation.equals(currentPreparation());
+        boolean warmthChanged=(page==0||page==3)&&refresh&&!java.util.Objects.equals(warmth,currentWarmth());
+        if(lastProgress!=ClientProgressionState.revision()||lastJourney!=ClientJourneyState.revision()||inventoryChanged||warmthChanged)rebuild();
     }
     @Override public Component getNarrationMessage(){
         return Component.empty().append(title).append(". ").append(Component.translatable("guide.snowyrails.tab."+page))
                 .append(". ").append(page==3?Component.empty().append(goalText()).append(". ").append(preparationText()).append(". ").append(landmarkText()).append(". ").append(statusText()):Component.empty())
-                .append(". ").append(pageText());
+                .append(". ").append(page==0||page==3?warmthText():Component.empty()).append(". ").append(pageText());
     }
     @Override public boolean mouseScrolled(double x,double y,double amount){
         if(x>=left&&x<left+panelWidth&&y>=contentY&&y<contentY+visibleLines*11){

@@ -317,6 +317,12 @@ jobs:
                       coldClonePreservesTemporaryWarmthExceptOnDeath \
                       coldReloadClearsStaleStateAndRejectsInvalidAnchors \
                       warmthDurationAndSaturatingRecoveryAreExact \
+                      warmthPlanDistinguishesColdFullDownAndInactive \
+                      warmthPlanBoundsAndResidualHeatWarnings \
+                      permanentFireReallyRefillsAndLeavingConsumesWarmth \
+                      timedFireRecoverySurvivesReloadAndEndsAtBurnout \
+                      zeroWarmthReallyKnocksDownAndHeatAloneDoesNotRevive \
+                      armorUpgradeDoesNotInstantlyRefillInWarmth \
                       delayedMedicineRejectsInterruptedAndIncapacitatedCompletion \
                       energyDrinkRequiresActiveUseAndCannotDoubleComplete \
                       physicsBindingsFollowLiveRegistryAcrossWorlds \
