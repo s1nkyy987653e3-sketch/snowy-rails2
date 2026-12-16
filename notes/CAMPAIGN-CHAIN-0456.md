@@ -33,7 +33,7 @@ lifecycle/depot geometry tests remain separate. This is NOT an end-to-end client
 
 Three further Forge tests: all-tier recipe totals, shared/carried/partial costs and
 inventory immutability, snapshot immutability/credited/full/invalid/finale cases.
-Expected133totalForge. Structural wiring/localization checks included.
+133totalForge. Structural wiring/localization checks included.
 
 ## What this closes and what it does not
 
@@ -48,5 +48,20 @@ No recipe/loot/fuel/enemy stats/route topology/model/house/recoil changes.
 ## Verification
 
 Local Python/assets/wiring checks passed;3standaloneJVM skipped locally(nojavac).
-FullJava17/build/133Forge/strictJAR/publication pending. Protocol26 unchanged;
+FullJava17 CI49692111772 passed: build/133Forge/standaloneJVM/strictJAR/publication. Protocol26 unchanged;
 matching0.45.6for all participants. No new owner check stacked onto earlier requests.
+
+## Published evidence
+
+Release `v0.45.6-build.383-8b80a47`; gameplay8b80a47. FullCI49692111772 passed
+on first full run. Required marker verified; fixture annotation:
+`campaignChain generatedFixedCaches=4 reserveClaims=3 survivalArmorCrafts=12 openedGates=3 reloadLegs=3 finalArrival=saved noDriveOrFight=true`.
+This closes automated integration uncertainty about those actual fixed resources
+funding the12progression crafts in sequence. It does NOT close whole-route gameplay.
+JAR12,974,415bytes; SHA-256:
+`f54310b1d25af8b16f9a7e1dd87558edd1dc6114d3e108ebfae20ca70ea5a83f`.
+GitHub API asset digest matched release/CIchecksum; no local redownload/signature
+claim. ExactlyJAR+.sha256+.build.json assets. OnlyJARinmods.
+
+Next readiness priority is playable travel/combat/accessibility, not additional
+unrelated hardening batches or increasing the test count for its own sake.
