@@ -287,6 +287,11 @@ jobs:
                       villageForestFeaturePreservesOccupiedBlocks builtVillageIsNotReplaced \
                       stationThreeCityIsWalkableAndOneSided stationThreeRoadModelsRotateAndKeepLegacy \
                       stationThreeRoadRetrofitPreservesEdits stationThreeLampRetrofitPreservesEdits \
+                      actualFallbackTickStopsAtSweptGateAndResumesAfterUnlock \
+                      actualFallbackTickStopsBeforeForwardAndReverseRailEnds \
+                      actualFallbackTickCanRetreatFromClosedGate \
+                      actualGateStopStillHoldsWhenStopTeleportThrows \
+                      actualTickReconcilesObservedPositionAfterTeleportSideEffectException \
                       reflectiveTeleportSupportsTypedFiveAndSixArgumentFactories \
                       reflectiveTeleportReportsMissingApiDeclineAndInvocationFailure \
                       reflectiveTeleportRejectsNonfiniteArgumentsBeforeFactory \

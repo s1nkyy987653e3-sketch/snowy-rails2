@@ -21,6 +21,7 @@ public class FallbackDriveGameTests {
     public record Data(Vector3d position,Vector3d velocity,String dimension){}
     public static class Ship extends NativeDriveGameTests.Ship {
         public boolean held=true,failStatic;public int staticCalls;public Vector3d velocity=new Vector3d();
+        @Override public Vector3dc getVelocity(){return velocity;}
         public void setStatic(boolean held){staticCalls++;if(failStatic)throw new IllegalStateException("expected synthetic setStatic failure");this.held=held;}
     }
     public static class Transport {
@@ -65,6 +66,95 @@ public class FallbackDriveGameTests {
     }
     private static Ship ship(){var ship=new Ship();ship.transform.position.set(10,20,100);return ship;}
     private static boolean move(GameTestHelper helper){return ValkyrienSkiesBridge.teleportShip(helper.getLevel(),7,10,20,100.35,0,0,7);}
+
+    private static final class TickFixture implements AutoCloseable {
+        final net.minecraft.server.level.ServerLevel level;
+        final TrainSavedData oldTrain,data=train();final RouteSavedData oldRoute;
+        final com.snowyrails.progression.ProgressionSavedData oldProgress,progress=new com.snowyrails.progression.ProgressionSavedData();
+        final net.minecraftforge.common.util.FakePlayer player;
+        TickFixture(GameTestHelper helper,int routeZ){
+            level=helper.getLevel();oldTrain=TrainSavedData.get(level);oldRoute=RouteSavedData.get(level);
+            oldProgress=com.snowyrails.progression.ProgressionSavedData.get(level);
+            var route=new RouteSavedData();route.reset(1000000,180,routeZ,level.getSeed(),false);
+            level.getDataStorage().set("snowyrails_train",data);level.getDataStorage().set("snowyrails_route",route);
+            level.getDataStorage().set("snowyrails_progression",progress);
+            player=new net.minecraftforge.common.util.FakePlayer(level,new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"sr_drive_stop"));
+            level.addNewPlayer(player);TrainManager.resetRuntimeState();
+        }
+        void position(Ship ship,double z){ship.held=false;ship.transform.position.set(10,20,z);data.setRailCenter(10,20,z);}
+        void tick(){TrainManager.onLevelTick(new net.minecraftforge.event.TickEvent.LevelTickEvent(net.minecraftforge.fml.LogicalSide.SERVER,net.minecraftforge.event.TickEvent.Phase.END,level,()->true));}
+        @Override public void close(){
+            level.removePlayerImmediately(player,net.minecraft.world.entity.Entity.RemovalReason.DISCARDED);
+            level.getDataStorage().set("snowyrails_train",oldTrain);level.getDataStorage().set("snowyrails_route",oldRoute);
+            level.getDataStorage().set("snowyrails_progression",oldProgress);TrainManager.resetRuntimeState();
+        }
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void actualFallbackTickStopsAtSweptGateAndResumesAfterUnlock(GameTestHelper helper){
+        try(var fixture=new TickFixture(helper,-5050);var access=new MissingShipBridgeTestAccess()){
+            var ship=ship();fixture.position(ship,92.9);access.ships.ship=ship;var core=new Core6();access.core(core);
+            fixture.tick();
+            near(fixture.data.getCurrentSpeed(),0);near(fixture.data.getLastShipWorldZ(),92.9);near(ship.transform.position.z,92.9);
+            check(core.moves==1&&ship.held&&fixture.data.isBrakeEngaged()&&fixture.data.getThrottleLevel()==0,"swept closed gate did not perform stopped teleport/hold/safe controls");
+            near(ship.velocity.z,0);
+            fixture.progress.forceSetStage(1);fixture.data.setBrakeEngaged(false);fixture.data.setThrottleLevel(2);fixture.tick();
+            near(fixture.data.getCurrentSpeed(),.08);near(fixture.data.getLastShipWorldZ(),92.904);
+            check(!ship.held&&core.moves==2,"unlocked gate did not release fallback movement");
+        }
+        pass(helper,"actualFallbackTickStopsAtSweptGateAndResumesAfterUnlock");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void actualFallbackTickStopsBeforeForwardAndReverseRailEnds(GameTestHelper helper){
+        for(boolean reverse:new boolean[]{false,true})try(var fixture=new TickFixture(helper,1000000);var access=new MissingShipBridgeTestAccess()){
+            var ship=ship();double z=reverse?33.05:965.95;fixture.position(ship,z);access.ships.ship=ship;
+            fixture.data.setTrackBounds(10,18,reverse?0:-10000,reverse?10000:1000);
+            fixture.data.setThrottleLevel(reverse?-1:2);fixture.data.setCurrentSpeed(reverse?-2:2);
+            var core=new Core6();access.core(core);fixture.tick();
+            near(fixture.data.getCurrentSpeed(),0);near(fixture.data.getLastShipWorldZ(),z);near(ship.transform.position.z,z);
+            check(ship.held&&fixture.data.isBrakeEngaged()&&fixture.data.getThrottleLevel()==0&&core.moves==1,"rail end allowed forward/reverse fallback overshoot");
+            near(ship.velocity.z,0);
+        }
+        pass(helper,"actualFallbackTickStopsBeforeForwardAndReverseRailEnds");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void actualFallbackTickCanRetreatFromClosedGate(GameTestHelper helper){
+        try(var fixture=new TickFixture(helper,-5050);var access=new MissingShipBridgeTestAccess()){
+            var ship=ship();fixture.position(ship,93.1);access.ships.ship=ship;var core=new Core6();access.core(core);
+            fixture.data.setThrottleLevel(-1);fixture.data.setCurrentSpeed(-2);fixture.tick();
+            near(fixture.data.getCurrentSpeed(),-2.08);near(fixture.data.getLastShipWorldZ(),92.996);
+            check(!ship.held&&!fixture.data.isBrakeEngaged()&&fixture.data.getThrottleLevel()==-1&&core.moves==1,"closed forward gate prevented backward retreat");
+        }
+        pass(helper,"actualFallbackTickCanRetreatFromClosedGate");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void actualGateStopStillHoldsWhenStopTeleportThrows(GameTestHelper helper){
+        try(var fixture=new TickFixture(helper,-5050);var access=new MissingShipBridgeTestAccess();var physics=new PhysicsBridgeTestAccess()){
+            var ship=ship();fixture.position(ship,93.1);access.ships.ship=ship;var core=new Core6();core.fail=true;access.core(core);
+            ValkyrienSkiesBridge.updatePhysTarget(fixture.level,7,true,10,20,7);fixture.tick();
+            near(fixture.data.getCurrentSpeed(),0);near(fixture.data.getLastShipWorldZ(),93.1);
+            check(ship.held&&fixture.data.isBrakeEngaged()&&fixture.data.getThrottleLevel()==0&&core.moves==1,"failed stop teleport bypassed static hold");
+            var level=new NativeDriveGameTests.PhysLevel();level.ship=ship;physics.tick(MissingShipBridgeTestAccess.dimension(fixture.level),level);
+            check(ship.forces==0&&!ValkyrienSkiesBridge.isNativePhysTickActive(fixture.level,7),"old native command survived gate stop");
+        }
+        pass(helper,"actualGateStopStillHoldsWhenStopTeleportThrows");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void actualTickReconcilesObservedPositionAfterTeleportSideEffectException(GameTestHelper helper){
+        try(var fixture=new TickFixture(helper,1000000);var access=new MissingShipBridgeTestAccess()){
+            var ship=ship();access.ships.ship=ship;var core=new Core6();core.failAfter=true;access.core(core);
+            fixture.tick();near(fixture.data.getCurrentSpeed(),0);near(fixture.data.getLastShipWorldZ(),100);near(ship.transform.position.z,100.104);
+            check(ship.held&&core.moves==1,"exception after side effect was retried or left ship unheld");
+            core.failAfter=false;fixture.tick();
+            near(fixture.data.getCurrentSpeed(),.08);near(fixture.data.getLastShipWorldZ(),100.108);near(ship.transform.position.z,100.108);
+            check(core.moves==2&&!ship.held,"next tick failed to reconcile real position and recover");
+        }
+        pass(helper,"actualTickReconcilesObservedPositionAfterTeleportSideEffectException");
+    }
 
     @GameTest(template="empty",timeoutTicks=100)
     public static void reflectiveTeleportSupportsTypedFiveAndSixArgumentFactories(GameTestHelper helper){
