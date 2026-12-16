@@ -166,6 +166,22 @@ public class SnowyTerrainGameTests {
         succeedAndLog(helper,"stationOneStairsReachUpperCacheAndEveryWarmRestSpot");
     }
 
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void walkProbeUsesActualSnowLayerCollisionHeight(GameTestHelper helper) {
+        var level=helper.getLevel();var base=helper.absolutePos(new BlockPos(1,3,1));
+        for(int x=0;x<=3;x++) {
+            level.setBlock(base.offset(x,-1,0),Blocks.STONE.defaultBlockState(),3);
+            for(int y=0;y<=4;y++)level.setBlock(base.offset(x,y,0),Blocks.AIR.defaultBlockState(),3);
+        }
+        level.setBlock(base.offset(1,0,0),Blocks.SNOW.defaultBlockState().setValue(net.minecraft.world.level.block.SnowLayerBlock.LAYERS,3),3);
+        var end=base.offset(3,0,0);
+        require(new com.snowyrails.world.BlockWalkProbe(level,base,end.above(2)).reachable(base).containsKey(end),"thin snow falsely blocks corridor");
+        // The same raised feet require extra headroom; do not just ignore snow collision.
+        level.setBlock(base.offset(1,2,0),Blocks.STONE.defaultBlockState(),3);
+        require(!new com.snowyrails.world.BlockWalkProbe(level,base,end.above(2)).reachable(base).containsKey(end),"snow feet height ignored under low ceiling");
+        succeedAndLog(helper,"walkProbeUsesActualSnowLayerCollisionHeight");
+    }
+
     /** A collision witness is insufficient if furniture blocks every eye-to-container ray. */
     private static BlockPos visibleCacheStand(net.minecraft.server.level.ServerLevel level,
                                               Map<BlockPos,Integer> reachable, BlockPos cache) {

@@ -365,6 +365,7 @@ jobs:
                       gatePreflightIncludesUnloadedNeighborNotificationChunk \
                       stationOneStairsReachUpperCacheAndEveryWarmRestSpot \
                       walkProbeRejectsSealedCorridorAndKeepsSnapshotImmutable \
+                      walkProbeUsesActualSnowLayerCollisionHeight \
                       cacheSightlineRejectsOpaquePartition \
                       villageCacheHasDoorRouteSightlineAndReturn \
                       cityBothUpperCachesHaveStairRoutesSightlinesAndReturns \
