@@ -28,13 +28,44 @@ public class ShipInteractionReachGameTests {
         @Override public void close(){player.discard();}
     }
     @GameTest(template="empty",timeoutTicks=100)
+    public static void transformedWorkbenchMenuRevalidatesMovementOwnerAndBlock(GameTestHelper helper){
+        try(var f=new Fixture(helper);var access=new InteractionTransformTestAccess(f.pos)){
+            var old=f.level.getBlockState(f.pos);
+            f.level.setBlock(f.pos,ModBlocks.TRAIN_WORKBENCH.get().defaultBlockState(),18);
+            try{
+                var menu=new com.snowyrails.menu.TrainWorkbenchMenu(1,f.player.getInventory(),0,f.level,f.pos);
+                access.ship.transform.matrix.translation(1000,0,0);f.eye(f.pos.getX()+1000.5,f.pos.getY()+.5,f.pos.getZ()+.5);
+                check(menu.stillValid(f.player),"near transformed workbench menu rejected");
+                access.ship.transform.matrix.translation(1100,0,0);check(!menu.stillValid(f.player),"menu remained valid at old ship position");
+                f.eye(f.pos.getX()+1100.5,f.pos.getY()+.5,f.pos.getZ()+.5);check(menu.stillValid(f.player),"moving menu did not validate updated ship position");
+                var foreign=new net.minecraftforge.common.util.FakePlayer(f.level,new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"sr_foreign_reach"));
+                try{foreign.setPos(f.player.getX(),f.player.getY(),f.player.getZ());check(!menu.stillValid(foreign),"transformed proximity bypassed menu owner");}finally{foreign.discard();}
+                f.level.setBlock(f.pos,net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(),18);
+                check(!menu.stillValid(f.player),"transformed proximity bypassed replaced workbench block");
+            }finally{f.level.setBlock(f.pos,old,18);}
+        }pass(helper,"transformedWorkbenchMenuRevalidatesMovementOwnerAndBlock");
+    }
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void unloadedInteractionSourceNeverInvokesTransformOrLoadsChunk(GameTestHelper helper){
+        try(var f=new Fixture(helper)){
+            var distant=new BlockPos(25000000,180,25000000);
+            check(!f.level.isLoaded(distant),"fixture source unexpectedly loaded");
+            try(var access=new InteractionTransformTestAccess(distant)){
+                access.ship.transform.matrix.translation(f.pos.getX()-distant.getX(),f.pos.getY()-distant.getY(),f.pos.getZ()-distant.getZ());
+                f.eye(f.pos.getX()+.5,f.pos.getY()+.5,f.pos.getZ()+.5);
+                check(!ShipInteractionReach.canReach(f.player,f.level,distant,.5,49),"unloaded source used synthetic nearby transform");
+                check(access.lookups==0&&!f.level.isLoaded(distant),"reach resolved/loaded distant source");
+            }
+        }pass(helper,"unloadedInteractionSourceNeverInvokesTransformOrLoadsChunk");
+    }
+    @GameTest(template="empty",timeoutTicks=100)
     public static void transformedInteractionUsesRequestedHeightAtExactReachBoundary(GameTestHelper helper){
         try(var f=new Fixture(helper);var access=new InteractionTransformTestAccess(f.pos)){
             access.ship.transform.matrix.translation(1000,30,0);
             double x=f.pos.getX()+1000.5,y=f.pos.getY()+30,z=f.pos.getZ()+.5;
-            f.eye(x,y+.55+7,z);
-            check(f.reach(.55,49),"TV-height boundary rejected using another device centre");
-            check(!f.reach(.35,49),"radio-height target incorrectly reused TV centre");
+            f.eye(x,y+.5+7,z);
+            check(f.reach(.5,49),"control-height boundary rejected using another device centre");
+            check(!f.reach(.35,49),"radio-height target incorrectly reused control centre");
             f.eye(x,y+.5+7.001,z);check(!f.reach(.5,49),"out-of-range transformed target accepted");
             check(access.lookups>=3,"production reflective transform path was not exercised");
         }pass(helper,"transformedInteractionUsesRequestedHeightAtExactReachBoundary");

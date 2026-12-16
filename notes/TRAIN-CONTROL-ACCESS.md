@@ -31,3 +31,18 @@ Java17/build, полный набор216зарегистрированных For
 Новый релиз намеренно не публиковался; latest остаётся0.46.6. Artifactсборки
 ветки не следует путать с опубликованным релизом. Ресурсы/рецепты/сетевой формат
 и защищённый экспорт дома не менялись.
+
+## Продолжение: transform reach
+
+Найдено расхождение: direct-путь использовал localHeight, а transformed-путь
+всегда вызывал radio-centre0.35. Теперь positionToWorld получает ровно ту же
+точку, что direct-path; non-finiteheight/limitи nullотвергаются до VSlookup.
+Поведение прямого shipyardseat-доступа сохранено.
+
+Семь дополнительных Forge-тестов вызывают настоящий reflection-path адаптера
+на синтетической Matrix4d: requestedheight/граница7м, движение/старое место,
+исчезновение/throw/NaN/Infinitytransform, invalidinputsбез lookup, directseat,
+настоящий packetapplyс savedanchor, настоящий workbenchstillValidс owner/block,
+unloadedsourceбез transformlookupили загрузки чанка. Это не установленный VS2,
+не реальная поездка и не клиентская проверка. Полный результат этой части CI
+записывается после завершения прогона. Релиз0.46.6не изменялся.

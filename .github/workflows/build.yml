@@ -290,6 +290,8 @@ jobs:
                       villageForestFeaturePreservesOccupiedBlocks builtVillageIsNotReplaced \
                       stationThreeCityIsWalkableAndOneSided stationThreeRoadModelsRotateAndKeepLegacy \
                       stationThreeRoadRetrofitPreservesEdits stationThreeLampRetrofitPreservesEdits \
+                      transformedWorkbenchMenuRevalidatesMovementOwnerAndBlock \
+                      unloadedInteractionSourceNeverInvokesTransformOrLoadsChunk \
                       transformedInteractionUsesRequestedHeightAtExactReachBoundary \
                       transformedInteractionRevokesOldWorldPositionAfterShipMoves \
                       transformedInteractionRejectsBrokenNonfiniteAndInvalidInputs \
