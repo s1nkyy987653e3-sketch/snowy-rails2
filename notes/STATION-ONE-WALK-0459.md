@@ -18,7 +18,7 @@ not global. Test results immutable. Helper exists only in src/test, not shipped 
 
 Two negative/sanity tests verify a wall cuts off a previously reachable corridor,
 old snapshot doesn't change, clear1block jump works but low-ceiling jump is rejected.
-Total3newForge(expected146total). These keep probe from trivially accepting all cells.
+Total3newForge(146total). These keep probe from trivially accepting all cells.
 
 This establishes only this bounded geometry witness and4real heat detections. It
 ignores entities, attacks, cold depletion/recovery duration, movement speed, cobweb
@@ -28,6 +28,19 @@ Minecraft navigation AI. Cache assertion is same-height <=2block positional reac
 not proof of successful client raycast/click. It is NOT a full first-station survival
 run, nor a difficulty/balance certification or proof of fuel/VS2/whole campaign.
 
-LocalPython/assets checks passed;3standaloneJVM skipped withoutjavac. FullJava17/
-146Forge/strictJAR/publication pending. Protocol26 unchanged; matching0.45.9required.
+LocalPython/assets checks passed;3standaloneJVM skipped withoutjavac. FullJava17 CI49702307819 passed:
+146Forge/standaloneJVM/build/strictJAR/publication. Protocol26 unchanged; matching0.45.9required.
 No loot/recipes/fuel/stats/models/house/recoil changed. No additional owner check queued.
+
+## Published evidence
+
+Release `v0.45.9-build.393-2e64d75`; gameplay2e64d75. FullCI49702307819 passed
+on first full run; all3new test markers required. Actual fixture annotation:
+`station1Walk reachableCells=9405 warmStops=4 upperCache=reachable model=0.6x1.8_1blockJump ignoresCombatColdSpeed=true`.
+Retained connected3station/12craft/3gate/3reload resource rehearsal passed as well.
+JAR12,982,234bytes; SHA-256:
+`c684c27fa776cffc38d14cb1f77476d4649df3b5e9ffadd4e7f1bf1cfce7558a`.
+GitHub APIassetdigest matched release/CIchecksum. ExactlyJAR+.sha256+.build.json;
+no local redownload/signature/client-playthrough certification claimed.
+No geometry bug was demonstrated by this probe: stairs/fires were preserved, not
+rewritten to satisfy it. Actual station1survival difficulty remains unverified.
