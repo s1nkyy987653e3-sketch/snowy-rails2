@@ -29,3 +29,9 @@ for kind in ['Radio','Tv']:
  assert 'if(!TrainPower.aboard(train,pos))continue' in text
  assert 'if(level.isLoaded(pos))' in text
 print('Train removal: bounded radio/TV playback cleanup, including unloaded runtime sources, no global outside-radio shutdown')
+
+power=(r/'train/TrainPower.java').read_text()
+assert 'if(!d.isEngineRunning())' in power
+assert power.index('ServerRadioManager.stopTrain(l,d)')<power.index('var key=d.localToShipBlock')
+assert 'ServerTvManager.stopTrain(l,d)' in power
+print('Off-state power repair removes unloaded train media runtime entries before loaded-chunk visual reconciliation')

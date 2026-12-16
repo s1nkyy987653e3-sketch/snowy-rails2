@@ -37,6 +37,12 @@ public final class TrainPower {
     }
     public static void sync(ServerLevel l,TrainSavedData d){
         if(!d.hasTrain())return;
+        // Runtime playback is not chunk state: retire unloaded sources too, without loading their chunks.
+        // Also repairs engine-off saves loaded after an interrupted shutdown.
+        if(!d.isEngineRunning()){
+            ServerRadioManager.stopTrain(l,d);
+            ServerTvManager.stopTrain(l,d);
+        }
         var key=d.localToShipBlock(KEY_X,KEY_Y,KEY_Z);
         var backing=key.south(); // forward wall below left windshield; key faces into cab
         if(l.getChunkSource().getChunkNow(key.getX()>>4,key.getZ()>>4)!=null
