@@ -37,7 +37,7 @@ as a permanent player edit. No changes to initial gantry geometry or route topol
 
 ## 4. Integration evidence scope
 
-Six new Forge tests(expected143total): saved stage+openflag with CLOSED physical
+Six new Forge tests(143total): saved stage+openflag with CLOSED physical
 blocks repaired without recraft; opening preserves real named cargo/rails/tower/
 custom signal; distant actual loaded-chunk lookup stays null during unlock/repair,
 then completes after explicit fixture loading; close/open cycle moves only arms;
@@ -47,6 +47,18 @@ are explicit, not a real journey or proof of client chunk/VS2 timing. Original
 route/progression SavedData restored in finally for affected tests.
 
 Local Python/assets/wiring suite passed;3standaloneJVM skipped locally withoutjavac.
-FullJava17/build/143Forge/strictJAR/publication pending. Protocol26 unchanged,
+FullJava17 CI49700227528 passed: build/143Forge/standaloneJVM/strictJAR/publication. Protocol26 unchanged,
 matching0.45.8for everyone. Loot/fuel/recipes/enemy stats/house/models/recoil unchanged.
 No additional owner test stacked here. Full client journey/fight/shader/coop remain open.
+
+## Published evidence
+
+Release `v0.45.8-build.390-e8efaa8`; gameplay0757c61 + edge-preflighte8efaa8.
+Earlier run49700065751 intentionally cancelled before publication to include
+immediate-neighbor chunk preflight and its sixth regression in same final JAR.
+FullCI49700227528 passed:143Forge, all6new gate markers, retained connected
+3station/12craft/3gate/3reload rehearsal, Java17build, standaloneJVM and strictJAR.
+JAR12,981,795bytes; SHA-256:
+`d591d4cfe8534bf6244544aab551427a21861bc24bd54894f41f8e6165f42618`.
+GitHub APIassetdigest matched release/CIchecksum; exactlyJAR+.sha256+.build.json.
+No local redownload/signature or whole client/VS2 journey certification claimed.
