@@ -636,7 +636,10 @@ public class SnowyTerrainGameTests {
 
     @GameTest(template="empty",timeoutTicks=100)
     public static void incapacitationConsistentlyBlocksCraftingAndTrade(GameTestHelper helper) {
-        Player player=helper.makeMockPlayer();var menu=new com.snowyrails.menu.TrainWorkbenchMenu(18,player.getInventory(),0);
+        Player player=helper.makeMockPlayer();
+        var bench=helper.absolutePos(new BlockPos(3,3,1));
+        helper.getLevel().setBlock(bench,ModBlocks.TRAIN_WORKBENCH.get().defaultBlockState(),3);
+        var menu=new com.snowyrails.menu.TrainWorkbenchMenu(18,player.getInventory(),0,helper.getLevel(),bench);
         var trader=ModEntities.SURVIVOR.get().create(helper.getLevel());require(trader!=null,"missing survivor");
         var pos=helper.absolutePos(new BlockPos(1,3,1));trader.moveTo(pos.getX(),pos.getY(),pos.getZ());player.moveTo(pos.getX()+1,pos.getY(),pos.getZ());
         require(menu.stillValid(player)&&trader.canTradeWith(player),"healthy action rejected");
