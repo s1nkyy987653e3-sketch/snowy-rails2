@@ -332,7 +332,14 @@ jobs:
                       realPngDecodeScalesAndRejectsOversizedHeader \
                       realGifDecodeKeepsFramesLoopAndPayload \
                       interruptedMediaDecodeDoesNotPublishPartialSuccess \
-                      mediaNamesAndChannelListsStayShareableAndImmutable; do
+                      mediaNamesAndChannelListsStayShareableAndImmutable \
+                      workbenchMenuTracksAnchorRangeAndRemoval \
+                      tailorMenuRejectsReplacementForeignOwnerAndIncapacitation \
+                      workbenchMenuCannotBeUnboundOrCrossWorld \
+                      rejectedCraftPacketLeavesInventoryAndProgressUntouched \
+                      shipInteractionReachRejectsNonfiniteAndPreservesBoundary \
+                      rescueHeartbeatRejectsFutureStaleAndOverflowTime \
+                      rescueReachRejectsNonfiniteWithoutChangingDistance; do
             if ! grep -Fq "SNOWYRAILS_GAME_TEST_PASS $test" "$LOG"; then
               echo "::error::Missing successful GameTest: $test"
               exit 1

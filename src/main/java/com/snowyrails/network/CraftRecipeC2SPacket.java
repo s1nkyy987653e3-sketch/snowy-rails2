@@ -34,6 +34,11 @@ public record CraftRecipeC2SPacket(String recipeId, boolean batch) {
 
     public static void handle(CraftRecipeC2SPacket msg, Supplier<NetworkEvent.Context> ctx) {
         ServerPlayer player = ctx.get().getSender();
+        execute(player, msg);
+    }
+
+    /** Shared server-thread transaction entry; menu must still be this player's live anchored menu. */
+    public static void execute(ServerPlayer player, CraftRecipeC2SPacket msg) {
         if (player == null || !player.isAlive() || !(player.containerMenu instanceof TrainWorkbenchMenu menu) || !menu.stillValid(player)) {
             return;
         }

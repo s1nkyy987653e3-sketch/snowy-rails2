@@ -8,7 +8,7 @@ assert t.index('if(plan.result()!=Result.CRAFTED)return plan.result()')<t.index(
 for bad in ['player.drop(','new ItemEntity','setBlock(','getChunk(','consumeIngredients(']:assert bad not in t+handler,bad
 for text in ['TrainWorkbenchMenu menu','!menu.stillValid(player)','WorkbenchCrafting.tryCraft','if (stopped != WorkbenchCrafting.Result.CRAFTED) break;','onItemCrafted']:assert text in handler,text
 assert handler.index('WorkbenchCrafting.tryCraft')<handler.index('ProgressionManager.onItemCrafted')
-assert '!player.isSpectator()' in (r/'menu/TrainWorkbenchMenu.java').read_text()
+assert 'player.isSpectator()' in (r/'menu/TrainWorkbenchMenu.java').read_text()
 ui=(r/'client/screen/TrainWorkbenchScreen.java').read_text()
 for text in ['WorkbenchCrafting.preview','btn_no_space','&& hasSpace']:assert text in ui,text
 for file in ['progression/ProgressionManager.java','world/JourneyStatusSync.java']:

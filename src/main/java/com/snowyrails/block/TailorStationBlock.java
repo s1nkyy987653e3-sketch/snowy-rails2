@@ -47,7 +47,7 @@ public class TailorStationBlock extends HorizontalDirectionalBlock {
             level.playSound(null, player.getX(), player.getY(), player.getZ(),
                     SoundEvents.WOOL_PLACE, SoundSource.BLOCKS, 0.55F, 1.15F);
             // Opens directly on the Armor progression tab!
-            TrainWorkbenchBlock.openWorkbench(sp, 0, TITLE);
+            TrainWorkbenchBlock.openWorkbench(sp, pos, 0, TITLE);
         }
         return InteractionResult.CONSUME;
     }

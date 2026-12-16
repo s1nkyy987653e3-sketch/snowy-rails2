@@ -16,7 +16,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.level.LevelEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -64,13 +63,10 @@ public final class ServerTvManager {
 
         // VS2-safe reach check: the TV sits in the shipyard while the player may stand
         // in live world space (or on a seat that is itself a shipyard entity).
-        Vec3 eye = sender.getEyePosition();
-        double directDistSq = eye.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.55, pos.getZ() + 0.5);
+        if (!ShipInteractionReach.canReach(sender, level, pos, .55, MAX_INTERACT_DIST_SQ)) return;
         Vector3d w = ValkyrienSkiesBridge.blockCenterToWorld(level, pos);
-        double worldDistSq = eye.distanceToSqr(w.x, w.y, w.z);
-        if (Math.min(directDistSq, worldDistSq) > MAX_INTERACT_DIST_SQ) {
-            return;
-        }
+        // Do not propagate a failed transform into sounds/network playback positions.
+        if (w == null || !Double.isFinite(w.x) || !Double.isFinite(w.y) || !Double.isFinite(w.z)) return;
 
         if(!TrainPower.canUseDevice(level,pos)){
             ModNetwork.sendToPlayer(sender,new com.snowyrails.network.TvStateS2CPacket(pos.immutable(),false,"",true));

@@ -469,7 +469,7 @@ public final class ColdEventHandler {
     }
 
     public static void handleReviveInput(ServerPlayer rescuer, int targetEntityId, boolean holding) {
-        if (!rescuer.isAlive() || rescuer.isSpectator()) {
+        if (!rescuer.isAlive() || rescuer.isRemoved() || rescuer.isSpectator()) {
             return;
         }
         if (PlayerActionState.isIncapacitated(rescuer)) {
@@ -477,7 +477,7 @@ public final class ColdEventHandler {
         }
 
         Entity targetEntity = rescuer.serverLevel().getEntity(targetEntityId);
-        if (!(targetEntity instanceof ServerPlayer target) || target == rescuer || !target.isAlive()) {
+        if (!(targetEntity instanceof ServerPlayer target) || target == rescuer || !target.isAlive() || target.isRemoved() || target.isSpectator()) {
             return;
         }
 
@@ -493,8 +493,7 @@ public final class ColdEventHandler {
                 return;
             }
 
-            double maxDistSqr = ColdConstants.REVIVE_REACH_BLOCKS * ColdConstants.REVIVE_REACH_BLOCKS;
-            if (rescuer.distanceToSqr(target) > maxDistSqr) {
+            if (!RescueRules.withinReach(rescuer.position(), target.position())) {
                 return;
             }
 
@@ -524,18 +523,17 @@ public final class ColdEventHandler {
             return null;
         }
         ServerLevel level = downed.serverLevel();
-        if (level.getGameTime() - data.getLastReviveInputTick() > ColdConstants.REVIVE_INPUT_TIMEOUT_TICKS) {
+        if (!RescueRules.recentInput(level.getGameTime(), data.getLastReviveInputTick())) {
             return null;
         }
         ServerPlayer rescuer = level.getServer().getPlayerList().getPlayer(rescuerId);
-        if (rescuer == null || !rescuer.isAlive() || rescuer.isSpectator() || rescuer.level() != level) {
+        if (rescuer == null || !rescuer.isAlive() || rescuer.isRemoved() || rescuer.isSpectator() || rescuer.level() != level) {
             return null;
         }
         if (PlayerActionState.isIncapacitated(rescuer)) {
             return null;
         }
-        double maxDistSqr = ColdConstants.REVIVE_REACH_BLOCKS * ColdConstants.REVIVE_REACH_BLOCKS;
-        if (rescuer.distanceToSqr(downed) > maxDistSqr) {
+        if (!RescueRules.withinReach(rescuer.position(), downed.position())) {
             return null;
         }
         return rescuer;

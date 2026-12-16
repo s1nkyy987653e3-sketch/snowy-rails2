@@ -94,6 +94,121 @@ public class SnowyTerrainGameTests {
                 ||state.is(ModBlocks.RURAL_FLOOR.get())||state.is(ModBlocks.RURAL_ROOF.get());
     }
 
+    private static net.minecraft.server.level.ServerPlayer actionProbe(GameTestHelper helper, String name) {
+        return new net.minecraft.server.level.ServerPlayer(helper.getLevel().getServer(), helper.getLevel(),
+                new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), name));
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void workbenchMenuTracksAnchorRangeAndRemoval(GameTestHelper helper) {
+        var level=helper.getLevel();var pos=helper.absolutePos(new BlockPos(2,2,2));
+        level.setBlock(pos,ModBlocks.TRAIN_WORKBENCH.get().defaultBlockState(),3);
+        var player=actionProbe(helper,"sr_bench");player.setPos(pos.getX()+.5,pos.getY(),pos.getZ()+1.5);
+        var menu=new com.snowyrails.menu.TrainWorkbenchMenu(1,player.getInventory(),2,level,pos);
+        require(menu.stillValid(player)&&menu.getInitialTab()==2,"nearby real workbench refused");
+        player.setPos(pos.getX()+30,pos.getY(),pos.getZ());
+        require(!menu.stillValid(player),"open menu remained usable after walking away");
+        player.setPos(pos.getX()+.5,pos.getY(),pos.getZ()+1.5);
+        require(menu.stillValid(player),"range check permanently damaged menu");
+        level.setBlock(pos,Blocks.AIR.defaultBlockState(),3);
+        require(!menu.stillValid(player),"removed workbench still authorizes craft");
+        succeedAndLog(helper,"workbenchMenuTracksAnchorRangeAndRemoval");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void tailorMenuRejectsReplacementForeignOwnerAndIncapacitation(GameTestHelper helper) {
+        var level=helper.getLevel();var pos=helper.absolutePos(new BlockPos(2,2,2));
+        level.setBlock(pos,ModBlocks.TAILOR_STATION.get().defaultBlockState(),3);
+        var player=actionProbe(helper,"sr_tailor");player.setPos(pos.getX()+.5,pos.getY(),pos.getZ()+1.5);
+        var menu=new com.snowyrails.menu.TrainWorkbenchMenu(1,player.getInventory(),0,level,pos);
+        require(menu.stillValid(player),"tailor station anchor refused");
+        var stranger=actionProbe(helper,"sr_stranger");stranger.setPos(player.position());
+        require(!menu.stillValid(stranger),"another player reused menu ownership");
+        var cold=player.getCapability(com.snowyrails.cold.PlayerColdProvider.PLAYER_COLD).orElseThrow(()->new IllegalStateException("missing cold capability"));
+        cold.setKnockedDown(true);
+        require(!menu.stillValid(player),"downed player retained anchored craft authorization");
+        cold.resetKnockdown();
+        level.setBlock(pos,ModBlocks.TRAIN_WORKBENCH.get().defaultBlockState(),3);
+        require(!menu.stillValid(player),"changing station type retained stale menu");
+        succeedAndLog(helper,"tailorMenuRejectsReplacementForeignOwnerAndIncapacitation");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void workbenchMenuCannotBeUnboundOrCrossWorld(GameTestHelper helper) {
+        var player=actionProbe(helper,"sr_anchor");var level=helper.getLevel();
+        var pos=helper.absolutePos(new BlockPos(2,2,2));player.setPos(pos.getX()+.5,pos.getY(),pos.getZ()+1);
+        require(!new com.snowyrails.menu.TrainWorkbenchMenu(1,player.getInventory(),0).stillValid(player),"unbound network-style menu authorized server craft");
+        level.setBlock(pos,Blocks.STONE.defaultBlockState(),3);
+        require(!new com.snowyrails.menu.TrainWorkbenchMenu(1,player.getInventory(),0,level,pos).stillValid(player),"arbitrary block became crafting station");
+        var other=level.getServer().getLevel(net.minecraft.world.level.Level.NETHER);
+        require(other!=null,"missing fixture dimension");
+        require(!com.snowyrails.train.ShipInteractionReach.canReach(player,other,pos,.5,64),"cross-world reach accepted");
+        var mutable=new BlockPos.MutableBlockPos(pos.getX(),pos.getY(),pos.getZ());
+        level.setBlock(pos,ModBlocks.TRAIN_WORKBENCH.get().defaultBlockState(),3);
+        var menu=new com.snowyrails.menu.TrainWorkbenchMenu(1,player.getInventory(),0,level,mutable);
+        mutable.set(0,0,0);require(menu.stillValid(player),"mutable caller position changed anchor");
+        succeedAndLog(helper,"workbenchMenuCannotBeUnboundOrCrossWorld");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void rejectedCraftPacketLeavesInventoryAndProgressUntouched(GameTestHelper helper) {
+        var level=helper.getLevel();var pos=helper.absolutePos(new BlockPos(2,2,2));
+        level.setBlock(pos,ModBlocks.TRAIN_WORKBENCH.get().defaultBlockState(),3);
+        var player=actionProbe(helper,"sr_packet");player.setPos(pos.getX()+.5,pos.getY(),pos.getZ()+1);
+        var inventory=player.getInventory();inventory.clearContent();
+        inventory.setItem(0,new ItemStack(ModItems.SCRAP_METAL.get(),16));inventory.setItem(1,new ItemStack(Items.GUNPOWDER,8));
+        player.containerMenu=new com.snowyrails.menu.TrainWorkbenchMenu(1,inventory,0,level,pos);
+        var packet=new com.snowyrails.network.CraftRecipeC2SPacket("ammo_bullet",true);
+        var progress=com.snowyrails.progression.ProgressionSavedData.get(level.getServer().overworld());
+        var before=progress.save(new CompoundTag()).copy();
+        level.setBlock(pos,Blocks.AIR.defaultBlockState(),3);
+        com.snowyrails.network.CraftRecipeC2SPacket.execute(player,packet);
+        require(inventory.getItem(0).getCount()==16&&inventory.getItem(1).getCount()==8&&inventory.getItem(2).isEmpty(),"stale menu crafted batch or spent ingredients");
+        player.containerMenu=player.inventoryMenu;
+        com.snowyrails.network.CraftRecipeC2SPacket.execute(player,packet);
+        require(inventory.getItem(0).getCount()==16&&inventory.getItem(1).getCount()==8,"closed menu packet mutated inventory");
+        require(before.equals(progress.save(new CompoundTag())),"rejected craft changed progression");
+        succeedAndLog(helper,"rejectedCraftPacketLeavesInventoryAndProgressUntouched");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void shipInteractionReachRejectsNonfiniteAndPreservesBoundary(GameTestHelper helper) {
+        var zero=net.minecraft.world.phys.Vec3.ZERO;
+        require(com.snowyrails.train.ShipInteractionReach.within(zero,new net.minecraft.world.phys.Vec3(7,0,0),49),"exact reach boundary refused");
+        require(!com.snowyrails.train.ShipInteractionReach.within(zero,new net.minecraft.world.phys.Vec3(7.001,0,0),49),"outside reach accepted");
+        for(double value:new double[]{Double.NaN,Double.POSITIVE_INFINITY,Double.NEGATIVE_INFINITY}) {
+            var invalid=new net.minecraft.world.phys.Vec3(value,0,0);
+            require(!com.snowyrails.train.ShipInteractionReach.within(zero,invalid,49),"invalid block coordinate authorized action");
+            require(!com.snowyrails.train.ShipInteractionReach.within(invalid,zero,49),"invalid eye coordinate authorized action");
+            require(!com.snowyrails.train.ShipInteractionReach.within(zero,zero,value),"invalid radius authorized action");
+        }
+        require(!com.snowyrails.train.ShipInteractionReach.within(zero,zero,-1),"negative radius accepted");
+        require(!com.snowyrails.train.ShipInteractionReach.within(zero,new net.minecraft.world.phys.Vec3(Double.MAX_VALUE,0,0),49),"overflow distance accepted");
+        succeedAndLog(helper,"shipInteractionReachRejectsNonfiniteAndPreservesBoundary");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void rescueHeartbeatRejectsFutureStaleAndOverflowTime(GameTestHelper helper) {
+        int timeout=com.snowyrails.cold.ColdConstants.REVIVE_INPUT_TIMEOUT_TICKS;
+        require(com.snowyrails.cold.RescueRules.recentInput(100+timeout,100),"inclusive rescue timeout changed");
+        require(!com.snowyrails.cold.RescueRules.recentInput(101+timeout,100),"stale rescue input accepted");
+        require(!com.snowyrails.cold.RescueRules.recentInput(99,100),"future heartbeat survived clock rollback");
+        require(!com.snowyrails.cold.RescueRules.recentInput(Long.MAX_VALUE,-1),"overflow heartbeat survived");
+        require(!com.snowyrails.cold.RescueRules.recentInput(-1,0),"negative clock authorized rescue");
+        require(com.snowyrails.cold.RescueRules.recentInput(Long.MAX_VALUE,Long.MAX_VALUE),"valid large clock refused");
+        succeedAndLog(helper,"rescueHeartbeatRejectsFutureStaleAndOverflowTime");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void rescueReachRejectsNonfiniteWithoutChangingDistance(GameTestHelper helper) {
+        double reach=com.snowyrails.cold.ColdConstants.REVIVE_REACH_BLOCKS;var zero=net.minecraft.world.phys.Vec3.ZERO;
+        require(com.snowyrails.cold.RescueRules.withinReach(zero,new net.minecraft.world.phys.Vec3(reach,0,0)),"rescue boundary changed");
+        require(!com.snowyrails.cold.RescueRules.withinReach(zero,new net.minecraft.world.phys.Vec3(reach+.001,0,0)),"remote rescue accepted");
+        require(!com.snowyrails.cold.RescueRules.withinReach(zero,new net.minecraft.world.phys.Vec3(0,Double.NaN,0)),"NaN target rescue accepted");
+        require(!com.snowyrails.cold.RescueRules.withinReach(new net.minecraft.world.phys.Vec3(Double.POSITIVE_INFINITY,0,0),zero),"infinite rescuer accepted");
+        succeedAndLog(helper,"rescueReachRejectsNonfiniteWithoutChangingDistance");
+    }
+
     @GameTest(template="empty",timeoutTicks=100)
     public static void mediaCacheEvictsByBytesAndRecentlyUsedOrder(GameTestHelper helper) {
         var cache=new com.snowyrails.audio.WeightedMediaCache<String,byte[]>(3,10,a->a.length);
