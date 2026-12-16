@@ -16,3 +16,7 @@ assert '!Double.isFinite(localHeight)' in reach
 assert 'ValkyrienSkiesBridge.positionToWorld(level,direct.x,direct.y,direct.z)' in reach
 assert 'blockCenterToWorld' not in reach
 print('Shared interaction reach: requested device height preserved through production transform, invalid inputs rejected before lookup')
+
+storage=(r/'blockentity/TrainStorageBlockEntity.java').read_text()
+assert 'super.setStackInSlot(slot, stack.copy())' in storage
+print('Cargo ownership: modifiable handler setter copies incoming stack, matching insertion policy')

@@ -160,7 +160,7 @@ public class TrainStorageBlockEntity extends RandomizableContainerBlockEntity {
                 return available() && super.isItemValid(slot, stack);
             }
             @Override public void setStackInSlot(int slot, ItemStack stack) {
-                if (available()) super.setStackInSlot(slot, stack);
+                if (available()) super.setStackInSlot(slot, stack.copy());
             }
         };
     }

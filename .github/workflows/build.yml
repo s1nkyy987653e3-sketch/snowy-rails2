@@ -290,6 +290,11 @@ jobs:
                       villageForestFeaturePreservesOccupiedBlocks builtVillageIsNotReplaced \
                       stationThreeCityIsWalkableAndOneSided stationThreeRoadModelsRotateAndKeepLegacy \
                       stationThreeRoadRetrofitPreservesEdits stationThreeLampRetrofitPreservesEdits \
+                      movingStorageMenuRevokesOldReachWithoutLosingCargo \
+                      storageHandlerSetterOwnsCopyOfIncomingStack \
+                      replacedStorageRevokesOldMenuAndRetainedHandler \
+                      storageMenuRechecksFreezeSpectatorAndDeathWithoutCargoLoss \
+                      manualStorageAndWorkbenchRemainAccessibleWithEngineOff \
                       transformedWorkbenchMenuRevalidatesMovementOwnerAndBlock \
                       unloadedInteractionSourceNeverInvokesTransformOrLoadsChunk \
                       transformedInteractionUsesRequestedHeightAtExactReachBoundary \
