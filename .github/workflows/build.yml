@@ -297,6 +297,9 @@ jobs:
                       productionFuelScheduleAndMotionCoverAllTickPhases \
                       productionEngineStopCoolingReloadAndRefuelKeepSafeControls \
                       unattendedServerTickParksWithoutBurnOrRouteStreaming \
+                      sweptTravelLimitsStopBeforeForwardAndReverseEnds \
+                      actualGateLookupHonorsSweptApproachStageAndReload \
+                      sweptAvalancheLookupRetainsVictoryAndOutsideWindowGuards \
                       cancelledLateGuardianDeathKeepsWallAndBossBar \
                       cancelledZeroHealthIsNotAcceptedGuardianDeath \
                       acceptedLethalHitClearsLegacyWallAndPersistsVictory \

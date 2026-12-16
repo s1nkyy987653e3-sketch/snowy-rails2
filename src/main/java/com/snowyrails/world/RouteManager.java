@@ -477,6 +477,11 @@ public final class RouteManager {
 
     @Nullable
     public static GateSpec findBlockingGate(ServerLevel level, double frontZ) {
+        return findBlockingGate(level,frontZ,frontZ);
+    }
+
+    /** Includes a tick which crosses the approach boundary, not only its starting position. */
+    public static GateSpec findBlockingGate(ServerLevel level,double frontZ,double nextFrontZ) {
         RouteSavedData route = RouteSavedData.get(level);
         if (!route.isInitialized()) {
             return null;
@@ -487,7 +492,7 @@ public final class RouteManager {
                 continue;
             }
             int gz = gate.worldZ(route.getOriginZ());
-            if (frontZ >= gz - 7.0 && frontZ <= gz + 5.0) {
+            if (com.snowyrails.train.TrainTravelLimits.intersects(frontZ,nextFrontZ,gz-7.0,gz+5.0)) {
                 return gate;
             }
         }

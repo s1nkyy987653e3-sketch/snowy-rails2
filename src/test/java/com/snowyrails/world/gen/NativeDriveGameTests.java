@@ -6,7 +6,12 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
-import org.joml.*;
+import org.joml.Vector3d;
+import org.joml.Vector3dc;
+import org.joml.Matrix3d;
+import org.joml.Matrix3dc;
+import org.joml.Quaterniond;
+import org.joml.Quaterniondc;
 
 @GameTestHolder("snowyrails")
 @PrefixGameTestTemplate(false)

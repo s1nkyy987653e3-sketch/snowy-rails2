@@ -18,3 +18,12 @@ for filename in ['NativeDriveGameTests.java','TrainMotionGameTests.java']:
     tests=Path('src/test/java/com/snowyrails/world/gen',filename).read_text()
     assert '@GameTest' in tests and 'SNOWYRAILS_GAME_TEST_PASS' in tests
 print('Train drive wiring: atomic targets; per-dimension/ship successful force health; monotonic expiry; error fallback; unattended parking; actual production motion tested by Forge')
+route=Path('src/main/java/com/snowyrails/world/RouteManager.java').read_text()
+yeti=Path('src/main/java/com/snowyrails/world/YetiEncounter.java').read_text()
+assert 'findBlockingGate(level,frontZ,frontZ)' in route
+assert 'TrainTravelLimits.intersects(frontZ,nextFrontZ,gz-7.0,gz+5.0)' in route
+assert 'isTrackBlocked(level,route,frontZ,frontZ)' in yeti
+assert 'TrainTravelLimits.intersects(frontZ,nextFrontZ,wz-18.0,wz+DRIFT_DEPTH+2.0)' in yeti
+for token in ['TrainTravelLimits.next(frontZ,speed)','TrainTravelLimits.reachesForwardEnd(','TrainTravelLimits.reachesRearEnd(']:
+    assert token in m,token
+print('Swept approach wired into actual gate/avalanche lookup and forward/rear track ends; point-query compatibility retained')

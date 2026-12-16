@@ -334,12 +334,16 @@ public final class YetiEncounter {
     // ------------------------------------------------------------------ train blocking
     /** True while the avalanche still hides the line: the locomotive must not push through. */
     public static boolean isTrackBlocked(ServerLevel level, RouteSavedData route, double frontZ) {
+        return isTrackBlocked(level,route,frontZ,frontZ);
+    }
+
+    public static boolean isTrackBlocked(ServerLevel level,RouteSavedData route,double frontZ,double nextFrontZ) {
         if (!route.isInitialized() || route.isYetiDefeated()) {
             return false;
         }
         int wz = driftWorldZ(route.getOriginZ());
         // The wall is four deep; trains stop well in front of it so the engine never clips in.
-        if (frontZ < wz - 18.0 || frontZ > wz + DRIFT_DEPTH + 2.0) {
+        if (!com.snowyrails.train.TrainTravelLimits.intersects(frontZ,nextFrontZ,wz-18.0,wz+DRIFT_DEPTH+2.0)) {
             return false;
         }
         // Only a wall that actually exists blocks the line: on a fresh save the yeti is built

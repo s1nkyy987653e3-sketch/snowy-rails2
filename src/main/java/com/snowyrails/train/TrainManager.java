@@ -183,6 +183,12 @@ public final class TrainManager {
         boolean vsReady = data.isVsAssembled() && ValkyrienSkiesBridge.isAvailable();
         if (vsReady) {
             ValkyrienSkiesBridge.ensurePhysListenerRegistered(level);
+            if(!finitePosition(ValkyrienSkiesBridge.getShipWorldPosition(level,data.getShipId()))) {
+                // Loading/deleted ship: no synthetic journey progress or coal consumed while drive is impossible.
+                data.setCurrentSpeed(0);
+                ValkyrienSkiesBridge.clearPhysTarget(level);
+                return;
+            }
         }
 
         // 1. Compute target speed and consume coal CONTINUOUSLY (even while stopped / parked!)
@@ -278,7 +284,7 @@ public final class TrainManager {
 
                 // Enforce progression-gated semaphore barriers (gently brakes train right in front of closed red gate!)
                 if (speed > 0.0) {
-                    RouteConstants.GateSpec blocking = RouteManager.findBlockingGate(level, frontZ);
+                    RouteConstants.GateSpec blocking = RouteManager.findBlockingGate(level, frontZ,TrainTravelLimits.next(frontZ,speed));
                     if (blocking != null) {
                         speed = 0.0;
                         data.setThrottleLevel(0);
@@ -292,7 +298,7 @@ public final class TrainManager {
                 // The yeti's avalanche covers the line between stations 3 and 4 until it dies.
                 if (speed > 0.0) {
                     RouteSavedData routeData = RouteSavedData.get(level);
-                    if (com.snowyrails.world.YetiEncounter.isTrackBlocked(level, routeData, frontZ)) {
+                    if (com.snowyrails.world.YetiEncounter.isTrackBlocked(level, routeData, frontZ,TrainTravelLimits.next(frontZ,speed))) {
                         speed = 0.0;
                         data.setThrottleLevel(0);
                         data.setBrakeEngaged(true);
@@ -303,17 +309,18 @@ public final class TrainManager {
                 }
 
                 double bufferStopZ = RouteManager.getBufferStopWorldZ(level);
-                if (speed > 0.0 && (frontZ >= data.getTrackMaxZ() - 4.0 || frontZ >= bufferStopZ - 4.0)) {
+                double speedBeforeEndCheck=speed;
+                if (speed > 0.0 && (TrainTravelLimits.reachesForwardEnd(frontZ,speed,data.getTrackMaxZ()) || TrainTravelLimits.reachesForwardEnd(frontZ,speed,bufferStopZ))) {
                     speed = 0.0;
                     data.setThrottleLevel(0);
                     data.setBrakeEngaged(true);
                     syncCabControlBlocks(level, data);
                     notifyNearbyPlayers(level, data,
-                            Component.translatable(frontZ >= bufferStopZ - 4.0
+                            Component.translatable(TrainTravelLimits.reachesForwardEnd(frontZ,speedBeforeEndCheck,bufferStopZ)
                                     ? "message.snowyrails.train.buffer_stop"
                                     : "message.snowyrails.train.track_end").withStyle(ChatFormatting.GOLD));
                     dirtyForSync = true;
-                } else if (speed < 0.0 && rearZ <= data.getTrackMinZ() + 4.0) {
+                } else if (TrainTravelLimits.reachesRearEnd(rearZ,speed,data.getTrackMinZ())) {
                     speed = 0.0;
                     data.setThrottleLevel(0);
                     data.setBrakeEngaged(true);
