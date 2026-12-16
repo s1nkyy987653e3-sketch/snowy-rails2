@@ -66,4 +66,16 @@ completed snapshot и не повторяет завершение. Отдель
 не баланс и не гарантия победы оружием. Прогресс stage3 задан fixture; прежняя
 ресурсная цепочка проверяет крафт отдельно. Ручные P0/P1 не объявляются закрытыми.
 
-Статус: ожидает полного CI0.46.3.
+Опубликован `v0.46.3-build.409-a19272d`; CI49736568321успешен с первого
+полного прогона:170Forge-тестов, Java17/сборка, standaloneJVM, строгая проверкаJAR
+и публикация. Все8новых тестов и generated-depot continuation обязательны в marker-gate.
+Annotation: `generatedFinale portalPath=reachable warmth=realColdTicks lethalHit=accepted
+arrival=actualLevelPlayer reload=preserved noDriveOrFight=true`.
+JAR12,988,595байт; SHA-256 `e92d6478e3b7a83cc49185310800c4b20d1b0ba9150602981a6cb3d7447ef24d`
+совпал с GitHubassetdigest; ровно3ожидаемых asset JAR/.sha256/.build.json.
+Это сверка digestAPI против CI, не локальная повторная загрузка или клиентская приёмка.
+
+Основание lifecycle-проверки: Forge1.20.1патч LivingEntity.die возвращается до
+vanilla death-commit, если ForgeHooks.onLivingDeath отменил событие:
+https://github.com/MinecraftForge/MinecraftForge/blob/1.20.1/patches/minecraft/net/minecraft/world/entity/LivingEntity.java.patch
+Регрессии проверяют это на фактическом Forge47.4.0, не только чтением патча.
