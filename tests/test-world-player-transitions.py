@@ -11,7 +11,7 @@ for name in ['EnergyDrinkItem','MedkitItem']:
  assert 'data.addWarmth(add)' in s
 bridge=(r/'train/vs/ValkyrienSkiesBridge.java').read_text()
 assert 'REGISTERED_DIMENSIONS' not in bridge
-for token in ['LISTENER_BINDINGS.ensure','LISTENER_BINDINGS.release','LISTENER_BINDINGS.clear()','PHYS_TARGETS.clear()','LAST_PHYS_TICK_MS.set(0L)']:assert token in bridge,token
+for token in ['LISTENER_BINDINGS.ensure','LISTENER_BINDINGS.release','LISTENER_BINDINGS.clear()','DRIVE_STATE.clear()','System.nanoTime()']:assert token in bridge,token
 train=(r/'train/TrainManager.java').read_text()
 for token in ['ServerStoppedEvent','ValkyrienSkiesBridge.releaseLevel(level)','Arrays.fill(lampCooldown,0)','tickCounter=0']:assert token in train,token
 prog=(r/'progression/ProgressionManager.java').read_text()

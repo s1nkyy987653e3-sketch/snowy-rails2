@@ -21,7 +21,6 @@ import java.lang.reflect.Proxy;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Runtime integration adapter for Valkyrien Skies 2 on Forge 1.20.1.
@@ -50,18 +49,9 @@ public final class ValkyrienSkiesBridge {
     ) {
     }
 
-    public static final class PhysTarget {
-        public volatile long shipId = -1L;
-        public volatile boolean moving = false;
-        public volatile double railX = 0.0;
-        public volatile double railY = 0.0;
-        public volatile double targetVelZ = 0.0;
-    }
-
-    private static final Map<String, PhysTarget> PHYS_TARGETS = new ConcurrentHashMap<>();
+    private static final NativeDriveState DRIVE_STATE = new NativeDriveState();
     private static final ListenerBindings LISTENER_BINDINGS = new ListenerBindings();
     private static boolean listenerFailureWarned;
-    private static final AtomicLong LAST_PHYS_TICK_MS = new AtomicLong(0L);
 
     private static boolean initialized = false;
     private static boolean available = false;
@@ -187,8 +177,9 @@ public final class ValkyrienSkiesBridge {
         return detectedMode;
     }
 
-    public static boolean isNativePhysTickActive() {
-        return (System.currentTimeMillis() - LAST_PHYS_TICK_MS.get()) < 350L;
+    public static boolean isNativePhysTickActive(ServerLevel level,long shipId) {
+        String dimId=available?getDimensionId(level):null;
+        return dimId!=null&&DRIVE_STATE.active(dimId,shipId,System.nanoTime());
     }
 
     public static void ensurePhysListenerRegistered(ServerLevel level) {
@@ -253,47 +244,32 @@ public final class ValkyrienSkiesBridge {
         if (dimId == null) {
             return;
         }
-        PhysTarget target = PHYS_TARGETS.computeIfAbsent(dimId, k -> new PhysTarget());
-        target.shipId = shipId;
-        target.railX = railX;
-        target.railY = railY;
-        target.targetVelZ = targetVelZ;
-        target.moving = moving;
+        DRIVE_STATE.publish(dimId,shipId,moving,railX,railY,targetVelZ);
     }
 
     public static void clearPhysTarget(ServerLevel level) {
-        if (!available) {
-            return;
-        }
-        String dimId = getDimensionId(level);
-        if (dimId != null) {
-            PhysTarget target = PHYS_TARGETS.get(dimId);
-            if (target != null) {
-                target.moving = false;
-                target.shipId = -1L;
-            }
-        }
+        String dimId=available?getDimensionId(level):null;
+        if(dimId!=null)DRIVE_STATE.clear(dimId);
     }
 
     /** Level/server disposal must release the old registry, not just stop its current target. */
     public static void releaseLevel(ServerLevel level) {
         String dimId=available?getDimensionId(level):null;
-        if(dimId!=null){PHYS_TARGETS.remove(dimId);LISTENER_BINDINGS.release(dimId);}
+        if(dimId!=null){DRIVE_STATE.clear(dimId);LISTENER_BINDINGS.release(dimId);}
     }
     public static void resetRuntimeState() {
         LISTENER_BINDINGS.clear();
-        PHYS_TARGETS.clear();
-        LAST_PHYS_TICK_MS.set(0L);
+        DRIVE_STATE.clear();
         listenerFailureWarned=false;
     }
 
     private static void onPhysicsTick(String dimId, Object physLevel) {
-        LAST_PHYS_TICK_MS.set(System.currentTimeMillis());
-        PhysTarget target = PHYS_TARGETS.get(dimId);
-        if (target == null || !target.moving || target.shipId < 0L) {
+        var target = DRIVE_STATE.target(dimId);
+        if (target == null || !target.moving() || target.shipId() < 0L) {
             return;
         }
 
+        boolean success=false;
         try {
             if (physGetShipById == null) {
                 physGetShipById = findMethodByNameAndArity(physLevel.getClass(), "getShipById", 1);
@@ -301,7 +277,7 @@ public final class ValkyrienSkiesBridge {
                     return;
                 }
             }
-            Object physShip = physGetShipById.invoke(physLevel, target.shipId);
+            Object physShip = physGetShipById.invoke(physLevel, target.shipId());
             if (physShip == null) {
                 return;
             }
@@ -328,11 +304,13 @@ public final class ValkyrienSkiesBridge {
 
             double gravity = readGravity(physLevel);
 
-            double ax = clamp(KP_LATERAL * (target.railX - pos.x()) - KD_LATERAL * vel.x(), -MAX_LINEAR_ACCEL, MAX_LINEAR_ACCEL);
-            double ay = gravity + clamp(KP_LATERAL * (target.railY - pos.y()) - KD_LATERAL * vel.y(), -MAX_LINEAR_ACCEL, MAX_LINEAR_ACCEL);
-            double az = clamp(KV_FORWARD * (target.targetVelZ - vel.z()), -140.0, 140.0);
+            double ax = clamp(KP_LATERAL * (target.railX() - pos.x()) - KD_LATERAL * vel.x(), -MAX_LINEAR_ACCEL, MAX_LINEAR_ACCEL);
+            double ay = gravity + clamp(KP_LATERAL * (target.railY() - pos.y()) - KD_LATERAL * vel.y(), -MAX_LINEAR_ACCEL, MAX_LINEAR_ACCEL);
+            double az = clamp(KV_FORWARD * (target.targetVelZ() - vel.z()), -140.0, 140.0);
 
             Vector3d force = new Vector3d(mass * ax, mass * ay, mass * az);
+            if(!Double.isFinite(force.x)||!Double.isFinite(force.y)||!Double.isFinite(force.z))return;
+            if(!DRIVE_STATE.isCurrent(dimId,target))return;
             if (physApplyForceArgs == 1) {
                 physApplyForce.invoke(physShip, force);
             } else {
@@ -355,13 +333,18 @@ public final class ValkyrienSkiesBridge {
                         clamp(-KP_ROT * ez - KD_ROT * omega.z(), -MAX_ANGULAR_ACCEL, MAX_ANGULAR_ACCEL)
                 );
                 Vector3d torque = moi.transform(alpha, new Vector3d());
+                if(!Double.isFinite(torque.x)||!Double.isFinite(torque.y)||!Double.isFinite(torque.z))return;
                 physApplyTorque.invoke(physShip, torque);
             }
+            success=true;
         } catch (Throwable t) {
             if (!physErrorLogged) {
                 physErrorLogged = true;
                 SnowyRailsMod.LOGGER.error("VS2 60Hz train physTick error (fallback drive will assist):", t);
             }
+        } finally {
+            if(success)DRIVE_STATE.applied(dimId,target,System.nanoTime());
+            else DRIVE_STATE.failed(dimId,target);
         }
     }
 
@@ -799,7 +782,8 @@ public final class ValkyrienSkiesBridge {
      * and VS 2.3 fallback driving when 60Hz EntityPhysicsListener is unavailable).
      */
     public static void teleportShip(ServerLevel level, long shipId, double x, double y, double z, double vx, double vy, double vz) {
-        if (!available || vsCoreInstance == null) {
+        if (!available || vsCoreInstance == null || !Double.isFinite(x)||!Double.isFinite(y)||!Double.isFinite(z)
+                ||!Double.isFinite(vx)||!Double.isFinite(vy)||!Double.isFinite(vz)) {
             return;
         }
         Object ship = getShipById(level, shipId);

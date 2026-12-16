@@ -1,0 +1,20 @@
+"""Wiring checks; behavioral Java/Forge tests run in CI, not simulated here."""
+from pathlib import Path
+root=Path('src/main/java/com/snowyrails/train')
+m=(root/'TrainManager.java').read_text()
+b=(root/'vs/ValkyrienSkiesBridge.java').read_text()
+s=(root/'vs/NativeDriveState.java').read_text()
+assert 'TrainMotion.step(prevSpeed,targetSpeed,brake,vsReady)' in m
+assert m.index('if(level.players().isEmpty())') < m.index('TrainMotion.step(')
+for token in ['parkUnattended(level,data)','data.setCurrentSpeed(0)','ValkyrienSkiesBridge.clearPhysTarget(level)','setShipStatic(level,data.getShipId(),true)','isNativePhysTickActive(level,data.getShipId())','finitePosition(curPos)']:
+    assert token in m,token
+for token in ['System.nanoTime()','DRIVE_STATE.publish(','DRIVE_STATE.isCurrent(','finally {','DRIVE_STATE.applied(','DRIVE_STATE.failed(','Double.isFinite(force.x)','Double.isFinite(torque.x)']:
+    assert token in b,token
+assert b.index('physApplyForce.invoke(')<b.index('success=true;')<b.index('DRIVE_STATE.applied(')
+assert 'LAST_PHYS_TICK_MS' not in b and 'class PhysTarget' not in b
+for token in ['record Target(','state.target==target','age>=0&&age<FRESH_NANOS','old.target.shipId==shipId','states.remove(dimension)']:
+    assert token in s,token
+for filename in ['NativeDriveGameTests.java','TrainMotionGameTests.java']:
+    tests=Path('src/test/java/com/snowyrails/world/gen',filename).read_text()
+    assert '@GameTest' in tests and 'SNOWYRAILS_GAME_TEST_PASS' in tests
+print('Train drive wiring: atomic targets; per-dimension/ship successful force health; monotonic expiry; error fallback; unattended parking; actual production motion tested by Forge')

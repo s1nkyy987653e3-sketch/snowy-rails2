@@ -47,6 +47,7 @@ import org.joml.Vector3d;
 @Mod.EventBusSubscriber(modid = SnowyRailsMod.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class TrainManager {
     private static int tickCounter = 0;
+    private static boolean unattendedParked;
 
     // Gentle, cozy railway power-line dips (brief soft dim from light 15 -> 11, never dark or spooky)
     private static final boolean[][] FLICKER_PATTERNS = {
@@ -71,7 +72,7 @@ public final class TrainManager {
 
     /** Volatile schedules only; never touch TrainSavedData, route milestones or player builds. */
     public static void resetRuntimeState() {
-        tickCounter=0;
+        tickCounter=0;unattendedParked=false;
         java.util.Arrays.fill(lampCooldown,0);
         java.util.Arrays.fill(lampPatternIdx,0);
         java.util.Arrays.fill(lampStepIdx,0);
@@ -170,6 +171,12 @@ public final class TrainManager {
         }
 
         if(data.isEngineOn()&&!data.hasCoal())TrainPower.setEngine(level,data,false);
+        // Fuel already pauses without overworld players. Pause travel/streaming too, not free empty-server trips.
+        if(level.players().isEmpty()) {
+            parkUnattended(level,data);
+            return;
+        }
+        unattendedParked=false;
         if(tickCounter%20==0)TrainPower.sync(level,data);
         boolean dirtyForSync = false;
 
@@ -231,20 +238,7 @@ public final class TrainManager {
 
         // 2. Smooth speed integration (acceleration / coasting / braking)
         double prevSpeed = data.getCurrentSpeed();
-        double speed = prevSpeed;
-        if (!vsReady) {
-            // Static preview without Valkyrien Skies: stay parked cleanly
-            speed = 0.0;
-        } else if (brake) {
-            speed = moveToward(speed, 0.0, TrainConstants.BRAKE_DECEL_PER_TICK);
-        } else if (Math.abs(targetSpeed) > 0.01 && Math.signum(targetSpeed) == Math.signum(speed == 0 ? targetSpeed : speed)) {
-            speed = moveToward(speed, targetSpeed, TrainConstants.ACCEL_PER_TICK);
-        } else if (Math.abs(targetSpeed) > 0.01) {
-            // Reversing direction while rolling
-            speed = moveToward(speed, targetSpeed, TrainConstants.BRAKE_DECEL_PER_TICK * 0.75);
-        } else {
-            speed = moveToward(speed, 0.0, TrainConstants.COAST_DECEL_PER_TICK);
-        }
+        double speed = TrainMotion.step(prevSpeed,targetSpeed,brake,vsReady);
 
         // Clamp against track ends, locked progression semaphore gates & buffer-stop (plus lazy winter route streaming)
         double currentTrainZ = data.getLastShipWorldZ();
@@ -374,8 +368,8 @@ public final class TrainManager {
                 );
 
                 Vector3d curPos = ValkyrienSkiesBridge.getShipWorldPosition(level, data.getShipId());
-                if (curPos != null) {
-                    if (!ValkyrienSkiesBridge.isNativePhysTickActive()) {
+                if (finitePosition(curPos)) {
+                    if (!ValkyrienSkiesBridge.isNativePhysTickActive(level,data.getShipId())) {
                         // VS 2.3 fallback / safety velocity-assisted drive
                         double nextZ = curPos.z + speed * 0.05;
                         ValkyrienSkiesBridge.teleportShip(
@@ -405,7 +399,7 @@ public final class TrainManager {
                 if (Math.abs(prevSpeed) > 0.01) {
                     // Cleanly snap alignment & freeze static upon full stop
                     Vector3d curPos = ValkyrienSkiesBridge.getShipWorldPosition(level, data.getShipId());
-                    double stopZ = curPos != null ? curPos.z : data.getLastShipWorldZ();
+                    double stopZ = finitePosition(curPos) ? curPos.z : data.getLastShipWorldZ();
                     ValkyrienSkiesBridge.teleportShip(
                             level, data.getShipId(),
                             data.getRailCenterX(), data.getRailCenterY(), stopZ,
@@ -916,10 +910,16 @@ public final class TrainManager {
         level.playSound(null, cab.x, cab.y, cab.z, sound, SoundSource.BLOCKS, volume, pitch);
     }
 
-    private static double moveToward(double current, double target, double maxDelta) {
-        if (Math.abs(target - current) <= maxDelta) {
-            return target;
+    private static boolean finitePosition(Vector3d pos) {
+        return pos!=null&&Double.isFinite(pos.x)&&Double.isFinite(pos.y)&&Double.isFinite(pos.z);
+    }
+
+    private static void parkUnattended(ServerLevel level,TrainSavedData data) {
+        if(data.getCurrentSpeed()!=0)data.setCurrentSpeed(0);
+        if(data.isVsAssembled()&&ValkyrienSkiesBridge.isAvailable()) {
+            ValkyrienSkiesBridge.clearPhysTarget(level);
+            if(!unattendedParked||tickCounter%40==0)ValkyrienSkiesBridge.setShipStatic(level,data.getShipId(),true);
         }
-        return current + Math.signum(target - current) * maxDelta;
+        unattendedParked=true;
     }
 }
