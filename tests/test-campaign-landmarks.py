@@ -18,3 +18,8 @@ for lang in ['ru_ru','en_us']:
  for key in ['title','station.1','station.2','station.3','reserve','scope']:assert d['guide.snowyrails.landmark.'+key]
  for key in ['cache','yeti','depot']:assert d['guide.snowyrails.landmark.'+key].count('%s')==3
 print('Campaign landmarks: current layouts/no chunk queries, narration/localization; permanent guardian removal releases exact UUID, unload retained, Peaceful spawn loop gated')
+
+assert 'CampaignLandmarks.cacheEntrances(station)' in (r/'client/screen/FieldGuideScreen.java').read_text()
+for lang in ['ru_ru','en_us']:
+ d=json.loads(Path(f'src/main/resources/assets/snowyrails/lang/{lang}.json').read_text())
+ assert d['guide.snowyrails.landmark.entrance'].count('%s')==3

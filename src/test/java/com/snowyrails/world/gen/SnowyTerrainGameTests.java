@@ -160,10 +160,83 @@ public class SnowyTerrainGameTests {
         }
         var cache=com.snowyrails.world.CampaignLandmarks.clothingCaches(1).get(0).offset(ox,by,sz);
         require(level.getBlockEntity(cache) instanceof TrainStorageBlockEntity,"upper cache missing");
-        boolean accessible=reachable.keySet().stream().anyMatch(p->p.getY()==cache.getY()&&p.distSqr(cache)<=4);
-        require(accessible,"no block-collision route from entry to interaction range of upper cache");
+        var stand=visibleCacheStand(level,reachable,cache);
+        require(probe.reachable(stand).containsKey(start),"no return from first-station upper cache");
         System.out.println("SNOWYRAILS_TEST_FIXTURE station1Walk reachableCells="+reachable.size()+" warmStops=4 upperCache=reachable model=0.6x1.8_1blockJump ignoresCombatColdSpeed=true");
         succeedAndLog(helper,"stationOneStairsReachUpperCacheAndEveryWarmRestSpot");
+    }
+
+    /** A collision witness is insufficient if furniture blocks every eye-to-container ray. */
+    private static BlockPos visibleCacheStand(net.minecraft.server.level.ServerLevel level,
+                                              Map<BlockPos,Integer> reachable, BlockPos cache) {
+        return reachable.keySet().stream().filter(p->p.getY()==cache.getY()&&p.distSqr(cache)<=9)
+                .filter(p->{
+                    var eye=new Vec3(p.getX()+.5,p.getY()+1.62,p.getZ()+.5);
+                    var hit=level.clip(new net.minecraft.world.level.ClipContext(eye,Vec3.atCenterOf(cache),
+                            net.minecraft.world.level.ClipContext.Block.OUTLINE,
+                            net.minecraft.world.level.ClipContext.Fluid.NONE,null));
+                    return hit.getType()==net.minecraft.world.phys.HitResult.Type.BLOCK&&hit.getBlockPos().equals(cache);
+                }).findFirst().orElseThrow(()->new IllegalStateException("no reachable eye ray to cache "+cache));
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void cacheSightlineRejectsOpaquePartition(GameTestHelper helper) {
+        var level=helper.getLevel();var base=helper.absolutePos(new BlockPos(1,3,1));
+        for(int x=0;x<=3;x++)for(int y=0;y<=3;y++)level.setBlock(base.offset(x,y,0),Blocks.AIR.defaultBlockState(),3);
+        var cache=base.offset(3,0,0);
+        level.setBlock(cache,ModBlocks.TRAIN_CRATE.get().defaultBlockState(),3);
+        var stands=Map.of(base,0);
+        require(visibleCacheStand(level,stands,cache).equals(base),"clear cache sightline rejected");
+        for(int y=0;y<=2;y++)level.setBlock(base.offset(2,y,0),Blocks.STONE.defaultBlockState(),3);
+        boolean blocked=false;
+        try{visibleCacheStand(level,stands,cache);}catch(IllegalStateException expected){blocked=true;}
+        require(blocked,"eye ray reached cache through opaque partition");
+        succeedAndLog(helper,"cacheSightlineRejectsOpaquePartition");
+    }
+
+    @GameTest(template="empty",timeoutTicks=1200)
+    public static void villageCacheHasDoorRouteSightlineAndReturn(GameTestHelper helper) {
+        var level=helper.getLevel();int ox=68000,by=160,sz=68000;
+        makeFixtureGround(level,ox-55,sz-71,ox+55,sz+71,by);
+        StationBuilder.buildCampaignStation(level,ox,by,sz,2,new ArrayList<>(),new ArrayList<>());
+        var h=VillageLayout.houses().stream().filter(v->v.row()==4&&v.column()==2).findFirst().orElseThrow();
+        // Exercise actual generated wooden door state, not a demolished doorway or ignored collision.
+        var door=new BlockPos(ox+h.frontX(),by+1,sz+h.z());
+        var state=level.getBlockState(door);
+        require(state.is(Blocks.SPRUCE_DOOR),"cache house must retain an operable wooden door");
+        ((DoorBlock)state.getBlock()).setOpen(null,level,state,door,true);
+        var start=com.snowyrails.world.CampaignLandmarks.cacheEntrances(2).get(0).offset(ox,by,sz);
+        var min=new BlockPos(ox+h.minX()-3,by+1,sz+h.minZ()-3);
+        var max=new BlockPos(ox+h.maxX()+3,by+10,sz+h.maxZ()+3);
+        var reachable=new com.snowyrails.world.BlockWalkProbe(level,min,max).reachable(start);
+        var cache=com.snowyrails.world.CampaignLandmarks.clothingCaches(2).get(0).offset(ox,by,sz);
+        require(level.getBlockEntity(cache) instanceof TrainStorageBlockEntity,"village fixed cache missing");
+        var stand=visibleCacheStand(level,reachable,cache);
+        require(new com.snowyrails.world.BlockWalkProbe(level,min,max).reachable(stand).containsKey(start),"no return from village cache");
+        System.out.println("SNOWYRAILS_TEST_FIXTURE villageCacheWalk woodenDoor=opened sightline=clear return=reachable ignoresCombatColdSpeed=true");
+        succeedAndLog(helper,"villageCacheHasDoorRouteSightlineAndReturn");
+    }
+
+    @GameTest(template="empty",timeoutTicks=1200)
+    public static void cityBothUpperCachesHaveStairRoutesSightlinesAndReturns(GameTestHelper helper) {
+        var level=helper.getLevel();int ox=71008,by=160,sz=71008;
+        makeFixtureGround(level,ox+CityLayout.MIN_X,sz+CityLayout.MIN_Z,ox+CityLayout.MAX_X,sz+CityLayout.MAX_Z,by);
+        StationBuilder.buildCampaignStation(level,ox,by,sz,3,new ArrayList<>(),new ArrayList<>());
+        var buildings=CityLayout.buildings().stream().filter(b->b.kind()==CityLayout.Kind.RESIDENCE&&b.number()%9==0).toList();
+        require(buildings.size()==2,"expected two material caches");
+        for(int i=0;i<buildings.size();i++) {
+            var b=buildings.get(i);
+            var start=com.snowyrails.world.CampaignLandmarks.cacheEntrances(3).get(i).offset(ox,by,sz);
+            var min=new BlockPos(ox+b.minX()-1,by+1,sz+b.minZ()-1);
+            var max=new BlockPos(ox+b.maxX()+1,by+b.roofY(),sz+b.maxZ()+1);
+            var reachable=new com.snowyrails.world.BlockWalkProbe(level,min,max).reachable(start);
+            var cache=com.snowyrails.world.CampaignLandmarks.clothingCaches(3).get(i).offset(ox,by,sz);
+            require(level.getBlockEntity(cache) instanceof TrainStorageBlockEntity,"city fixed cache missing");
+            var stand=visibleCacheStand(level,reachable,cache);
+            require(new com.snowyrails.world.BlockWalkProbe(level,min,max).reachable(stand).containsKey(start),"no return down city stairs "+b.number());
+        }
+        System.out.println("SNOWYRAILS_TEST_FIXTURE cityCacheWalk upperCaches=2 sightlines=clear returns=reachable ignoresCombatColdSpeed=true");
+        succeedAndLog(helper,"cityBothUpperCachesHaveStairRoutesSightlinesAndReturns");
     }
 
     @GameTest(template="empty",timeoutTicks=100)

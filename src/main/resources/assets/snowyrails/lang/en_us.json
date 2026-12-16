@@ -848,6 +848,7 @@
   "guide.snowyrails.preparation.ready": "You have materials for the remaining pieces. Craft them at a workbench; equip any found pieces.",
   "guide.snowyrails.preparation.scope": "One team-unlock suit only: counts your inventory, not containers or teammates. Reserve clothing materials until the next route unlock.",
   "guide.snowyrails.preparation.finale": "Armor sets no longer block the route. Prepare ammunition, medicine, warmth and coal for the yeti, then enter the covered Northern depot.",
+  "guide.snowyrails.landmark.entrance": "Approach to the required entrance: X %s / Y %s / Z %s. In the city use the stair entrance, not the shop; the village wooden door can be opened.",
   "guide.snowyrails.landmark.title": "CAMPAIGN LANDMARKS",
   "guide.snowyrails.landmark.station.1": "Station 1: fixed clothing materials are in residential storage on the top, 14th floor. The lift is jammed: use the stairs; there are fire rest stops along the way. Empty kitchen drawers are not this cache.",
   "guide.snowyrails.landmark.station.2": "Station 2: the cache is inside a village house. The storage coordinates below are a landmark; the houses are not arranged in straight rows.",

@@ -365,6 +365,9 @@ jobs:
                       gatePreflightIncludesUnloadedNeighborNotificationChunk \
                       stationOneStairsReachUpperCacheAndEveryWarmRestSpot \
                       walkProbeRejectsSealedCorridorAndKeepsSnapshotImmutable \
+                      cacheSightlineRejectsOpaquePartition \
+                      villageCacheHasDoorRouteSightlineAndReturn \
+                      cityBothUpperCachesHaveStairRoutesSightlinesAndReturns \
                       walkProbeRequiresHeadroomForOneBlockJump; do
             if ! grep -Fq "SNOWYRAILS_GAME_TEST_PASS $test" "$LOG"; then
               echo "::error::Missing successful GameTest: $test"

@@ -92,6 +92,10 @@ public final class FieldGuideScreen extends Screen {
                 text.append(Component.translatable("guide.snowyrails.landmark.cache",
                         (long)journey.originX()+pos.getX(),(long)journey.bedY()+pos.getY(),
                         (long)journey.originZ()+stationOffset+pos.getZ())).append("\n");
+            for(var pos:com.snowyrails.world.CampaignLandmarks.cacheEntrances(station))
+                text.append(Component.translatable("guide.snowyrails.landmark.entrance",
+                        (long)journey.originX()+pos.getX(),(long)journey.bedY()+pos.getY(),
+                        (long)journey.originZ()+stationOffset+pos.getZ())).append("\n");
             if(station==1){
                 text.append(Component.translatable("guide.snowyrails.landmark.heat_intro")).append("\n");
                 for(var pos:com.snowyrails.world.CampaignLandmarks.stationOneHeatRestSpots())
