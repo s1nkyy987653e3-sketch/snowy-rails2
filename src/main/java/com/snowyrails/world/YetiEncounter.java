@@ -16,7 +16,9 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.BaseRailBlock;
 import net.minecraft.world.level.block.RailBlock;
+import net.minecraft.world.level.block.state.properties.RailShape;
 import net.minecraft.world.level.block.SnowLayerBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -37,7 +39,7 @@ import java.util.List;
  *       only after the drift is cleared.</li>
  * </ul>
  *
- * <p>The wall is destroyed with a rolling collapse wave when the guardian dies, the boss bar is
+ * <p>The loaded wall is cleared with an avalanche burst when the guardian dies, the boss bar is
  * dismissed and every player within earshot receives an explicit "the line is open" message.</p>
  */
 public final class YetiEncounter {
@@ -172,10 +174,10 @@ public final class YetiEncounter {
         int wz = driftWorldZ(route.getOriginZ());
         int ox = route.getOriginX();
         int by = route.getBedY();
-        // The two rails are the requirement; decorative shells can be chipped during the fight.
+        // Check the solid clearance blocks above both rails; leave the rails themselves intact.
         for (int dz = 0; dz < DRIFT_DEPTH; dz++) {
             for (int dx = -2; dx <= 2; dx += 4) {
-                BlockPos p = new BlockPos(ox + dx, by + 1, wz + dz);
+                BlockPos p = new BlockPos(ox + dx, by + 2, wz + dz);
                 if (!level.isLoaded(p)) {
                     return false;
                 }
@@ -208,10 +210,11 @@ public final class YetiEncounter {
                         continue;
                     }
                     BlockState existing = level.getBlockState(pos);
-                    // Only fill air, snow and rails: a block somebody placed by hand, a chest or any
-                    // other container is never buried by the avalanche.
+                    // Keep every existing rail and its shape/power/water state. The solid wall
+                    // above the rail is sufficient; burying the rail itself used to delete track.
+                    if (existing.getBlock() instanceof BaseRailBlock || level.getBlockEntity(pos)!=null) continue;
                     if (!existing.isAir() && !existing.canBeReplaced()
-                            && !existing.is(Blocks.SNOW) && !(existing.getBlock() instanceof RailBlock)) {
+                            && !existing.is(Blocks.SNOW)) {
                         continue;
                     }
                     int shape = Math.floorMod(dx * 7 + dy * 3 + dz * 5, 3);
@@ -253,7 +256,7 @@ public final class YetiEncounter {
     }
 
     /**
-     * Called on every guardian death. Removes the wall in a short wave, marks the route as defeated
+     * Called on every guardian death. Clears the loaded wall, marks the route as defeated
      * and unlocks the line towards the final depot.
      */
     public static void onGuardianDefeated(ServerLevel level, RouteSavedData route, YetiBossEntity yeti) {
@@ -271,20 +274,6 @@ public final class YetiEncounter {
         int ox = route.getOriginX();
         int by = route.getBedY();
         int wz = driftWorldZ(route.getOriginZ());
-        for (int dz = -1; dz <= DRIFT_DEPTH; dz++) {
-            for (int dx = -DRIFT_HALF_WIDTH - 1; dx <= DRIFT_HALF_WIDTH + 1; dx++) {
-                for (int dy = 0; dy < DRIFT_HEIGHT + 1; dy++) {
-                    BlockPos pos = new BlockPos(ox + dx, by + 1 + dy, wz + dz);
-                    if (!level.isLoaded(pos)) {
-                        continue;
-                    }
-                    BlockState state = level.getBlockState(pos);
-                    if (state.is(com.snowyrails.registry.ModBlocks.YETI_SNOW_DRIFT.get())) {
-                        com.snowyrails.block.YetiSnowDriftBlock.collapse(level, pos, state);
-                    }
-                }
-            }
-        }
         // A coalesced burst of the whole avalanche at the player's feet.
         level.sendParticles(net.minecraft.core.particles.ParticleTypes.SNOWFLAKE, ox + 0.5, by + 3, wz + 1.5,
                 220, 7.0, 3.5, 7.0, 0.18);
@@ -306,18 +295,36 @@ public final class YetiEncounter {
                 yeti.getUUID(), wz);
     }
 
-    /** Removes any drift left by older saves or by a crash between death and cleanup. */
+    /** Include rail connection/slope probes and vanilla neighbour callbacks before any writes. */
+    private static boolean cleanupChunksLoaded(ServerLevel level,int ox,int wz) {
+        for(int cx=Math.floorDiv(ox-7,16);cx<=Math.floorDiv(ox+7,16);cx++)
+            for(int cz=Math.floorDiv(wz-3,16);cz<=Math.floorDiv(wz+DRIFT_DEPTH+2,16);cz++)
+                if(level.getChunkSource().getChunkNow(cx,cz)==null)return false;
+        return true;
+    }
+
+    /** Loaded-only cleanup, including rails buried by old versions; never rebuild the trackbed. */
     public static void removeLeftoverDrifts(ServerLevel level, RouteSavedData route) {
         int ox = route.getOriginX();
         int by = route.getBedY();
         int wz = driftWorldZ(route.getOriginZ());
+        if(!cleanupChunksLoaded(level,ox,wz))return;
         for (int dz = -1; dz <= DRIFT_DEPTH; dz++) {
             for (int dx = -DRIFT_HALF_WIDTH - 1; dx <= DRIFT_HALF_WIDTH + 1; dx++) {
                 for (int dy = 0; dy < DRIFT_HEIGHT + 1; dy++) {
                     BlockPos pos = new BlockPos(ox + dx, by + 1 + dy, wz + dz);
-                    if (level.isLoaded(pos) && level.getBlockState(pos).is(com.snowyrails.registry.ModBlocks.YETI_SNOW_DRIFT.get())) {
-                        level.setBlock(pos, Blocks.AIR.defaultBlockState(), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+                    if (!level.getBlockState(pos).is(com.snowyrails.registry.ModBlocks.YETI_SNOW_DRIFT.get())
+                            ||level.getBlockEntity(pos)!=null)continue;
+                    BlockState replacement=Blocks.AIR.defaultBlockState();
+                    // A legacy avalanche occupied the eight canonical rail cells. Restore only
+                    // while removing our own drift, on the authored bed, not arbitrary player air.
+                    if(dy==0&&Math.abs(dx)==2&&dz>=0&&dz<DRIFT_DEPTH) {
+                        var bed=level.getBlockState(pos.below());
+                        if(bed.is(Blocks.GRAVEL)||bed.is(Blocks.DARK_OAK_PLANKS))
+                            replacement=Blocks.RAIL.defaultBlockState().setValue(RailBlock.SHAPE,RailShape.NORTH_SOUTH);
                     }
+                    level.setBlock(pos,replacement,net.minecraft.world.level.block.Block.UPDATE_CLIENTS
+                            |net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE);
                 }
             }
         }
@@ -336,7 +343,7 @@ public final class YetiEncounter {
         }
         // Only a wall that actually exists blocks the line: on a fresh save the yeti is built
         // lazily, and the train must not stop in an empty field before the encounter exists.
-        BlockPos rail = new BlockPos(route.getOriginX() - 2, route.getBedY() + 1, wz);
+        BlockPos rail = new BlockPos(route.getOriginX() - 2, route.getBedY() + 2, wz);
         if (!level.isLoaded(rail)) {
             return true;
         }

@@ -5806,7 +5806,7 @@ public class SnowyTerrainGameTests {
             }
             for (int dz = 0; dz < com.snowyrails.world.YetiEncounter.DRIFT_DEPTH; dz++) {
                 for (int dx = -2; dx <= 2; dx += 4) {
-                    BlockPos rail = new BlockPos(ox + dx, bed + 1, wz + dz);
+                    BlockPos rail = new BlockPos(ox + dx, bed + 2, wz + dz);
                     if (!level.getBlockState(rail).is(ModBlocks.YETI_SNOW_DRIFT.get())) {
                         throw new IllegalStateException("drift does not cover the rail at " + rail
                                 + ": " + level.getBlockState(rail));

@@ -212,6 +212,9 @@ jobs:
       - name: Check exact player-authored house export
         run: python3 tests/test-player-house.py
 
+      - name: Check avalanche track preservation and loaded-only recovery
+        run: python3 tests/test-yeti-track-recovery.py
+
       - name: Build mod JAR
         shell: bash
         run: |
@@ -279,6 +282,11 @@ jobs:
                       villageForestFeaturePreservesOccupiedBlocks builtVillageIsNotReplaced \
                       stationThreeCityIsWalkableAndOneSided stationThreeRoadModelsRotateAndKeepLegacy \
                       stationThreeRoadRetrofitPreservesEdits stationThreeLampRetrofitPreservesEdits \
+                      freshAvalanchePreservesRailsAndClearsTrainCollisionEnvelope \
+                      avalancheKeepsNonstandardRailState \
+                      legacyBuriedRailsRestoreAfterSavedVictory \
+                      avalancheCleanupPreservesCargoEditsAndUnsupportedBeds \
+                      avalancheCleanupDefersAtUnloadedRailNeighborThenRecovers \
                       yetiDriftBlocksLineUntilBossDies yetiFreezeAndEnergyDrinkWarmth \
                       yetiBossBehaviourIsTelegraphed \
                       fittingCurtainLegacyIsSafe builtCityIsNotReplaced permanentBlizzardRestoresAfterClear \
