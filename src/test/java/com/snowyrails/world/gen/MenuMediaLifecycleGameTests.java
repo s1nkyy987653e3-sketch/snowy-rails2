@@ -47,7 +47,7 @@ public class MenuMediaLifecycleGameTests {
                 oldRadios=new java.util.HashMap<>(radios);oldTvs=new java.util.HashMap<>(tvs);
                 f.level.setBlock(f.pos,ModBlocks.TRAIN_RADIO.get().defaultBlockState(),18);f.level.setBlock(tv,ModBlocks.TRAIN_TV.get().defaultBlockState(),18);
                 var radioAction=new com.snowyrails.network.RadioActionC2SPacket(f.pos,true,(byte)0,"");
-                var tvAction=new com.snowyrails.network.TvActionC2SPacket(tv,true,"fixture.mp4",false);
+                var tvAction=new com.snowyrails.network.TvActionC2SPacket(tv,true,false,"fixture.mp4");
                 ServerRadioManager.handleAction(f.player,radioAction);ServerTvManager.handleAction(f.player,tvAction);
                 check(radios.containsKey(f.pos)&&tvs.containsKey(tv),"powered media fixture failed to start");
                 TrainPower.setEngine(f.level,train,false);
