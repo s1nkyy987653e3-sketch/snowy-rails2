@@ -21,7 +21,14 @@ J → Маршрут показывает мировые координаты п
 Тестовая площадка имеет синтетический грунт; произвольные изменения игрока
 не проверяются и не исправляются. VS2/кооператив/полное прохождение остаются открыты.
 
-Статус сборки: ожидает CI; версия0.46.0.
+Опубликован `v0.46.0-build.398-02c109e`; CI49704978511успешен:
+150Forge-тестов, Java17/сборка, standaloneJVM, строгая проверкаJAR/публикация.
+JAR12,982,747байт; SHA-256 `3bd09ea4bb7cf6817b0a86ddc7df440282d9fbe721bd0c58338eb3e804e38f32`
+совпал с GitHubassetdigest. Три ожидаемых asset: JAR/.sha256/.build.json.
+Annotations: villageCacheWalk woodenDoor=opened/sightline=clear/return=reachable;
+cityCacheWalk upperCaches=2/sightlines=clear/returns=reachable;
+station1Walk reachableCells=9427/warmStops=4/upperCache=reachable.
+Это не локальная повторная загрузка JAR и не клиентская приёмка.
 
 Первый CI49704145185:148/149, деревенский подход отвергнут целочисленной моделью
 ног на тонком снегу. Пробник теперь использует фактическую высоту collision-shape
