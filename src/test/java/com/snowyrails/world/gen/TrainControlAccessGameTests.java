@@ -38,6 +38,35 @@ public class TrainControlAccessGameTests {
         @Override public void close(){player.discard();for(var entry:blocks.entrySet())level.setBlock(entry.getKey(),entry.getValue(),18);level.getDataStorage().set("snowyrails_train",old);}
     }
     @GameTest(template="empty",timeoutTicks=100)
+    public static void frozenPlayerCannotUseAnyCabControlOrConsumeFuel(GameTestHelper helper){
+        try(var f=new Fixture(helper)){
+            f.player.addEffect(new net.minecraft.world.effect.MobEffectInstance(com.snowyrails.registry.ModEffects.YETI_FREEZE.get(),200));
+            f.scroll(f.throttle,1);f.near(f.brake);f.scroll(f.brake,1);f.near(f.key);TrainPower.turnKey(f.level,f.key,f.player);
+            check(f.data.getThrottleLevel()==0&&f.data.isBrakeEngaged()&&!f.data.isEngineOn(),"incapacitated player changed controls");
+            f.near(f.fire);var stack=new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COAL,2);
+            f.player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,stack);
+            var state=f.level.getBlockState(f.fire);
+            state.use(f.level,f.player,net.minecraft.world.InteractionHand.MAIN_HAND,
+                new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(f.fire),Direction.NORTH,f.fire,false));
+            check(stack.getCount()==2&&f.data.getCoalTicks()==5000,"incapacitated player consumed/loaded coal");
+            f.player.removeEffect(com.snowyrails.registry.ModEffects.YETI_FREEZE.get());f.near(f.throttle);f.scroll(f.throttle,1);
+            check(f.data.getThrottleLevel()==1,"cleared incapacitation did not restore controls");
+        }pass(helper,"frozenPlayerCannotUseAnyCabControlOrConsumeFuel");
+    }
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void fireboxUseRechecksReachBeforeConsumingStack(GameTestHelper helper){
+        try(var f=new Fixture(helper)){
+            var stack=new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COAL,2);
+            f.player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,stack);
+            var state=f.level.getBlockState(f.fire);
+            var hit=new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(f.fire),Direction.NORTH,f.fire,false);
+            f.player.setPos(f.fire.getX()+100,f.fire.getY(),f.fire.getZ());state.use(f.level,f.player,net.minecraft.world.InteractionHand.MAIN_HAND,hit);
+            check(stack.getCount()==2&&f.data.getCoalTicks()==5000,"remote firebox consumed coal");
+            f.near(f.fire);state.use(f.level,f.player,net.minecraft.world.InteractionHand.MAIN_HAND,hit);
+            check(stack.getCount()==1&&f.data.getCoalTicks()==6200&&!f.data.isEngineOn(),"nearby refuel failed or auto-ignited engine");
+        }pass(helper,"fireboxUseRechecksReachBeforeConsumingStack");
+    }
+    @GameTest(template="empty",timeoutTicks=100)
     public static void onlySavedCabLeversCanChangeTrainControls(GameTestHelper helper){
         try(var f=new Fixture(helper)){
             f.scroll(f.throttle,1);check(f.data.getThrottleLevel()==1,"saved cab throttle rejected");

@@ -215,6 +215,9 @@ jobs:
       - name: Check avalanche track preservation and loaded-only recovery
         run: python3 tests/test-yeti-track-recovery.py
 
+      - name: Check live saved-cab control authorization
+        run: python3 tests/test-train-control-access.py
+
       - name: Check train motion and native drive safety
         run: python3 tests/test-native-train-drive.py
       - name: Check accepted guardian death and production finale path
@@ -287,6 +290,8 @@ jobs:
                       villageForestFeaturePreservesOccupiedBlocks builtVillageIsNotReplaced \
                       stationThreeCityIsWalkableAndOneSided stationThreeRoadModelsRotateAndKeepLegacy \
                       stationThreeRoadRetrofitPreservesEdits stationThreeLampRetrofitPreservesEdits \
+                      frozenPlayerCannotUseAnyCabControlOrConsumeFuel \
+                      fireboxUseRechecksReachBeforeConsumingStack \
                       onlySavedCabLeversCanChangeTrainControls \
                       directControlCallsRevalidatePlayerReachAndCurrentBlock \
                       controlScrollNormalizesDeltaAndPreservesLiveFacing \
