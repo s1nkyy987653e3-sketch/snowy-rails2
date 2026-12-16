@@ -841,5 +841,11 @@
   "hud.snowyrails.hint.reserve": "Station %s reserve: %s + %s, both hands empty. Free slots needed: %s.",
   "hud.snowyrails.hint.reserve_claimed": "Station %s reserve already claimed by team. Open storage without sneaking.",
   "message.snowyrails.workbench.no_space": "No room for the result. Ingredients were not consumed.",
-  "gui.snowyrails.workbench.btn_no_space": "NO ROOM"
+  "gui.snowyrails.workbench.btn_no_space": "NO ROOM",
+  "guide.snowyrails.preparation.title": "NEXT SUIT — Tier %s",
+  "guide.snowyrails.preparation.equip": "You carry uncredited armor: equip it for team credit; no need to craft it again.",
+  "guide.snowyrails.preparation.material": "%s: carrying %s / required %s; missing %s",
+  "guide.snowyrails.preparation.ready": "You have materials for the remaining pieces. Craft them at a workbench; equip any found pieces.",
+  "guide.snowyrails.preparation.scope": "One team-unlock suit only: counts your inventory, not containers or teammates. Reserve clothing materials until the next route unlock.",
+  "guide.snowyrails.preparation.finale": "Armor sets no longer block the route. Prepare ammunition, medicine, warmth and coal for the yeti, then enter the covered Northern depot."
 }

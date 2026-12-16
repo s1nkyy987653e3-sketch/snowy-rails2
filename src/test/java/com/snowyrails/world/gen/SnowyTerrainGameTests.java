@@ -110,6 +110,125 @@ public class SnowyTerrainGameTests {
     }
 
     @GameTest(template="empty",timeoutTicks=100)
+    public static void preparationUsesActualRecipeTotalsForEveryTier(GameTestHelper helper) {
+        var inv=helper.makeMockPlayer().getInventory();inv.clearContent();
+        for(int stage=0;stage<3;stage++) {
+            var plan=com.snowyrails.progression.CampaignPreparation.plan(stage,0,inv);
+            require(plan.tier()==stage+2&&plan.materials().size()==3&&!plan.affordable(),"empty inventory plan wrong tier or costs");
+            var expected=new HashMap<net.minecraft.world.item.Item,Integer>();
+            for(var recipe:com.snowyrails.progression.TrainRecipeRegistry.all())if(recipe.armorTier()==stage+2)
+                for(var cost:recipe.costs())expected.merge(cost.item().get(),cost.count(),Integer::sum);
+            for(var material:plan.materials())require(material.required()==expected.get(material.item())&&material.held()==0&&material.missing()==material.required(),"planner diverged from actual recipe costs");
+        }
+        require(com.snowyrails.progression.CampaignPreparation.plan(3,0,inv).tier()==0,"finale still requests armor");
+        succeedAndLog(helper,"preparationUsesActualRecipeTotalsForEveryTier");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void preparationCountsSharedCreditAndCarriedArmorWithoutMutation(GameTestHelper helper) {
+        var inv=helper.makeMockPlayer().getInventory();inv.clearContent();
+        var hat=new ItemStack(ModItems.INSULATED_HAT.get());hat.setDamageValue(3);inv.setItem(0,hat);
+        inv.setItem(1,new ItemStack(ModItems.WOLF_PELT.get(),9));inv.setItem(2,new ItemStack(ModItems.THICK_FABRIC.get(),8));
+        var before=inv.save(new net.minecraft.nbt.ListTag()).copy();
+        // Coat is already credited to team; hat is carried but must still be equipped.
+        var plan=com.snowyrails.progression.CampaignPreparation.plan(0,2,inv);
+        require(plan.creditedMask()==2&&plan.carriedMask()==1,"shared/carried distinction lost");
+        for(var material:plan.materials()) {
+            int expected=material.item()==ModItems.SCRAP_METAL.get()?2:5;
+            require(material.required()==expected,"planner charges for credited or carried armor");
+        }
+        require(before.equals(inv.save(new net.minecraft.nbt.ListTag())),"preparation consumed or damaged inventory");
+        require(!plan.affordable(),"missing scrap was ignored");inv.setItem(3,new ItemStack(ModItems.SCRAP_METAL.get(),2));
+        require(com.snowyrails.progression.CampaignPreparation.plan(0,2,inv).affordable(),"sufficient remaining costs refused");
+        require(plan.materials().stream().anyMatch(m->m.missing()>0),"old snapshot mutated with inventory");
+        succeedAndLog(helper,"preparationCountsSharedCreditAndCarriedArmorWithoutMutation");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void preparationSnapshotsAreImmutableAndAlreadyCreditedDoesNotCost(GameTestHelper helper) {
+        var inv=helper.makeMockPlayer().getInventory();inv.clearContent();
+        var plan=com.snowyrails.progression.CampaignPreparation.plan(1,-1,inv);
+        require(plan.creditedMask()==15&&plan.materials().isEmpty()&&plan.carriedMask()==0,"credited suit still requires materials");
+        boolean immutable=false;try{plan.materials().clear();}catch(UnsupportedOperationException expected){immutable=true;}
+        require(immutable,"preparation exposes mutable material list");
+        require(com.snowyrails.progression.CampaignPreparation.plan(-1,0,inv).tier()==0,"invalid stage fabricated suit");
+        require(com.snowyrails.progression.CampaignPreparation.plan(0,0,null).tier()==0,"absent inventory fabricated counts");
+        succeedAndLog(helper,"preparationSnapshotsAreImmutableAndAlreadyCreditedDoesNotCost");
+    }
+
+    @GameTest(template="empty",timeoutTicks=1200)
+    public static void generatedStationCachesCraftAllSuitsOpenGatesAndPersistFinale(GameTestHelper helper) {
+        var level=helper.getLevel();var oldRoute=RouteSavedData.get(level);
+        var oldProgress=com.snowyrails.progression.ProgressionSavedData.get(level);
+        int ox=52112,by=160,oz=52112;
+        var route=new RouteSavedData();route.reset(ox,by,oz,level.getSeed(),false);
+        var progress=new com.snowyrails.progression.ProgressionSavedData();
+        var player=helper.makeMockPlayer();var inv=player.getInventory();inv.clearContent();
+        level.getDataStorage().set("snowyrails_route",route);level.getDataStorage().set("snowyrails_progression",progress);
+        try {
+            for(var gate:RouteConstants.GATES) {
+                StationBuilder.buildSemaphoreGate(level,ox,by,gate.worldZ(oz),false);route.markGateBuilt(gate.number());
+            }
+            for(int station=1;station<=3;station++) {
+                require(progress.getStage().isStationUnlocked(station)&&progress.getStageLevel()==station-1,"station reached out of order");
+                var gate=RouteConstants.GATES.get(station-1);
+                require(com.snowyrails.world.RouteManager.findBlockingGate(level,gate.worldZ(oz))!=null,"gate did not block before suit");
+                int sz=RouteConstants.getStation(station).worldZ(oz);
+                makeFixtureGround(level,ox-65,sz-100,ox+85,sz+100,by);
+                StationBuilder.buildCampaignStation(level,ox,by,sz,station,new ArrayList<>(),new ArrayList<>());route.markStationBuilt(station);
+                var first=station==1?ModItems.WOLF_PELT.get():station==2?ModItems.THERMAL_LINING.get():ModItems.POLAR_MEMBRANE.get();
+                int caches=0;
+                // Actual generated fixed caches only; do not roll RNG loot, trade or spawn ingredients.
+                for(int cx=Math.floorDiv(ox-90,16);cx<=Math.floorDiv(ox+95,16);cx++)
+                    for(int cz=Math.floorDiv(sz-110,16);cz<=Math.floorDiv(sz+110,16);cz++) {
+                        var chunk=level.getChunkSource().getChunkNow(cx,cz);if(chunk==null)continue;
+                        for(var be:new ArrayList<>(chunk.getBlockEntities().values()))if(be instanceof TrainStorageBlockEntity box
+                                &&!box.saveWithoutMetadata().contains("LootTable")&&box.getItem(0).is(first)) {
+                            require(box.getItem(0).getCount()==(station==3?3:6),"fixed cache changed unexpectedly");caches++;
+                            var handler=storageHandler(box);
+                            for(int slot=0;slot<27;slot++) {
+                                var stack=handler.extractItem(slot,64,false);
+                                if(!stack.isEmpty()){inv.add(stack);require(stack.isEmpty(),"rehearsal inventory overflow");}
+                            }
+                        }
+                    }
+                require(caches==(station==3?2:1),"missing generated guaranteed caches at station "+station+": "+caches);
+                require(com.snowyrails.world.StationClothingReserve.give(route,station,inv)==com.snowyrails.world.StationClothingReserve.Result.GIVEN,"reserve unavailable at legitimate station");
+                require(com.snowyrails.progression.CampaignPreparation.plan(station-1,0,inv).affordable(),"actual fixed caches plus reserve cannot fund suit");
+                for(var recipe:com.snowyrails.progression.TrainRecipeRegistry.all())if(recipe.armorTier()==station+1) {
+                    require(recipe.isUnlocked(progress.getStageLevel()),"required armor recipe locked");
+                    require(com.snowyrails.progression.WorkbenchCrafting.tryCraft(inv,recipe,false)==com.snowyrails.progression.WorkbenchCrafting.Result.CRAFTED,"survival suit craft failed: "+recipe.id());
+                    for(int slot=0;slot<inv.items.size();slot++)if(inv.getItem(slot).is(recipe.output().get())) {
+                        var armor=(com.snowyrails.item.WinterArmorItem)recipe.output().get();
+                        // Return the previous equipped piece to inventory, never destroy an upgrade.
+                        var previous=player.getItemBySlot(armor.getEquipmentSlot()).copy();
+                        player.setItemSlot(armor.getEquipmentSlot(),inv.removeItem(slot,1));
+                        if(!previous.isEmpty()){inv.add(previous);require(previous.isEmpty(),"old suit lost to capacity");}break;
+                    }
+                }
+                require(com.snowyrails.progression.ProgressionManager.collectEquipped(progress,player),"actual equipped suit not credited");
+                require(progress.recomputeStageUnlock()&&progress.getStageLevel()==station,"complete suit did not advance stage");
+                com.snowyrails.world.RouteManager.syncAllBuiltGates(level,station,false);
+                require(route.isGateOpen(gate.number())&&com.snowyrails.world.RouteManager.findBlockingGate(level,gate.worldZ(oz))==null,"completed suit did not open real route gate");
+                // Save/reload all three interacting states between legs, not just the final flags.
+                progress=com.snowyrails.progression.ProgressionSavedData.load(progress.save(new CompoundTag()));
+                route=RouteSavedData.load(route.save(new CompoundTag()));
+                var inventoryTag=inv.save(new net.minecraft.nbt.ListTag());inv.clearContent();inv.load(inventoryTag);
+                level.getDataStorage().set("snowyrails_route",route);level.getDataStorage().set("snowyrails_progression",progress);
+                require(route.isClothingReserveClaimed(station)&&progress.getStageLevel()==station,"leg reload lost claim or unlock");
+                require(com.snowyrails.world.StationClothingReserve.give(route,station,inv)==com.snowyrails.world.StationClothingReserve.Result.ALREADY,"reload duplicated station reserve");
+            }
+            route.markStationBuilt(4);
+            require(!route.tryCompleteCampaign(progress.getStage().isFinaleUnlocked(),true),"suits bypassed living guardian");
+            route.markYetiDefeated();require(!route.tryCompleteCampaign(true,false),"guardian victory bypassed depot arrival");
+            require(route.tryCompleteCampaign(true,com.snowyrails.world.CampaignCompletion.eligiblePlayer(true,false,0,2,0)),"legitimate final arrival did not complete");
+            require(RouteSavedData.load(route.save(new CompoundTag())).isCampaignCompleted(),"rehearsed completion lost on reload");
+            System.out.println("SNOWYRAILS_TEST_FIXTURE campaignChain generatedFixedCaches=4 reserveClaims=3 survivalArmorCrafts=12 openedGates=3 reloadLegs=3 finalArrival=saved noDriveOrFight=true");
+        } finally {level.getDataStorage().set("snowyrails_route",oldRoute);level.getDataStorage().set("snowyrails_progression",oldProgress);}
+        succeedAndLog(helper,"generatedStationCachesCraftAllSuitsOpenGatesAndPersistFinale");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
     public static void mansionPowerLockRevokesCachedCargoWithoutErasingItems(GameTestHelper helper) {
         var level=helper.getLevel();var box=storageFixture(helper,new BlockPos(2,2,2));var pos=box.getBlockPos();
         var originalRoute=RouteSavedData.get(level);var route=new RouteSavedData();

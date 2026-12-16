@@ -841,5 +841,11 @@
   "hud.snowyrails.hint.reserve": "Резерв станции %s: %s + %s, обе руки пустые. Нужно пустых ячеек: %s.",
   "hud.snowyrails.hint.reserve_claimed": "Резерв станции %s уже получен командой. Открыть ящик — без приседания.",
   "message.snowyrails.workbench.no_space": "Нет места для результата. Материалы не потрачены.",
-  "gui.snowyrails.workbench.btn_no_space": "НЕТ МЕСТА"
+  "gui.snowyrails.workbench.btn_no_space": "НЕТ МЕСТА",
+  "guide.snowyrails.preparation.title": "ДЛЯ СЛЕДУЮЩЕГО КОМПЛЕКТА — Тир %s",
+  "guide.snowyrails.preparation.equip": "Есть незачтённая одежда: надень её для общего зачёта; повторно создавать её не нужно.",
+  "guide.snowyrails.preparation.material": "%s: при себе %s / нужно %s; не хватает %s",
+  "guide.snowyrails.preparation.ready": "Материалов для оставшихся частей хватает. Изготовь их в верстаке; найденные части надень.",
+  "guide.snowyrails.preparation.scope": "Считается один комплект для открытия этапа: только твой инвентарь, не ящики и не вещи товарищей. Материалы одежды лучше отложить до открытия следующего пути.",
+  "guide.snowyrails.preparation.finale": "Комплекты больше не блокируют путь. Перед йети проверь патроны, лечение, тепло и уголь; после победы войди в крытое депо Северной."
 }

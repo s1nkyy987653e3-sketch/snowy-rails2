@@ -18,6 +18,8 @@ import java.util.ArrayList;
 public final class FieldGuideScreen extends Screen {
     private int page,scroll,left,top,panelWidth,panelHeight,contentY,visibleLines;
     private long lastProgress=-1,lastJourney=-1;
+    private int refreshTicks;
+    private com.snowyrails.progression.CampaignPreparation.Plan preparation=com.snowyrails.progression.CampaignPreparation.Plan.EMPTY;
     private List<FormattedCharSequence> lines=List.of();
     private final List<Button> tabs=new ArrayList<>();
     public FieldGuideScreen(){super(Component.translatable("guide.snowyrails.title"));}
@@ -37,10 +39,12 @@ public final class FieldGuideScreen extends Screen {
     }
     private void rebuild(){
         lastProgress=ClientProgressionState.revision();lastJourney=ClientJourneyState.revision();
+        preparation=currentPreparation();
         Component body=pageText();
         if(page==3){
             body=goalText()
                     .withStyle(ChatFormatting.GOLD).append(Component.literal("\n\n").withStyle(ChatFormatting.RESET))
+                    .append(preparationText().copy().withStyle(ChatFormatting.RESET)).append("\n\n")
                     .append(statusText().copy().withStyle(ChatFormatting.RESET)).append("\n\n")
                     .append(pageText().copy().withStyle(ChatFormatting.RESET));
         }
@@ -59,14 +63,32 @@ public final class FieldGuideScreen extends Screen {
                 Component.translatable(journey.claimed(station)?"guide.snowyrails.claimed":"guide.snowyrails.unclaimed"))).append("\n");
         return text.append(Component.translatable("guide.snowyrails.crowbar_state",Component.translatable(journey.crowbarClaimed()?"guide.snowyrails.claimed":"guide.snowyrails.unclaimed")));
     }
+    private com.snowyrails.progression.CampaignPreparation.Plan currentPreparation(){
+        var player=net.minecraft.client.Minecraft.getInstance().player;
+        int stage=ClientProgressionState.getStageLevel();
+        return com.snowyrails.progression.CampaignPreparation.plan(stage,ClientProgressionState.getTierMask(stage+2),
+                player==null?null:player.getInventory());
+    }
+    private Component preparationText(){
+        if(preparation.tier()==0)return Component.translatable("guide.snowyrails.preparation.finale");
+        var text=Component.translatable("guide.snowyrails.preparation.title",preparation.tier()).append("\n");
+        if(preparation.carriedMask()!=0)text.append(Component.translatable("guide.snowyrails.preparation.equip")).append("\n");
+        for(var material:preparation.materials())text.append(Component.translatable("guide.snowyrails.preparation.material",
+                material.item().getDescription(),material.held(),material.required(),material.missing())).append("\n");
+        if(preparation.affordable())text.append(Component.translatable("guide.snowyrails.preparation.ready")).append("\n");
+        return text.append(Component.translatable("guide.snowyrails.preparation.scope"));
+    }
     private Component pageText(){
         return Component.translatable("guide.snowyrails.page."+page,Component.keybind("key.use"),Component.keybind("key.attack"));
     }
     private int maxScroll(){return Math.max(0,lines.size()-visibleLines);}
-    @Override public void tick(){if(lastProgress!=ClientProgressionState.revision()||lastJourney!=ClientJourneyState.revision())rebuild();}
+    @Override public void tick(){
+        boolean inventoryChanged=page==3&&++refreshTicks%10==0&&!preparation.equals(currentPreparation());
+        if(lastProgress!=ClientProgressionState.revision()||lastJourney!=ClientJourneyState.revision()||inventoryChanged)rebuild();
+    }
     @Override public Component getNarrationMessage(){
         return Component.empty().append(title).append(". ").append(Component.translatable("guide.snowyrails.tab."+page))
-                .append(". ").append(page==3?Component.empty().append(goalText()).append(". ").append(statusText()):Component.empty())
+                .append(". ").append(page==3?Component.empty().append(goalText()).append(". ").append(preparationText()).append(". ").append(statusText()):Component.empty())
                 .append(". ").append(pageText());
     }
     @Override public boolean mouseScrolled(double x,double y,double amount){
