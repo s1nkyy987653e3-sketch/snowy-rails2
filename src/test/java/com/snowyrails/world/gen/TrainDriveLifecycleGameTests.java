@@ -22,6 +22,57 @@ public class TrainDriveLifecycleGameTests {
         return new TickEvent.LevelTickEvent(LogicalSide.SERVER,TickEvent.Phase.END,level,()->true);
     }
 
+    public static class AlternatePhysLevel {
+        public Object ship;public int lookups;
+        public Object getShipById(long id){lookups++;return ship;}
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void physicsBindingRecoversWhenShipRuntimeClassChanges(GameTestHelper helper){
+        try(var access=new PhysicsBridgeTestAccess()){
+            var level=new NativeDriveGameTests.PhysLevel();
+            level.ship=new NativeDriveGameTests.NoForceShip();access.state.publish(access.dimension,7,true,10,20,7);access.tick(level);
+            check(!access.active(7),"missing force API incorrectly drove");
+            var full=new NativeDriveGameTests.Ship();level.ship=full;access.tick(level);
+            check(full.forces==1&&full.torques==1&&access.active(7),"first incomplete runtime class poisoned later valid ship");
+            var alternate=new NativeDriveGameTests.TwoArgumentForceShip();level.ship=alternate;access.tick(level);
+            check(alternate.forces==1&&access.active(7),"alternate force arity reused previous class binding");
+            level.ship=full;access.tick(level);
+            check(full.forces==2&&full.torques==2&&access.active(7),"return to cached full API reused alternate binding");
+        }
+        pass(helper,"physicsBindingRecoversWhenShipRuntimeClassChanges");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void physicsBindingTracksLevelRuntimeClassWithoutReusingForeignMethod(GameTestHelper helper){
+        try(var access=new PhysicsBridgeTestAccess()){
+            var first=new NativeDriveGameTests.PhysLevel();var ship=(NativeDriveGameTests.Ship)first.ship;
+            access.state.publish(access.dimension,7,true,10,20,7);access.tick(first);
+            var second=new AlternatePhysLevel();second.ship=ship;access.tick(second);
+            check(second.lookups==1&&ship.forces==2&&access.active(7),"new physics-level implementation used incompatible cached method");
+            access.tick(first);check(ship.forces==3,"return to original physics-level class failed");
+        }
+        pass(helper,"physicsBindingTracksLevelRuntimeClassWithoutReusingForeignMethod");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void physicsRuntimeResetDropsCommandHealthAndCachedApiClasses(GameTestHelper helper){
+        try(var access=new PhysicsBridgeTestAccess()){
+            var level=new NativeDriveGameTests.PhysLevel();var ship=(NativeDriveGameTests.Ship)level.ship;
+            access.state.publish(access.dimension,7,true,10,20,7);access.tick(level);check(access.active(7),"fixture drive did not start");
+            ValkyrienSkiesBridge.resetRuntimeState();
+            check(access.state.target(access.dimension)==null&&!access.active(7),"server reset retained command/health");
+            for(String name:new String[]{"PHYS_SHIP_BINDINGS","PHYS_LEVEL_BINDINGS"}){
+                var field=ValkyrienSkiesBridge.class.getDeclaredField(name);field.setAccessible(true);
+                check(((java.util.Map<?,?>)field.get(null)).isEmpty(),"server reset retained "+name);
+            }
+            access.tick(level);check(ship.forces==1,"reset allowed old callback to drive without a new command");
+            access.state.publish(access.dimension,7,true,10,20,7);access.tick(level);
+            check(ship.forces==2&&access.active(7),"server restart could not rebind new command");
+        }catch(ReflectiveOperationException e){throw new IllegalStateException(e);}
+        pass(helper,"physicsRuntimeResetDropsCommandHealthAndCachedApiClasses");
+    }
+
     @GameTest(template="empty",timeoutTicks=100)
     public static void nativeCommandLeaseExpiresDespiteRecentPhysicsSuccess(GameTestHelper helper){
         var state=new NativeDriveState();long start=1_000_000;
@@ -38,6 +89,9 @@ public class TrainDriveLifecycleGameTests {
         state.applied("ow",replacement,resumed);check(state.active("ow",7,resumed),"fresh callback could not resume");
         state.publish("ow",7,true,1,2,4,resumed+1);
         check(state.active("ow",7,resumed+1),"normal server updates needlessly disabled live native drive");
+        long wrap=Long.MAX_VALUE-10;
+        var wrapped=state.publish("wrap",7,true,1,2,3,wrap);state.applied("wrap",wrapped,wrap+20);
+        check(state.active("wrap",7,wrap+30),"monotonic counter wrap broke small valid elapsed interval");
         pass(helper,"nativeCommandLeaseExpiresDespiteRecentPhysicsSuccess");
     }
 

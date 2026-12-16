@@ -287,6 +287,9 @@ jobs:
                       villageForestFeaturePreservesOccupiedBlocks builtVillageIsNotReplaced \
                       stationThreeCityIsWalkableAndOneSided stationThreeRoadModelsRotateAndKeepLegacy \
                       stationThreeRoadRetrofitPreservesEdits stationThreeLampRetrofitPreservesEdits \
+                      physicsBindingRecoversWhenShipRuntimeClassChanges \
+                      physicsBindingTracksLevelRuntimeClassWithoutReusingForeignMethod \
+                      physicsRuntimeResetDropsCommandHealthAndCachedApiClasses \
                       nativeCommandLeaseExpiresDespiteRecentPhysicsSuccess \
                       realCallbackRejectsExpiredLeaseAndStopDuringForce \
                       actualListenerProxyRejectsReplacedRegistryAndUnloadedCallbacks \

@@ -78,18 +78,11 @@ public final class ValkyrienSkiesBridge {
     private static Class<?> denseBlockPosSetClass;
     private static Method denseSetAddMethod;
 
-    // Cached PhysShip reflection handles (bound lazily on first 60Hz tick)
-    private static volatile boolean physHandlesBound = false;
-    private static Method physGetShipById;
-    private static Method physGetMass;
-    private static Method physGetMoi;
-    private static Method physGetVelocity;
-    private static Method physGetOmega;
-    private static Method physGetTransform;
-    private static Method physSetFluidDrag;
-    private static Method physApplyForce;
-    private static int physApplyForceArgs = 1;
-    private static Method physApplyTorque;
+    // Immutable reflection bundles are scoped by runtime class, not by whichever ship ticked first.
+    private record PhysMethods(Method mass,Method moi,Method velocity,Method omega,Method transform,
+                               Method fluidDrag,Method force,int forceArgs,Method torque) {}
+    private static final Map<Class<?>,PhysMethods> PHYS_SHIP_BINDINGS=new ConcurrentHashMap<>();
+    private static final Map<Class<?>,java.util.Optional<Method>> PHYS_LEVEL_BINDINGS=new ConcurrentHashMap<>();
     private static boolean physErrorLogged = false;
 
     private ValkyrienSkiesBridge() {
@@ -263,6 +256,8 @@ public final class ValkyrienSkiesBridge {
     public static void resetRuntimeState() {
         LISTENER_BINDINGS.clear();
         DRIVE_STATE.clear();
+        PHYS_SHIP_BINDINGS.clear();PHYS_LEVEL_BINDINGS.clear();
+        physErrorLogged=false;
         listenerFailureWarned=false;
     }
 
@@ -274,34 +269,22 @@ public final class ValkyrienSkiesBridge {
 
         boolean success=false;
         try {
-            if (physGetShipById == null) {
-                physGetShipById = findMethodByNameAndArity(physLevel.getClass(), "getShipById", 1);
-                if (physGetShipById == null) {
-                    return;
-                }
-            }
-            Object physShip = physGetShipById.invoke(physLevel, target.shipId());
-            if (physShip == null) {
-                return;
-            }
-            if (!physHandlesBound) {
-                bindPhysShipHandles(physShip.getClass());
-            }
-            if (physGetMass == null || physGetVelocity == null || physGetTransform == null || physApplyForce == null) {
-                return;
-            }
+            Method lookup=PHYS_LEVEL_BINDINGS.computeIfAbsent(physLevel.getClass(),
+                    cls->java.util.Optional.ofNullable(findMethodByNameAndArity(cls,"getShipById",1))).orElse(null);
+            if(lookup==null)return;
+            Object physShip=lookup.invoke(physLevel,target.shipId());
+            if(physShip==null)return;
+            PhysMethods methods=PHYS_SHIP_BINDINGS.computeIfAbsent(physShip.getClass(),ValkyrienSkiesBridge::bindPhysShipHandles);
+            if(methods.mass()==null||methods.velocity()==null||methods.transform()==null||methods.force()==null)return;
+            if(methods.fluidDrag()!=null)methods.fluidDrag().invoke(physShip,false);
 
-            if (physSetFluidDrag != null) {
-                physSetFluidDrag.invoke(physShip, false);
-            }
-
-            double mass = ((Number) physGetMass.invoke(physShip)).doubleValue();
+            double mass = ((Number) methods.mass().invoke(physShip)).doubleValue();
             if (mass <= 0.0 || !Double.isFinite(mass)) {
                 return;
             }
 
-            Vector3dc vel = (Vector3dc) physGetVelocity.invoke(physShip);
-            Object transform = physGetTransform.invoke(physShip);
+            Vector3dc vel = (Vector3dc) methods.velocity().invoke(physShip);
+            Object transform = methods.transform().invoke(physShip);
             Vector3dc pos = (Vector3dc) transform.getClass().getMethod("getPositionInWorld").invoke(transform);
             Quaterniondc rot = (Quaterniondc) transform.getClass().getMethod("getShipToWorldRotation").invoke(transform);
 
@@ -316,16 +299,16 @@ public final class ValkyrienSkiesBridge {
             Vector3d force = new Vector3d(mass * ax, mass * ay, mass * az);
             if(!Double.isFinite(force.x)||!Double.isFinite(force.y)||!Double.isFinite(force.z))return;
             if(!DRIVE_STATE.isCurrent(dimId,target))return;
-            if (physApplyForceArgs == 1) {
-                physApplyForce.invoke(physShip, force);
+            if (methods.forceArgs() == 1) {
+                methods.force().invoke(physShip, force);
             } else {
-                physApplyForce.invoke(physShip, force, null);
+                methods.force().invoke(physShip, force, null);
             }
 
             // Lock rotation strictly level & aligned with world rails (+Z)
-            if (physApplyTorque != null && physGetOmega != null && physGetMoi != null) {
-                Vector3dc omega = (Vector3dc) physGetOmega.invoke(physShip);
-                Matrix3dc moi = (Matrix3dc) physGetMoi.invoke(physShip);
+            if (methods.torque() != null && methods.omega() != null && methods.moi() != null) {
+                Vector3dc omega = (Vector3dc) methods.omega().invoke(physShip);
+                Matrix3dc moi = (Matrix3dc) methods.moi().invoke(physShip);
                 if(!finiteVector(omega))return;
 
                 double sign = rot.w() < 0.0 ? -1.0 : 1.0;
@@ -341,7 +324,7 @@ public final class ValkyrienSkiesBridge {
                 Vector3d torque = moi.transform(alpha, new Vector3d());
                 if(!Double.isFinite(torque.x)||!Double.isFinite(torque.y)||!Double.isFinite(torque.z))return;
                 if(!DRIVE_STATE.isCurrent(dimId,target))return;
-                physApplyTorque.invoke(physShip, torque);
+                methods.torque().invoke(physShip, torque);
             }
             success=true;
         } catch (Throwable t) {
@@ -359,46 +342,43 @@ public final class ValkyrienSkiesBridge {
         return value!=null&&Double.isFinite(value.x())&&Double.isFinite(value.y())&&Double.isFinite(value.z());
     }
 
-    private static synchronized void bindPhysShipHandles(Class<?> cls) {
-        if (physHandlesBound) {
-            return;
+    private static PhysMethods bindPhysShipHandles(Class<?> cls) {
+        Method mass = findNoArgMethod(cls, "getMass");
+        if (mass == null) {
+            mass = findNoArgMethod(cls, "get_inertia");
         }
-        physGetMass = findNoArgMethod(cls, "getMass");
-        if (physGetMass == null) {
-            physGetMass = findNoArgMethod(cls, "get_inertia");
+        Method moi = findNoArgMethod(cls, "getMomentOfInertia");
+        Method velocity = findNoArgMethod(cls, "getVelocity");
+        Method omega = findNoArgMethod(cls, "getAngularVelocity");
+        if (omega == null) {
+            omega = findNoArgMethod(cls, "getOmega");
         }
-        physGetMoi = findNoArgMethod(cls, "getMomentOfInertia");
-        physGetVelocity = findNoArgMethod(cls, "getVelocity");
-        physGetOmega = findNoArgMethod(cls, "getAngularVelocity");
-        if (physGetOmega == null) {
-            physGetOmega = findNoArgMethod(cls, "getOmega");
-        }
-        physGetTransform = findNoArgMethod(cls, "getTransform");
-        physSetFluidDrag = findMethodByNameAndArity(cls, "setDoFluidDrag", 1);
+        Method transform = findNoArgMethod(cls, "getTransform");
+        Method fluidDrag = findMethodByNameAndArity(cls, "setDoFluidDrag", 1);
 
-        physApplyForce = findMethodByNameAndArity(cls, "applyWorldForce", 1);
-        physApplyForceArgs = 1;
-        if (physApplyForce == null) {
-            physApplyForce = findMethodByNameAndArity(cls, "applyWorldForceToBodyPos", 1);
+        Method force = findMethodByNameAndArity(cls, "applyWorldForce", 1);
+        int forceArgs = 1;
+        if (force == null) {
+            force = findMethodByNameAndArity(cls, "applyWorldForceToBodyPos", 1);
         }
-        if (physApplyForce == null) {
-            physApplyForce = findMethodByNameAndArity(cls, "applyInvariantForce", 1);
+        if (force == null) {
+            force = findMethodByNameAndArity(cls, "applyInvariantForce", 1);
         }
-        if (physApplyForce == null) {
-            physApplyForce = findMethodByNameAndArity(cls, "applyWorldForce", 2);
-            physApplyForceArgs = 2;
+        if (force == null) {
+            force = findMethodByNameAndArity(cls, "applyWorldForce", 2);
+            forceArgs = 2;
         }
 
-        physApplyTorque = findMethodByNameAndArity(cls, "applyWorldTorque", 1);
-        if (physApplyTorque == null) {
-            physApplyTorque = findMethodByNameAndArity(cls, "applyInvariantTorque", 1);
+        Method torque = findMethodByNameAndArity(cls, "applyWorldTorque", 1);
+        if (torque == null) {
+            torque = findMethodByNameAndArity(cls, "applyInvariantTorque", 1);
         }
 
         SnowyRailsMod.LOGGER.info("Bound VS2 PhysShip handles: mass={}, vel={}, omega={}, moi={}, force={}({}), torque={}",
-                physGetMass != null, physGetVelocity != null, physGetOmega != null, physGetMoi != null,
-                physApplyForce != null ? physApplyForce.getName() : "null", physApplyForceArgs,
-                physApplyTorque != null ? physApplyTorque.getName() : "null");
-        physHandlesBound = true;
+                mass != null, velocity != null, omega != null, moi != null,
+                force != null ? force.getName() : "null", forceArgs,
+                torque != null ? torque.getName() : "null");
+        return new PhysMethods(mass,moi,velocity,omega,transform,fluidDrag,force,forceArgs,torque);
     }
 
     private static double readGravity(Object physLevel) {

@@ -10,7 +10,7 @@ for token in ['parkUnattended(level,data)','data.setCurrentSpeed(0)','ValkyrienS
     assert token in m,token
 for token in ['System.nanoTime()','DRIVE_STATE.publish(','DRIVE_STATE.isCurrent(','finally {','DRIVE_STATE.applied(','DRIVE_STATE.failed(','Double.isFinite(force.x)','Double.isFinite(torque.x)']:
     assert token in b,token
-assert b.index('physApplyForce.invoke(')<b.index('success=true;')<b.index('DRIVE_STATE.applied(')
+assert b.index('methods.force().invoke(')<b.index('success=true;')<b.index('DRIVE_STATE.applied(')
 assert 'LAST_PHYS_TICK_MS' not in b and 'class PhysTarget' not in b
 for token in ['record Target(','state.target==target','age>=0&&age<FRESH_NANOS','old.target.shipId==shipId','states.remove(dimension)']:
     assert token in s,token
@@ -27,3 +27,11 @@ assert 'TrainTravelLimits.intersects(frontZ,nextFrontZ,wz-18.0,wz+DRIFT_DEPTH+2.
 for token in ['TrainTravelLimits.next(frontZ,speed)','TrainTravelLimits.reachesForwardEnd(','TrainTravelLimits.reachesRearEnd(']:
     assert token in m,token
 print('Swept approach wired into actual gate/avalanche lookup and forward/rear track ends; point-query compatibility retained')
+
+for token in ['COMMAND_NANOS','state.publishedAt','leased(state,now)','System.nanoTime()']:
+    assert token in s,token
+for token in ['PHYS_SHIP_BINDINGS.computeIfAbsent','PHYS_LEVEL_BINDINGS.computeIfAbsent','PHYS_SHIP_BINDINGS.clear()','dimId.equals(holderDim[0])']:
+    assert token in b,token
+for token in ['ship!=stoppedShip','data.getShipId()!=stoppedShipId','else forgetStoppedShip()']:
+    assert token in m,token
+print('Lifecycle wiring: server-owned command lease, class-scoped immutable API handles, dimension guard, identity/success-aware stopped-ship hold')
