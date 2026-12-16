@@ -117,6 +117,21 @@ public final class ServerTvManager {
         }
     }
 
+    /** Remove runtime playback owned by this train only, including unloaded shipyard sources. */
+    public static void stopTrain(ServerLevel level,TrainSavedData train) {
+        Map<BlockPos,TvEntry> entries=ACTIVE.get(level.dimension());
+        if(entries==null)return;
+        for(BlockPos pos:new ArrayList<>(entries.keySet())){
+            if(!TrainPower.aboard(train,pos))continue;
+            stopTv(level,pos);
+            if(level.isLoaded(pos)){
+                var state=level.getBlockState(pos);
+                if(state.getBlock() instanceof TrainTvBlock&&state.getValue(TrainTvBlock.LIT))
+                    level.setBlock(pos,state.setValue(TrainTvBlock.LIT,false),3);
+            }
+        }
+    }
+
     public static void stopAll(ServerLevel level) {
         Map<BlockPos, TvEntry> dimMap = ACTIVE.remove(level.dimension());
         if (dimMap == null || dimMap.isEmpty()) {

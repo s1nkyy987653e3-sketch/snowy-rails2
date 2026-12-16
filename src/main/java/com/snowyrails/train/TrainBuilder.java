@@ -97,6 +97,10 @@ public final class TrainBuilder {
             }
         }
 
+        // Retire owned runtime playback before a VS deletion can bypass individual block callbacks.
+        ServerRadioManager.stopTrain(level,data);
+        ServerTvManager.stopTrain(level,data);
+
         // Remove sleeping cat entity
         if (data.getCatUuid() != null) {
             Entity cat = level.getEntity(data.getCatUuid());
@@ -122,7 +126,6 @@ public final class TrainBuilder {
             layTrackSegment(level, data.getTrackOriginX(), data.getTrackBedY(), data.getShipMinZ(), data.getShipMaxZ(), false);
         }
 
-        ServerRadioManager.stopAll(level);
         data.clearTrain();
         TrainManager.broadcastTrainState(level, data);
     }

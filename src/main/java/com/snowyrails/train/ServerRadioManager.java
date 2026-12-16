@@ -114,6 +114,21 @@ public final class ServerRadioManager {
         }
     }
 
+    /** Remove runtime playback owned by this train only, including unloaded shipyard sources. */
+    public static void stopTrain(ServerLevel level,TrainSavedData train) {
+        Map<BlockPos,RadioEntry> entries=ACTIVE.get(level.dimension());
+        if(entries==null)return;
+        for(BlockPos pos:new ArrayList<>(entries.keySet())){
+            if(!TrainPower.aboard(train,pos))continue;
+            stopRadio(level,pos);
+            if(level.isLoaded(pos)){
+                var state=level.getBlockState(pos);
+                if(state.getBlock() instanceof TrainRadioBlock&&state.getValue(TrainRadioBlock.LIT))
+                    level.setBlock(pos,state.setValue(TrainRadioBlock.LIT,false),3);
+            }
+        }
+    }
+
     public static void stopAll(ServerLevel level) {
         Map<BlockPos, RadioEntry> dimMap = ACTIVE.remove(level.dimension());
         if (dimMap == null || dimMap.isEmpty()) {

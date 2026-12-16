@@ -20,3 +20,12 @@ print('Shared interaction reach: requested device height preserved through produ
 storage=(r/'blockentity/TrainStorageBlockEntity.java').read_text()
 assert 'super.setStackInSlot(slot, stack.copy())' in storage
 print('Cargo ownership: modifiable handler setter copies incoming stack, matching insertion policy')
+
+builder=(r/'train/TrainBuilder.java').read_text()
+assert 'ServerRadioManager.stopTrain(level,data)' in builder and 'ServerTvManager.stopTrain(level,data)' in builder
+assert 'ServerRadioManager.stopAll(level)' not in builder
+for kind in ['Radio','Tv']:
+ text=(r/f'train/Server{kind}Manager.java').read_text()
+ assert 'if(!TrainPower.aboard(train,pos))continue' in text
+ assert 'if(level.isLoaded(pos))' in text
+print('Train removal: bounded radio/TV playback cleanup, including unloaded runtime sources, no global outside-radio shutdown')

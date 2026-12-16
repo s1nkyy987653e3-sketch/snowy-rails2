@@ -290,6 +290,10 @@ jobs:
                       villageForestFeaturePreservesOccupiedBlocks builtVillageIsNotReplaced \
                       stationThreeCityIsWalkableAndOneSided stationThreeRoadModelsRotateAndKeepLegacy \
                       stationThreeRoadRetrofitPreservesEdits stationThreeLampRetrofitPreservesEdits \
+                      engineShutdownRejectsDelayedRadioAndTvRestart \
+                      delayedCraftAfterShipMovementDoesNotConsumeOrAward \
+                      delayedCraftAfterFreezeAndMenuClosureLeavesInventoryUntouched \
+                      trainMediaCleanupPreservesOutsideSourcesAndClearsUnloadedOwnedEntries \
                       movingStorageMenuRevokesOldReachWithoutLosingCargo \
                       storageHandlerSetterOwnsCopyOfIncomingStack \
                       replacedStorageRevokesOldMenuAndRetainedHandler \
