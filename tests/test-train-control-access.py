@@ -1,0 +1,12 @@
+from pathlib import Path
+r=Path('src/main/java/com/snowyrails')
+a=(r/'train/TrainControlAccess.java').read_text()
+for token in ['player.level()!=level','!player.isAlive()','player.isRemoved()','player.isSpectator()','PlayerActionState.isIncapacitated','!data.hasTrain()','control.position(data).equals(pos)','!level.isLoaded(pos)','getBlockState(pos).is(control.block())','ShipInteractionReach.canReach']:
+ assert token in a,token
+for name,kind in [('ThrottleLeverBlock','THROTTLE'),('BrakeLeverBlock','BRAKE'),('TrainFireboxBlock','FIREBOX')]:
+ s=(r/f'block/{name}.java').read_text()
+ assert 'TrainControlAccess.canUse' in s and f'Control.{kind}' in s
+ assert 'state=serverLevel.getBlockState(pos)' in s
+s=(r/'train/TrainPower.java').read_text();assert 'TrainControlAccess.canUse(l,player,p,TrainControlAccess.Control.IGNITION)' in s
+s=(r/'network/LeverScrollC2SPacket.java').read_text();assert 'apply(player,msg)' in s
+print('Control authority: live player, exact saved anchor, loaded current block, shared ship reach; guards at mutating entrypoints; stale block state not restored')

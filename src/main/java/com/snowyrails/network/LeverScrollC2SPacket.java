@@ -28,6 +28,11 @@ public record LeverScrollC2SPacket(BlockPos pos, byte direction) {
 
     public static void handle(LeverScrollC2SPacket msg, Supplier<NetworkEvent.Context> ctx) {
         ServerPlayer player = ctx.get().getSender();
+        apply(player,msg);
+    }
+
+    /** Same main-thread path used by the network handler; revalidates live player, anchor and block. */
+    public static void apply(ServerPlayer player,LeverScrollC2SPacket msg){
         if (player == null || !player.isAlive() || player.isSpectator() || msg.direction == 0) {
             return;
         }

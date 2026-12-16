@@ -20,6 +20,7 @@ public final class TrainPower {
         var d=TrainSavedData.get(l);return !aboard(d,p)||d.isEngineRunning();
     }
     public static void turnKey(ServerLevel l,BlockPos p,Player player){
+        if(!TrainControlAccess.canUse(l,player,p,TrainControlAccess.Control.IGNITION))return;
         var d=TrainSavedData.get(l);
         if(!d.hasTrain()||!p.equals(d.localToShipBlock(KEY_X,KEY_Y,KEY_Z)))return;
         boolean on=!d.isEngineRunning();

@@ -287,6 +287,11 @@ jobs:
                       villageForestFeaturePreservesOccupiedBlocks builtVillageIsNotReplaced \
                       stationThreeCityIsWalkableAndOneSided stationThreeRoadModelsRotateAndKeepLegacy \
                       stationThreeRoadRetrofitPreservesEdits stationThreeLampRetrofitPreservesEdits \
+                      onlySavedCabLeversCanChangeTrainControls \
+                      directControlCallsRevalidatePlayerReachAndCurrentBlock \
+                      controlScrollNormalizesDeltaAndPreservesLiveFacing \
+                      ignitionRequiresLiveNearbyPlayerAndExactCurrentKey \
+                      movedSavedAnchorRevokesOldLeverAndNbtKeepsNewAuthority \
                       actualFallbackTickStopsAtSweptGateAndResumesAfterUnlock \
                       actualFallbackTickStopsBeforeForwardAndReverseRailEnds \
                       actualFallbackTickCanRetreatFromClosedGate \

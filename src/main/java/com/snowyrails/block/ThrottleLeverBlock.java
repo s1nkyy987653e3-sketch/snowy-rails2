@@ -76,9 +76,13 @@ public class ThrottleLeverBlock extends HorizontalDirectionalBlock {
     }
 
     public static void applyScroll(ServerLevel serverLevel, BlockPos pos, BlockState state, ServerPlayer player, int delta) {
+        if(!com.snowyrails.train.TrainControlAccess.canUse(serverLevel,player,pos,
+                com.snowyrails.train.TrainControlAccess.Control.THROTTLE))return;
+        state=serverLevel.getBlockState(pos); // Never write a caller's stale facing/state back into the world.
         TrainSavedData data = TrainSavedData.get(serverLevel);
         int prevThrottle = data.getThrottleLevel();
-        int nextThrottle = TrainManager.adjustThrottle(serverLevel, delta);
+        if(delta==0)return;
+        int nextThrottle = TrainManager.adjustThrottle(serverLevel, Integer.signum(delta));
         int nextStep = TrainConstants.throttleToBlockStep(nextThrottle);
         if (state.getValue(STEP) != nextStep) {
             serverLevel.setBlock(pos, state.setValue(STEP, nextStep), 3);

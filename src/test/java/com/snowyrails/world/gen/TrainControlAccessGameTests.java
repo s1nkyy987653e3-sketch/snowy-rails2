@@ -1,0 +1,98 @@
+package com.snowyrails.world.gen;
+
+import com.snowyrails.train.*;
+import com.snowyrails.block.*;
+import com.snowyrails.network.LeverScrollC2SPacket;
+import com.snowyrails.registry.ModBlocks;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.level.GameType;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
+
+@GameTestHolder("snowyrails")
+@PrefixGameTestTemplate(false)
+public class TrainControlAccessGameTests {
+    private static void check(boolean ok,String message){if(!ok)throw new IllegalStateException(message);}
+    private static void pass(GameTestHelper helper,String name){helper.succeed();System.out.println("SNOWYRAILS_GAME_TEST_PASS "+name);}
+    private static class Fixture implements AutoCloseable {
+        final net.minecraft.server.level.ServerLevel level;final TrainSavedData old,data=new TrainSavedData();
+        final net.minecraftforge.common.util.FakePlayer player;final BlockPos throttle,brake,key,fire;
+        final java.util.Map<BlockPos,net.minecraft.world.level.block.state.BlockState> blocks=new java.util.HashMap<>();
+        Fixture(GameTestHelper helper){
+            level=helper.getLevel();old=TrainSavedData.get(level);var origin=helper.absolutePos(new BlockPos(1,3,1));
+            data.setHasTrain(true);data.setShipOrigin(origin.getX(),origin.getY()-2,origin.getZ()-24);data.setCoalTicks(5000);data.initializeEngineOff();
+            level.getDataStorage().set("snowyrails_train",data);
+            throttle=data.localToShipBlock(1,2,24);brake=data.localToShipBlock(-1,2,24);key=data.localToShipBlock(2,3,24);fire=data.localToShipBlock(0,2,24);
+            put(throttle,ModBlocks.THROTTLE_LEVER.get().defaultBlockState());put(brake,ModBlocks.BRAKE_LEVER.get().defaultBlockState());
+            put(key.south(),net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());put(key,ModBlocks.TRAIN_IGNITION.get().defaultBlockState());
+            put(fire,ModBlocks.TRAIN_FIREBOX.get().defaultBlockState());
+            player=new net.minecraftforge.common.util.FakePlayer(level,new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"sr_controls"));
+            player.setGameMode(GameType.SURVIVAL);near(throttle);
+        }
+        void put(BlockPos pos,net.minecraft.world.level.block.state.BlockState state){blocks.putIfAbsent(pos,level.getBlockState(pos));level.setBlock(pos,state,18);}
+        void near(BlockPos pos){player.setPos(pos.getX()+.5,pos.getY(),pos.getZ()+.5);}
+        void scroll(BlockPos pos,int delta){LeverScrollC2SPacket.apply(player,new LeverScrollC2SPacket(pos,(byte)delta));}
+        @Override public void close(){player.discard();for(var entry:blocks.entrySet())level.setBlock(entry.getKey(),entry.getValue(),18);level.getDataStorage().set("snowyrails_train",old);}
+    }
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void onlySavedCabLeversCanChangeTrainControls(GameTestHelper helper){
+        try(var f=new Fixture(helper)){
+            f.scroll(f.throttle,1);check(f.data.getThrottleLevel()==1,"saved cab throttle rejected");
+            var other=f.throttle.offset(0,0,3);f.put(other,ModBlocks.THROTTLE_LEVER.get().defaultBlockState());f.near(other);f.scroll(other,1);
+            check(f.data.getThrottleLevel()==1,"foreign throttle changed global train");
+            f.put(other,ModBlocks.BRAKE_LEVER.get().defaultBlockState());f.scroll(other,1);check(f.data.isBrakeEngaged(),"foreign brake released train");
+            f.near(f.brake);f.scroll(f.brake,1);check(!f.data.isBrakeEngaged(),"saved brake did not release");
+            f.scroll(f.brake,-1);check(f.data.isBrakeEngaged(),"saved brake did not engage");
+            f.data.clearTrain();f.scroll(f.brake,1);check(f.data.isBrakeEngaged(),"removed train accepted control");
+        }pass(helper,"onlySavedCabLeversCanChangeTrainControls");
+    }
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void directControlCallsRevalidatePlayerReachAndCurrentBlock(GameTestHelper helper){
+        try(var f=new Fixture(helper)){
+            var stale=f.level.getBlockState(f.throttle);
+            f.player.setPos(f.throttle.getX()+100,f.throttle.getY(),f.throttle.getZ());
+            ThrottleLeverBlock.applyScroll(f.level,f.throttle,stale,f.player,1);check(f.data.getThrottleLevel()==0,"direct call bypassed reach");
+            f.near(f.throttle);f.player.setGameMode(GameType.SPECTATOR);f.scroll(f.throttle,1);check(f.data.getThrottleLevel()==0,"spectator changed throttle");
+            f.player.setGameMode(GameType.SURVIVAL);f.player.setHealth(0);f.scroll(f.throttle,1);check(f.data.getThrottleLevel()==0,"dead player changed throttle");
+            f.player.setHealth(20);f.put(f.throttle,net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+            ThrottleLeverBlock.applyScroll(f.level,f.throttle,stale,f.player,1);
+            check(f.data.getThrottleLevel()==0&&f.level.getBlockState(f.throttle).is(net.minecraft.world.level.block.Blocks.STONE),"stale control state overwrote replacement");
+        }pass(helper,"directControlCallsRevalidatePlayerReachAndCurrentBlock");
+    }
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void controlScrollNormalizesDeltaAndPreservesLiveFacing(GameTestHelper helper){
+        try(var f=new Fixture(helper)){
+            var stale=f.level.getBlockState(f.throttle);f.put(f.throttle,stale.setValue(ThrottleLeverBlock.FACING,Direction.EAST));
+            ThrottleLeverBlock.applyScroll(f.level,f.throttle,stale,f.player,Integer.MAX_VALUE);
+            check(f.data.getThrottleLevel()==1,"raw delta skipped throttle steps");
+            check(f.level.getBlockState(f.throttle).getValue(ThrottleLeverBlock.FACING)==Direction.EAST,"stale caller restored old facing");
+            ThrottleLeverBlock.applyScroll(f.level,f.throttle,stale,f.player,0);check(f.data.getThrottleLevel()==1,"zero direction changed throttle");
+            f.scroll(f.throttle,-128);check(f.data.getThrottleLevel()==0,"negative packet direction did not normalize");
+        }pass(helper,"controlScrollNormalizesDeltaAndPreservesLiveFacing");
+    }
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void ignitionRequiresLiveNearbyPlayerAndExactCurrentKey(GameTestHelper helper){
+        try(var f=new Fixture(helper)){
+            f.player.setPos(f.key.getX()+100,f.key.getY(),f.key.getZ());TrainPower.turnKey(f.level,f.key,f.player);check(!f.data.isEngineOn(),"remote key started engine");
+            f.near(f.key);f.player.setGameMode(GameType.SPECTATOR);TrainPower.turnKey(f.level,f.key,f.player);check(!f.data.isEngineOn(),"spectator key started engine");
+            f.player.setGameMode(GameType.SURVIVAL);f.player.setHealth(0);TrainPower.turnKey(f.level,f.key,f.player);check(!f.data.isEngineOn(),"dead key started engine");
+            f.player.setHealth(20);var state=f.level.getBlockState(f.key);f.put(f.key,net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+            TrainPower.turnKey(f.level,f.key,f.player);check(!f.data.isEngineOn(),"missing key started engine");
+            f.put(f.key,state);TrainPower.turnKey(f.level,f.key,f.player);check(f.data.isEngineRunning()&&f.data.isBrakeEngaged()&&f.data.getThrottleLevel()==0,"valid key did not safely start engine");
+            TrainPower.turnKey(f.level,f.key,f.player);check(!f.data.isEngineOn(),"valid key did not stop engine");
+        }pass(helper,"ignitionRequiresLiveNearbyPlayerAndExactCurrentKey");
+    }
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void movedSavedAnchorRevokesOldLeverAndNbtKeepsNewAuthority(GameTestHelper helper){
+        try(var f=new Fixture(helper)){
+            var state=f.level.getBlockState(f.throttle);var newPos=f.throttle.offset(0,0,2);f.put(newPos,state);
+            f.data.setShipOrigin(f.data.getShipOriginX(),f.data.getShipOriginY(),f.data.getShipOriginZ()+2);
+            f.scroll(f.throttle,1);check(f.data.getThrottleLevel()==0,"old saved anchor retained authority");
+            var restored=TrainSavedData.load(f.data.save(new net.minecraft.nbt.CompoundTag()));f.level.getDataStorage().set("snowyrails_train",restored);
+            f.near(newPos);f.scroll(newPos,1);check(restored.getThrottleLevel()==1,"restored new anchor lost authority");
+        }pass(helper,"movedSavedAnchorRevokesOldLeverAndNbtKeepsNewAuthority");
+    }
+}

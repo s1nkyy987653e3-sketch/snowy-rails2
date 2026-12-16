@@ -91,6 +91,9 @@ public class TrainFireboxBlock extends HorizontalDirectionalBlock {
             player.displayClientMessage(Component.translatable("message.snowyrails.firebox.not_train"),true);
             return InteractionResult.CONSUME;
         }
+        if(!com.snowyrails.train.TrainControlAccess.canUse(serverLevel,player,pos,
+                com.snowyrails.train.TrainControlAccess.Control.FIREBOX))return InteractionResult.CONSUME;
+        state=serverLevel.getBlockState(pos);
         ItemStack stack = player.getItemInHand(hand);
         int fuelPerItem = fuelValueTicks(stack);
 
