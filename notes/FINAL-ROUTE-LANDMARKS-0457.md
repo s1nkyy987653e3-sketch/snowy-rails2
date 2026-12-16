@@ -39,7 +39,7 @@ new alternate completion route; return to combat difficulty for guardian fight.
 
 ## Verification scope
 
-Four new Forge tests(expected137total): actual discard/recreation without victory;
+Four new Forge tests(137total): actual discard/recreation without victory;
 actual UNLOADED_TO_CHUNK retaining saved identity/no duplicate; actual peaceful
 checkDespawn + ensure/no loop + recreation helper after Normal; foreign guardian
 cannot erase active record. Tests swap/restore route/difficulty in finally; test-only
@@ -47,5 +47,17 @@ ledger inspection is under src/test, not shipped API. Recreation test helper byp
 entity-ticking proximity, so does not certify natural spawn timing or real reload/drive.
 Existing actual death, gate and connected survival resource chain retained/extended.
 Local Python/assets/wiring checks passed;3JVM suites skipped locally without javac.
-FullJava17/build/137Forge/strictJAR/publication pending. Protocol26 unchanged;
+FullJava17 CI49694173501 passed: build/137Forge/standaloneJVM/strictJAR/publication. Protocol26 unchanged;
 matching0.45.7for clients/server. No recipe/loot/fuel/balance/house/model/recoil changes.
+
+## Published evidence
+
+Release `v0.45.7-build.386-e3cdd58`; gameplaye3cdd58. FullCI49694173501 passed
+on first full run. All4new guardian lifecycle markers required; connected actual
+3station survival resource chain passed with all4guide cache coordinates matched.
+JAR12,978,642bytes; SHA-256:
+`cef124f193566d0e961e255a8a22a213d792c0799189df1c16477eac7160824d`.
+GitHub APIassetdigest matched release/CIchecksum. ExactlyJAR+.sha256+.build.json;
+no local redownload/signature/client certification claimed. Models, terrain, loot
+and balance unchanged. Natural spawn after real travel/reload, UI rendering and
+full battle/whole-route playthrough remain open client acceptance.
