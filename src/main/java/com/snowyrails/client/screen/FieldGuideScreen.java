@@ -92,6 +92,13 @@ public final class FieldGuideScreen extends Screen {
                 text.append(Component.translatable("guide.snowyrails.landmark.cache",
                         (long)journey.originX()+pos.getX(),(long)journey.bedY()+pos.getY(),
                         (long)journey.originZ()+stationOffset+pos.getZ())).append("\n");
+            if(station==1){
+                text.append(Component.translatable("guide.snowyrails.landmark.heat_intro")).append("\n");
+                for(var pos:com.snowyrails.world.CampaignLandmarks.stationOneHeatRestSpots())
+                    text.append(Component.translatable("guide.snowyrails.landmark.heat",
+                            (long)journey.originX()+pos.getX(),(long)journey.bedY()+pos.getY(),
+                            (long)journey.originZ()+stationOffset+pos.getZ())).append("\n");
+            }
             text.append(Component.translatable("guide.snowyrails.landmark.reserve")).append("\n");
         }else if(!journey.completed()){
             text.append(Component.translatable(journey.yetiDefeated()?"guide.snowyrails.landmark.depot":"guide.snowyrails.landmark.yeti",

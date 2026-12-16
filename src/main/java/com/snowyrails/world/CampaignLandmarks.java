@@ -6,6 +6,10 @@ import java.util.List;
 /** Read-only current-layout hints relative to station center/rail bed. Not a loot or chunk query. */
 public final class CampaignLandmarks {
     private CampaignLandmarks() {}
+    /** Stand beside, not inside, the existing permanent fires on floors1/5/9/13. */
+    public static List<BlockPos> stationOneHeatRestSpots() {
+        return List.of(new BlockPos(39,1,6),new BlockPos(39,17,6),new BlockPos(39,33,6),new BlockPos(39,49,6));
+    }
     public static List<BlockPos> clothingCaches(int station) {
         return switch(station) {
             // Fourteenth floor, fourth apartment, furnishing style2 in StationOneDistrict.

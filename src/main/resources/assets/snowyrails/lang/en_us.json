@@ -856,5 +856,7 @@
   "guide.snowyrails.landmark.reserve": "Cache top-up: crouch-use a local storage block with both hands empty; free 3 main-inventory slots. This station reserve is once per team, not per player.",
   "guide.snowyrails.landmark.yeti": "After Tier 4, pass the open semaphore. Yeti lair: near X %s, Y %s, Z %s. Defeating the guardian clears the snow wall; crafting the suit alone does not. Stop before the wall and prepare combat and a retreat to warmth. The guardian does not spawn on Peaceful; return to a combat difficulty for the fight.",
   "guide.snowyrails.landmark.depot": "After victory: covered Northern depot near X %s, Y %s, Z %s. Enter alive; the completion message confirms the saved result.",
-  "guide.snowyrails.landmark.scope": "Current-layout landmarks, not a loot scanner: teammates may have emptied storage, players may have changed it, and older saves may differ. This guide never loads chunks or restores supplies."
+  "guide.snowyrails.landmark.scope": "Current-layout landmarks, not a loot scanner: teammates may have emptied storage, players may have changed it, and older saves may differ. This guide never loads chunks or restores supplies.",
+  "guide.snowyrails.landmark.heat_intro": "WARM-UP STOPS: stand beside the permanent fires on floors 1, 5, 9 and 13. Do not stand in the fire; recover warmth before the next climb. These spots do not protect against enemies.",
+  "guide.snowyrails.landmark.heat": "Beside the fire: X %s, Y %s, Z %s."
 }

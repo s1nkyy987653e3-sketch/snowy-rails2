@@ -110,6 +110,63 @@ public class SnowyTerrainGameTests {
     }
 
     @GameTest(template="empty",timeoutTicks=100)
+    public static void walkProbeRejectsSealedCorridorAndKeepsSnapshotImmutable(GameTestHelper helper) {
+        var level=helper.getLevel();var base=helper.absolutePos(new BlockPos(0,2,0));
+        for(int x=0;x<=5;x++) {
+            level.setBlock(base.offset(x,0,1),Blocks.STONE.defaultBlockState(),3);
+            for(int y=1;y<=5;y++)level.setBlock(base.offset(x,y,1),Blocks.AIR.defaultBlockState(),3);
+        }
+        var start=base.offset(0,1,1);var end=base.offset(5,1,1);
+        var before=new com.snowyrails.world.BlockWalkProbe(level,start,base.offset(5,3,1)).reachable(start);
+        require(before.containsKey(end),"open flat corridor cannot be traversed by probe");
+        for(int y=1;y<=5;y++)level.setBlock(base.offset(3,y,1),Blocks.STONE.defaultBlockState(),3);
+        var after=new com.snowyrails.world.BlockWalkProbe(level,start,base.offset(5,3,1)).reachable(start);
+        require(!after.containsKey(end)&&before.containsKey(end),"probe traverses wall or previous snapshot changed");
+        boolean immutable=false;try{before.clear();}catch(UnsupportedOperationException expected){immutable=true;}
+        require(immutable,"probe exposes mutable result");
+        succeedAndLog(helper,"walkProbeRejectsSealedCorridorAndKeepsSnapshotImmutable");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void walkProbeRequiresHeadroomForOneBlockJump(GameTestHelper helper) {
+        var level=helper.getLevel();var base=helper.absolutePos(new BlockPos(0,2,0));
+        for(int x=0;x<=2;x++) {
+            level.setBlock(base.offset(x,0,1),Blocks.STONE.defaultBlockState(),3);
+            for(int y=1;y<=5;y++)level.setBlock(base.offset(x,y,1),Blocks.AIR.defaultBlockState(),3);
+        }
+        level.setBlock(base.offset(1,1,1),Blocks.STONE.defaultBlockState(),3);
+        var start=base.offset(0,1,1);var end=base.offset(2,1,1);
+        require(new com.snowyrails.world.BlockWalkProbe(level,start,base.offset(2,3,1)).reachable(start).containsKey(end),"probe cannot use clear one-block jump");
+        level.setBlock(base.offset(0,3,1),Blocks.STONE.defaultBlockState(),3);
+        require(!new com.snowyrails.world.BlockWalkProbe(level,start,base.offset(2,3,1)).reachable(start).containsKey(end),"probe jumps through low ceiling");
+        succeedAndLog(helper,"walkProbeRequiresHeadroomForOneBlockJump");
+    }
+
+    @GameTest(template="empty",timeoutTicks=1200)
+    public static void stationOneStairsReachUpperCacheAndEveryWarmRestSpot(GameTestHelper helper) {
+        var level=helper.getLevel();int ox=65008,by=160,sz=65008;
+        makeFixtureGround(level,ox+30,sz-23,ox+60,sz+23,by);
+        StationBuilder.buildCampaignStation(level,ox,by,sz,1,new ArrayList<>(),new ArrayList<>());
+        var start=new BlockPos(ox+33,by+1,sz);
+        var probe=new com.snowyrails.world.BlockWalkProbe(level,new BlockPos(ox+32,by+1,sz-20),new BlockPos(ox+57,by+54,sz+20));
+        var reachable=probe.reachable(start);
+        var player=actionProbe(helper,"sr_heat_path");
+        for(var relative:com.snowyrails.world.CampaignLandmarks.stationOneHeatRestSpots()) {
+            var spot=relative.offset(ox,by,sz);
+            require(reachable.containsKey(spot),"first-station stairs cannot reach warm stop "+relative);
+            player.setPos(spot.getX()+.5,spot.getY(),spot.getZ()+.5);
+            require(com.snowyrails.cold.WarmthDetector.detectCozyReason(player)==com.snowyrails.cold.CozyReason.HEAT_SOURCE,"advertised rest stop is not warmed by actual detector: "+relative);
+            require(level.getBlockState(spot).getCollisionShape(level,spot).isEmpty(),"warm stop puts player's feet into fire/collision");
+        }
+        var cache=com.snowyrails.world.CampaignLandmarks.clothingCaches(1).get(0).offset(ox,by,sz);
+        require(level.getBlockEntity(cache) instanceof TrainStorageBlockEntity,"upper cache missing");
+        boolean accessible=reachable.keySet().stream().anyMatch(p->p.getY()==cache.getY()&&p.distSqr(cache)<=4);
+        require(accessible,"no block-collision route from entry to interaction range of upper cache");
+        System.out.println("SNOWYRAILS_TEST_FIXTURE station1Walk reachableCells="+reachable.size()+" warmStops=4 upperCache=reachable model=0.6x1.8_1blockJump ignoresCombatColdSpeed=true");
+        succeedAndLog(helper,"stationOneStairsReachUpperCacheAndEveryWarmRestSpot");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
     public static void gatePreflightIncludesUnloadedNeighborNotificationChunk(GameTestHelper helper) {
         var level=helper.getLevel();int ox=1200009,by=180,gz=1200008;
         int cx=Math.floorDiv(ox,16),cz=Math.floorDiv(gz,16);level.getChunk(cx,cz);

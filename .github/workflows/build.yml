@@ -362,7 +362,10 @@ jobs:
                       distantGateUnlockDefersWithoutLoadingChunksThenFinishesOnApproach \
                       gateCloseOpenCycleMovesOnlyAuthoredArmsAndSignals \
                       gateReconcileIsIdempotentAndNeverBuildsUnbuiltSites \
-                      gatePreflightIncludesUnloadedNeighborNotificationChunk; do
+                      gatePreflightIncludesUnloadedNeighborNotificationChunk \
+                      stationOneStairsReachUpperCacheAndEveryWarmRestSpot \
+                      walkProbeRejectsSealedCorridorAndKeepsSnapshotImmutable \
+                      walkProbeRequiresHeadroomForOneBlockJump; do
             if ! grep -Fq "SNOWYRAILS_GAME_TEST_PASS $test" "$LOG"; then
               echo "::error::Missing successful GameTest: $test"
               exit 1
