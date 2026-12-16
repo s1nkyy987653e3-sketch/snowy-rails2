@@ -36,6 +36,8 @@ public class TrainMotionGameTests {
                 near(data.getCurrentSpeed(),0);near(data.getLastShipWorldZ(),123);
                 check(data.getCoalTicks()==5000&&data.getThrottleLevel()==4&&!data.isBrakeEngaged(),"unavailable ship consumed fuel or reset controls");
                 check(!route.isInitialized(),"unavailable ship initialized/advanced route");
+                var packet=com.snowyrails.network.SyncTrainDataS2CPacket.from(level,data);
+                near(packet.currentSpeed(),0);check(packet.coalTicks()==5000,"parked telemetry lost fuel");
             }
         }finally{
             level.removePlayerImmediately(player,net.minecraft.world.entity.Entity.RemovalReason.DISCARDED);

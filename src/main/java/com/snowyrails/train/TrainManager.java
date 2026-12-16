@@ -185,7 +185,7 @@ public final class TrainManager {
             ValkyrienSkiesBridge.ensurePhysListenerRegistered(level);
             if(!finitePosition(ValkyrienSkiesBridge.getShipWorldPosition(level,data.getShipId()))) {
                 // Loading/deleted ship: no synthetic journey progress or coal consumed while drive is impossible.
-                data.setCurrentSpeed(0);
+                syncParkedSpeed(level,data);
                 ValkyrienSkiesBridge.clearPhysTarget(level);
                 return;
             }
@@ -921,8 +921,15 @@ public final class TrainManager {
         return pos!=null&&Double.isFinite(pos.x)&&Double.isFinite(pos.y)&&Double.isFinite(pos.z);
     }
 
+    private static void syncParkedSpeed(ServerLevel level,TrainSavedData data) {
+        boolean changed=data.getCurrentSpeed()!=0;
+        if(changed)data.setCurrentSpeed(0);
+        // Early-return paths must not leave clients (including another dimension) showing the old moving gauge.
+        if(changed||tickCounter%20==0)broadcastTrainState(level,data);
+    }
+
     private static void parkUnattended(ServerLevel level,TrainSavedData data) {
-        if(data.getCurrentSpeed()!=0)data.setCurrentSpeed(0);
+        syncParkedSpeed(level,data);
         if(data.isVsAssembled()&&ValkyrienSkiesBridge.isAvailable()) {
             ValkyrienSkiesBridge.clearPhysTarget(level);
             if(!unattendedParked||tickCounter%40==0)ValkyrienSkiesBridge.setShipStatic(level,data.getShipId(),true);
