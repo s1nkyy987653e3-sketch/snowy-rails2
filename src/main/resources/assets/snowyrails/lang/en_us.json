@@ -847,5 +847,14 @@
   "guide.snowyrails.preparation.material": "%s: carrying %s / required %s; missing %s",
   "guide.snowyrails.preparation.ready": "You have materials for the remaining pieces. Craft them at a workbench; equip any found pieces.",
   "guide.snowyrails.preparation.scope": "One team-unlock suit only: counts your inventory, not containers or teammates. Reserve clothing materials until the next route unlock.",
-  "guide.snowyrails.preparation.finale": "Armor sets no longer block the route. Prepare ammunition, medicine, warmth and coal for the yeti, then enter the covered Northern depot."
+  "guide.snowyrails.preparation.finale": "Armor sets no longer block the route. Prepare ammunition, medicine, warmth and coal for the yeti, then enter the covered Northern depot.",
+  "guide.snowyrails.landmark.title": "CAMPAIGN LANDMARKS",
+  "guide.snowyrails.landmark.station.1": "Station 1: fixed clothing materials are in residential storage on the top, 14th floor. The lift is jammed: use the stairs; there are fire rest stops along the way. Empty kitchen drawers are not this cache.",
+  "guide.snowyrails.landmark.station.2": "Station 2: the cache is inside a village house. The storage coordinates below are a landmark; the houses are not arranged in straight rows.",
+  "guide.snowyrails.landmark.station.3": "Station 3: two fixed caches in upper residential apartments. Collect both; shop kitchens do not replace these materials.",
+  "guide.snowyrails.landmark.cache": "Storage landmark: X %s, Y %s, Z %s.",
+  "guide.snowyrails.landmark.reserve": "Cache top-up: crouch-use a local storage block with both hands empty; free 3 main-inventory slots. This station reserve is once per team, not per player.",
+  "guide.snowyrails.landmark.yeti": "After Tier 4, pass the open semaphore. Yeti lair: near X %s, Y %s, Z %s. Defeating the guardian clears the snow wall; crafting the suit alone does not. Stop before the wall and prepare combat and a retreat to warmth. The guardian does not spawn on Peaceful; return to a combat difficulty for the fight.",
+  "guide.snowyrails.landmark.depot": "After victory: covered Northern depot near X %s, Y %s, Z %s. Enter alive; the completion message confirms the saved result.",
+  "guide.snowyrails.landmark.scope": "Current-layout landmarks, not a loot scanner: teammates may have emptied storage, players may have changed it, and older saves may differ. This guide never loads chunks or restores supplies."
 }

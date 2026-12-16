@@ -360,6 +360,8 @@ public class YetiBossEntity extends Monster {
 
     @Override
     public void remove(RemovalReason reason) {
+        if(level() instanceof ServerLevel server)
+            com.snowyrails.world.YetiEncounter.handleRemoval(server,this,reason);
         this.bossEvent.removeAllPlayers();
         LIVE_BARS.remove(this.getUUID());
         super.remove(reason);
@@ -975,7 +977,7 @@ public class YetiBossEntity extends Monster {
         yeti.moveTo(pos.x, pos.y, pos.z, yaw, 0.0F);
         yeti.setRouteGuardian(guardian);
         yeti.setPersistenceRequired();
-        level.addFreshEntity(yeti);
+        if(!level.addFreshEntity(yeti))return null;
         SnowyRailsMod.LOGGER.info("Spawned yeti boss at {} (guardian={})", pos, guardian);
         return yeti;
     }

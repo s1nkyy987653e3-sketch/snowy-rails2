@@ -110,6 +110,83 @@ public class SnowyTerrainGameTests {
     }
 
     @GameTest(template="empty",timeoutTicks=100)
+    public static void discardedGuardianReleasesOnlyItsIdentityWithoutGrantingVictory(GameTestHelper helper) {
+        var level=helper.getLevel();var original=RouteSavedData.get(level);var route=new RouteSavedData();route.reset(56016,180,56016,level.getSeed(),false);
+        level.getDataStorage().set("snowyrails_route",route);
+        com.snowyrails.entity.YetiBossEntity first=null,second=null;
+        try {
+            first=com.snowyrails.world.YetiTestAccess.spawnGuardian(level,route);require(first!=null,"guardian spawn failed");
+            var id=first.getUUID();require(id.equals(com.snowyrails.world.GuardianLedgerTestAccess.id(level,route)),"spawn not recorded");
+            first.discard();require(com.snowyrails.world.GuardianLedgerTestAccess.id(level,route)==null,"discard left permanently blocking guardian identity");
+            require(!route.isYetiDefeated()&&!route.tryCompleteCampaign(true,true),"discard granted guardian victory");
+            second=com.snowyrails.world.YetiTestAccess.spawnGuardian(level,route);
+            require(second!=null&&!second.getUUID().equals(id)&&second.getUUID().equals(com.snowyrails.world.GuardianLedgerTestAccess.id(level,route)),"discarded guardian cannot be replaced");
+        } finally {
+            if(first!=null&&!first.isRemoved())first.discard();if(second!=null)second.discard();
+            level.getDataStorage().set("snowyrails_route",original);
+        }
+        succeedAndLog(helper,"discardedGuardianReleasesOnlyItsIdentityWithoutGrantingVictory");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void unloadedGuardianKeepsPersistedIdentityAndCannotDuplicate(GameTestHelper helper) {
+        var level=helper.getLevel();var original=RouteSavedData.get(level);var route=new RouteSavedData();route.reset(56512,180,56512,level.getSeed(),false);
+        level.getDataStorage().set("snowyrails_route",route);com.snowyrails.entity.YetiBossEntity boss=null;
+        try {
+            com.snowyrails.world.YetiTestAccess.buildDrift(level,route);boss=com.snowyrails.world.YetiTestAccess.spawnGuardian(level,route);require(boss!=null,"guardian missing");
+            var id=boss.getUUID();var before=com.snowyrails.world.GuardianLedgerTestAccess.save(level);
+            boss.remove(net.minecraft.world.entity.Entity.RemovalReason.UNLOADED_TO_CHUNK);
+            require(id.equals(com.snowyrails.world.GuardianLedgerTestAccess.id(level,route)),"chunk unload forgot persistent guardian");
+            com.snowyrails.world.YetiEncounter.ensureEncounter(level,route);
+            require(id.equals(com.snowyrails.world.GuardianLedgerTestAccess.id(level,route))&&before.equals(com.snowyrails.world.GuardianLedgerTestAccess.save(level)),"unloaded encounter respawned or altered identity");
+            var saved=com.snowyrails.world.GuardianLedgerTestAccess.save(level);
+            require(saved.getAllKeys().stream().anyMatch(k->saved.hasUUID(k)&&id.equals(saved.getUUID(k))),"guardian identity absent from saved NBT");
+            require(!route.isYetiDefeated(),"unload counted as victory");
+        } finally {
+            if(boss!=null)com.snowyrails.world.GuardianLedgerTestAccess.forget(level,route,boss.getUUID());
+            level.getDataStorage().set("snowyrails_route",original);
+        }
+        succeedAndLog(helper,"unloadedGuardianKeepsPersistedIdentityAndCannotDuplicate");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void peacefulGuardianDespawnDoesNotPermanentlyLockReturnToCombat(GameTestHelper helper) {
+        var level=helper.getLevel();var original=RouteSavedData.get(level);var oldDifficulty=level.getDifficulty();
+        var route=new RouteSavedData();route.reset(57008,180,57008,level.getSeed(),false);
+        level.getDataStorage().set("snowyrails_route",route);com.snowyrails.entity.YetiBossEntity boss=null,replacement=null;
+        try {
+            com.snowyrails.world.YetiTestAccess.buildDrift(level,route);boss=com.snowyrails.world.YetiTestAccess.spawnGuardian(level,route);require(boss!=null,"guardian missing");
+            level.getServer().setDifficulty(Difficulty.PEACEFUL,true);boss.checkDespawn();
+            require(boss.isRemoved()&&com.snowyrails.world.GuardianLedgerTestAccess.id(level,route)==null,"peaceful removal retained dead-end UUID");
+            com.snowyrails.world.YetiEncounter.ensureEncounter(level,route);
+            require(com.snowyrails.world.GuardianLedgerTestAccess.id(level,route)==null,"peaceful pulse created a respawn/discard loop");
+            require(!route.isYetiDefeated(),"peaceful difficulty granted free victory");
+            level.getServer().setDifficulty(Difficulty.NORMAL,true);
+            replacement=com.snowyrails.world.YetiTestAccess.spawnGuardian(level,route);
+            require(replacement!=null&&!replacement.getUUID().equals(boss.getUUID()),"normal-difficulty guardian cannot be recreated");
+        } finally {
+            if(boss!=null&&!boss.isRemoved())boss.discard();if(replacement!=null)replacement.discard();
+            level.getServer().setDifficulty(oldDifficulty,true);level.getDataStorage().set("snowyrails_route",original);
+        }
+        succeedAndLog(helper,"peacefulGuardianDespawnDoesNotPermanentlyLockReturnToCombat");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void foreignGuardianRemovalCannotEraseActiveEncounterRecord(GameTestHelper helper) {
+        var level=helper.getLevel();var original=RouteSavedData.get(level);var route=new RouteSavedData();route.reset(57504,180,57504,level.getSeed(),false);
+        level.getDataStorage().set("snowyrails_route",route);com.snowyrails.entity.YetiBossEntity boss=null;
+        try {
+            boss=com.snowyrails.world.YetiTestAccess.spawnGuardian(level,route);require(boss!=null,"guardian missing");
+            var unrelated=ModEntities.YETI.get().create(level);require(unrelated!=null,"unrelated fixture missing");
+            com.snowyrails.world.YetiEncounter.handleRemoval(level,unrelated,net.minecraft.world.entity.Entity.RemovalReason.DISCARDED);
+            require(boss.getUUID().equals(com.snowyrails.world.GuardianLedgerTestAccess.id(level,route)),"unrelated removal erased active guardian identity");
+            com.snowyrails.world.YetiEncounter.handleRemoval(level,boss,net.minecraft.world.entity.Entity.RemovalReason.UNLOADED_TO_CHUNK);
+            require(boss.getUUID().equals(com.snowyrails.world.GuardianLedgerTestAccess.id(level,route)),"unload hint erased active guardian identity");
+        } finally {if(boss!=null)boss.discard();level.getDataStorage().set("snowyrails_route",original);}
+        succeedAndLog(helper,"foreignGuardianRemovalCannotEraseActiveEncounterRecord");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
     public static void preparationUsesActualRecipeTotalsForEveryTier(GameTestHelper helper) {
         var inv=helper.makeMockPlayer().getInventory();inv.clearContent();
         for(int stage=0;stage<3;stage++) {
@@ -178,6 +255,8 @@ public class SnowyTerrainGameTests {
                 StationBuilder.buildCampaignStation(level,ox,by,sz,station,new ArrayList<>(),new ArrayList<>());route.markStationBuilt(station);
                 var first=station==1?ModItems.WOLF_PELT.get():station==2?ModItems.THERMAL_LINING.get():ModItems.POLAR_MEMBRANE.get();
                 int caches=0;
+                var landmarks=com.snowyrails.world.CampaignLandmarks.clothingCaches(station);
+                require(landmarks.size()==(station==3?2:1),"guide landmark count differs from fixed cache count");
                 // Actual generated fixed caches only; do not roll RNG loot, trade or spawn ingredients.
                 for(int cx=Math.floorDiv(ox-90,16);cx<=Math.floorDiv(ox+95,16);cx++)
                     for(int cz=Math.floorDiv(sz-110,16);cz<=Math.floorDiv(sz+110,16);cz++) {
@@ -185,6 +264,7 @@ public class SnowyTerrainGameTests {
                         for(var be:new ArrayList<>(chunk.getBlockEntities().values()))if(be instanceof TrainStorageBlockEntity box
                                 &&!box.saveWithoutMetadata().contains("LootTable")&&box.getItem(0).is(first)) {
                             require(box.getItem(0).getCount()==(station==3?3:6),"fixed cache changed unexpectedly");caches++;
+                            require(landmarks.contains(box.getBlockPos().offset(-ox,-by,-sz)),"guide sends player to wrong fixed cache");
                             var handler=storageHandler(box);
                             for(int slot=0;slot<27;slot++) {
                                 var stack=handler.extractItem(slot,64,false);

@@ -45,6 +45,7 @@ public final class FieldGuideScreen extends Screen {
             body=goalText()
                     .withStyle(ChatFormatting.GOLD).append(Component.literal("\n\n").withStyle(ChatFormatting.RESET))
                     .append(preparationText().copy().withStyle(ChatFormatting.RESET)).append("\n\n")
+                    .append(landmarkText().copy().withStyle(ChatFormatting.RESET)).append("\n\n")
                     .append(statusText().copy().withStyle(ChatFormatting.RESET)).append("\n\n")
                     .append(pageText().copy().withStyle(ChatFormatting.RESET));
         }
@@ -78,6 +79,28 @@ public final class FieldGuideScreen extends Screen {
         if(preparation.affordable())text.append(Component.translatable("guide.snowyrails.preparation.ready")).append("\n");
         return text.append(Component.translatable("guide.snowyrails.preparation.scope"));
     }
+    private Component landmarkText(){
+        var journey=ClientJourneyState.get();
+        if(!journey.initialized())return Component.translatable("guide.snowyrails.route_unknown");
+        var text=Component.translatable("guide.snowyrails.landmark.title").append("\n");
+        int stage=ClientProgressionState.getStageLevel();
+        if(stage<3){
+            int station=stage+1;
+            text.append(Component.translatable("guide.snowyrails.landmark.station."+station)).append("\n");
+            int stationOffset=com.snowyrails.world.RouteConstants.getStation(station).zOffset();
+            for(var pos:com.snowyrails.world.CampaignLandmarks.clothingCaches(station))
+                text.append(Component.translatable("guide.snowyrails.landmark.cache",
+                        (long)journey.originX()+pos.getX(),(long)journey.bedY()+pos.getY(),
+                        (long)journey.originZ()+stationOffset+pos.getZ())).append("\n");
+            text.append(Component.translatable("guide.snowyrails.landmark.reserve")).append("\n");
+        }else if(!journey.completed()){
+            text.append(Component.translatable(journey.yetiDefeated()?"guide.snowyrails.landmark.depot":"guide.snowyrails.landmark.yeti",
+                    (long)journey.originX()+(journey.yetiDefeated()?0:com.snowyrails.world.YetiEncounter.LAIR_SIDE_X),
+                    (long)journey.bedY()+1,
+                    (long)journey.originZ()+(journey.yetiDefeated()?com.snowyrails.world.RouteConstants.getStation(4).zOffset():com.snowyrails.world.YetiEncounter.LAIR_OFFSET))).append("\n");
+        }else text.append(Component.translatable("guide.snowyrails.goal.completed")).append("\n");
+        return text.append(Component.translatable("guide.snowyrails.landmark.scope"));
+    }
     private Component pageText(){
         return Component.translatable("guide.snowyrails.page."+page,Component.keybind("key.use"),Component.keybind("key.attack"));
     }
@@ -88,7 +111,7 @@ public final class FieldGuideScreen extends Screen {
     }
     @Override public Component getNarrationMessage(){
         return Component.empty().append(title).append(". ").append(Component.translatable("guide.snowyrails.tab."+page))
-                .append(". ").append(page==3?Component.empty().append(goalText()).append(". ").append(preparationText()).append(". ").append(statusText()):Component.empty())
+                .append(". ").append(page==3?Component.empty().append(goalText()).append(". ").append(preparationText()).append(". ").append(landmarkText()).append(". ").append(statusText()):Component.empty())
                 .append(". ").append(pageText());
     }
     @Override public boolean mouseScrolled(double x,double y,double amount){

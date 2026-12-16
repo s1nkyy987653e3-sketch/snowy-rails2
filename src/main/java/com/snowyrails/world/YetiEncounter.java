@@ -95,6 +95,8 @@ public final class YetiEncounter {
         }
         if (guardian == null) {
             if(YetiGuardianLedger.get(level).id(route)!=null)return;
+            // Peaceful still has no boss; wait rather than spawn/discard a new guardian every pulse.
+            if(level.getDifficulty()==net.minecraft.world.Difficulty.PEACEFUL)return;
             buildLairIfMissing(level, route);
             // Spawning without an entity-ticking chunk would create a boss that cannot be found
             // again (getEntitiesOfClass skips non-ticking chunks) and would respawn forever.
@@ -500,6 +502,14 @@ public final class YetiEncounter {
                 guardian.getNavigation().stop();
             }
         }
+    }
+
+    /** Permanent removal is not a chunk unload. Release only this exact route guardian's record. */
+    public static void handleRemoval(ServerLevel level,YetiBossEntity yeti,Entity.RemovalReason reason) {
+        if(reason!=Entity.RemovalReason.DISCARDED&&reason!=Entity.RemovalReason.KILLED)return;
+        var route=RouteSavedData.get(level);
+        if(!route.isInitialized()||route.isYetiDefeated())return;
+        if(YetiGuardianLedger.get(level).forgetDestroyed(route,yeti.getUUID())&&lastSpawned==yeti)lastSpawned=null;
     }
 
     /** Server-side hook used by the route manager when the yeti dies. */
