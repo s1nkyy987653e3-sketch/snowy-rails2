@@ -105,9 +105,20 @@ public class TrainSavedData extends SavedData {
         if(!TrainMotion.validSpeed(data.currentSpeed)){
             data.currentSpeed=0.0;data.throttleLevel=0;data.brakeEngaged=true;data.setDirty();
         }
+        boolean invalidAlignment=!Double.isFinite(data.railCenterX)||!Double.isFinite(data.railCenterY)
+                ||!Double.isFinite(data.lastShipWorldZ);
         if(!Double.isFinite(data.railCenterX))data.railCenterX=data.trackOriginX+0.5;
         if(!Double.isFinite(data.railCenterY))data.railCenterY=data.trackBedY+2.5;
         if(!Double.isFinite(data.lastShipWorldZ))data.lastShipWorldZ=data.trackMinZ;
+        if(invalidAlignment){
+            // Repaired alignment is not permission to resume a saved moving command.
+            // Preserve identity/fuel/engine, but require deliberate driver input after repair.
+            data.currentSpeed=0;data.throttleLevel=0;data.brakeEngaged=true;data.setDirty();
+        }
+        // SavedData writes only dirty records. Persist normalization even in an empty
+        // server, without relying on a later drive tick or a player changing controls.
+        if(data.throttleLevel!=tag.getInt("ThrottleLevel")||data.coalTicks!=tag.getInt("CoalTicks")
+                ||data.heatUntil!=tag.getLong("TrainHeatUntil")||data.tvRetrofitVersion!=tag.getInt("TvRetrofitVersion"))data.setDirty();
         if (tag.hasUUID("CatUuid")) {
             data.catUuid = tag.getUUID("CatUuid");
         }

@@ -44,4 +44,8 @@ regression and rate-limited diagnostics are included in the final build separate
   GitHub asset digest matches CI verification annotation and release body.
 - Runs 50064813054 / 50064803506 were superseded/cancelled while isolating
   synthetic fixture disposal; 50065726492 was superseded by the manual final run.
-- User client restart remains UNVERIFIED; do not close the reported regression yet.
+- At publication user client restart was UNVERIFIED.
+- Subsequent owner report: «все работает, продолжай [18:45 17.12.2026]»,
+  following the 0.46.12 replacement/repeated-start instructions. Accept the reported
+  restart regression as working in that tested client context (previous logs identify
+  VS 2.4.11); do not infer full route, coop, all VS versions or JVM-restart coverage.

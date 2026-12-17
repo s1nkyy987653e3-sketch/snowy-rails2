@@ -128,4 +128,30 @@ public class MenuMediaLifecycleGameTests {
             if(radios!=null){radios.clear();radios.putAll(oldRadios);}if(tvs!=null){tvs.clear();tvs.putAll(oldTvs);}
         }pass(helper,"trainMediaCleanupPreservesOutsideSourcesAndClearsUnloadedOwnedEntries");
     }
+    @GameTest(template="empty",timeoutTicks=100)
+    @SuppressWarnings("unchecked")
+    public static void serverShutdownDropsMediaAcrossDimensionsWithoutTouchingBlocks(GameTestHelper helper){
+        var level=helper.getLevel();var pos=helper.absolutePos(new BlockPos(1,3,1));var old=level.getBlockState(pos);
+        // Keep maps in a list: mutable maps must not be used as hash keys during clear/restore.
+        var maps=new java.util.ArrayList<java.util.Map<Object,Object>>();var saved=new java.util.ArrayList<java.util.Map<Object,Object>>();
+        try{
+            level.setBlock(pos,ModBlocks.TRAIN_RADIO.get().defaultBlockState().setValue(com.snowyrails.block.TrainRadioBlock.LIT,true),18);
+            for(Class<?> type:new Class<?>[]{ServerRadioManager.class,ServerTvManager.class}){
+                var field=type.getDeclaredField("ACTIVE");field.setAccessible(true);var map=(java.util.Map<Object,Object>)field.get(null);
+                maps.add(map);saved.add(new java.util.HashMap<>(map));map.clear();
+                for(var dimension:new Object[]{net.minecraft.world.level.Level.OVERWORLD,net.minecraft.world.level.Level.NETHER}){
+                    var entries=new java.util.concurrent.ConcurrentHashMap<BlockPos,Object>();
+                    entries.put(pos,type==ServerRadioManager.class?new ServerRadioManager.RadioEntry((byte)0,""):new ServerTvManager.TvEntry("fixture.mp4"));map.put(dimension,entries);
+                }
+            }
+            ServerRadioManager.onServerStopped(null);ServerTvManager.onServerStopped(null);
+            check(maps.get(0).isEmpty()&&maps.get(1).isEmpty(),"old world playback survived final shutdown");
+            check(level.getBlockState(pos).getValue(com.snowyrails.block.TrainRadioBlock.LIT),"shutdown mutated saved blocks");
+            ServerRadioManager.onServerStopped(null);ServerTvManager.onServerStopped(null);
+            check(maps.get(0).isEmpty()&&maps.get(1).isEmpty(),"shutdown was not idempotent");
+        }catch(ReflectiveOperationException e){throw new IllegalStateException(e);}
+        finally{for(int n=0;n<maps.size();n++){maps.get(n).clear();maps.get(n).putAll(saved.get(n));}level.setBlock(pos,old,18);}
+        pass(helper,"serverShutdownDropsMediaAcrossDimensionsWithoutTouchingBlocks");
+    }
+
 }

@@ -194,6 +194,12 @@ public final class ServerRadioManager {
         }
     }
 
+    /** Final safety net between integrated-server worlds; never persist or replay runtime playback. */
+    @SubscribeEvent
+    public static void onServerStopped(net.minecraftforge.event.server.ServerStoppedEvent event) {
+        ACTIVE.clear();
+    }
+
     @SubscribeEvent
     public static void onLevelUnload(LevelEvent.Unload event) {
         if (event.getLevel() instanceof ServerLevel level) {
