@@ -92,4 +92,44 @@ public class TrainSaveRecoveryGameTests {
         pass(h,"runtimeShutdownRevokesDriveWithoutChangingSavedTrain");
     }
 
+    private static void loadedSaveTick(GameTestHelper h,boolean damaged){
+        var level=h.getLevel();var old=TrainSavedData.get(level);var oldRoute=com.snowyrails.world.RouteSavedData.get(level);
+        var oldProgress=com.snowyrails.progression.ProgressionSavedData.get(level);
+        var tag=valid();tag.putBoolean("AutoExtendTrack",false);
+        if(damaged)tag.putDouble("RailCenterX",Double.NaN);
+        var data=TrainSavedData.load(tag);data.setShipOrigin(25000000,180,25000000);
+        var route=new com.snowyrails.world.RouteSavedData();route.reset(1000000,180,1000000,level.getSeed(),false);
+        var player=new net.minecraftforge.common.util.FakePlayer(level,new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"sr_save_tick"));
+        level.getDataStorage().set("snowyrails_train",data);level.getDataStorage().set("snowyrails_route",route);
+        level.getDataStorage().set("snowyrails_progression",new com.snowyrails.progression.ProgressionSavedData());
+        level.addNewPlayer(player);TrainManager.resetRuntimeState();
+        try(var access=new MissingShipBridgeTestAccess()){
+            var ship=new FallbackDriveGameTests.Ship();ship.transform.position.set(120.5,66.5,300);access.ships.ship=ship;
+            var core=new FallbackDriveGameTests.Core6();access.core(core);
+            TrainManager.onLevelTick(new net.minecraftforge.event.TickEvent.LevelTickEvent(net.minecraftforge.fml.LogicalSide.SERVER,net.minecraftforge.event.TickEvent.Phase.END,level,()->true));
+            check(data.getShipId()==73&&data.getCatUuid().equals(tag.getUUID("CatUuid")),"live tick replaced restored identity");
+            if(damaged){
+                check(data.getCurrentSpeed()==0&&data.getThrottleLevel()==0&&data.isBrakeEngaged()&&ship.held,"repaired save moved in first live tick");
+                check(core.moves==0&&data.getCoalTicks()==1234,"repair teleported or burned traction fuel");
+            }else{
+                check(Math.abs(data.getCurrentSpeed()-(1+TrainConstants.ACCEL_PER_TICK))<1e-7,"valid save did not resume normal integration");
+                check(core.moves==1&&!ship.held&&ship.transform.position.z>300,"valid loaded save failed acknowledged fallback drive");
+            }
+            var reloaded=TrainSavedData.load(data.save(new CompoundTag()));
+            check(reloaded.getThrottleLevel()==data.getThrottleLevel()&&reloaded.isBrakeEngaged()==data.isBrakeEngaged()&&!reloaded.isDirty(),"post-tick save was unstable");
+        }finally{
+            level.removePlayerImmediately(player,net.minecraft.world.entity.Entity.RemovalReason.DISCARDED);
+            level.getDataStorage().set("snowyrails_train",old);level.getDataStorage().set("snowyrails_route",oldRoute);
+            level.getDataStorage().set("snowyrails_progression",oldProgress);TrainManager.resetRuntimeState();
+        }
+    }
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void repairedAlignmentRemainsParkedThroughActualFirstLoadedTick(GameTestHelper h){
+        loadedSaveTick(h,true);pass(h,"repairedAlignmentRemainsParkedThroughActualFirstLoadedTick");
+    }
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void validMovingSaveResumesAcknowledgedFallbackAfterReload(GameTestHelper h){
+        loadedSaveTick(h,false);pass(h,"validMovingSaveResumesAcknowledgedFallbackAfterReload");
+    }
+
 }
