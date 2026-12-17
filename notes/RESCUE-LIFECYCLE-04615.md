@@ -56,3 +56,14 @@ Full remote evidence is appended after verification.
 Baseline source 68d960bfafa597d4eefe405edd15649e0942f9ad / CI50156602891
 succeeded: build, mandatory Forge success markers (338 source GameTests), JAR
 verification and artifact upload passed. Release was skipped before version bump.
+
+## Published verification
+
+Final source c1cfdcf25513e150edd1ad81c9d99e3485ce0a13; CI50157891468 success.
+Build, mandatory Forge success markers (338 source GameTests), JAR verification,
+artifact upload and release publication passed. Superseded push 50157879837 was
+cancelled, not a test failure. Release: v0.46.15-build.502-c1cfdcf.
+JAR size: 13,012,136 bytes. SHA-256:
+`38d8ab8808399318bc0fbc803b47c64fd44875d0da6f3139f9b299c8d88a4e0f`.
+CI verification annotation matches the published GitHub asset digest. Real-client
+coop/reconnect/VS and real totem/protection-mod acceptance remain open.
