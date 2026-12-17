@@ -48,6 +48,7 @@ public class WeaponTransactionGameTests {
         }
         check(WeaponRay.create(null,Vec3.ZERO,48)==null&&WeaponRay.create(Vec3.ZERO,null,48)==null&&WeaponRay.create(Vec3.ZERO,Vec3.ZERO,48)==null,"null/zero ray accepted");
         check(WeaponRay.create(Vec3.ZERO,new Vec3(0,0,1),0)==null&&WeaponRay.create(Vec3.ZERO,new Vec3(0,0,1),-1)==null,"nonpositive range accepted");
+        check(WeaponRay.create(new Vec3(Double.MAX_VALUE,0,0),new Vec3(1,0,0),Double.MAX_VALUE)==null,"overflowing endpoint accepted");
         var ray=WeaponRay.create(new Vec3(1,2,3),new Vec3(0,0,5),48);
         check(ray!=null&&ray.look().equals(new Vec3(0,0,1))&&ray.end().equals(new Vec3(1,2,51)),"finite normalization changed range");
         pass(h,"weaponRayRejectsNonfiniteAndDegenerateInput");
