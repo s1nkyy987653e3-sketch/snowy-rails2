@@ -321,10 +321,17 @@ public final class TrainBuilder {
     }
 
     public static TrainCatEntity spawnSleepingCat(ServerLevel level, TrainSavedData data) {
-        Vector3d worldPos = TrainManager.localToWorld(
+        if(!data.hasTrain())return null;
+        // Known identity may be unloaded; do not replace it just because getEntity cannot resolve it.
+        if(data.getCatUuid()!=null){
+            Entity existing=level.getEntity(data.getCatUuid());
+            return existing instanceof TrainCatEntity cat&&cat.isAlive()&&cat.isBoundToTrain()?cat:null;
+        }
+        Vector3d worldPos = TrainManager.localToWorldIfResolved(
                 level, data,
                 TrainConstants.CAT_LOCAL_X, TrainConstants.CAT_LOCAL_Y, TrainConstants.CAT_LOCAL_Z
         );
+        if(worldPos==null||!level.isLoaded(BlockPos.containing(worldPos.x,worldPos.y,worldPos.z)))return null;
         TrainCatEntity cat = ModEntities.TRAIN_CAT.get().create(level);
         if (cat == null) {
             return null;
@@ -334,7 +341,7 @@ public final class TrainBuilder {
         cat.setYBodyRot(90.0F);
         cat.setBoundToTrain(true);
         cat.setPersistenceRequired();
-        level.addFreshEntity(cat);
+        if(!level.addFreshEntity(cat)){cat.discard();return null;}
         data.setCatUuid(cat.getUUID());
         return cat;
     }

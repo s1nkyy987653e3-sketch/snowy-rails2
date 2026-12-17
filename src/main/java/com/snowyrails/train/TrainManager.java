@@ -708,15 +708,16 @@ public final class TrainManager {
     }
 
     private static void tetherSleepingCat(ServerLevel level, TrainSavedData data) {
-        Vector3d sofa = localToWorld(
+        Vector3d sofa = localToWorldIfResolved(
                 level, data,
                 TrainConstants.CAT_LOCAL_X,
                 TrainConstants.CAT_LOCAL_Y,
                 TrainConstants.CAT_LOCAL_Z
         );
 
+        if(sofa==null)return; // Never tether a world entity to a raw shipyard fallback.
         Entity existing = data.getCatUuid() != null ? level.getEntity(data.getCatUuid()) : null;
-        if (existing instanceof TrainCatEntity cat && cat.isAlive()) {
+        if (existing instanceof TrainCatEntity cat && cat.isAlive()&&cat.isBoundToTrain()) {
             double dx = cat.getX() - sofa.x;
             double dy = cat.getY() - sofa.y;
             double dz = cat.getZ() - sofa.z;
@@ -729,7 +730,8 @@ public final class TrainManager {
             cat.setYBodyRot(90.0F);
             cat.setYHeadRot(90.0F);
             cat.setXRot(0.0F);
-        } else if (tickCounter % 100 == 0 && level.isLoaded(BlockPos.containing(sofa.x, sofa.y, sofa.z))) {
+        } else if (data.getCatUuid()==null&&tickCounter % 100 == 0 && level.isLoaded(BlockPos.containing(sofa.x, sofa.y, sofa.z))) {
+            // A known UUID may be in an unloaded entity chunk: missing lookup is not proof of death.
             // Re-spawn sofa cat only if a player is close enough for entities to be loaded
             boolean anyNearby = level.players().stream()
                     .anyMatch(p -> p.distanceToSqr(sofa.x, sofa.y, sofa.z) <= 48.0 * 48.0);
@@ -779,6 +781,18 @@ public final class TrainManager {
                 sy - data.getShipOriginY(),
                 sz - data.getShipOriginZ()
         );
+    }
+
+    /** Strict world-entity placement: an unresolved saved ship is never a static-coordinate fallback. */
+    @org.jetbrains.annotations.Nullable
+    public static Vector3d localToWorldIfResolved(ServerLevel level,TrainSavedData data,double lx,double ly,double lz){
+        if(!data.hasTrain())return null;
+        double x=data.getShipOriginX()+lx,y=data.getShipOriginY()+ly,z=data.getShipOriginZ()+lz;
+        if(!Double.isFinite(x)||!Double.isFinite(y)||!Double.isFinite(z))return null;
+        if(!data.isVsAssembled())return new Vector3d(x,y,z);
+        if(!ValkyrienSkiesBridge.isAvailable())return null;
+        var world=ValkyrienSkiesBridge.shipToWorld(level,data.getShipId(),x,y,z);
+        return finitePosition(world)?world:null;
     }
 
     public static Vector3d localToWorld(ServerLevel level, TrainSavedData data, double lx, double ly, double lz) {

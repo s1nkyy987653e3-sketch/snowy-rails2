@@ -283,7 +283,13 @@ jobs:
             echo "::error title=No valid GameTest result::${detail:-No test result found.}"
             exit 1
           fi
-          for test in missingBridgeCannotMountSavedShipChairAsStatic \
+          for test in knownMissingCatUuidIsNotReplacedAcrossNbt \
+                      catSpawnAcknowledgesJoinAndIsIdempotent \
+                      catSpawnRequiresFiniteResolvedShipTransform \
+                      boundCatTetherKeepsLastPositionUntilTransformRecovers \
+                      catSpawnDoesNotLoadDestinationOrCreateWithoutTrain \
+                      tetherDoesNotCaptureUnboundCatOrForgetWrongEntityUuid \
+                      missingBridgeCannotMountSavedShipChairAsStatic \
                       cancelledSeatJoinOrMountLeavesNoEmptyEntityOrRotation \
                       frozenOrSpectatingPlayerCannotMountSeat \
                       failedShipTransformCannotCreateSeatOrMountPlayer \
