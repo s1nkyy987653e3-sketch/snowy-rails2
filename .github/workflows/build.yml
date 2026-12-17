@@ -283,7 +283,15 @@ jobs:
             echo "::error title=No valid GameTest result::${detail:-No test result found.}"
             exit 1
           fi
-          for test in trainRemovalDiscardsOnlyBoundTrainCatNotUnrelatedUuid \
+          for test in wagonInteriorRejectsEveryNonfiniteAxis \
+                      missingBridgeOrShipCannotGrantRawCoordinateTrainWarmth \
+                      invalidInverseTransformCannotGrantWarmthAndFiniteRecoveryWorks \
+                      runningTrainWarmthResolvesMutableMembershipOnlyOnce \
+                      staticTrainHeatAndCoolingRemainIndependentOfOptionalVs \
+                      missingRuntimeStopsActualColdRecoveryUntilResolvedAgain \
+                      corruptFutureCoolingDeadlineIsRepairedOnceAndExpires \
+                      coolingClockRollbackAndExtremeTimesRemainBounded \
+                      trainRemovalDiscardsOnlyBoundTrainCatNotUnrelatedUuid \
                       trainSyncRespectsForgeDismountVetoWithoutDiscardingSeat \
                       trainTeleportCommandRefusesMissingFailedAndNonfiniteTransform \
                       trainSyncFailurePreservesShipSeatBeforeAnyDismount \

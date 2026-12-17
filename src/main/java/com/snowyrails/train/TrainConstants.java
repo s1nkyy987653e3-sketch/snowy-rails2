@@ -149,6 +149,7 @@ public final class TrainConstants {
      * lies inside the enclosed heated interior of any of the 4 wagons (or their enclosed gangways).
      */
     public static boolean isLocalPosInsideWagons(double lx, double ly, double lz) {
+        if(!Double.isFinite(lx)||!Double.isFinite(ly)||!Double.isFinite(lz))return false;
         // Above floor top (dy=1.9) and beneath ceiling (dy=5.15); allow slight lower tolerance while crouching/standing
         if (ly < 1.5 || ly > 5.25) {
             return false;

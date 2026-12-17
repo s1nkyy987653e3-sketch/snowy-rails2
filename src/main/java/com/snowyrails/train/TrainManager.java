@@ -746,7 +746,7 @@ public final class TrainManager {
      * Grants infinite warmth (CozyReason.TRAIN_AURA) inside all 4 train wagons & enclosed gangways.
      */
     public static boolean isPlayerInsideTrain(ServerPlayer player, ServerLevel level) {
-        if (level.dimension() != Level.OVERWORLD) {
+        if (player==null||player.serverLevel()!=level||player.isRemoved()||level.dimension() != Level.OVERWORLD) {
             return false;
         }
         TrainSavedData data = TrainSavedData.get(level);
@@ -758,29 +758,22 @@ public final class TrainManager {
         return local != null && TrainConstants.isLocalPosInsideWagons(local.x, local.y, local.z);
     }
 
-    public static Vector3d worldToLocal(ServerLevel level, TrainSavedData data, double wx, double wy, double wz) {
-        double sx;
-        double sy;
-        double sz;
-        if (data.isVsAssembled() && ValkyrienSkiesBridge.isAvailable()
-                && !ValkyrienSkiesBridge.isPosInShipyard(level, wx, wy, wz)) {
-            Vector3d shipSpace = ValkyrienSkiesBridge.worldToShip(level, data.getShipId(), wx, wy, wz);
-            if (shipSpace == null) {
-                return null;
+    @org.jetbrains.annotations.Nullable
+    public static Vector3d worldToLocal(ServerLevel level,TrainSavedData data,double wx,double wy,double wz){
+        if(!data.hasTrain()||!Double.isFinite(wx)||!Double.isFinite(wy)||!Double.isFinite(wz))return null;
+        Vector3d point=new Vector3d(wx,wy,wz);
+        if(data.isVsAssembled()){
+            if(!ValkyrienSkiesBridge.isAvailable())return null;
+            if(ValkyrienSkiesBridge.isPosInShipyard(level,wx,wy,wz)){
+                // Mounted players may already be in ship coordinates, but a missing saved ship
+                // is not a static wagon or proof of a valid warm interior.
+                if(ValkyrienSkiesBridge.getShipById(level,data.getShipId())==null)return null;
+            }else{
+                point=ValkyrienSkiesBridge.worldToShip(level,data.getShipId(),wx,wy,wz);
+                if(!finitePosition(point))return null;
             }
-            sx = shipSpace.x;
-            sy = shipSpace.y;
-            sz = shipSpace.z;
-        } else {
-            sx = wx;
-            sy = wy;
-            sz = wz;
         }
-        return new Vector3d(
-                sx - data.getShipOriginX(),
-                sy - data.getShipOriginY(),
-                sz - data.getShipOriginZ()
-        );
+        return point.sub(data.getShipOriginX(),data.getShipOriginY(),data.getShipOriginZ());
     }
 
     /** Strict world-entity placement: an unresolved saved ship is never a static-coordinate fallback. */

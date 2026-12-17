@@ -59,7 +59,9 @@ public final class WarmthDetector {
 
         if(com.snowyrails.train.TrainManager.isPlayerInsideTrain(player,level)){
             var train=com.snowyrails.train.TrainSavedData.get(level);
+            // Resolve train membership once: do not ask the registry to repeat a mutable VS lookup.
             if(!train.isEngineRunning())return train.coolingTicks(level.getGameTime())>0?CozyReason.TRAIN_COOLING:CozyReason.NONE;
+            return CozyReason.TRAIN_AURA;
         }
         if (CozyZoneRegistry.isInsideCozyZone(player, level)) {
             return CozyReason.TRAIN_AURA;

@@ -52,7 +52,13 @@ public class TrainSavedData extends SavedData {
     public int coolingTicks(long now){
         if(!hasTrain||isEngineRunning())return 0;
         long time=Math.max(0L,now);
-        return heatUntil<=time?0:(int)Math.min(1200L,heatUntil-time);
+        if(heatUntil<=time)return 0;
+        if(heatUntil-time>1200L){
+            // A corrupt/future deadline (or clock rollback) must not grant years of residual heat.
+            // Repair once and persist, rather than returning a fresh capped 1200 every query.
+            heatUntil=Math.min(Long.MAX_VALUE-1200L,time)+1200L;setDirty();
+        }
+        return (int)Math.max(0,heatUntil-time);
     }
     public void setEngineOn(boolean on,long now){if(engineOn==on)return;engineOn=on;heatUntil=on?0:Math.min(Long.MAX_VALUE-1200L,Math.max(0L,now))+1200L;setDirty();}
     public void initializeEngineOff(){engineOn=false;heatUntil=0;setDirty();}
