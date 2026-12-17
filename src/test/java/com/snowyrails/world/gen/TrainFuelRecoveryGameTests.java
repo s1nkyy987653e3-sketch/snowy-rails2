@@ -115,4 +115,41 @@ public class TrainFuelRecoveryGameTests {
         pass(helper,"fuelWarningsFollowCrossingsNotPreviousTrainRuntime");
     }
 
+    private static void loadedBurnout(GameTestHelper helper,boolean missingBridge){
+        try(var f=new Fixture(helper)){
+            f.train.setShipId(missingBridge?7:-1);f.train.setShipOrigin(48016,180,48120);f.train.setAutoExtendTrack(false);
+            f.train.setThrottleLevel(0);f.train.setBrakeEngaged(true);f.train.setCoalTicks(missingBridge?0:1);
+            var lamp=f.train.localToShipBlock(0,4,20);var head=f.train.localToShipBlock(0,3,29);
+            var gauge=f.train.localToShipBlock(1,3,22);var fire=f.train.localToShipBlock(2,2,23);
+            var outside=f.train.localToShipBlock(5,3,20);var key=f.train.localToShipBlock(TrainPower.KEY_X,TrainPower.KEY_Y,TrainPower.KEY_Z);
+            var before=new java.util.HashMap<net.minecraft.core.BlockPos,net.minecraft.world.level.block.state.BlockState>();
+            for(var p:new net.minecraft.core.BlockPos[]{lamp,head,gauge,fire,outside,key,key.south(),f.train.localToShipBlock(1,3,23)}){
+                f.level.getChunk(p.getX()>>4,p.getZ()>>4);before.put(p,f.level.getBlockState(p));
+            }
+            var blocks=com.snowyrails.registry.ModBlocks.TRAIN_HEADLIGHT.get().defaultBlockState().setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT,true);
+            try{
+                f.level.setBlock(lamp,com.snowyrails.registry.ModBlocks.TRAIN_LAMP.get().defaultBlockState()
+                        .setValue(com.snowyrails.block.FlickeringLampBlock.POWERED,true).setValue(com.snowyrails.block.FlickeringLampBlock.LIT,true),18);
+                f.level.setBlock(head,blocks,18);f.level.setBlock(outside,blocks,18);
+                f.level.setBlock(gauge,com.snowyrails.registry.ModBlocks.COAL_GAUGE.get().defaultBlockState().setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT,true),18);
+                f.level.setBlock(fire,com.snowyrails.registry.ModBlocks.TRAIN_FIREBOX.get().defaultBlockState().setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT,true),18);
+                f.phase(3);f.tick();
+                for(var p:new net.minecraft.core.BlockPos[]{lamp,head,gauge,fire,key})check(!f.level.getBlockState(p).getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT),"burnout left loaded device lit: "+p);
+                check(!f.level.getBlockState(lamp).getValue(com.snowyrails.block.FlickeringLampBlock.POWERED),"burnout left lamp powered");
+                check(f.level.getBlockState(outside).equals(blocks),"burnout changed outside headlight");
+                f.train.setCoalTicks(1200);TrainPower.setEngine(f.level,f.train,true);
+                for(var p:new net.minecraft.core.BlockPos[]{lamp,head,gauge,fire,key})check(f.level.getBlockState(p).getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT),"explicit restart did not power loaded device: "+p);
+                check(f.train.isBrakeEngaged()&&f.train.getThrottleLevel()==0,"restart left traction engaged");
+            }finally{for(var entry:before.entrySet())f.level.setBlock(entry.getKey(),entry.getValue(),18);}
+        }
+    }
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void lastCoalTickPowersOffLoadedDevicesAndRestartRestoresThem(GameTestHelper helper){
+        loadedBurnout(helper,false);pass(helper,"lastCoalTickPowersOffLoadedDevicesAndRestartRestoresThem");
+    }
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void missingBridgeEmptyEngineStillPowersOffLoadedDevices(GameTestHelper helper){
+        loadedBurnout(helper,true);pass(helper,"missingBridgeEmptyEngineStillPowersOffLoadedDevices");
+    }
+
 }
