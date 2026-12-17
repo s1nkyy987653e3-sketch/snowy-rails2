@@ -290,6 +290,13 @@ jobs:
                       villageForestFeaturePreservesOccupiedBlocks builtVillageIsNotReplaced \
                       stationThreeCityIsWalkableAndOneSided stationThreeRoadModelsRotateAndKeepLegacy \
                       stationThreeRoadRetrofitPreservesEdits stationThreeLampRetrofitPreservesEdits \
+                      vsDeleteFailureRetainsTrainAndCatWhileParkingControls \
+                      missingVsLookupRefusesBeforeSavedStateOrCatChanges \
+                      vsDeleteDeclineCannotPermitTrainRespawn \
+                      deleteExceptionAfterExternalMutationDoesNotForgetOrRetry \
+                      assemblerDeleteReportsDeclineFailureAndAcknowledgement \
+                      invalidNewPlacementCannotRemoveExistingTrainOrResetRoute \
+                      unloadedStaticRemovalRefusesWithoutLoadingOrClearingSavedTrain \
                       missingVsBridgeCannotTreatShipyardBoundsAsStaticWorld \
                       impossibleSavedSpeedParksControlsWithoutResettingTrainOrRoute \
                       legalSpeedRoundtripAndMotionRemainWithinProductionLimits \

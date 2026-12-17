@@ -20,3 +20,11 @@ for token in ['(long)data.getShipMaxX()','width<=32','height<=32','length<=128',
  assert token in builder,token
 assert 'TrainMotion.validSpeed(currentSpeed)?currentSpeed:0.0' in train
 print('Save safety: finite bounded controller speed; invalid save parks controls; static removal validates volume/world/origin before side effects')
+
+bridge=(r/'train/vs/ValkyrienSkiesBridge.java').read_text()
+assert 'public static boolean deleteShip(' in bridge
+assert 'if(!ValkyrienSkiesBridge.deleteShip(level,data.getShipId()))' in builder
+assert builder.index('validatePlacement(level,originX,trackBedY,originZ)')<builder.index('removeExistingTrain(level); // Target was validated')
+assert builder.index('if(!ValkyrienSkiesBridge.deleteShip(')<builder.index('// Remove sleeping cat entity')
+assert 'Static train footprint is not fully loaded' in builder
+print('Removal lifecycle: acknowledged VS deletion, retained identity/cat on refusal, bounded loaded static footprint, placement preflight before previous-train deletion')

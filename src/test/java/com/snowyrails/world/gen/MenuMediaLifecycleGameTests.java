@@ -116,7 +116,9 @@ public class MenuMediaLifecycleGameTests {
             radios.put(distant,new ServerRadioManager.RadioEntry((byte)0,""));tvs.put(distant,new ServerTvManager.TvEntry("fixture.mp4"));
             var oldTrain=TrainSavedData.get(level);train.setShipId(7);level.getDataStorage().set("snowyrails_train",train);
             try(var bridge=new com.snowyrails.train.vs.MissingShipBridgeTestAccess()){
+                bridge.ships.ship=new Object(); // Explicit synthetic deletion acknowledgement, not a missing lookup.
                 TrainBuilder.removeExistingTrain(level);
+                check(bridge.ships.deleteCalls==1,"real removal did not invoke synthetic delete API");
                 check(!train.hasTrain(),"real train removal did not clear saved train");
             }finally{level.getDataStorage().set("snowyrails_train",oldTrain);}
             check(!radios.containsKey(distant)&&!tvs.containsKey(distant)&&!level.isLoaded(distant),"unloaded owned entry retained or chunk loaded");

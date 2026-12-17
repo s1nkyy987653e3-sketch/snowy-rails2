@@ -840,27 +840,27 @@ public final class ValkyrienSkiesBridge {
                 }).thenComparing(Method::toGenericString)).toList();
     }
 
-    public static void deleteShip(ServerLevel level, long shipId) {
+    /** API acknowledgement, not a cross-thread deletion-completion guarantee. Never retry after invocation. */
+    public static boolean deleteShip(ServerLevel level, long shipId) {
         clearPhysTarget(level);
-        if (!available || shipId < 0L) {
-            return;
-        }
-        Object ship = getShipById(level, shipId);
-        if (ship == null) {
-            return;
-        }
-        try {
-            if (deleteShip24Method != null && shipAssemblerInstance != null) {
-                deleteShip24Method.invoke(shipAssemblerInstance, level, ship, true, false);
-                return;
+        if(!available||shipId<0)return false;
+        Object ship=getShipById(level,shipId);
+        if(ship==null)return false; // Missing/unloaded/failed lookup must not erase the saved identity.
+        try{
+            Object result;
+            if(deleteShip24Method!=null&&shipAssemblerInstance!=null){
+                result=deleteShip24Method.invoke(shipAssemblerInstance,level,ship,true,false);
+            }else{
+                Object world=getShipObjectWorldMethod.invoke(null,level);
+                if(world==null)return false;
+                var methods=matchingMethods(world.getClass(),"deleteShip",new Object[]{ship});
+                if(methods.isEmpty())return false;
+                result=methods.get(0).invoke(world,ship);
             }
-            Object shipWorld = getShipObjectWorldMethod.invoke(null, level);
-            Method del = findMethodByNameAndArity(shipWorld.getClass(), "deleteShip", 1);
-            if (del != null) {
-                del.invoke(shipWorld, ship);
-            }
-        } catch (Throwable t) {
-            SnowyRailsMod.LOGGER.warn("Failed to delete VS2 ship {}: {}", shipId, t.toString());
+            return !Boolean.FALSE.equals(result);
+        }catch(Throwable failure){
+            SnowyRailsMod.LOGGER.warn("Failed to delete VS2 ship {}: {}",shipId,failure.toString());
+            return false;
         }
     }
 

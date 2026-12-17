@@ -30,6 +30,7 @@ import com.snowyrails.world.gen.SnowyPlainsChunkGenerator;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
@@ -76,6 +77,8 @@ public final class TrainBuilder {
         // A saved VS ship must not be mistaken for static world blocks when the optional bridge is absent.
         if(data.isVsAssembled()){
             if(!ValkyrienSkiesBridge.isAvailable())throw new IllegalStateException("Cannot remove a VS train while its bridge is unavailable; restore dependencies and back up the world.");
+            if(ValkyrienSkiesBridge.getShipById(level,data.getShipId())==null)
+                throw new IllegalStateException("Saved VS train is not currently resolvable; removal cancelled. Load the ship and check VS dependencies before retrying.");
             return;
         }
         long width=(long)data.getShipMaxX()-data.getShipMinX()+1;
@@ -104,6 +107,13 @@ public final class TrainBuilder {
         }
 
         validateRemoval(level,data); // Preflight before dismount, media cleanup, block edits or saved-state changes.
+        if(!data.isVsAssembled()){
+            // A skipped unloaded portion would become orphaned after clearTrain. Refuse instead of partial deletion.
+            for(int cx=Math.floorDiv(data.getShipMinX(),16);cx<=Math.floorDiv(data.getShipMaxX(),16);cx++)
+                for(int cz=Math.floorDiv(data.getShipMinZ(),16);cz<=Math.floorDiv(data.getShipMaxZ(),16);cz++)
+                    if(level.getChunkSource().getChunkNow(cx,cz)==null)
+                        throw new IllegalStateException("Static train footprint is not fully loaded; removal cancelled without loading chunks. Approach the train before retrying.");
+        }
 
         // Cleanly dismount any players seated on this train and clear VS2 drag info BEFORE deleting the ship
         for (net.minecraft.server.level.ServerPlayer sp : level.players()) {
@@ -130,16 +140,14 @@ public final class TrainBuilder {
         ServerRadioManager.stopTrain(level,data);
         ServerTvManager.stopTrain(level,data);
 
-        // Remove sleeping cat entity
-        if (data.getCatUuid() != null) {
-            Entity cat = level.getEntity(data.getCatUuid());
-            if (cat != null) {
-                cat.discard();
-            }
-        }
-
         if (data.isVsAssembled() && ValkyrienSkiesBridge.isAvailable()) {
-            ValkyrienSkiesBridge.deleteShip(level, data.getShipId());
+            ValkyrienSkiesBridge.setShipStatic(level,data.getShipId(),true);
+            if(!ValkyrienSkiesBridge.deleteShip(level,data.getShipId())){
+                // Do not forget a ship that may still exist; park commanded controls, preserve fuel/identity/cat.
+                data.setCurrentSpeed(0);data.setThrottleLevel(0);data.setBrakeEngaged(true);
+                TrainManager.syncCabControlBlocks(level,data);TrainManager.broadcastTrainState(level,data);
+                throw new IllegalStateException("VS train deletion was not acknowledged; saved identity retained and controls parked. Check logs and back up before retrying.");
+            }
         } else {
             // Static train: clear placed blocks in world space
             for (int x = data.getShipMinX(); x <= data.getShipMaxX(); x++) {
@@ -155,13 +163,29 @@ public final class TrainBuilder {
             layTrackSegment(level, data.getTrackOriginX(), data.getTrackBedY(), data.getShipMinZ(), data.getShipMaxZ(), false);
         }
 
+        // Remove sleeping cat entity
+        if (data.getCatUuid() != null) {
+            Entity cat = level.getEntity(data.getCatUuid());
+            if (cat != null) {
+                cat.discard();
+            }
+        }
+
         data.clearTrain();
         TrainManager.broadcastTrainState(level, data);
     }
 
-    public static SpawnResult spawnTrain(ServerLevel level, int originX, int trackBedY, int originZ) {
-        removeExistingTrain(level);
+    /** Validate initial track + blueprint envelope with long arithmetic before old train/route changes. */
+    public static void validatePlacement(ServerLevel level,int originX,int bedY,int originZ){
+        if(level.dimension()!=Level.OVERWORLD
+                ||(long)originX-8 < -30000000L||(long)originX+8>=30000000L
+                ||(long)originZ-TrainConstants.INITIAL_TRACK_BACK < -30000000L
+                ||(long)originZ+TrainConstants.INITIAL_TRACK_AHEAD>=30000000L
+                ||bedY<level.getMinBuildHeight()+2L||(long)bedY+1+TrainConstants.LOCAL_MAX_Y>=level.getMaxBuildHeight())
+            throw new IllegalStateException("Train placement exceeds world/build limits; existing train and route were not removed.");
+    }
 
+    public static SpawnResult spawnTrain(ServerLevel level, int originX, int trackBedY, int originZ) {
         boolean flatWorld = SnowyPlainsChunkGenerator.isSnowyRailsWorld(level);
         if (flatWorld) {
             // This preset's chunk generator lays the railway, bridges, terraces and line at a
@@ -171,6 +195,9 @@ public final class TrainBuilder {
             trackBedY = SnowyPlainsChunkGenerator.GROUND_Y;
             originZ = 0;
         }
+
+        validatePlacement(level,originX,trackBedY,originZ);
+        removeExistingTrain(level); // Target was validated before any destructive action on the previous train.
 
         int minZ = originZ - TrainConstants.INITIAL_TRACK_BACK;
         int maxZ = originZ + TrainConstants.INITIAL_TRACK_AHEAD;

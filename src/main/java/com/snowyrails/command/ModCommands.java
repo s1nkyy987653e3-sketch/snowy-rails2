@@ -131,7 +131,9 @@ public final class ModCommands {
                                             int originZ = player.getBlockZ();
                                             try { TrainBuilder.validateRemoval(level,TrainSavedData.get(level)); }
                                             catch(IllegalStateException invalid){ctx.getSource().sendFailure(Component.literal(invalid.getMessage()));return 0;}
-                                            TrainBuilder.SpawnResult res = TrainBuilder.spawnTrain(level, originX, bedY, originZ);
+                                            TrainBuilder.SpawnResult res;
+                                            try{res=TrainBuilder.spawnTrain(level,originX,bedY,originZ);}
+                                            catch(IllegalStateException refused){ctx.getSource().sendFailure(Component.literal(refused.getMessage()));return 0;}
                                             if (res.assembledWithVS()) {
                                                 ctx.getSource().sendSuccess(
                                                         () -> Component.translatable("message.snowyrails.train.spawned_vs", res.shipId())
@@ -171,7 +173,8 @@ public final class ModCommands {
                                             }
                                             try { TrainBuilder.validateRemoval(overworld,data); }
                                             catch(IllegalStateException invalid){ctx.getSource().sendFailure(Component.literal(invalid.getMessage()));return 0;}
-                                            TrainBuilder.removeExistingTrain(overworld);
+                                            try{TrainBuilder.removeExistingTrain(overworld);}
+                                            catch(IllegalStateException refused){ctx.getSource().sendFailure(Component.literal(refused.getMessage()));return 0;}
                                             ctx.getSource().sendSuccess(
                                                     () -> Component.translatable("message.snowyrails.train.removed")
                                                             .withStyle(ChatFormatting.YELLOW),

@@ -11,6 +11,16 @@ public final class MissingShipBridgeTestAccess implements AutoCloseable {
     private static World world;
     public static final class World {
         public Object ship;
+        public boolean declineDelete,failDelete,failAfterDelete;
+        public int deleteCalls;
+        public boolean deleteShip(Object ship){
+            deleteCalls++;
+            if(failDelete)throw new IllegalStateException("expected synthetic delete failure");
+            if(declineDelete)return false;
+            this.ship=null;
+            if(failAfterDelete)throw new IllegalStateException("expected delete exception after mutation");
+            return true;
+        }
         public World getLoadedShips(){return this;}
         public World getAllShips(){return this;}
         public Object getById(long id){return ship;}
@@ -29,7 +39,12 @@ public final class MissingShipBridgeTestAccess implements AutoCloseable {
             replace("getShipObjectWorldMethod",MissingShipBridgeTestAccess.class.getMethod("lookup",ServerLevel.class));
             replace("getDimensionIdMethod",MissingShipBridgeTestAccess.class.getMethod("dimension",Level.class));
             replace("getEntityPhysListenersMethod",null);
+            replace("deleteShip24Method",null);replace("shipAssemblerInstance",null);
         }catch(ReflectiveOperationException e){throw new IllegalStateException(e);}
+    }
+    public void assembler(Object assembler,java.lang.reflect.Method method){
+        try{replace("shipAssemblerInstance",assembler);replace("deleteShip24Method",method);}
+        catch(ReflectiveOperationException e){throw new IllegalStateException(e);}
     }
     public void core(Object core){
         try{replace("vsCoreInstance",core);}catch(ReflectiveOperationException e){throw new IllegalStateException(e);}
