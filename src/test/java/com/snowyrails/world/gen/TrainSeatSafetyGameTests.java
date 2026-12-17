@@ -101,4 +101,39 @@ public class TrainSeatSafetyGameTests {
         finally{seat.discard();player.discard();}
         pass(helper,"seatDismountSearchDoesNotLoadAdjacentChunk");
     }
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void frozenOrSpectatingPlayerCannotMountSeat(GameTestHelper helper){
+        try(var f=new Fixture(helper)){
+            f.player.addEffect(new net.minecraft.world.effect.MobEffectInstance(com.snowyrails.registry.ModEffects.YETI_FREEZE.get(),100));
+            f.sit();check(!f.player.isPassenger(),"frozen player mounted chair");f.player.removeEffect(com.snowyrails.registry.ModEffects.YETI_FREEZE.get());
+            f.player.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);f.sit();check(!f.player.isPassenger(),"spectator mounted chair");
+            f.player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);f.sit();check(f.player.isPassenger(),"cleared incapacitation did not restore seating");
+        }pass(helper,"frozenOrSpectatingPlayerCannotMountSeat");
+    }
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void failedShipTransformCannotCreateSeatOrMountPlayer(GameTestHelper helper){
+        try(var f=new Fixture(helper);var bridge=new MissingShipBridgeTestAccess()){
+            var train=TrainSavedData.get(f.level);train.setHasTrain(true);train.setShipId(7);
+            train.setShipBounds(f.pos.getX(),f.pos.getY(),f.pos.getZ(),f.pos.getX(),f.pos.getY(),f.pos.getZ());
+            var ship=new InteractionTransformTestAccess.Ship();bridge.ships.ship=ship;
+            var area=net.minecraft.world.phys.AABB.ofSize(net.minecraft.world.phys.Vec3.atCenterOf(f.pos),3,3,3);
+            int before=f.level.getEntitiesOfClass(TrainSeatEntity.class,area).size();
+            ship.fail=true;f.sit();check(!f.player.isPassenger()&&f.level.getEntitiesOfClass(TrainSeatEntity.class,area).size()==before,"failed transform created seat or mounted player");
+            ship.fail=false;ship.transform.matrix.identity();f.sit();check(f.player.isPassenger(),"recovered finite transform did not restore seating");
+        }pass(helper,"failedShipTransformCannotCreateSeatOrMountPlayer");
+    }
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void legacySeatTickPreservesLastPositionUntilTransformRecovers(GameTestHelper helper){
+        try(var f=new Fixture(helper);var bridge=new MissingShipBridgeTestAccess()){
+            var ship=new InteractionTransformTestAccess.Ship();bridge.ships.ship=ship;
+            var seat=new SeatProbe(f.level);seat.anchor(f.pos,7,false,Direction.NORTH,.24,.04);seat.setPos(1000,180,1000);
+            try{
+                check(f.player.startRiding(seat,true),"fixture failed to mount legacy seat");var before=seat.position();
+                ship.fail=true;seat.tick();check(!seat.isRemoved()&&seat.position().equals(before)&&f.player.getVehicle()==seat,"failed transform moved/discarded legacy seat");
+                ship.fail=false;ship.transform.matrix.identity().translate(1000,0,1000);seat.tick();
+                check(Math.abs(seat.getX()-(f.pos.getX()+1000.5))<1e-8&&Math.abs(seat.getZ()-(f.pos.getZ()+1000.46))<1e-8,"legacy seat did not follow recovered finite transform");
+            }finally{f.player.stopRiding();seat.discard();}
+        }pass(helper,"legacySeatTickPreservesLastPositionUntilTransformRecovers");
+    }
+
 }
