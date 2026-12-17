@@ -283,7 +283,10 @@ jobs:
             echo "::error title=No valid GameTest result::${detail:-No test result found.}"
             exit 1
           fi
-          for test in knownMissingCatUuidIsNotReplacedAcrossNbt \
+          for test in trainTeleportCommandRefusesMissingFailedAndNonfiniteTransform \
+                      trainSyncFailurePreservesShipSeatBeforeAnyDismount \
+                      staticTrainTeleportStillWorksWithoutVsBridge \
+                      knownMissingCatUuidIsNotReplacedAcrossNbt \
                       catSpawnAcknowledgesJoinAndIsIdempotent \
                       catSpawnRequiresFiniteResolvedShipTransform \
                       boundCatTetherKeepsLastPositionUntilTransformRecovers \

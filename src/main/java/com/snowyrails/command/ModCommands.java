@@ -194,12 +194,13 @@ public final class ModCommands {
                                                 ctx.getSource().sendFailure(Component.translatable("message.snowyrails.train.not_spawned"));
                                                 return 0;
                                             }
-                                            Vector3d cab = TrainManager.localToWorld(
+                                            Vector3d cab = TrainManager.localToWorldIfResolved(
                                                     overworld, data,
                                                     TrainConstants.CAB_TP_X,
                                                     TrainConstants.CAB_TP_Y,
                                                     TrainConstants.CAB_TP_Z
                                             );
+                                            if(cab==null){ctx.getSource().sendFailure(Component.translatable("message.snowyrails.train.position_unavailable"));return 0;}
                                             // Face South (yaw=0) directly toward the locomotive console!
                                             ValkyrienSkiesBridge.clearEntityDragState(player);
                                             player.teleportTo(overworld, cab.x, cab.y, cab.z, 0.0F, 6.0F);
@@ -215,28 +216,17 @@ public final class ModCommands {
                                         .executes(ctx -> {
                                             ServerPlayer player = ctx.getSource().getPlayerOrException();
                                             ServerLevel sl = player.serverLevel();
-                                            if (player.getVehicle() instanceof com.snowyrails.entity.TrainSeatEntity seat) {
-                                                player.stopRiding();
-                                                seat.discard();
+                                            double px=player.getX(),py=player.getY(),pz=player.getZ();
+                                            boolean shipSeat=player.getVehicle() instanceof com.snowyrails.entity.TrainSeatEntity bound&&bound.getBoundShipId()>=0;
+                                            if(shipSeat||ValkyrienSkiesBridge.isPosInShipyard(sl,px,py,pz)){
+                                                TrainSavedData data=TrainSavedData.get(sl);
+                                                Vector3d cab=TrainManager.localToWorldIfResolved(sl,data,TrainConstants.CAB_TP_X,TrainConstants.CAB_TP_Y,TrainConstants.CAB_TP_Z);
+                                                if(cab==null){ctx.getSource().sendFailure(Component.translatable("message.snowyrails.train.position_unavailable"));return 0;}
+                                                px=cab.x;py=cab.y;pz=cab.z;
                                             }
+                                            // Resolve the destination before dismount/discard/drag cleanup: failure is not recovery.
+                                            if(player.getVehicle() instanceof com.snowyrails.entity.TrainSeatEntity seat){player.stopRiding();seat.discard();}
                                             ValkyrienSkiesBridge.clearEntityDragState(player);
-                                            double px = player.getX();
-                                            double py = player.getY();
-                                            double pz = player.getZ();
-                                            if (ValkyrienSkiesBridge.isPosInShipyard(sl, px, py, pz)) {
-                                                TrainSavedData data = TrainSavedData.get(sl);
-                                                if (data.hasTrain()) {
-                                                    Vector3d cab = TrainManager.localToWorld(
-                                                            sl, data,
-                                                            TrainConstants.CAB_TP_X,
-                                                            TrainConstants.CAB_TP_Y,
-                                                            TrainConstants.CAB_TP_Z
-                                                    );
-                                                    px = cab.x;
-                                                    py = cab.y;
-                                                    pz = cab.z;
-                                                }
-                                            }
                                             player.teleportTo(sl, px, py, pz, player.getYRot(), player.getXRot());
                                             sl.getChunkSource().move(player);
                                             ctx.getSource().sendSuccess(
