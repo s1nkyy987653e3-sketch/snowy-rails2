@@ -90,7 +90,10 @@ public final class TrainBuilder {
                 &&Math.abs((long)data.getShipMinY()-data.getShipOriginY())<=32
                 &&Math.abs((long)data.getShipMaxY()-data.getShipOriginY())<=32
                 &&Math.abs((long)data.getShipMinZ()-data.getShipOriginZ())<=128
-                &&Math.abs((long)data.getShipMaxZ()-data.getShipOriginZ())<=128;
+                &&Math.abs((long)data.getShipMaxZ()-data.getShipOriginZ())<=128
+                &&Math.abs((long)data.getTrackOriginX()-data.getShipOriginX())<=32
+                &&data.getTrackBedY()>=level.getMinBuildHeight()&&data.getTrackBedY()+2L<level.getMaxBuildHeight()
+                &&Math.abs((long)data.getTrackBedY()-data.getShipOriginY())<=32;
         if(!safe)throw new IllegalStateException("Unsafe saved static-train bounds; removal cancelled without changing the world. Back up and inspect the train save.");
     }
 

@@ -15,6 +15,21 @@ public class TrainSaveSafetyGameTests {
     private static void check(boolean ok,String message){if(!ok)throw new IllegalStateException(message);}
     private static void pass(GameTestHelper helper,String name){helper.succeed();System.out.println("SNOWYRAILS_GAME_TEST_PASS "+name);}
     @GameTest(template="empty",timeoutTicks=100)
+    public static void missingVsBridgeCannotTreatShipyardBoundsAsStaticWorld(GameTestHelper helper){
+        var level=helper.getLevel();var old=TrainSavedData.get(level);var data=staticTrain(helper.absolutePos(new BlockPos(1,3,1)));data.setShipId(42);
+        level.getDataStorage().set("snowyrails_train",data);
+        try{
+            var field=com.snowyrails.train.vs.ValkyrienSkiesBridge.class.getDeclaredField("available");field.setAccessible(true);boolean previous=field.getBoolean(null);
+            try{
+                field.setBoolean(null,false);var before=data.save(new CompoundTag());boolean refused=false;
+                try{TrainBuilder.removeExistingTrain(level);}catch(IllegalStateException expected){refused=true;}
+                check(refused&&before.equals(data.save(new CompoundTag())),"missing VS bridge erased ship metadata or fell back to static removal");
+            }finally{field.setBoolean(null,previous);}
+        }catch(ReflectiveOperationException e){throw new IllegalStateException(e);}
+        finally{level.getDataStorage().set("snowyrails_train",old);}
+        pass(helper,"missingVsBridgeCannotTreatShipyardBoundsAsStaticWorld");
+    }
+    @GameTest(template="empty",timeoutTicks=100)
     public static void impossibleSavedSpeedParksControlsWithoutResettingTrainOrRoute(GameTestHelper helper){
         var train=new TrainSavedData();train.setHasTrain(true);train.setShipId(42);train.setCoalTicks(12345);train.setThrottleLevel(4);train.setBrakeEngaged(false);
         train.setShipOrigin(1000,180,1000);train.setRailCenter(10,20,123);train.setCatUuid(new java.util.UUID(1,2));train.setEngineOn(false,100);
@@ -43,6 +58,7 @@ public class TrainSaveSafetyGameTests {
     }
     private static TrainSavedData staticTrain(BlockPos origin){
         var data=new TrainSavedData();data.setHasTrain(true);data.setShipOrigin(origin.getX(),origin.getY(),origin.getZ());
+        data.setTrackBounds(origin.getX(),origin.getY()-1,origin.getZ()-50,origin.getZ()+50);
         data.setShipBounds(origin.getX()-3,origin.getY(),origin.getZ()-27,origin.getX()+3,origin.getY()+7,origin.getZ()+30);return data;
     }
     @GameTest(template="empty",timeoutTicks=100)
@@ -78,7 +94,7 @@ public class TrainSaveSafetyGameTests {
     @GameTest(template="empty",timeoutTicks=100)
     public static void validSmallStaticTrainRemovalStillCompletes(GameTestHelper helper){
         var level=helper.getLevel();var pos=helper.absolutePos(new BlockPos(1,3,1));var old=TrainSavedData.get(level);var block=level.getBlockState(pos);
-        var data=staticTrain(pos);data.setShipBounds(pos.getX(),pos.getY(),pos.getZ(),pos.getX(),pos.getY(),pos.getZ());data.setTrackBounds(pos.getX(),level.getMinBuildHeight()-100,pos.getZ(),pos.getZ());
+        var data=staticTrain(pos);data.setShipBounds(pos.getX(),pos.getY(),pos.getZ(),pos.getX(),pos.getY(),pos.getZ());data.setTrackBounds(pos.getX(),pos.getY()-1,pos.getZ(),pos.getZ());
         level.getDataStorage().set("snowyrails_train",data);level.setBlock(pos,net.minecraft.world.level.block.Blocks.IRON_BLOCK.defaultBlockState(),18);
         try{TrainBuilder.removeExistingTrain(level);check(!data.hasTrain()&&level.getBlockState(pos).isAir(),"valid bounded static removal regressed");}
         finally{level.setBlock(pos,block,18);level.getDataStorage().set("snowyrails_train",old);}
