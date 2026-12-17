@@ -218,14 +218,20 @@ public final class ModCommands {
                                             ServerLevel sl = player.serverLevel();
                                             double px=player.getX(),py=player.getY(),pz=player.getZ();
                                             boolean shipSeat=player.getVehicle() instanceof com.snowyrails.entity.TrainSeatEntity bound&&bound.getBoundShipId()>=0;
-                                            if(shipSeat||ValkyrienSkiesBridge.isPosInShipyard(sl,px,py,pz)){
+                                            boolean useCab=shipSeat||ValkyrienSkiesBridge.isPosInShipyard(sl,px,py,pz);
+                                            if(useCab){
                                                 TrainSavedData data=TrainSavedData.get(sl);
                                                 Vector3d cab=TrainManager.localToWorldIfResolved(sl,data,TrainConstants.CAB_TP_X,TrainConstants.CAB_TP_Y,TrainConstants.CAB_TP_Z);
                                                 if(cab==null){ctx.getSource().sendFailure(Component.translatable("message.snowyrails.train.position_unavailable"));return 0;}
                                                 px=cab.x;py=cab.y;pz=cab.z;
                                             }
                                             // Resolve the destination before dismount/discard/drag cleanup: failure is not recovery.
-                                            if(player.getVehicle() instanceof com.snowyrails.entity.TrainSeatEntity seat){player.stopRiding();seat.discard();}
+                                            if(player.getVehicle() instanceof com.snowyrails.entity.TrainSeatEntity seat){
+                                                player.stopRiding();
+                                                if(player.getVehicle()==seat){ctx.getSource().sendFailure(Component.translatable("message.snowyrails.train.dismount_blocked"));return 0;}
+                                                seat.discard();
+                                            }
+                                            if(!useCab){px=player.getX();py=player.getY();pz=player.getZ();} // Keep the ordinary aisle dismount result.
                                             ValkyrienSkiesBridge.clearEntityDragState(player);
                                             player.teleportTo(sl, px, py, pz, player.getYRot(), player.getXRot());
                                             sl.getChunkSource().move(player);

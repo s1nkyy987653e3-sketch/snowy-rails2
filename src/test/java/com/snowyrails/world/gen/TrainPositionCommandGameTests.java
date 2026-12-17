@@ -65,4 +65,16 @@ public class TrainPositionCommandGameTests {
         }catch(ReflectiveOperationException e){throw new IllegalStateException(e);}
         pass(helper,"staticTrainTeleportStillWorksWithoutVsBridge");
     }
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void trainSyncRespectsForgeDismountVetoWithoutDiscardingSeat(GameTestHelper helper){
+        try(var f=new Fixture(helper);var bridge=new MissingShipBridgeTestAccess()){
+            bridge.ships.ship=new InteractionTransformTestAccess.Ship();f.sit();var before=f.player.position();
+            java.util.function.Consumer<net.minecraftforge.event.entity.EntityMountEvent> veto=event->{if(!event.isMounting()&&event.getEntityMounting()==f.player)event.setCanceled(true);};
+            net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.LOWEST,veto);
+            try{check(f.command("sync")==0&&f.player.getVehicle()==f.seat&&!f.seat.isRemoved()&&f.player.position().equals(before),"sync ignored dismount veto or discarded occupied seat");}
+            finally{net.minecraftforge.common.MinecraftForge.EVENT_BUS.unregister(veto);}
+            check(f.command("sync")==1&&!f.player.isPassenger()&&f.seat.isRemoved(),"sync did not recover after dismount veto removed");
+        }pass(helper,"trainSyncRespectsForgeDismountVetoWithoutDiscardingSeat");
+    }
+
 }

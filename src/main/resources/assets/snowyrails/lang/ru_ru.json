@@ -172,6 +172,7 @@
   "message.snowyrails.train.spawned_static": "Поезд (4 вагона) создан в статичном режиме (установите Valkyrien Skies 2 + Kotlin for Forge для движения).",
   "message.snowyrails.train.fixed_route": "В этом мире поезд устанавливается в начале постоянной дороги: X 0, Y 63, Z 0.",
   "message.snowyrails.train.tp_hint": "Подсказка: /snowyrails train tp — телепорт прямо в рубку машиниста.",
+  "message.snowyrails.train.dismount_blocked": "Высадка заблокирована; кресло сохранено, восстановительная телепортация не выполнена.",
   "message.snowyrails.train.position_unavailable": "Мировая позиция поезда недоступна. Загрузите корабль и проверьте зависимости VS; телепортация не выполнена.",
   "message.snowyrails.train.not_spawned": "Активный поезд не найден. Сначала вызовите /snowyrails train spawn.",
   "message.snowyrails.train.removed": "Поезд удалён.",
