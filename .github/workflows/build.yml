@@ -290,6 +290,7 @@ jobs:
                       villageForestFeaturePreservesOccupiedBlocks builtVillageIsNotReplaced \
                       stationThreeCityIsWalkableAndOneSided stationThreeRoadModelsRotateAndKeepLegacy \
                       stationThreeRoadRetrofitPreservesEdits stationThreeLampRetrofitPreservesEdits \
+                      seatRemovalOwnershipUsesShipIdentityAndPersistedStaticAnchor \
                       staticRemovalDismountsOnlyOwnedSeatAndPreservesOutsideSitter \
                       staticRemovalPreservesExistingRailStateAndDoesNotRebuildSurroundings \
                       vsDeleteFailureRetainsTrainAndCatWhileParkingControls \

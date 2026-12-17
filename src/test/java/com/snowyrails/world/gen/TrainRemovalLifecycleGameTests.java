@@ -43,6 +43,30 @@ public class TrainRemovalLifecycleGameTests {
         }
         @Override public void close(){if(!cat.isRemoved())cat.discard();level.getDataStorage().set("snowyrails_train",old);}
     }
+    public static class SeatProbe extends com.snowyrails.entity.TrainSeatEntity {
+        public SeatProbe(net.minecraft.server.level.ServerLevel level){super(com.snowyrails.registry.ModEntities.TRAIN_SEAT.get(),level);}
+        public void anchor(BlockPos pos,long ship){
+            var tag=new CompoundTag();tag.putInt("AnchorX",pos.getX());tag.putInt("AnchorY",pos.getY());tag.putInt("AnchorZ",pos.getZ());tag.putLong("ShipId",ship);tag.putBoolean("ShipyardSeat",ship>=0);readAdditionalSaveData(tag);
+        }
+        public CompoundTag savedAnchor(){var tag=new CompoundTag();addAdditionalSaveData(tag);return tag;}
+        public void restore(CompoundTag tag){readAdditionalSaveData(tag);}
+    }
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void seatRemovalOwnershipUsesShipIdentityAndPersistedStaticAnchor(GameTestHelper helper){
+        var train=new TrainSavedData();train.setHasTrain(true);train.setShipId(7);train.setShipBounds(10,20,30,12,22,32);
+        var seat=new SeatProbe(helper.getLevel());var loaded=new SeatProbe(helper.getLevel());
+        try{
+            seat.anchor(new BlockPos(1000,1000,1000),7);check(seat.belongsToTrain(train),"matching VS ship lost ownership due to world-space location");
+            seat.anchor(new BlockPos(11,21,31),8);check(!seat.belongsToTrain(train),"other VS ship claimed by bounding coordinates");
+            train.setShipId(-1);check(!seat.belongsToTrain(train),"VS seat claimed by static train bounds");
+            seat.anchor(new BlockPos(11,21,31),-1);loaded.restore(seat.savedAnchor());check(loaded.belongsToTrain(train),"static anchor ownership lost on NBT reload");
+            loaded.setPos(10000,10000,10000);check(loaded.belongsToTrain(train),"entity runtime position overrode saved seat anchor");
+            loaded.anchor(new BlockPos(13,21,31),-1);check(!loaded.belongsToTrain(train),"outside saved seat anchor claimed");
+            train.clearTrain();check(!seat.belongsToTrain(train),"absent train claimed seat");
+        }finally{seat.discard();loaded.discard();}
+        pass(helper,"seatRemovalOwnershipUsesShipIdentityAndPersistedStaticAnchor");
+    }
+
     @GameTest(template="empty",timeoutTicks=100)
     public static void staticRemovalDismountsOnlyOwnedSeatAndPreservesOutsideSitter(GameTestHelper helper){
         var level=helper.getLevel();var origin=helper.absolutePos(new BlockPos(3,3,3));var outside=origin.offset(8,0,0);
