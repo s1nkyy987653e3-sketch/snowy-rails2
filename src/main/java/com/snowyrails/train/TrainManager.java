@@ -184,6 +184,14 @@ public final class TrainManager {
         boolean dirtyForSync = false;
 
         boolean vsReady = data.isVsAssembled() && ValkyrienSkiesBridge.isAvailable();
+        if(data.isVsAssembled()&&!vsReady){
+            // A saved ship without its runtime is not a static train. As with a missing
+            // lookup, do not burn fuel or stream the route while travel is impossible.
+            syncParkedSpeed(level,data);
+            ValkyrienSkiesBridge.clearPhysTarget(level);
+            forgetStoppedShip();
+            return;
+        }
         if (vsReady) {
             ValkyrienSkiesBridge.ensurePhysListenerRegistered(level);
             if(!finitePosition(ValkyrienSkiesBridge.getShipWorldPosition(level,data.getShipId()))) {
