@@ -33,7 +33,15 @@
 ## Проверка
 
 Локальный quick-checkзелёный,3JavaнабораSKIPбезлокальногоJDK.
-Итоговый удалённый build/Forgeрезультат будет внесён после завершенияCI.
+[CI49975887745](https://github.com/s1nkyy987653e3-sketch/snowy-rails2/actions/runs/49975887745)
+на `969b7f50a03ebd893556d5e48d8116ac2fd927c1` завершился **success**:
+BuildmodJAR, headlessForge, VerifybuiltJARи workflowartifact—success;
+PublishGitHubRelease—skipped, как и требуется для проверки без выпуска.
+В testsource256GameTestаннотаций (252предыдущих +4новых), все четыре новых
+passmarkersобязательны для зелёного шага. Это не256клиентских сценариев.
+Контрольная сумма testbuildиз CIannotation:
+`3a166e079c52db1a63c845a1cac135a913cacf84e1205a039d97cca4705b50c7`.
+Он не является опубликованным JAR0.46.9; latestreleaseне заменялся.
 
 ## Границы
 
