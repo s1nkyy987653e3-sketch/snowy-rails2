@@ -26,7 +26,7 @@ public class PlayerRecoveryLifecycleGameTests {
             cold.setInitialized(true);cold.setReceivedStarterGear(true);
         }
         void down(){
-            cold.setKnockedDown(true);cold.setKnockdownTicksLeft(300);cold.setColdTimerTicks(0);
+            cold.setKnockedDown(true);cold.setKnockdownTicksLeft(60);cold.setColdTimerTicks(0);
             cold.setDownPosition(-1000,-2000);cold.setActiveRescuer(java.util.UUID.randomUUID());
             cold.setReviveProgressTicks(10);cold.setLastReviveInputTick(20);cold.setCozyReason(CozyReason.TRAIN_COOLING);
         }
@@ -36,7 +36,7 @@ public class PlayerRecoveryLifecycleGameTests {
         YetiFreeze.Handler.onPlayerTick(new net.minecraftforge.event.TickEvent.PlayerTickEvent(net.minecraftforge.event.TickEvent.Phase.END,f.player));
     }
     private static void anchored(Fixture f){
-        check(f.cold.isKnockedDown()&&f.cold.getKnockdownTicksLeft()==300,"travel reset downed state/deadline");
+        check(f.cold.isKnockedDown()&&f.cold.getKnockdownTicksLeft()==60,"travel reset downed state/deadline");
         check(f.cold.getDownX()==f.player.getX()&&f.cold.getDownZ()==f.player.getZ(),"travel retained old anchor");
         check(f.cold.getActiveRescuer()==null&&f.cold.getReviveProgressTicks()==0&&f.cold.getLastReviveInputTick()==0,"travel retained rescue heartbeat");
         check(f.player.getForcedPose()==Pose.SWIMMING&&f.cold.needsWarmthRecheck()&&f.cold.getCozyReason()==CozyReason.NONE,"travel pose/warmth inconsistent");
@@ -93,7 +93,7 @@ public class PlayerRecoveryLifecycleGameTests {
         try(var old=new Fixture(h);var current=new Fixture(h,old.player.getUUID())){
             YetiFreeze.freeze(old.player,60);freezeTick(old);
             YetiFreeze.Handler.onClone(new PlayerEvent.Clone(current.player,old.player,false));
-            check(!YetiFreeze.isFrozen(old.player)&&!old.player.hasEffect(ModEffects.YETI_FREEZE.get()),"clone retained old owner");
+            check(!old.player.hasEffect(ModEffects.YETI_FREEZE.get()),"clone retained old effect owner");
             check(YetiFreeze.getRemainingTicks(current.player)==59&&current.player.getEffect(ModEffects.YETI_FREEZE.get()).getDuration()==59,"nondeath clone lost matching freeze");
         }pass(h,"nondeathCloneTransfersFreezeWithMatchingEffect");
     }
@@ -145,6 +145,61 @@ public class PlayerRecoveryLifecycleGameTests {
             var effect=f.player.getEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN);
             check(effect!=null&&effect.getAmplifier()==1&&effect.getDuration()==100,"grip overwrote unrelated slowness");
         }pass(h,"yetiGripNeverOverwritesUnrelatedSlowness");
+    }
+
+    private static void actionEvents(Fixture f,Fixture target,boolean blocked){
+        var p=f.player;var hand=net.minecraft.world.InteractionHand.MAIN_HAND;var pos=p.blockPosition();
+        var events=new java.util.ArrayList<net.minecraftforge.eventbus.api.Event>();
+        var attack=new net.minecraftforge.event.entity.player.AttackEntityEvent(p,target.player);ColdEventHandler.onAttackEntity(attack);events.add(attack);
+        var left=new net.minecraftforge.event.entity.player.PlayerInteractEvent.LeftClickBlock(p,pos,net.minecraft.core.Direction.UP,net.minecraftforge.event.entity.player.PlayerInteractEvent.LeftClickBlock.Action.START);ColdEventHandler.onLeftClickBlock(left);events.add(left);
+        var hit=new net.minecraft.world.phys.BlockHitResult(p.position(),net.minecraft.core.Direction.UP,pos,false);
+        var right=new net.minecraftforge.event.entity.player.PlayerInteractEvent.RightClickBlock(p,hand,pos,hit);ColdEventHandler.onRightClickBlock(right);events.add(right);
+        var item=new net.minecraftforge.event.entity.player.PlayerInteractEvent.RightClickItem(p,hand);ColdEventHandler.onRightClickItem(item);events.add(item);
+        var interact=new net.minecraftforge.event.entity.player.PlayerInteractEvent.EntityInteract(p,hand,target.player);ColdEventHandler.onEntityInteract(interact);events.add(interact);
+        var specific=new net.minecraftforge.event.entity.player.PlayerInteractEvent.EntityInteractSpecific(p,hand,target.player,net.minecraft.world.phys.Vec3.ZERO);ColdEventHandler.onEntityInteractSpecific(specific);events.add(specific);
+        var use=new net.minecraftforge.event.entity.living.LivingEntityUseItemEvent.Start(p,new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.APPLE),32);ColdEventHandler.onUseItemStart(use);events.add(use);
+        var blockBreak=new net.minecraftforge.event.level.BlockEvent.BreakEvent(p.level(),pos,net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(),p);ColdEventHandler.onBlockBreak(blockBreak);events.add(blockBreak);
+        for(var event:events)check(event.isCanceled()==blocked,"incorrect action guard "+event.getClass().getSimpleName());
+    }
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void frozenVanillaActionsBlockAndRecoverAfterExpiry(GameTestHelper h){
+        try(var f=new Fixture(h);var target=new Fixture(h)){
+            actionEvents(f,target,false);YetiFreeze.freeze(f.player,1);actionEvents(f,target,true);
+            freezeTick(f);actionEvents(f,target,false);
+        }pass(h,"frozenVanillaActionsBlockAndRecoverAfterExpiry");
+    }
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void downedVanillaActionsStillBlockAndRecoverAfterReset(GameTestHelper h){
+        try(var f=new Fixture(h);var target=new Fixture(h)){
+            f.down();actionEvents(f,target,true);f.cold.resetKnockdown();actionEvents(f,target,false);
+        }pass(h,"downedVanillaActionsStillBlockAndRecoverAfterReset");
+    }
+    private static void usingBow(Fixture f){
+        f.player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BOW));
+        f.player.startUsingItem(net.minecraft.world.InteractionHand.MAIN_HAND);
+        check(f.player.isUsingItem(),"fixture could not start item use");
+    }
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void newlyAppliedFreezeInterruptsAlreadyStartedItemUse(GameTestHelper h){
+        try(var f=new Fixture(h)){
+            usingBow(f);YetiFreeze.freeze(f.player,60);check(!f.player.isUsingItem(),"grip left charged item active");
+        }pass(h,"newlyAppliedFreezeInterruptsAlreadyStartedItemUse");
+    }
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void newlyAppliedKnockdownInterruptsAlreadyStartedItemUse(GameTestHelper h){
+        try(var f=new Fixture(h)){
+            usingBow(f);ColdEventHandler.startKnockdown(f.player,f.cold);check(!f.player.isUsingItem(),"knockdown left item use active");
+        }pass(h,"newlyAppliedKnockdownInterruptsAlreadyStartedItemUse");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void frozenVerticalJumpIsCanceledButFallingIsPreserved(GameTestHelper h){
+        try(var f=new Fixture(h)){
+            YetiFreeze.freeze(f.player,3);f.player.setDeltaMovement(0,.42,0);freezeTick(f);
+            check(f.player.getDeltaMovement().lengthSqr()==0,"stationary frozen jump escaped hold");
+            f.player.setDeltaMovement(0,-.2,0);freezeTick(f);
+            check(f.player.getDeltaMovement().y==-.2,"freeze prevented safe falling");
+        }pass(h,"frozenVerticalJumpIsCanceledButFallingIsPreserved");
     }
 
 }

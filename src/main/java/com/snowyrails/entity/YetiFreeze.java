@@ -41,6 +41,7 @@ public final class YetiFreeze {
         if(!player.isAlive()||player.isRemoved())return;
         int clamped = Math.max(getRemainingTicks(player),Math.max(1, Math.min(ticks, 10 * 20)));
         FROZEN.put(player.getUUID(), clamped);
+        player.stopUsingItem();
         player.setTicksFrozen(Math.max(player.getTicksFrozen(), clamped));
         // A real effect (icon + timer) so the client can show what is happening.
         // Replace only our mirror: vanilla effect merging can retain an orphaned longer/infinite duration.
@@ -97,7 +98,7 @@ public final class YetiFreeze {
             }
             // Hold position without teleporting: cancel horizontal drift, allow a short fall only.
             Vec3 motion = player.getDeltaMovement();
-            if (motion.x != 0.0 || motion.z != 0.0) {
+            if (motion.x != 0.0 || motion.z != 0.0 || motion.y > 0.0) {
                 player.setDeltaMovement(0.0, Math.min(motion.y, 0.0), 0.0);
                 player.hurtMarked = true;
             }

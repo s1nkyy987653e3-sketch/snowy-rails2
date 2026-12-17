@@ -393,6 +393,7 @@ public final class ColdEventHandler {
         data.resetRevive();
 
         player.stopRiding();
+        player.stopUsingItem();
         player.setSprinting(false);
         player.setDeltaMovement(0.0, Math.min(0.0, player.getDeltaMovement().y), 0.0);
         player.setForcedPose(Pose.SWIMMING);
@@ -545,39 +546,39 @@ public final class ColdEventHandler {
         return rescuer;
     }
 
-    // Block actions while knocked down, and prevent accidental item use while clicking a downed teammate.
+    // Block actions while incapacitated, and prevent accidental item use while clicking a downed teammate.
 
     @SubscribeEvent
     public static void onAttackEntity(AttackEntityEvent event) {
-        if (isPlayerKnockedDown(event.getEntity())) {
+        if (PlayerActionState.isIncapacitated(event.getEntity())) {
             event.setCanceled(true);
         }
     }
 
     @SubscribeEvent
     public static void onLeftClickBlock(PlayerInteractEvent.LeftClickBlock event) {
-        if (isPlayerKnockedDown(event.getEntity())) {
+        if (PlayerActionState.isIncapacitated(event.getEntity())) {
             event.setCanceled(true);
         }
     }
 
     @SubscribeEvent
     public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
-        if (isPlayerKnockedDown(event.getEntity())) {
+        if (PlayerActionState.isIncapacitated(event.getEntity())) {
             event.setCanceled(true);
         }
     }
 
     @SubscribeEvent
     public static void onRightClickItem(PlayerInteractEvent.RightClickItem event) {
-        if (isPlayerKnockedDown(event.getEntity())) {
+        if (PlayerActionState.isIncapacitated(event.getEntity())) {
             event.setCanceled(true);
         }
     }
 
     @SubscribeEvent
     public static void onEntityInteract(PlayerInteractEvent.EntityInteract event) {
-        if (isPlayerKnockedDown(event.getEntity())) {
+        if (PlayerActionState.isIncapacitated(event.getEntity())) {
             event.setCanceled(true);
             return;
         }
@@ -588,7 +589,7 @@ public final class ColdEventHandler {
 
     @SubscribeEvent
     public static void onEntityInteractSpecific(PlayerInteractEvent.EntityInteractSpecific event) {
-        if (isPlayerKnockedDown(event.getEntity())) {
+        if (PlayerActionState.isIncapacitated(event.getEntity())) {
             event.setCanceled(true);
             return;
         }
@@ -599,14 +600,14 @@ public final class ColdEventHandler {
 
     @SubscribeEvent
     public static void onUseItemStart(LivingEntityUseItemEvent.Start event) {
-        if (event.getEntity() instanceof Player player && isPlayerKnockedDown(player)) {
+        if (event.getEntity() instanceof Player player && PlayerActionState.isIncapacitated(player)) {
             event.setCanceled(true);
         }
     }
 
     @SubscribeEvent
     public static void onBlockBreak(BlockEvent.BreakEvent event) {
-        if (isPlayerKnockedDown(event.getPlayer())) {
+        if (PlayerActionState.isIncapacitated(event.getPlayer())) {
             event.setCanceled(true);
         }
     }
