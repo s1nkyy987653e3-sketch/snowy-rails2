@@ -287,4 +287,25 @@ public class FallbackDriveGameTests {
         }
         pass(helper,"actualTickParksFailedFallbackAndClearsPublishedTarget");
     }
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void actualTickResumesOnlyAfterBridgeAndShipBothRecover(GameTestHelper helper){
+        try(var fixture=new TickFixture(helper,1000000);var access=new MissingShipBridgeTestAccess();var physics=new PhysicsBridgeTestAccess()){
+            var ship=ship();var core=new Core6();access.ships.ship=ship;access.core(core);
+            var available=ValkyrienSkiesBridge.class.getDeclaredField("available");available.setAccessible(true);
+            String dimension=MissingShipBridgeTestAccess.dimension(fixture.level);
+            ValkyrienSkiesBridge.updatePhysTarget(fixture.level,7,true,10,20,7);
+            available.setBoolean(null,false);fixture.tick();
+            check(fixture.data.getCurrentSpeed()==0&&fixture.data.getCoalTicks()==5000&&core.moves==0,"missing bridge tick moved or burned");
+            check(physics.state.target(dimension)==null,"missing bridge tick did not revoke previous target");
+            available.setBoolean(null,true);access.ships.ship=null;fixture.tick();
+            check(fixture.data.getCurrentSpeed()==0&&fixture.data.getCoalTicks()==5000&&core.moves==0,"bridge alone resumed without resolved ship");
+            access.ships.ship=ship;fixture.tick();
+            check(core.moves==1&&fixture.data.getCurrentSpeed()>0&&fixture.data.getCurrentSpeed()<=TrainConstants.ACCEL_PER_TICK+1e-8,"recovered ship inherited old speed instead of accelerating from rest");
+            near(fixture.data.getLastShipWorldZ(),ship.transform.position.z);
+            check(fixture.data.getLastShipWorldZ()>100&&fixture.data.getCoalTicks()==4999,"recovery failed to resume acknowledged progress and normal fuel burn");
+            check(fixture.data.getThrottleLevel()==2&&!fixture.data.isBrakeEngaged()&&fixture.data.getShipId()==7,"recovery lost saved identity/driver settings");
+        }catch(ReflectiveOperationException e){throw new IllegalStateException(e);}
+        pass(helper,"actualTickResumesOnlyAfterBridgeAndShipBothRecover");
+    }
+
 }
