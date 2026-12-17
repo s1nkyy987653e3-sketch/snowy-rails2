@@ -9,8 +9,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
@@ -40,10 +38,13 @@ public final class YetiFreeze {
 
     /** Applies or refreshes the freeze. Safe to call from both the projectile and the boss. */
     public static void freeze(ServerPlayer player, int ticks) {
-        int clamped = Math.max(1, Math.min(ticks, 10 * 20));
+        if(!player.isAlive()||player.isRemoved())return;
+        int clamped = Math.max(getRemainingTicks(player),Math.max(1, Math.min(ticks, 10 * 20)));
         FROZEN.put(player.getUUID(), clamped);
         player.setTicksFrozen(Math.max(player.getTicksFrozen(), clamped));
         // A real effect (icon + timer) so the client can show what is happening.
+        // Replace only our mirror: vanilla effect merging can retain an orphaned longer/infinite duration.
+        player.removeEffect(com.snowyrails.registry.ModEffects.YETI_FREEZE.get());
         player.addEffect(com.snowyrails.cold.YetiFreezeMobEffect.instance(clamped));
         if (player.level() instanceof ServerLevel level) {
             level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.ICE.defaultBlockState()),
@@ -105,7 +106,8 @@ public final class YetiFreeze {
             }
             player.setTicksFrozen(Math.max(player.getTicksFrozen(), left));
             if (player.tickCount % 4 == 0) {
-                player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 10, 6, false, false, false));
+                // The dedicated freeze effect owns the movement modifier. Do not overwrite
+                // another source's Slowness or leave a second penalty after the grip expires.
                 if (player.level() instanceof ServerLevel level) {
                     level.sendParticles(ParticleTypes.SNOWFLAKE,
                             player.getX(), player.getY() + 1.0, player.getZ(), 2, 0.35, 0.6, 0.35, 0.005);
@@ -134,15 +136,27 @@ public final class YetiFreeze {
 
         @SubscribeEvent
         public static void onClone(PlayerEvent.Clone event) {
-            Integer left = FROZEN.remove(event.getOriginal().getUUID());
-            if (left != null && left > 0 && !event.isWasDeath() && event.getEntity() instanceof ServerPlayer player) {
-                FROZEN.put(player.getUUID(), left);
+            int left=event.getOriginal() instanceof ServerPlayer original?getRemainingTicks(original):0;
+            if(event.getOriginal() instanceof ServerPlayer original)clear(original);
+            if(event.getEntity() instanceof ServerPlayer player){
+                clear(player);
+                if(left>0&&!event.isWasDeath()){
+                    FROZEN.put(player.getUUID(),left);
+                    player.setTicksFrozen(Math.max(player.getTicksFrozen(),left));
+                    player.addEffect(com.snowyrails.cold.YetiFreezeMobEffect.instance(left));
+                }
             }
         }
 
         @SubscribeEvent
         public static void onServerStopped(net.minecraftforge.event.server.ServerStoppedEvent event) {
             FROZEN.clear();
+        }
+
+        /** The grip is volatile; a saved potion mirror must not lock a reconnecting player. */
+        @SubscribeEvent
+        public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
+            if(event.getEntity() instanceof ServerPlayer player)clear(player);
         }
 
         @SubscribeEvent

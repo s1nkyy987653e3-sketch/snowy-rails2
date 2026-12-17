@@ -93,11 +93,7 @@ public final class ColdEventHandler {
             }
 
             data.setNeedsWarmthRecheck(true);
-            if (data.isKnockedDown()) {
-                player.setForcedPose(Pose.SWIMMING);
-            } else {
-                player.setForcedPose(null);
-            }
+            reanchorAfterTravel(player,data);
             syncPlayerToAll(player, data);
         });
     }
@@ -136,6 +132,7 @@ public final class ColdEventHandler {
                 data.setInitialized(true);
             }
             data.setNeedsWarmthRecheck(true);
+            reanchorAfterTravel(player,data);
             syncPlayerToAll(player, data);
         });
     }
@@ -147,8 +144,17 @@ public final class ColdEventHandler {
         }
         player.getCapability(PlayerColdProvider.PLAYER_COLD).ifPresent(data -> {
             data.setNeedsWarmthRecheck(true);
+            reanchorAfterTravel(player,data);
             syncPlayerToAll(player, data);
         });
+    }
+
+    /** A saved/old-dimension anchor is not a teleport destination after server-managed travel. */
+    private static void reanchorAfterTravel(ServerPlayer player,PlayerColdData data){
+        data.resetRevive();
+        data.setCozyReason(CozyReason.NONE);
+        if(data.isKnockedDown())data.setDownPosition(player.getX(),player.getZ());
+        player.setForcedPose(data.isKnockedDown()?Pose.SWIMMING:null);
     }
 
     @SubscribeEvent
