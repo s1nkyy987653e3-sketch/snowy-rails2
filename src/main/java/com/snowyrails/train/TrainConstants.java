@@ -18,6 +18,7 @@ public final class TrainConstants {
     };
 
     public static final double MAX_FORWARD_SPEED = 14.0;
+    public static final double MAX_REVERSE_SPEED = 4.0;
     public static final double ACCEL_PER_TICK = 0.08;       // 1.6 m/s^2
     public static final double COAST_DECEL_PER_TICK = 0.04; // 0.8 m/s^2
     public static final double BRAKE_DECEL_PER_TICK = 0.22; // 4.4 m/s^2

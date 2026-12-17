@@ -129,6 +129,8 @@ public final class ModCommands {
                                             int originX = player.getBlockX() + 7;
                                             int bedY = player.getBlockY() - 1;
                                             int originZ = player.getBlockZ();
+                                            try { TrainBuilder.validateRemoval(level,TrainSavedData.get(level)); }
+                                            catch(IllegalStateException invalid){ctx.getSource().sendFailure(Component.literal(invalid.getMessage()));return 0;}
                                             TrainBuilder.SpawnResult res = TrainBuilder.spawnTrain(level, originX, bedY, originZ);
                                             if (res.assembledWithVS()) {
                                                 ctx.getSource().sendSuccess(
@@ -167,6 +169,8 @@ public final class ModCommands {
                                                 ctx.getSource().sendFailure(Component.translatable("message.snowyrails.train.not_spawned"));
                                                 return 0;
                                             }
+                                            try { TrainBuilder.validateRemoval(overworld,data); }
+                                            catch(IllegalStateException invalid){ctx.getSource().sendFailure(Component.literal(invalid.getMessage()));return 0;}
                                             TrainBuilder.removeExistingTrain(overworld);
                                             ctx.getSource().sendSuccess(
                                                     () -> Component.translatable("message.snowyrails.train.removed")

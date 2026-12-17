@@ -5,7 +5,7 @@ for token in ['this.lootTable = null','this.lootTableSeed = 0L','new CompoundTag
  assert token in s,token
 assert s.index('this.lootTable = null')<s.index('!this.tryLoadLootTable(tag)')
 train=(r/'train/TrainSavedData.java').read_text()
-for token in ['Double.isFinite(data.currentSpeed)','Double.isFinite(data.lastShipWorldZ)','if(!hasTrain||isEngineRunning())return 0','Long.MAX_VALUE-1200L','if(!Double.isFinite(x)||!Double.isFinite(y)||!Double.isFinite(z))return;']:assert token in train,token
+for token in ['TrainMotion.validSpeed(data.currentSpeed)','Double.isFinite(data.lastShipWorldZ)','if(!hasTrain||isEngineRunning())return 0','Long.MAX_VALUE-1200L','if(!Double.isFinite(x)||!Double.isFinite(y)||!Double.isFinite(z))return;']:assert token in train,token
 route=(r/'world/RouteSavedData.java').read_text()
 assert 'num>=1&&num<=4 ? 1<<num : 0' in route and 'num>=1&&num<=3 ? 1<<num : 0' in route
 for field,mask in [('StationsBuilt',31),('StationsAnnounced',31),('GatesBuilt',15),('GatesOpen',15),('BeaconCheckedStations',31)]:assert f'tag.getInt("{field}") & {mask}' in route
@@ -13,3 +13,10 @@ reserve=(r/'world/StationClothingReserve.java').read_text();assert 'PlayerAction
 flow=Path('.github/workflows/build.yml').read_text()
 for token in ['python3 tools/verify-release.py','${JAR_PATH}.sha256','${JAR_PATH}.build.json','storageReloadReplacesLootSourceWithoutLosingNamedItems','routeMasksNormalizeWithoutResettingClaimsOrFinale']:assert token in flow,token
 print('Save batch: no stale loot source; protected storage cannot accept lost hopper cargo; finite train/save/HUD state, cold reserve guard, bounded milestone bits and exact release identity/sidecars')
+
+builder=(r/'train/TrainBuilder.java').read_text()
+assert builder.index('validateRemoval(level,data);')<builder.index('for (net.minecraft.server.level.ServerPlayer sp : level.players())')
+for token in ['(long)data.getShipMaxX()','width<=32','height<=32','length<=128','if(!ValkyrienSkiesBridge.isAvailable())throw']:
+ assert token in builder,token
+assert 'TrainMotion.validSpeed(currentSpeed)?currentSpeed:0.0' in train
+print('Save safety: finite bounded controller speed; invalid save parks controls; static removal validates volume/world/origin before side effects')

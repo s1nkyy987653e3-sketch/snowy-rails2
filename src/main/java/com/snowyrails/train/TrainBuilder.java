@@ -70,11 +70,37 @@ public final class TrainBuilder {
     public record SpawnResult(boolean assembledWithVS, long shipId, BlockPos cabWorldPos) {
     }
 
+    /** Refuse corrupt static removal metadata rather than guessing geometry or traversing an unbounded volume. */
+    public static void validateRemoval(ServerLevel level,TrainSavedData data){
+        if(!data.hasTrain())return;
+        // A saved VS ship must not be mistaken for static world blocks when the optional bridge is absent.
+        if(data.isVsAssembled()){
+            if(!ValkyrienSkiesBridge.isAvailable())throw new IllegalStateException("Cannot remove a VS train while its bridge is unavailable; restore dependencies and back up the world.");
+            return;
+        }
+        long width=(long)data.getShipMaxX()-data.getShipMinX()+1;
+        long height=(long)data.getShipMaxY()-data.getShipMinY()+1;
+        long length=(long)data.getShipMaxZ()-data.getShipMinZ()+1;
+        boolean safe=width>0&&width<=32&&height>0&&height<=32&&length>0&&length<=128
+                &&data.getShipMinX()>=-30000000&&data.getShipMaxX()<30000000
+                &&data.getShipMinZ()>=-30000000&&data.getShipMaxZ()<30000000
+                &&data.getShipMinY()>=level.getMinBuildHeight()&&data.getShipMaxY()<level.getMaxBuildHeight()
+                &&Math.abs((long)data.getShipMinX()-data.getShipOriginX())<=32
+                &&Math.abs((long)data.getShipMaxX()-data.getShipOriginX())<=32
+                &&Math.abs((long)data.getShipMinY()-data.getShipOriginY())<=32
+                &&Math.abs((long)data.getShipMaxY()-data.getShipOriginY())<=32
+                &&Math.abs((long)data.getShipMinZ()-data.getShipOriginZ())<=128
+                &&Math.abs((long)data.getShipMaxZ()-data.getShipOriginZ())<=128;
+        if(!safe)throw new IllegalStateException("Unsafe saved static-train bounds; removal cancelled without changing the world. Back up and inspect the train save.");
+    }
+
     public static void removeExistingTrain(ServerLevel level) {
         TrainSavedData data = TrainSavedData.get(level);
         if (!data.hasTrain()) {
             return;
         }
+
+        validateRemoval(level,data); // Preflight before dismount, media cleanup, block edits or saved-state changes.
 
         // Cleanly dismount any players seated on this train and clear VS2 drag info BEFORE deleting the ship
         for (net.minecraft.server.level.ServerPlayer sp : level.players()) {

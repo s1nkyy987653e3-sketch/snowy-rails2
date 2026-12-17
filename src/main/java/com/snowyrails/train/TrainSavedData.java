@@ -96,7 +96,9 @@ public class TrainSavedData extends SavedData {
         data.heatUntil=Math.max(0L,tag.getLong("TrainHeatUntil"));
         data.tvRetrofitVersion = Math.max(0,tag.getInt("TvRetrofitVersion"));
         // Reject non-finite legacy/corrupt telemetry before it can reach physics or track streaming.
-        if(!Double.isFinite(data.currentSpeed))data.currentSpeed=0.0;
+        if(!TrainMotion.validSpeed(data.currentSpeed)){
+            data.currentSpeed=0.0;data.throttleLevel=0;data.brakeEngaged=true;data.setDirty();
+        }
         if(!Double.isFinite(data.railCenterX))data.railCenterX=data.trackOriginX+0.5;
         if(!Double.isFinite(data.railCenterY))data.railCenterY=data.trackBedY+2.5;
         if(!Double.isFinite(data.lastShipWorldZ))data.lastShipWorldZ=data.trackMinZ;
@@ -252,7 +254,7 @@ public class TrainSavedData extends SavedData {
 
     public double getCurrentSpeed() { return currentSpeed; }
     public void setCurrentSpeed(double currentSpeed) {
-        this.currentSpeed = Double.isFinite(currentSpeed)?currentSpeed:0.0;
+        this.currentSpeed = TrainMotion.validSpeed(currentSpeed)?currentSpeed:0.0;
         setDirty();
     }
 

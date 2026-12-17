@@ -3,8 +3,11 @@ package com.snowyrails.train;
 /** Actual server controller's longitudinal integration; no VS2/world simulation. */
 public final class TrainMotion {
     private TrainMotion() {}
+    public static boolean validSpeed(double speed){
+        return Double.isFinite(speed)&&speed>=-TrainConstants.MAX_REVERSE_SPEED&&speed<=TrainConstants.MAX_FORWARD_SPEED;
+    }
     public static double step(double previous,double target,boolean brake,boolean driveAvailable) {
-        if(!driveAvailable||!Double.isFinite(previous)||!Double.isFinite(target))return 0;
+        if(!driveAvailable||!validSpeed(previous)||!validSpeed(target))return 0;
         double result;
         if(brake)result=moveToward(previous,0,TrainConstants.BRAKE_DECEL_PER_TICK);
         else if(Math.abs(target)>.01&&Math.signum(target)==Math.signum(previous==0?target:previous))

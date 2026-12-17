@@ -290,6 +290,11 @@ jobs:
                       villageForestFeaturePreservesOccupiedBlocks builtVillageIsNotReplaced \
                       stationThreeCityIsWalkableAndOneSided stationThreeRoadModelsRotateAndKeepLegacy \
                       stationThreeRoadRetrofitPreservesEdits stationThreeLampRetrofitPreservesEdits \
+                      impossibleSavedSpeedParksControlsWithoutResettingTrainOrRoute \
+                      legalSpeedRoundtripAndMotionRemainWithinProductionLimits \
+                      corruptStaticRemovalRefusesBeforeBlockOrSaveMutation \
+                      staticRemovalPreflightRejectsInvertedRemoteAndOutOfWorldBounds \
+                      validSmallStaticTrainRemovalStillCompletes \
                       engineShutdownRetiresUnloadedMediaWithoutLoadingOrStoppingOutside \
                       engineOffReloadSyncRepairsStalePlaybackAndIsIdempotent \
                       fuelEmptyPowerSyncRetiresPlaybackBeforeEngineFlagNormalization \
