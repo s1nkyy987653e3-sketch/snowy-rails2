@@ -33,3 +33,9 @@ removal=builder[builder.index('public static void removeExistingTrain'):builder.
 assert 'layTrackSegment(' not in removal
 assert 'repairLoadedRails(' in removal and 'instanceof net.minecraft.world.level.block.BaseRailBlock' in removal
 print('Static removal: preserve existing rail type/state; loaded-only rail gap repair, no full trackbed/shoulder/decoration builder')
+
+assert 'seat.belongsToTrain(data)' in builder
+seat=(r/'entity/TrainSeatEntity.java').read_text()
+assert 'public boolean belongsToTrain(TrainSavedData train)' in seat
+assert 'if(train.isVsAssembled())return shipId==train.getShipId()' in seat
+print('Removal passenger scope: VS identity or static saved seat anchor; unrelated world chairs are not dismounted')

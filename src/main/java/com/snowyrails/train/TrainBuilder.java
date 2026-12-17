@@ -118,7 +118,7 @@ public final class TrainBuilder {
         // Cleanly dismount any players seated on this train and clear VS2 drag info BEFORE deleting the ship
         for (net.minecraft.server.level.ServerPlayer sp : level.players()) {
             if (sp.getVehicle() instanceof TrainSeatEntity seat) {
-                if (seat.getBoundShipId() == data.getShipId() || !data.isVsAssembled()) {
+                if (seat.belongsToTrain(data)) {
                     double wx = sp.getX();
                     double wy = sp.getY() + 0.2;
                     double wz = sp.getZ();

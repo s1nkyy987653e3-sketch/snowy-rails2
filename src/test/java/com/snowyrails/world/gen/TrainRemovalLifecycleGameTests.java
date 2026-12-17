@@ -44,6 +44,37 @@ public class TrainRemovalLifecycleGameTests {
         @Override public void close(){if(!cat.isRemoved())cat.discard();level.getDataStorage().set("snowyrails_train",old);}
     }
     @GameTest(template="empty",timeoutTicks=100)
+    public static void staticRemovalDismountsOnlyOwnedSeatAndPreservesOutsideSitter(GameTestHelper helper){
+        var level=helper.getLevel();var origin=helper.absolutePos(new BlockPos(3,3,3));var outside=origin.offset(8,0,0);
+        var old=TrainSavedData.get(level);var insideState=level.getBlockState(origin);var outsideState=level.getBlockState(outside);
+        var train=new TrainSavedData();train.setHasTrain(true);train.setShipOrigin(origin.getX(),origin.getY(),origin.getZ());
+        train.setShipBounds(origin.getX(),origin.getY(),origin.getZ(),origin.getX(),origin.getY(),origin.getZ());train.setTrackBounds(origin.getX(),origin.getY()-1,origin.getZ(),origin.getZ());
+        var first=new net.minecraftforge.common.util.FakePlayer(level,new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"sr_owned_seat"));
+        var second=new net.minecraftforge.common.util.FakePlayer(level,new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"sr_outside_seat"));
+        com.snowyrails.entity.TrainSeatEntity insideSeat=null,outsideSeat=null;
+        level.getDataStorage().set("snowyrails_train",train);
+        try{
+            level.setBlock(origin,com.snowyrails.registry.ModBlocks.TRAIN_CHAIR.get().defaultBlockState(),18);
+            level.setBlock(outside,com.snowyrails.registry.ModBlocks.TRAIN_CHAIR.get().defaultBlockState(),18);
+            first.setPos(origin.getX()+.5,origin.getY(),origin.getZ()+.5);second.setPos(outside.getX()+.5,outside.getY(),outside.getZ()+.5);
+            level.addNewPlayer(first);level.addNewPlayer(second);
+            com.snowyrails.entity.TrainSeatEntity.trySit(level,origin,net.minecraft.core.Direction.NORTH,first,.24,.04);
+            com.snowyrails.entity.TrainSeatEntity.trySit(level,outside,net.minecraft.core.Direction.NORTH,second,.24,.04);
+            check(first.getVehicle() instanceof com.snowyrails.entity.TrainSeatEntity&&second.getVehicle() instanceof com.snowyrails.entity.TrainSeatEntity,"fixture sit failed");
+            insideSeat=(com.snowyrails.entity.TrainSeatEntity)first.getVehicle();outsideSeat=(com.snowyrails.entity.TrainSeatEntity)second.getVehicle();
+            check(insideSeat.belongsToTrain(train)&&!outsideSeat.belongsToTrain(train),"seat ownership incorrect");
+            TrainBuilder.removeExistingTrain(level);
+            check(!first.isPassenger()&&insideSeat.isRemoved(),"owned train passenger not dismounted");
+            check(second.getVehicle()==outsideSeat&&!outsideSeat.isRemoved()&&level.getBlockState(outside).is(com.snowyrails.registry.ModBlocks.TRAIN_CHAIR.get()),"unrelated chair passenger was dismounted/deleted");
+        }finally{
+            first.stopRiding();second.stopRiding();if(insideSeat!=null)insideSeat.discard();if(outsideSeat!=null)outsideSeat.discard();
+            level.removePlayerImmediately(first,net.minecraft.world.entity.Entity.RemovalReason.DISCARDED);level.removePlayerImmediately(second,net.minecraft.world.entity.Entity.RemovalReason.DISCARDED);
+            level.setBlock(origin,insideState,18);level.setBlock(outside,outsideState,18);level.getDataStorage().set("snowyrails_train",old);
+        }
+        pass(helper,"staticRemovalDismountsOnlyOwnedSeatAndPreservesOutsideSitter");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
     public static void staticRemovalPreservesExistingRailStateAndDoesNotRebuildSurroundings(GameTestHelper helper){
         var level=helper.getLevel();var origin=helper.absolutePos(new BlockPos(3,3,3));var old=TrainSavedData.get(level);
         var train=new TrainSavedData();train.setHasTrain(true);train.setShipOrigin(origin.getX(),origin.getY(),origin.getZ());

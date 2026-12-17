@@ -57,6 +57,15 @@ public class TrainSeatEntity extends Entity {
         return shipId;
     }
 
+    /** Removal ownership uses the saved anchor, never a seated player's current world-space position. */
+    public boolean belongsToTrain(TrainSavedData train){
+        if(!train.hasTrain())return false;
+        if(train.isVsAssembled())return shipId==train.getShipId();
+        return shipId<0&&anchorPos.getX()>=train.getShipMinX()&&anchorPos.getX()<=train.getShipMaxX()
+                &&anchorPos.getY()>=train.getShipMinY()&&anchorPos.getY()<=train.getShipMaxY()
+                &&anchorPos.getZ()>=train.getShipMinZ()&&anchorPos.getZ()<=train.getShipMaxZ();
+    }
+
     public static InteractionResult trySit(ServerLevel level, BlockPos pos, Direction facing, Player player,
                                            double yOffset, double forwardNudge) {
         if (player.isShiftKeyDown() || player.isSpectator()) {
