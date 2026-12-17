@@ -28,3 +28,8 @@ assert builder.index('validatePlacement(level,originX,trackBedY,originZ)')<build
 assert builder.index('if(!ValkyrienSkiesBridge.deleteShip(')<builder.index('// Remove sleeping cat entity')
 assert 'Static train footprint is not fully loaded' in builder
 print('Removal lifecycle: acknowledged VS deletion, retained identity/cat on refusal, bounded loaded static footprint, placement preflight before previous-train deletion')
+
+removal=builder[builder.index('public static void removeExistingTrain'):builder.index('public static void validatePlacement')]
+assert 'layTrackSegment(' not in removal
+assert 'repairLoadedRails(' in removal and 'instanceof net.minecraft.world.level.block.BaseRailBlock' in removal
+print('Static removal: preserve existing rail type/state; loaded-only rail gap repair, no full trackbed/shoulder/decoration builder')

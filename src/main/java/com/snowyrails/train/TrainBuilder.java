@@ -155,12 +155,16 @@ public final class TrainBuilder {
                     for (int z = data.getShipMinZ(); z <= data.getShipMaxZ(); z++) {
                         BlockPos pos = new BlockPos(x, y, z);
                         if (level.isLoaded(pos)) {
+                            // Rails are infrastructure, not train cargo/blueprint; preserve custom shape/type/state.
+                            if(y==data.getTrackBedY()+1&&(x==data.getTrackOriginX()-2||x==data.getTrackOriginX()+2)
+                                    &&level.getBlockState(pos).getBlock() instanceof net.minecraft.world.level.block.BaseRailBlock)continue;
                             level.setBlock(pos, Blocks.AIR.defaultBlockState(), PLACE_FLAGS);
                         }
                     }
                 }
             }
-            layTrackSegment(level, data.getTrackOriginX(), data.getTrackBedY(), data.getShipMinZ(), data.getShipMaxZ(), false);
+            // No world-generation/decorating pass on removal: only heal empty authored rail cells in loaded chunks.
+            repairLoadedRails(level,data.getTrackOriginX(),data.getTrackBedY(),data.getShipMinZ(),data.getShipMaxZ());
         }
 
         // Remove sleeping cat entity

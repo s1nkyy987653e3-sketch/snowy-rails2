@@ -44,6 +44,32 @@ public class TrainRemovalLifecycleGameTests {
         @Override public void close(){if(!cat.isRemoved())cat.discard();level.getDataStorage().set("snowyrails_train",old);}
     }
     @GameTest(template="empty",timeoutTicks=100)
+    public static void staticRemovalPreservesExistingRailStateAndDoesNotRebuildSurroundings(GameTestHelper helper){
+        var level=helper.getLevel();var origin=helper.absolutePos(new BlockPos(3,3,3));var old=TrainSavedData.get(level);
+        var train=new TrainSavedData();train.setHasTrain(true);train.setShipOrigin(origin.getX(),origin.getY(),origin.getZ());
+        train.setShipBounds(origin.getX()-2,origin.getY(),origin.getZ(),origin.getX()+2,origin.getY(),origin.getZ());
+        train.setTrackBounds(origin.getX(),origin.getY()-1,origin.getZ()-10,origin.getZ()+10);
+        var before=new java.util.HashMap<BlockPos,net.minecraft.world.level.block.state.BlockState>();
+        for(int x=-6;x<=6;x++)for(int y=-2;y<=1;y++)before.put(origin.offset(x,y,0),level.getBlockState(origin.offset(x,y,0)));
+        var custom=origin.offset(-2,0,0);var gap=origin.offset(2,0,0);var outside=origin.offset(4,-1,0);
+        var rail=net.minecraft.world.level.block.Blocks.POWERED_RAIL.defaultBlockState()
+                .setValue(net.minecraft.world.level.block.PoweredRailBlock.SHAPE,net.minecraft.world.level.block.state.properties.RailShape.NORTH_SOUTH)
+                .setValue(net.minecraft.world.level.block.PoweredRailBlock.POWERED,true);
+        try{
+            level.setBlock(custom.below(),net.minecraft.world.level.block.Blocks.COPPER_BLOCK.defaultBlockState(),18);level.setBlock(custom,rail,18);
+            level.setBlock(gap.below(),net.minecraft.world.level.block.Blocks.GRAVEL.defaultBlockState(),18);level.setBlock(gap,net.minecraft.world.level.block.Blocks.IRON_BLOCK.defaultBlockState(),18);
+            level.setBlock(origin,net.minecraft.world.level.block.Blocks.IRON_BLOCK.defaultBlockState(),18);
+            level.setBlock(outside,net.minecraft.world.level.block.Blocks.GOLD_BLOCK.defaultBlockState(),18);
+            level.getDataStorage().set("snowyrails_train",train);TrainBuilder.removeExistingTrain(level);
+            check(!train.hasTrain()&&level.getBlockState(origin).isAir(),"fixture train removal failed");
+            check(level.getBlockState(custom).equals(rail)&&level.getBlockState(custom.below()).is(net.minecraft.world.level.block.Blocks.COPPER_BLOCK),"removal replaced custom rail/state/bed");
+            check(level.getBlockState(gap).is(net.minecraft.world.level.block.Blocks.RAIL),"removed blueprint did not heal authored-bed rail gap");
+            check(level.getBlockState(outside).is(net.minecraft.world.level.block.Blocks.GOLD_BLOCK),"removal rebuilt track shoulders outside blueprint");
+        }finally{for(var entry:before.entrySet())level.setBlock(entry.getKey(),entry.getValue(),18);level.getDataStorage().set("snowyrails_train",old);}
+        pass(helper,"staticRemovalPreservesExistingRailStateAndDoesNotRebuildSurroundings");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
     public static void vsDeleteFailureRetainsTrainAndCatWhileParkingControls(GameTestHelper helper){
         try(var f=new Fixture(helper);var bridge=new MissingShipBridgeTestAccess()){
             var ship=new Ship();bridge.ships.ship=ship;bridge.ships.failDelete=true;
