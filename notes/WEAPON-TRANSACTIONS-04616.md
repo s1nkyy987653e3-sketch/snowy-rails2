@@ -44,3 +44,15 @@ is preserved alongside the new acknowledgement/ownership checks.
 Baseline source 6f676859b4ccf293500635a4ac1df9a0cb74c6e2 / CI50160381074
 succeeded: build, mandatory Forge success markers (347 source GameTests), JAR
 verification and artifact upload passed. Release skipped before version bump.
+
+## Published verification
+
+Final source f879ed9133705384b251ac6ce17416680edf626c / CI50161686092 success:
+build, mandatory Forge success markers (347 source GameTests), JAR verification,
+artifact upload and release publication passed. Superseded push 50161679030 is
+not a test failure. Release: v0.46.16-build.506-f879ed9.
+JAR size: 13,013,773 bytes. SHA-256:
+`30134c4b66910bb3987930e1a650eb1e5638326b0e90d8bed1b85b8b5156e3fa`.
+CI verification annotation matches the published GitHub asset digest. Real-client
+weapon/consumable/VS2 acceptance remains open; no client-shot slot-history token
+was added to the intention-only fire packet.
