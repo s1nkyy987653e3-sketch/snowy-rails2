@@ -299,6 +299,7 @@ public class FallbackDriveGameTests {
             check(physics.state.target(dimension)==null,"missing bridge tick did not revoke previous target");
             available.setBoolean(null,true);access.ships.ship=null;fixture.tick();
             check(fixture.data.getCurrentSpeed()==0&&fixture.data.getCoalTicks()==5000&&core.moves==0,"bridge alone resumed without resolved ship");
+            fixture.tick(); // Keep missing through phase 3; recovery phase 4 consumes one throttle-2 tick.
             access.ships.ship=ship;fixture.tick();
             check(core.moves==1&&fixture.data.getCurrentSpeed()>0&&fixture.data.getCurrentSpeed()<=TrainConstants.ACCEL_PER_TICK+1e-8,"recovered ship inherited old speed instead of accelerating from rest");
             near(fixture.data.getLastShipWorldZ(),ship.transform.position.z);
