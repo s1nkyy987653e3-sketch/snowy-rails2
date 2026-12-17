@@ -32,3 +32,14 @@ CI evidence is recorded after the complete versioned build finishes.
 
 Baseline source 5f55bab: CI 50085817439 success, build/mandatory Forge checks
 (306 source GameTests)/JAR verification succeeded. No release from that run.
+
+## Published verification
+
+Final source ba7cc1f735ca7389ac26d4eddd2629128ca9f8aa; CI 50087501379 success.
+Build, mandatory Forge markers (307 source GameTests), JAR verification, upload
+and publication succeeded. Superseded push run 50087503154 is not a test failure.
+Release v0.46.13-build.492-ba7cc1f contains all preceding save-recovery changes.
+JAR size: 13,010,241 bytes. SHA-256:
+`dfc30b2a6b02ede8f58a376681907b6ec26bcb042383f1153da9108d8a1103c4`.
+CI annotation and GitHub release asset digest agree. Real-client media playback
+and live VS shipyard chunk-unload behaviour remain unverified.

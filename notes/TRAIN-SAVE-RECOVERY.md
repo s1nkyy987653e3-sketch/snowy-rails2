@@ -43,4 +43,4 @@ VS2 physics, sleep/wake, passenger movement, sound/video output or client HUD.
   and artifact upload succeeded. Release publication skipped. The two live-tick
   tests are mandatory success markers, not optional/discovered-only coverage.
 - Local quick-check passed; local Java suites skipped because no JDK is installed.
-- No new version/release yet. Published 0.46.12 is unchanged.
+- Subsequently included in published 0.46.13, CI 50087501379 success (307 source GameTests); see [release evidence](MEDIA-CHUNK-RECOVERY.md). The earlier published 0.46.12 asset is unchanged.
