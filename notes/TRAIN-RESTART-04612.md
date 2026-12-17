@@ -33,3 +33,15 @@ sleep/wake behaviour still require testing with a backup of the user's world.
 Baseline repair commit 26b8c3e: CI 50063582175 succeeded (294 mandatory Forge
 checks, build and artifact verification). A further live-tick expiry/failed-fallback
 regression and rate-limited diagnostics are included in the final build separately.
+
+## Published verification
+
+- Final source: b7ab8ffa81dd13b9513c9736c419be27bc12ea6d.
+- CI 50065725081: success; build, mandatory Forge markers, JAR verification,
+  artifact upload and release publication succeeded. Source contains 295 GameTests.
+- Release: v0.46.12-build.485-b7ab8ff, JAR 13,009,182 bytes.
+- SHA-256: 0de230f715d7abd54b3946a70cb9b4271dc85d979fc3c4ded2a4b8d707c11357;
+  GitHub asset digest matches CI verification annotation and release body.
+- Runs 50064813054 / 50064803506 were superseded/cancelled while isolating
+  synthetic fixture disposal; 50065726492 was superseded by the manual final run.
+- User client restart remains UNVERIFIED; do not close the reported regression yet.
