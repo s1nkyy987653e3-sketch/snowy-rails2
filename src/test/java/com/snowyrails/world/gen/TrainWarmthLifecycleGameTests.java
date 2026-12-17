@@ -126,4 +126,35 @@ public class TrainWarmthLifecycleGameTests {
         check(data.coolingTicks(Long.MAX_VALUE-2000)==1200&&data.coolingTicks(Long.MAX_VALUE)==0,"extreme valid cooling interval overflowed");
         pass(helper,"coolingClockRollbackAndExtremeTimesRemainBounded");
     }
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void coolingSnapshotUsesNamedHeatSourceNotCurrentLocationFallback(GameTestHelper helper){
+        try(var f=new Fixture(helper)){
+            f.train.setEngineOn(false,f.level.getGameTime());var data=new PlayerColdData();
+            data.setCozyReason(CozyReason.TRAIN_COOLING);
+            check(com.snowyrails.network.SyncColdDataS2CPacket.from(f.player,data).mansionHeatTicks()==1200,"train cooling snapshot lost owned timer");
+            f.available(false);
+            check(com.snowyrails.network.SyncColdDataS2CPacket.from(f.player,data).mansionHeatTicks()==0,"unresolved train snapshot borrowed another timer");
+            f.available(true);data.setCozyReason(CozyReason.MANSION_COOLING);
+            int mansion=com.snowyrails.world.StartingMansion.coolingTicks(f.level,f.player.blockPosition());
+            check(com.snowyrails.network.SyncColdDataS2CPacket.from(f.player,data).mansionHeatTicks()==mansion,"mansion reason borrowed current train timer");
+            for(var reason:new CozyReason[]{CozyReason.NONE,CozyReason.TRAIN_AURA,CozyReason.HEAT_SOURCE,CozyReason.INDOORS}){
+                data.setCozyReason(reason);check(com.snowyrails.network.SyncColdDataS2CPacket.from(f.player,data).mansionHeatTicks()==0,"noncooling reason leaked residual timer");
+            }
+        }pass(helper,"coolingSnapshotUsesNamedHeatSourceNotCurrentLocationFallback");
+    }
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void noncoolingSnapshotDoesNotResolveTrainOrMutateCoolingDeadline(GameTestHelper helper){
+        try(var f=new Fixture(helper)){
+            f.train.setEngineOn(false,100);var tag=f.train.save(new CompoundTag());tag.putLong("TrainHeatUntil",Long.MAX_VALUE);
+            var loaded=TrainSavedData.load(tag);f.level.getDataStorage().set("snowyrails_train",loaded);
+            var data=new PlayerColdData();data.setCozyReason(CozyReason.NONE);
+            var packet=com.snowyrails.network.SyncColdDataS2CPacket.from(f.player,data);
+            check(packet.mansionHeatTicks()==0&&f.ship.transform.inverseCalls==0,"noncooling snapshot queried mutable train transform");
+            check(loaded.save(new CompoundTag()).getLong("TrainHeatUntil")==Long.MAX_VALUE,"unrelated cold snapshot mutated train cooling deadline");
+            data.setCozyReason(CozyReason.TRAIN_COOLING);
+            check(com.snowyrails.network.SyncColdDataS2CPacket.from(f.player,data).mansionHeatTicks()==1200,"owned cooling snapshot did not bound corrupt deadline");
+            check(loaded.save(new CompoundTag()).getLong("TrainHeatUntil")==f.level.getGameTime()+1200,"owned deadline repair not persisted");
+        }pass(helper,"noncoolingSnapshotDoesNotResolveTrainOrMutateCoolingDeadline");
+    }
+
 }
