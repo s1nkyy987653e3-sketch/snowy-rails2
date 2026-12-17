@@ -1,0 +1,104 @@
+package com.snowyrails.world.gen;
+
+import com.snowyrails.entity.TrainSeatEntity;
+import com.snowyrails.registry.ModBlocks;
+import com.snowyrails.registry.ModEntities;
+import com.snowyrails.train.TrainSavedData;
+import com.snowyrails.train.vs.*;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
+
+@GameTestHolder("snowyrails")
+@PrefixGameTestTemplate(false)
+public class TrainSeatSafetyGameTests {
+    private static void check(boolean ok,String message){if(!ok)throw new IllegalStateException(message);}
+    private static void pass(GameTestHelper h,String name){h.succeed();System.out.println("SNOWYRAILS_GAME_TEST_PASS "+name);}
+    public static class SeatProbe extends TrainSeatEntity {
+        SeatProbe(net.minecraft.server.level.ServerLevel l){super(ModEntities.TRAIN_SEAT.get(),l);}
+        void anchor(BlockPos pos,long ship,boolean yard,Direction facing,double y,double nudge){
+            var tag=new CompoundTag();tag.putInt("AnchorX",pos.getX());tag.putInt("AnchorY",pos.getY());tag.putInt("AnchorZ",pos.getZ());
+            tag.putLong("ShipId",ship);tag.putBoolean("ShipyardSeat",yard);tag.putString("Facing",facing.getName());tag.putDouble("YOffset",y);tag.putDouble("ForwardNudge",nudge);readAdditionalSaveData(tag);
+        }
+        CompoundTag saved(){var tag=new CompoundTag();addAdditionalSaveData(tag);return tag;}
+    }
+    private static final class Fixture implements AutoCloseable {
+        final net.minecraft.server.level.ServerLevel level;final BlockPos pos;
+        final TrainSavedData old;final net.minecraft.world.level.block.state.BlockState before;
+        final net.minecraftforge.common.util.FakePlayer player;
+        final java.lang.reflect.Field available;final boolean oldAvailable;
+        Fixture(GameTestHelper h){
+            level=h.getLevel();pos=h.absolutePos(new BlockPos(3,3,3));old=TrainSavedData.get(level);before=level.getBlockState(pos);
+            level.getDataStorage().set("snowyrails_train",new TrainSavedData());
+            try{available=ValkyrienSkiesBridge.class.getDeclaredField("available");available.setAccessible(true);oldAvailable=available.getBoolean(null);available.setBoolean(null,false);}
+            catch(ReflectiveOperationException e){throw new IllegalStateException(e);}
+            level.setBlock(pos,ModBlocks.TRAIN_CHAIR.get().defaultBlockState(),18);
+            player=new net.minecraftforge.common.util.FakePlayer(level,new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"sr_seat_safety"));
+            player.setPos(pos.getX()+.5,pos.getY(),pos.getZ()+.5);level.addNewPlayer(player);
+        }
+        void sit(){TrainSeatEntity.trySit(level,pos,Direction.NORTH,player,.24,.04);}
+        public void close(){
+            var vehicle=player.getVehicle();player.stopRiding();if(vehicle instanceof TrainSeatEntity)vehicle.discard();
+            level.removePlayerImmediately(player,net.minecraft.world.entity.Entity.RemovalReason.DISCARDED);
+            level.setBlock(pos,before,18);level.getDataStorage().set("snowyrails_train",old);
+            try{available.setBoolean(null,oldAvailable);}catch(ReflectiveOperationException e){throw new IllegalStateException(e);}
+        }
+    }
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void seatAdmissionRejectsRemoteDeadAndStaleBlock(GameTestHelper helper){
+        try(var f=new Fixture(helper)){
+            f.player.setPos(f.pos.getX()+100,f.pos.getY(),f.pos.getZ());f.sit();check(!f.player.isPassenger(),"remote chair mounted player");
+            f.player.setPos(f.pos.getX()+.5,f.pos.getY(),f.pos.getZ()+.5);
+            f.level.setBlock(f.pos,net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(),18);f.sit();check(!f.player.isPassenger(),"stale chair mounted player");
+            f.level.setBlock(f.pos,ModBlocks.TRAIN_CHAIR.get().defaultBlockState(),18);f.player.setHealth(0);f.sit();check(!f.player.isPassenger(),"dead player mounted chair");
+        }pass(helper,"seatAdmissionRejectsRemoteDeadAndStaleBlock");
+    }
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void seatAdmissionPreservesExistingMountAndUsesLiveFacing(GameTestHelper helper){
+        try(var f=new Fixture(helper)){
+            f.level.setBlock(f.pos,ModBlocks.TRAIN_CHAIR.get().defaultBlockState().setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING,Direction.EAST),18);
+            f.sit();check(f.player.getVehicle() instanceof TrainSeatEntity,"nearby live chair could not mount");
+            var owned=(TrainSeatEntity)f.player.getVehicle();check(f.player.getYRot()==Direction.EAST.toYRot(),"stale caller facing overrode live block");
+            TrainSeatEntity.trySit(f.level,f.pos.offset(1,0,0),Direction.NORTH,f.player,.24,.04);
+            check(f.player.getVehicle()==owned&&!owned.isRemoved(),"second chair request stole existing mount");
+        }pass(helper,"seatAdmissionPreservesExistingMountAndUsesLiveFacing");
+    }
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void corruptSeatOffsetsCannotMountAndReloadRepairsThem(GameTestHelper helper){
+        try(var f=new Fixture(helper)){
+            for(double invalid:new double[]{Double.NaN,Double.POSITIVE_INFINITY,-1,Double.MAX_VALUE}){
+                TrainSeatEntity.trySit(f.level,f.pos,Direction.NORTH,f.player,invalid,.04);check(!f.player.isPassenger(),"invalid seat height mounted player");
+                TrainSeatEntity.trySit(f.level,f.pos,Direction.NORTH,f.player,.24,invalid);check(!f.player.isPassenger(),"invalid seat nudge mounted player");
+                var seat=new SeatProbe(f.level);
+                try{seat.anchor(f.pos,-1,false,Direction.NORTH,invalid,invalid);var tag=seat.saved();check(tag.getDouble("YOffset")==.24&&tag.getDouble("ForwardNudge")==.04,"corrupt offsets survived NBT load");}
+                finally{seat.discard();}
+            }
+        }pass(helper,"corruptSeatOffsetsCannotMountAndReloadRepairsThem");
+    }
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void shipSeatDismountDoesNotReturnRawAnchorOnTransformFailure(GameTestHelper helper){
+        try(var f=new Fixture(helper);var bridge=new MissingShipBridgeTestAccess()){
+            var ship=new InteractionTransformTestAccess.Ship();bridge.ships.ship=ship;
+            var seat=new SeatProbe(f.level);seat.anchor(f.pos,7,false,Direction.NORTH,.24,.04);seat.setPos(1000,180,1000);
+            try{
+                ship.fail=true;check(seat.getDismountLocationForPassenger(f.player).equals(f.player.position()),"failed transform returned raw seat anchor");
+                ship.fail=false;ship.transform.matrix.set(Double.NaN,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1);
+                check(seat.getDismountLocationForPassenger(f.player).equals(f.player.position()),"nonfinite transform produced invalid dismount");
+            }finally{seat.discard();}
+        }pass(helper,"shipSeatDismountDoesNotReturnRawAnchorOnTransformFailure");
+    }
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void seatDismountSearchDoesNotLoadAdjacentChunk(GameTestHelper helper){
+        var level=helper.getLevel();var pos=new BlockPos(23000015,180,23000008);level.getChunk(pos.getX()>>4,pos.getZ()>>4);
+        var adjacent=pos.east();check(!level.isLoaded(adjacent),"fixture adjacent chunk unexpectedly loaded");
+        var player=new net.minecraftforge.common.util.FakePlayer(level,new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"sr_seat_edge"));
+        var seat=new SeatProbe(level);seat.anchor(pos,-1,false,Direction.EAST,.24,.04);seat.setPos(pos.getX()+.5,pos.getY()+.24,pos.getZ()+.5);
+        try{seat.getDismountLocationForPassenger(player);check(!level.isLoaded(adjacent),"dismount search loaded adjacent chunk");}
+        finally{seat.discard();player.discard();}
+        pass(helper,"seatDismountSearchDoesNotLoadAdjacentChunk");
+    }
+}

@@ -283,7 +283,12 @@ jobs:
             echo "::error title=No valid GameTest result::${detail:-No test result found.}"
             exit 1
           fi
-          for test in actualTickResumesOnlyAfterBridgeAndShipBothRecover \
+          for test in seatAdmissionRejectsRemoteDeadAndStaleBlock \
+                      seatAdmissionPreservesExistingMountAndUsesLiveFacing \
+                      corruptSeatOffsetsCannotMountAndReloadRepairsThem \
+                      shipSeatDismountDoesNotReturnRawAnchorOnTransformFailure \
+                      seatDismountSearchDoesNotLoadAdjacentChunk \
+                      actualTickResumesOnlyAfterBridgeAndShipBothRecover \
                       lastCoalTickPowersOffLoadedDevicesAndRestartRestoresThem \
                       missingBridgeEmptyEngineStillPowersOffLoadedDevices \
                       unavailableBridgeCleanupRevokesOwnedPhysicsCommand \
