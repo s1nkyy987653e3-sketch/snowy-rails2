@@ -151,19 +151,17 @@ public class TrainSeatEntity extends Entity {
     }
 
     public static long resolveShipId(ServerLevel level, BlockPos pos) {
-        if (!ValkyrienSkiesBridge.isAvailable()) {
-            return -1L;
-        }
-        long id = ValkyrienSkiesBridge.getShipIdManagingPos(level, pos);
+        // Saved ship ownership still matters when the runtime is absent: do not mount it as a static chair.
+        long id=ValkyrienSkiesBridge.isAvailable()?ValkyrienSkiesBridge.getShipIdManagingPos(level,pos):-1L;
         if (id >= 0L) {
             return id;
         }
         if (level.dimension() == Level.OVERWORLD) {
             TrainSavedData data = TrainSavedData.get(level);
             if (data.isVsAssembled()
-                    && pos.getX() >= data.getShipMinX() - 2 && pos.getX() <= data.getShipMaxX() + 2
-                    && pos.getY() >= data.getShipMinY() - 2 && pos.getY() <= data.getShipMaxY() + 2
-                    && pos.getZ() >= data.getShipMinZ() - 2 && pos.getZ() <= data.getShipMaxZ() + 2) {
+                    && pos.getX() >= (long)data.getShipMinX() - 2 && pos.getX() <= (long)data.getShipMaxX() + 2
+                    && pos.getY() >= (long)data.getShipMinY() - 2 && pos.getY() <= (long)data.getShipMaxY() + 2
+                    && pos.getZ() >= (long)data.getShipMinZ() - 2 && pos.getZ() <= (long)data.getShipMaxZ() + 2) {
                 return data.getShipId();
             }
         }

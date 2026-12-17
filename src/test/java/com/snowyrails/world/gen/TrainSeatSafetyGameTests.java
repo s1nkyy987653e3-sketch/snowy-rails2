@@ -136,4 +136,31 @@ public class TrainSeatSafetyGameTests {
         }pass(helper,"legacySeatTickPreservesLastPositionUntilTransformRecovers");
     }
 
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void missingBridgeCannotMountSavedShipChairAsStatic(GameTestHelper helper){
+        try(var f=new Fixture(helper)){
+            var train=TrainSavedData.get(f.level);train.setHasTrain(true);train.setShipId(7);train.setCoalTicks(4321);
+            train.setShipBounds(f.pos.getX(),f.pos.getY(),f.pos.getZ(),f.pos.getX(),f.pos.getY(),f.pos.getZ());
+            var before=train.save(new CompoundTag());f.sit();
+            check(!f.player.isPassenger()&&before.equals(train.save(new CompoundTag())),"missing bridge mounted saved ship as static or changed save");
+        }pass(helper,"missingBridgeCannotMountSavedShipChairAsStatic");
+    }
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void cancelledSeatJoinOrMountLeavesNoEmptyEntityOrRotation(GameTestHelper helper){
+        try(var f=new Fixture(helper)){
+            var area=net.minecraft.world.phys.AABB.ofSize(net.minecraft.world.phys.Vec3.atCenterOf(f.pos),3,3,3);
+            int before=f.level.getEntitiesOfClass(TrainSeatEntity.class,area).size();f.player.setYRot(37);
+            java.util.function.Consumer<net.minecraftforge.event.entity.EntityJoinLevelEvent> denyJoin=event->{if(event.getEntity() instanceof TrainSeatEntity&&event.getLevel()==f.level)event.setCanceled(true);};
+            net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.LOWEST,denyJoin);
+            try{f.sit();check(!f.player.isPassenger()&&f.player.getYRot()==37,"cancelled seat spawn mounted/rotated player");}
+            finally{net.minecraftforge.common.MinecraftForge.EVENT_BUS.unregister(denyJoin);}
+            java.util.function.Consumer<net.minecraftforge.event.entity.EntityMountEvent> denyMount=event->{if(event.isMounting()&&event.getEntityMounting()==f.player)event.setCanceled(true);};
+            net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.LOWEST,denyMount);
+            try{f.sit();check(!f.player.isPassenger()&&f.player.getYRot()==37,"cancelled mount rotated/mounted player");}
+            finally{net.minecraftforge.common.MinecraftForge.EVENT_BUS.unregister(denyMount);}
+            check(f.level.getEntitiesOfClass(TrainSeatEntity.class,area).size()==before,"cancelled seating left leaked empty seat");
+            f.sit();check(f.player.isPassenger(),"seating failed after veto listener removed");
+        }pass(helper,"cancelledSeatJoinOrMountLeavesNoEmptyEntityOrRotation");
+    }
+
 }
