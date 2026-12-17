@@ -39,6 +39,10 @@ public final class ListenerBridgeTestAccess implements AutoCloseable {
         ValkyrienSkiesBridge.ensurePhysListenerRegistered(level);
         return (Listener)registry.listeners.get(dimension).values().iterator().next();
     }
+    public void availability(boolean value){
+        try{var field=ValkyrienSkiesBridge.class.getDeclaredField("available");field.setAccessible(true);field.setBoolean(null,value);}
+        catch(ReflectiveOperationException e){throw new IllegalStateException(e);}
+    }
     public void unload(ServerLevel level){ValkyrienSkiesBridge.releaseLevel(level);}
     @Override public void close(){
         try{

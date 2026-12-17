@@ -171,7 +171,7 @@ public final class ValkyrienSkiesBridge {
     }
 
     public static boolean isNativePhysTickActive(ServerLevel level,long shipId) {
-        String dimId=available?getDimensionId(level):null;
+        String dimId=getDimensionId(level);
         return dimId!=null&&DRIVE_STATE.active(dimId,shipId,System.nanoTime());
     }
 
@@ -243,14 +243,16 @@ public final class ValkyrienSkiesBridge {
         DRIVE_STATE.publish(dimId,shipId,moving,railX,railY,targetVelZ);
     }
 
+    // Cleanup must remain usable after availability is lost; the cached dimension resolver
+    // can still identify the owned state. getDimensionId fails closed if no resolver exists.
     public static void clearPhysTarget(ServerLevel level) {
-        String dimId=available?getDimensionId(level):null;
+        String dimId=getDimensionId(level);
         if(dimId!=null)DRIVE_STATE.clear(dimId);
     }
 
     /** Level/server disposal must release the old registry, not just stop its current target. */
     public static void releaseLevel(ServerLevel level) {
-        String dimId=available?getDimensionId(level):null;
+        String dimId=getDimensionId(level);
         if(dimId!=null){DRIVE_STATE.clear(dimId);LISTENER_BINDINGS.release(dimId);}
     }
     public static void resetRuntimeState() {

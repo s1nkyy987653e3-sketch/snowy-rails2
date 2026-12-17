@@ -200,4 +200,40 @@ public class TrainDriveLifecycleGameTests {
         finally{level.getDataStorage().set("snowyrails_train",old);TrainManager.resetRuntimeState();}
         pass(helper,"removedTrainTickClearsOldPhysicsCommandBeforeEarlyReturn");
     }
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void unavailableBridgeCleanupRevokesOwnedPhysicsCommand(GameTestHelper helper){
+        try(var physics=new PhysicsBridgeTestAccess();var access=new ListenerBridgeTestAccess()){
+            var level=helper.getLevel();var phys=new NativeDriveGameTests.PhysLevel();var ship=(NativeDriveGameTests.Ship)phys.ship;
+            var listener=access.install(level);String foreign=access.dimension+":foreign";
+            ValkyrienSkiesBridge.updatePhysTarget(level,7,true,10,20,7);listener.physTick(phys);
+            check(ship.forces==1,"fixture did not apply first command");
+            access.state.publish(foreign,8,true,30,40,14);
+            access.availability(false);ValkyrienSkiesBridge.clearPhysTarget(level);
+            check(access.state.target(access.dimension)==null,"unavailable bridge retained owned physics command");
+            check(access.state.target(foreign)!=null,"owned stop erased foreign dimension target");
+            listener.physTick(phys);check(ship.forces==1,"callback applied force after unavailable-bridge cleanup");
+            access.availability(true);ValkyrienSkiesBridge.updatePhysTarget(level,7,true,10,20,7);listener.physTick(phys);
+            check(ship.forces==2,"fresh command failed after bridge recovery");
+        }
+        pass(helper,"unavailableBridgeCleanupRevokesOwnedPhysicsCommand");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void unavailableBridgeUnloadDetachesListenerAndRequiresFreshCommand(GameTestHelper helper){
+        try(var physics=new PhysicsBridgeTestAccess();var access=new ListenerBridgeTestAccess()){
+            var level=helper.getLevel();var phys=new NativeDriveGameTests.PhysLevel();var ship=(NativeDriveGameTests.Ship)phys.ship;
+            var listener=access.install(level);
+            ValkyrienSkiesBridge.updatePhysTarget(level,7,true,10,20,7);listener.physTick(phys);
+            access.availability(false);access.unload(level);
+            check(access.registry.listeners.get(access.dimension).isEmpty()&&access.state.target(access.dimension)==null,"unavailable unload retained registry entry or command");
+            listener.physTick(phys);check(ship.forces==1,"unloaded listener still drove");
+            access.availability(true);var replacement=access.install(level);
+            check(replacement!=listener,"unloaded proxy reused on recovery");
+            replacement.physTick(phys);check(ship.forces==1,"recovered listener inherited stale command");
+            ValkyrienSkiesBridge.updatePhysTarget(level,7,true,10,20,7);replacement.physTick(phys);
+            check(ship.forces==2,"fresh command did not resume after recovered registration");
+        }
+        pass(helper,"unavailableBridgeUnloadDetachesListenerAndRequiresFreshCommand");
+    }
+
 }
