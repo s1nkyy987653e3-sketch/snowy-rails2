@@ -344,4 +344,27 @@ public class FallbackDriveGameTests {
         pass(helper,"nativeRestartSurvivesFailedTeleportUntilAsyncCallback");
     }
 
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void expiredNativeStartupStillParksFailedFallbackInLiveTick(GameTestHelper helper){
+        try(var fixture=new TickFixture(helper,1000000);var access=new MissingShipBridgeTestAccess();var physics=new PhysicsBridgeTestAccess()){
+            var ship=ship();access.ships.ship=ship;var core=new Core6();core.fail=true;access.core(core);
+            String dimension=MissingShipBridgeTestAccess.dimension(fixture.level);
+            var field=ValkyrienSkiesBridge.class.getDeclaredField("LISTENER_BINDINGS");field.setAccessible(true);
+            ((ListenerBindings)field.get(null)).ensure(dimension,new java.util.concurrent.ConcurrentHashMap<>(),-123,Object::new);
+            field=ValkyrienSkiesBridge.class.getDeclaredField("START_WINDOW");field.setAccessible(true);
+            var window=(NativeStartWindow)field.get(null);
+            window.waiting(dimension,7,System.nanoTime()-NativeStartWindow.WAIT_NANOS-1);
+            fixture.tick();
+            check(core.moves==1&&ship.held,"expired start bypassed failed fallback parking");
+            near(fixture.data.getCurrentSpeed(),0);near(fixture.data.getLastShipWorldZ(),100);
+            check(physics.state.target(dimension)==null,"expired failed start retained traction");
+            fixture.tick();
+            check(core.moves==2&&ship.held,"failed drive automatically renewed startup grace");
+            near(fixture.data.getCurrentSpeed(),0);
+            check(fixture.data.getThrottleLevel()==2&&!fixture.data.isBrakeEngaged(),"failure overwrote controls");
+        }catch(ReflectiveOperationException e){throw new IllegalStateException(e);}
+        finally{TrainManager.resetRuntimeState();}
+        pass(helper,"expiredNativeStartupStillParksFailedFallbackInLiveTick");
+    }
+
 }

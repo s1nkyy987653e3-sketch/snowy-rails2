@@ -386,6 +386,7 @@ jobs:
                       nativeFallbackHandoffUsesActualCallbackWithoutDoubleProgress \
                       nativeDriftCorrectionRequiresSuccessfulTeleport \
                       teleportExceptionAfterExternalMutationIsNotRetriedOrAcknowledged \
+                      expiredNativeStartupStillParksFailedFallbackInLiveTick \
                       nativeStartWindowIsBoundedAndStopRearmsIt \
                       nativeRestartSurvivesFailedTeleportUntilAsyncCallback \
                       actualTickParksFailedFallbackAndClearsPublishedTarget \

@@ -50,6 +50,7 @@ public final class TrainManager {
     private static Object stoppedShip;
     private static ServerLevel stoppedLevel;
     private static long stoppedShipId=-1L;
+    private static long lastDriveFailureWarning;
 
     // Gentle, cozy railway power-line dips (brief soft dim from light 15 -> 11, never dark or spooky)
     private static final boolean[][] FLICKER_PATTERNS = {
@@ -74,7 +75,7 @@ public final class TrainManager {
 
     /** Volatile schedules only; never touch TrainSavedData, route milestones or player builds. */
     public static void resetRuntimeState() {
-        tickCounter=0;forgetStoppedShip();
+        tickCounter=0;forgetStoppedShip();lastDriveFailureWarning=0;
         java.util.Arrays.fill(lampCooldown,0);
         java.util.Arrays.fill(lampPatternIdx,0);
         java.util.Arrays.fill(lampStepIdx,0);
@@ -380,6 +381,13 @@ public final class TrainManager {
             boolean moving = Math.abs(speed) > 0.01;
             if (moving) {
                 if(!driveMovingShip(level,data,speed)){
+                    long now=System.nanoTime();
+                    if(lastDriveFailureWarning==0||now-lastDriveFailureWarning>=5_000_000_000L){
+                        lastDriveFailureWarning=now;
+                        SnowyRailsMod.LOGGER.warn("Train drive rejected; parking without changing controls: ship={}, requestedSpeed={}, throttle={}, brake={}, engine={}, nativeActive={}",
+                                data.getShipId(),speed,data.getThrottleLevel(),data.isBrakeEngaged(),data.isEngineRunning(),
+                                ValkyrienSkiesBridge.isNativePhysTickActive(level,data.getShipId()));
+                    }
                     speed=0;
                     syncParkedSpeed(level,data);
                     ValkyrienSkiesBridge.clearPhysTarget(level);
