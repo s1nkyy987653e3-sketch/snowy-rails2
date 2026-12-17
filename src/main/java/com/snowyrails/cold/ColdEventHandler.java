@@ -77,6 +77,7 @@ public final class ColdEventHandler {
         if (!(event.getEntity() instanceof ServerPlayer player)) {
             return;
         }
+        RescueSessions.releaseOwnedBy(player);
         player.getCapability(PlayerColdProvider.PLAYER_COLD).ifPresent(data -> {
             if (!data.hasReceivedStarterGear()) {
                 giveStarterClothing(player);
@@ -119,6 +120,7 @@ public final class ColdEventHandler {
         if (!(event.getEntity() instanceof ServerPlayer player)) {
             return;
         }
+        RescueSessions.releaseOwnedBy(player);
         player.setForcedPose(null);
         if (!event.isEndConquered() && hasEmptyArmorSlots(player)) {
             giveStarterClothing(player);
@@ -142,11 +144,20 @@ public final class ColdEventHandler {
         if (!(event.getEntity() instanceof ServerPlayer player)) {
             return;
         }
+        RescueSessions.releaseOwnedBy(player);
         player.getCapability(PlayerColdProvider.PLAYER_COLD).ifPresent(data -> {
             data.setNeedsWarmthRecheck(true);
             reanchorAfterTravel(player,data);
             syncPlayerToAll(player, data);
         });
+    }
+
+    @SubscribeEvent
+    public static void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event){
+        if(event.getEntity() instanceof ServerPlayer player){
+            RescueSessions.releaseOwnedBy(player);
+            player.getCapability(PlayerColdProvider.PLAYER_COLD).ifPresent(PlayerColdData::resetRevive);
+        }
     }
 
     /** A saved/old-dimension anchor is not a teleport destination after server-managed travel. */
@@ -386,6 +397,7 @@ public final class ColdEventHandler {
     }
 
     public static void startKnockdown(ServerPlayer player, PlayerColdData data) {
+        RescueSessions.releaseOwnedBy(player);
         data.setColdTimerTicks(0);
         data.setKnockedDown(true);
         data.setKnockdownTicksLeft(ColdConstants.KNOCKDOWN_DURATION_TICKS);
@@ -468,15 +480,13 @@ public final class ColdEventHandler {
                         .getHolderOrThrow(ModDamageTypes.FREEZING)
         );
         player.invulnerableTime = 0;
+        // One damage attempt. Totems, invulnerability and Forge cancellation may legitimately
+        // leave the player alive; never bypass that result with setHealth(0) / a second die().
         player.hurt(freezingSource, Float.MAX_VALUE);
-        if (player.isAlive() && !player.isCreative() && !player.isSpectator()) {
-            player.setHealth(0.0F);
-            player.die(freezingSource);
-        }
     }
 
     public static void handleReviveInput(ServerPlayer rescuer, int targetEntityId, boolean holding) {
-        if (!rescuer.isAlive() || rescuer.isRemoved() || rescuer.isSpectator()) {
+        if (rescuer==null || !rescuer.isAlive() || rescuer.isRemoved() || rescuer.isSpectator()) {
             return;
         }
         if (PlayerActionState.isIncapacitated(rescuer)) {

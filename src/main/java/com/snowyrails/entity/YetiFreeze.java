@@ -41,6 +41,7 @@ public final class YetiFreeze {
         if(!player.isAlive()||player.isRemoved())return;
         int clamped = Math.max(getRemainingTicks(player),Math.max(1, Math.min(ticks, 10 * 20)));
         FROZEN.put(player.getUUID(), clamped);
+        com.snowyrails.cold.RescueSessions.releaseOwnedBy(player);
         player.stopUsingItem();
         player.setTicksFrozen(Math.max(player.getTicksFrozen(), clamped));
         // A real effect (icon + timer) so the client can show what is happening.
