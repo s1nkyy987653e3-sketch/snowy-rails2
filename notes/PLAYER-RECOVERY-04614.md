@@ -54,3 +54,13 @@ full remote CI is required. Final versioned evidence is recorded after completio
 Baseline source 7eb64ea9ba4c5e18c7ca61d306d67e570c1c74db: CI50143016271
 succeeded. Build, mandatory Forge markers (325 source GameTests), JAR verification
 and artifact upload succeeded; release skipped. This is before the version bump.
+
+## Published verification
+
+Final source 1a8b1effe03f9272c6c400b144a4b05e7746538b, CI50144055630 success:
+build, mandatory Forge markers (325 source GameTests), JAR verification, artifact
+upload and release succeeded. Superseded push 50144049131 is not a test failure.
+Release: v0.46.14-build.498-1a8b1ef. JAR size: 13,010,544 bytes.
+SHA-256: `625fc1a494ff4cacf0c15ebd04fd85d23ff61a40bb11d95799736b7d3ead3fc0`.
+CI verification annotation matches the GitHub release asset digest. Real-client
+portal/reconnect, freeze input/animation and multiplayer acceptance remain open.
