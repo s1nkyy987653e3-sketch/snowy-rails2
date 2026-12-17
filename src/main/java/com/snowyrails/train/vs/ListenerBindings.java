@@ -25,6 +25,10 @@ public final class ListenerBindings {
         return current!=null&&current.registry()==registry&&current.id()==id
                 &&current.listener()==listener&&registry.get(id)==listener;
     }
+    public synchronized boolean hasCurrent(String dimension){
+        Binding current=bindings.get(dimension);
+        return current!=null&&current.registry().get(current.id())==current.listener();
+    }
     public synchronized void release(String dimension) {
         Binding old=bindings.remove(dimension);if(old!=null)old.detach();
     }

@@ -386,6 +386,8 @@ jobs:
                       nativeFallbackHandoffUsesActualCallbackWithoutDoubleProgress \
                       nativeDriftCorrectionRequiresSuccessfulTeleport \
                       teleportExceptionAfterExternalMutationIsNotRetriedOrAcknowledged \
+                      nativeStartWindowIsBoundedAndStopRearmsIt \
+                      nativeRestartSurvivesFailedTeleportUntilAsyncCallback \
                       actualTickParksFailedFallbackAndClearsPublishedTarget \
                       physicsBindingRecoversWhenShipRuntimeClassChanges \
                       physicsBindingTracksLevelRuntimeClassWithoutReusingForeignMethod \

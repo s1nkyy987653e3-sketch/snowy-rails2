@@ -309,4 +309,39 @@ public class FallbackDriveGameTests {
         pass(helper,"actualTickResumesOnlyAfterBridgeAndShipBothRecover");
     }
 
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void nativeStartWindowIsBoundedAndStopRearmsIt(GameTestHelper helper){
+        var window=new NativeStartWindow();long now=1000;
+        check(window.waiting("a",7,now),"first attempt denied");
+        check(window.waiting("a",7,now+NativeStartWindow.WAIT_NANOS-1),"early expiry");
+        check(!window.waiting("a",7,now+NativeStartWindow.WAIT_NANOS),"deadline extended");
+        check(!window.waiting("a",7,now+NativeStartWindow.WAIT_NANOS*2),"retry rearmed expired attempt");
+        check(window.waiting("b",7,now),"dimension isolation failed");
+        window.clear("a");check(window.waiting("a",7,now+NativeStartWindow.WAIT_NANOS*3),"stop did not rearm");
+        pass(helper,"nativeStartWindowIsBoundedAndStopRearmsIt");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void nativeRestartSurvivesFailedTeleportUntilAsyncCallback(GameTestHelper helper){
+        TrainManager.resetRuntimeState();
+        try(var access=new MissingShipBridgeTestAccess();var physics=new PhysicsBridgeTestAccess()){
+            var data=train();var ship=ship();access.ships.ship=ship;var core=new Core6();core.fail=true;access.core(core);
+            var field=ValkyrienSkiesBridge.class.getDeclaredField("LISTENER_BINDINGS");field.setAccessible(true);
+            var bindings=(ListenerBindings)field.get(null);
+            String dimension=MissingShipBridgeTestAccess.dimension(helper.getLevel());
+            bindings.ensure(dimension,new java.util.concurrent.ConcurrentHashMap<>(),-123,Object::new);
+            check(TrainStopTestAccess.drive(helper.getLevel(),data,7),"start erased command before asynchronous callback");
+            check(core.moves==0&&!ship.held,"start teleported or remained static");near(data.getLastShipWorldZ(),100);
+            check(!ValkyrienSkiesBridge.isNativePhysTickActive(helper.getLevel(),7),"waiting falsely granted native health");
+            var level=new NativeDriveGameTests.PhysLevel();level.ship=ship;
+            physics.tick(dimension,level);
+            check(ship.forces==1&&ValkyrienSkiesBridge.isNativePhysTickActive(helper.getLevel(),7),"callback could not consume retained command");
+            ValkyrienSkiesBridge.updatePhysTarget(helper.getLevel(),7,false,10,20,0);
+            check(TrainStopTestAccess.drive(helper.getLevel(),data,7),"second start failed");
+            physics.tick(dimension,level);check(ship.forces==2,"second restart lost command");
+        }catch(ReflectiveOperationException e){throw new IllegalStateException(e);}
+        finally{TrainManager.resetRuntimeState();}
+        pass(helper,"nativeRestartSurvivesFailedTeleportUntilAsyncCallback");
+    }
+
 }

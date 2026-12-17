@@ -83,6 +83,7 @@ public final class ValkyrienSkiesBridge {
                                Method fluidDrag,Method force,int forceArgs,Method torque) {}
     private static final Map<Class<?>,PhysMethods> PHYS_SHIP_BINDINGS=new ConcurrentHashMap<>();
     private static final Map<Class<?>,java.util.Optional<Method>> PHYS_LEVEL_BINDINGS=new ConcurrentHashMap<>();
+    private static final NativeStartWindow START_WINDOW=new NativeStartWindow();
     private static boolean physErrorLogged = false;
 
     private ValkyrienSkiesBridge() {
@@ -224,6 +225,7 @@ public final class ValkyrienSkiesBridge {
             listenerFailureWarned=false;
             if(installed){
                 DRIVE_STATE.clear(dimId); // A new registry/listener must earn health using a new server command.
+                START_WINDOW.clear(dimId);
                 SnowyRailsMod.LOGGER.info("Registered 60Hz Valkyrien Skies train physics controller for {}", dimId);
             }
         } catch (Throwable t) {
@@ -240,7 +242,14 @@ public final class ValkyrienSkiesBridge {
         if (dimId == null) {
             return;
         }
+        if(!moving)START_WINDOW.clear(dimId); // Only an explicit stop rearms the same ship's bounded start attempt.
         DRIVE_STATE.publish(dimId,shipId,moving,railX,railY,targetVelZ);
+    }
+
+    public static boolean awaitingNativeStart(ServerLevel level,long shipId){
+        String dimension=getDimensionId(level);
+        return available&&dimension!=null&&LISTENER_BINDINGS.hasCurrent(dimension)
+                &&START_WINDOW.waiting(dimension,shipId,System.nanoTime());
     }
 
     // Cleanup must remain usable after availability is lost; the cached dimension resolver
@@ -253,11 +262,11 @@ public final class ValkyrienSkiesBridge {
     /** Level/server disposal must release the old registry, not just stop its current target. */
     public static void releaseLevel(ServerLevel level) {
         String dimId=getDimensionId(level);
-        if(dimId!=null){DRIVE_STATE.clear(dimId);LISTENER_BINDINGS.release(dimId);}
+        if(dimId!=null){DRIVE_STATE.clear(dimId);START_WINDOW.clear(dimId);LISTENER_BINDINGS.release(dimId);}
     }
     public static void resetRuntimeState() {
         LISTENER_BINDINGS.clear();
-        DRIVE_STATE.clear();
+        DRIVE_STATE.clear();START_WINDOW.clear();
         PHYS_SHIP_BINDINGS.clear();PHYS_LEVEL_BINDINGS.clear();
         physErrorLogged=false;
         listenerFailureWarned=false;

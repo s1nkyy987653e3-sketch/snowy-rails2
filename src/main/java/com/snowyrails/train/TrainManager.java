@@ -917,6 +917,9 @@ public final class TrainManager {
         Vector3d curPos=ValkyrienSkiesBridge.getShipWorldPosition(level,data.getShipId());
         if(!finitePosition(curPos))return false;
         if(!ValkyrienSkiesBridge.isNativePhysTickActive(level,data.getShipId())){
+            // The physics callback is asynchronous. Do not erase its first command in this
+            // same server tick just because native health has not arrived and teleport fails.
+            if(ValkyrienSkiesBridge.awaitingNativeStart(level,data.getShipId()))return true;
             double nextZ=TrainTravelLimits.next(curPos.z,speed);
             if(!ValkyrienSkiesBridge.teleportShip(level,data.getShipId(),data.getRailCenterX(),data.getRailCenterY(),nextZ,0,0,speed))return false;
             data.setLastShipWorldZ(nextZ);
