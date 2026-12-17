@@ -53,6 +53,10 @@ public final class MissingShipBridgeTestAccess implements AutoCloseable {
         try{
             var field=ValkyrienSkiesBridge.class.getDeclaredField("DRIVE_STATE");field.setAccessible(true);
             ((NativeDriveState)field.get(null)).clear("snowyrails:missing-ship-test");
+            field=ValkyrienSkiesBridge.class.getDeclaredField("START_WINDOW");field.setAccessible(true);
+            ((NativeStartWindow)field.get(null)).clear("snowyrails:missing-ship-test");
+            field=ValkyrienSkiesBridge.class.getDeclaredField("LISTENER_BINDINGS");field.setAccessible(true);
+            ((ListenerBindings)field.get(null)).release("snowyrails:missing-ship-test");
             for(var entry:saved.entrySet())entry.getKey().set(null,entry.getValue());world=null;
         }catch(ReflectiveOperationException e){throw new IllegalStateException(e);}
     }
