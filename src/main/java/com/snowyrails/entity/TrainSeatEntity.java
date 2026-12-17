@@ -141,7 +141,13 @@ public class TrainSeatEntity extends Entity {
         ValkyrienSkiesBridge.clearEntityDragState(player);
 
         // Orient player forward along the chair naturally (player can still freely look around)
-        if(!player.startRiding(seat,true)){seat.discard();return InteractionResult.PASS;}
+        float previousYaw=player.getYRot(),previousPitch=player.getXRot(),previousHead=player.getYHeadRot();
+        if(!player.startRiding(seat,true)){
+            seat.discard();
+            // Forge's cancelled mount hook can restore previous-tick angles; keep the caller's live view.
+            player.setYRot(previousYaw);player.setXRot(previousPitch);player.setYHeadRot(previousHead);
+            return InteractionResult.PASS;
+        }
         player.setYRot(yaw);
         player.setYHeadRot(yaw);
         if (player instanceof ServerPlayer sp) {

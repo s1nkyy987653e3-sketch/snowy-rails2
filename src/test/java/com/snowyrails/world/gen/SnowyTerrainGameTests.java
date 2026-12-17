@@ -2945,12 +2945,14 @@ public class SnowyTerrainGameTests {
         BlockPos local = new BlockPos(2, 1, 2), pos = helper.absolutePos(local);
         helper.setBlock(local, ModBlocks.DISTRICT_BENCH.get());
         Player first = helper.makeMockSurvivalPlayer();
+        first.setPos(pos.getX()+.5,pos.getY(),pos.getZ()+1.5);
         helper.useBlock(local, first);
         require(first.getVehicle() instanceof TrainSeatEntity, "right-clicking a bench did not seat the player");
         var seat = first.getVehicle();
         seat.tick();
         require(!seat.isRemoved() && first.getVehicle() == seat, "bench seat failed its anchor check");
         Player second = helper.makeMockSurvivalPlayer();
+        second.setPos(pos.getX()+.5,pos.getY(),pos.getZ()+1.5);
         helper.useBlock(local, second);
         require(!second.isPassenger() && first.getVehicle() == seat, "bench accepted two players in one place");
         level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
@@ -2961,6 +2963,7 @@ public class SnowyTerrainGameTests {
         for (Block furniture : new Block[]{ModBlocks.DISTRICT_ARMCHAIR.get(), ModBlocks.DISTRICT_SOFA_GREEN.get()}) {
             helper.setBlock(local, furniture);
             Player sitter = helper.makeMockSurvivalPlayer();
+            sitter.setPos(pos.getX()+.5,pos.getY(),pos.getZ()+1.5);
             helper.useBlock(local, sitter);
             require(sitter.getVehicle() instanceof TrainSeatEntity, "new apartment furniture is not sittable: " + furniture);
             TrainSeatEntity furnitureSeat = (TrainSeatEntity) sitter.getVehicle();
