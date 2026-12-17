@@ -115,9 +115,13 @@ public class TrainRemovalLifecycleGameTests {
             level.setBlock(gap.below(),net.minecraft.world.level.block.Blocks.GRAVEL.defaultBlockState(),18);level.setBlock(gap,net.minecraft.world.level.block.Blocks.IRON_BLOCK.defaultBlockState(),18);
             level.setBlock(origin,net.minecraft.world.level.block.Blocks.IRON_BLOCK.defaultBlockState(),18);
             level.setBlock(outside,net.minecraft.world.level.block.Blocks.GOLD_BLOCK.defaultBlockState(),18);
+            // PoweredRailBlock.onPlace may reconcile POWERED before the operation under test.
+            var installedRail=level.getBlockState(custom);
+            check(installedRail.is(net.minecraft.world.level.block.Blocks.POWERED_RAIL)
+                    &&installedRail.getValue(net.minecraft.world.level.block.PoweredRailBlock.SHAPE)==net.minecraft.world.level.block.state.properties.RailShape.NORTH_SOUTH,"fixture custom rail not installed");
             level.getDataStorage().set("snowyrails_train",train);TrainBuilder.removeExistingTrain(level);
             check(!train.hasTrain()&&level.getBlockState(origin).isAir(),"fixture train removal failed");
-            check(level.getBlockState(custom).equals(rail)&&level.getBlockState(custom.below()).is(net.minecraft.world.level.block.Blocks.COPPER_BLOCK),"removal replaced custom rail/state/bed");
+            check(level.getBlockState(custom).equals(installedRail)&&level.getBlockState(custom.below()).is(net.minecraft.world.level.block.Blocks.COPPER_BLOCK),"removal replaced custom rail/state/bed");
             check(level.getBlockState(gap).is(net.minecraft.world.level.block.Blocks.RAIL),"removed blueprint did not heal authored-bed rail gap");
             check(level.getBlockState(outside).is(net.minecraft.world.level.block.Blocks.GOLD_BLOCK),"removal rebuilt track shoulders outside blueprint");
         }finally{for(var entry:before.entrySet())level.setBlock(entry.getKey(),entry.getValue(),18);level.getDataStorage().set("snowyrails_train",old);}
