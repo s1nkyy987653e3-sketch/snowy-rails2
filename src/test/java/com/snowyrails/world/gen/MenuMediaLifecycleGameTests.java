@@ -197,4 +197,31 @@ public class MenuMediaLifecycleGameTests {
         mediaChunkUnload(helper,true);pass(helper,"negativeChunkUnloadRetiresMediaWithoutLoadingSourceOrNeighbor");
     }
 
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void realMediaReplacementCannotReplayOldRuntimeEntry(GameTestHelper helper){
+        var level=helper.getLevel();var radio=helper.absolutePos(new BlockPos(1,3,1));var tv=radio.offset(1,0,0);
+        var oldRadio=level.getBlockState(radio);var oldTv=level.getBlockState(tv);
+        java.util.Map<BlockPos,Object> radios=null,tvs=null,oldRadios=null,oldTvs=null;
+        try{
+            radios=entries(ServerRadioManager.class,level);tvs=entries(ServerTvManager.class,level);
+            oldRadios=new java.util.HashMap<>(radios);oldTvs=new java.util.HashMap<>(tvs);
+            level.setBlock(radio,ModBlocks.TRAIN_RADIO.get().defaultBlockState().setValue(com.snowyrails.block.TrainRadioBlock.LIT,true),18);
+            level.setBlock(tv,ModBlocks.TRAIN_TV.get().defaultBlockState().setValue(com.snowyrails.block.TrainTvBlock.LIT,true),18);
+            radios.put(radio,new ServerRadioManager.RadioEntry((byte)1,"old.wav"));tvs.put(tv,new ServerTvManager.TvEntry("old.mp4"));
+            level.setBlock(radio,net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(),18);
+            check(!radios.containsKey(radio)&&tvs.containsKey(tv),"radio replacement retained old playback or removed TV");
+            level.setBlock(tv,net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(),18);
+            check(!tvs.containsKey(tv),"TV replacement retained old playback");
+            level.setBlock(radio,ModBlocks.TRAIN_RADIO.get().defaultBlockState(),18);
+            level.setBlock(tv,ModBlocks.TRAIN_TV.get().defaultBlockState(),18);
+            check(!ServerRadioManager.canReplay(level,radio)&&!ServerTvManager.canReplay(level,tv),"replacement granted replay without new action");
+            check(!radios.containsKey(radio)&&!tvs.containsKey(tv),"replacement resurrected old files");
+        }catch(ReflectiveOperationException e){throw new IllegalStateException(e);}
+        finally{
+            level.setBlock(radio,oldRadio,18);level.setBlock(tv,oldTv,18);
+            if(radios!=null){radios.clear();radios.putAll(oldRadios);}if(tvs!=null){tvs.clear();tvs.putAll(oldTvs);}
+        }
+        pass(helper,"realMediaReplacementCannotReplayOldRuntimeEntry");
+    }
+
 }

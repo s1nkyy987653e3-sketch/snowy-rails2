@@ -283,7 +283,8 @@ jobs:
             echo "::error title=No valid GameTest result::${detail:-No test result found.}"
             exit 1
           fi
-          for test in negativeChunkUnloadRetiresMediaWithoutLoadingSourceOrNeighbor \
+          for test in realMediaReplacementCannotReplayOldRuntimeEntry \
+                      negativeChunkUnloadRetiresMediaWithoutLoadingSourceOrNeighbor \
                       chunkUnloadRetiresOnlyMatchingMediaAndNeverMutatesBlocks \
                       repairedAlignmentRemainsParkedThroughActualFirstLoadedTick \
                       validMovingSaveResumesAcknowledgedFallbackAfterReload \
