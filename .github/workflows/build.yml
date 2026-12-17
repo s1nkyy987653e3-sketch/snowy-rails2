@@ -283,7 +283,9 @@ jobs:
             echo "::error title=No valid GameTest result::${detail:-No test result found.}"
             exit 1
           fi
-          for test in repairedAlignmentRemainsParkedThroughActualFirstLoadedTick \
+          for test in negativeChunkUnloadRetiresMediaWithoutLoadingSourceOrNeighbor \
+                      chunkUnloadRetiresOnlyMatchingMediaAndNeverMutatesBlocks \
+                      repairedAlignmentRemainsParkedThroughActualFirstLoadedTick \
                       validMovingSaveResumesAcknowledgedFallbackAfterReload \
                       validTrainSaveRoundtripPreservesDriverStateWithoutDirtyRepair \
                       repairedTrainAlignmentParksAndPersistsWithoutLosingIdentity \

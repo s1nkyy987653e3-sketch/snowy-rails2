@@ -154,4 +154,47 @@ public class MenuMediaLifecycleGameTests {
         pass(helper,"serverShutdownDropsMediaAcrossDimensionsWithoutTouchingBlocks");
     }
 
+    @SuppressWarnings("unchecked")
+    private static void mediaChunkUnload(GameTestHelper helper,boolean detached){
+        var level=helper.getLevel();
+        var chunk=detached?new net.minecraft.world.level.chunk.LevelChunk(level,new net.minecraft.world.level.ChunkPos(-600001,-600001))
+                :level.getChunkAt(helper.absolutePos(new BlockPos(1,3,1)));var cp=chunk.getPos();
+        var pos=new BlockPos(cp.getMinBlockX()+1,level.getMinBuildHeight()+10,cp.getMinBlockZ()+1);
+        var neighbor=pos.offset(16,0,0);var old=detached?null:level.getBlockState(pos);
+        if(detached)check(!level.isLoaded(pos)&&!level.isLoaded(neighbor),"detached fixture unexpectedly loaded");
+        var maps=new java.util.ArrayList<java.util.Map<Object,Object>>();var saved=new java.util.ArrayList<java.util.Map<Object,Object>>();
+        try{
+            if(!detached)level.setBlock(pos,ModBlocks.TRAIN_RADIO.get().defaultBlockState().setValue(com.snowyrails.block.TrainRadioBlock.LIT,true),18);
+            for(Class<?> type:new Class<?>[]{ServerRadioManager.class,ServerTvManager.class}){
+                var field=type.getDeclaredField("ACTIVE");field.setAccessible(true);var map=(java.util.Map<Object,Object>)field.get(null);
+                maps.add(map);saved.add(new java.util.HashMap<>(map));map.clear();
+                var local=new java.util.concurrent.ConcurrentHashMap<BlockPos,Object>();
+                Object value=type==ServerRadioManager.class?new ServerRadioManager.RadioEntry((byte)0,""):new ServerTvManager.TvEntry("fixture.mp4");
+                local.put(pos,value);local.put(neighbor,value);map.put(level.dimension(),local);
+                var foreign=new java.util.concurrent.ConcurrentHashMap<BlockPos,Object>();foreign.put(pos,value);
+                map.put(net.minecraft.world.level.Level.NETHER,foreign);
+            }
+            var event=new net.minecraftforge.event.level.ChunkEvent.Unload(chunk);
+            ServerRadioManager.onChunkUnload(event);ServerTvManager.onChunkUnload(event);
+            for(var map:maps){
+                var local=(java.util.Map<BlockPos,Object>)map.get(level.dimension());
+                check(!local.containsKey(pos)&&local.containsKey(neighbor),"unload removed neighbor or retained unloaded source");
+                check(((java.util.Map<?,?>)map.get(net.minecraft.world.level.Level.NETHER)).containsKey(pos),"unload crossed dimension");
+            }
+            if(!detached)check(level.getBlockState(pos).getValue(com.snowyrails.block.TrainRadioBlock.LIT),"unload handler mutated chunk blocks");
+            else check(!level.isLoaded(pos)&&!level.isLoaded(neighbor),"unload handler loaded source or neighbor");
+            ServerRadioManager.onChunkUnload(event);ServerTvManager.onChunkUnload(event);
+            check(((java.util.Map<?,?>)maps.get(0).get(level.dimension())).size()==1,"repeated unload changed other entries");
+        }catch(ReflectiveOperationException e){throw new IllegalStateException(e);}
+        finally{for(int n=0;n<maps.size();n++){maps.get(n).clear();maps.get(n).putAll(saved.get(n));}if(!detached)level.setBlock(pos,old,18);}
+    }
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void chunkUnloadRetiresOnlyMatchingMediaAndNeverMutatesBlocks(GameTestHelper helper){
+        mediaChunkUnload(helper,false);pass(helper,"chunkUnloadRetiresOnlyMatchingMediaAndNeverMutatesBlocks");
+    }
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void negativeChunkUnloadRetiresMediaWithoutLoadingSourceOrNeighbor(GameTestHelper helper){
+        mediaChunkUnload(helper,true);pass(helper,"negativeChunkUnloadRetiresMediaWithoutLoadingSourceOrNeighbor");
+    }
+
 }

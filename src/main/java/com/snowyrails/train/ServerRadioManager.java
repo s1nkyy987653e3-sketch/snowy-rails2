@@ -194,6 +194,19 @@ public final class ServerRadioManager {
         }
     }
 
+    /** Chunk unload does not call block onRemove. Retire playback without querying/loading blocks. */
+    @SubscribeEvent
+    public static void onChunkUnload(net.minecraftforge.event.level.ChunkEvent.Unload event) {
+        if(!(event.getLevel() instanceof ServerLevel level))return;
+        var entries=ACTIVE.get(level.dimension());
+        if(entries==null||entries.isEmpty())return;
+        var chunk=event.getChunk().getPos();
+        for(BlockPos pos:List.copyOf(entries.keySet())){
+            if(Math.floorDiv(pos.getX(),16)==chunk.x&&Math.floorDiv(pos.getZ(),16)==chunk.z)
+                stopRadio(level,pos);
+        }
+    }
+
     /** Final safety net between integrated-server worlds; never persist or replay runtime playback. */
     @SubscribeEvent
     public static void onServerStopped(net.minecraftforge.event.server.ServerStoppedEvent event) {
