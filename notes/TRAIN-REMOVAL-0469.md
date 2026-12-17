@@ -62,7 +62,25 @@
 ## Проверка
 
 Локальный quick-checkзелёный;3Java-набора локально пропущены безJDK.
-Полный результат итоговогоCIи публикации будет записан после прогона.
+Первый полный CI49973748944 зарегистрировал252теста и выявил одну ошибку
+fixture: POWERED_RAILпри onPlaceуже согласует POWEREDс отсутствующим сигналом,
+поэтому сравнение с запрошенным, а не установленным BlockStateбыло неверным.
+Fixtureтеперь отдельно проверяет установленный type/shape и сравнивает **весь**
+реальный BlockStateперед/после remove; productionкод ради зелёного теста не менялся.
+Повторный [CI49974489202](https://github.com/s1nkyy987653e3-sketch/snowy-rails2/actions/runs/49974489202)
+на `cdf0d44f556b675ff1afd51c0dae72dd23066f9b` завершился **success**:
+сборка, Forge252зарегистрированных теста (в том числе16новых относительно0.46.8),
+обязательные passmarkers, JARverificationи releasepublication.
+Число252видно в первом полном прогоне; повторный прошёл тот же набор после
+исправления fixture, без добавления/удаления тестов. Rawlogповторного прогона
+через gh недоступен (EOFresultsreceiver); статусшагов и обязательные markers
+проверяются workflow, результат и digest доступны GitHubAPI.
+
+Релиз: [v0.46.9-build.453-cdf0d44](https://github.com/s1nkyy987653e3-sketch/snowy-rails2/releases/tag/v0.46.9-build.453-cdf0d44).
+JAR `snowyrails-1.20.1-0.46.9.jar`, **13,004,516bytes**,
+SHA256 `130d0fa03ea9a917afcbc6cef806e19bbb56c3bb3a6aa23f937b3ed805270719`.
+CIannotation `Built JAR SHA-256` совпала с GitHubassetdigest; это не независимое
+скачивание/подпись. В releaseровно3assets: JAR, `.sha256`, `.build.json`.
 
 ## Открытые ограничения
 
