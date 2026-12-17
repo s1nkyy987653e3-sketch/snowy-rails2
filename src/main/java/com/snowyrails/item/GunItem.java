@@ -68,7 +68,7 @@ public class GunItem extends Item {
 
     public InteractionResultHolder<ItemStack> fire(Level level, Player player, InteractionHand hand) {
         if(!(level instanceof ServerLevel)||level != player.level()||!player.isAlive()||player.isRemoved()
-                ||player.isSpectator()||hand!=InteractionHand.MAIN_HAND
+                ||player.isSpectator()||player.isUsingItem()||hand!=InteractionHand.MAIN_HAND
                 ||player.containerMenu!=player.inventoryMenu
                 ||com.snowyrails.cold.PlayerActionState.isIncapacitated(player)
                 ||!player.getItemInHand(hand).is(this))
@@ -77,6 +77,9 @@ public class GunItem extends Item {
         if (player.getCooldowns().isOnCooldown(this)) {
             return InteractionResultHolder.pass(gun);
         }
+
+        WeaponRay ray=WeaponRay.create(player.getEyePosition(),player.getLookAngle(),range);
+        if(ray==null)return InteractionResultHolder.fail(gun);
 
         boolean creative = player.getAbilities().instabuild;
         ItemStack ammoStack = creative ? ItemStack.EMPTY : findAmmo(player);
@@ -103,9 +106,9 @@ public class GunItem extends Item {
             com.snowyrails.network.ModNetwork.sendToTrackingAndSelf(shooter,new com.snowyrails.network.WeaponShotS2CPacket(shooter.getId()));
         ServerLevel serverLevel = (ServerLevel) level;
         boolean rapid=cooldownTicks<=2;
-        Vec3 eye = player.getEyePosition();
-        Vec3 look = player.getLookAngle().normalize();
-        Vec3 maxEnd = eye.add(look.scale(range));
+        Vec3 eye = ray.eye();
+        Vec3 look = ray.look();
+        Vec3 maxEnd = ray.end();
 
         // 1. Block hit raycast
         BlockHitResult blockHit = serverLevel.clip(new ClipContext(
@@ -141,10 +144,15 @@ public class GunItem extends Item {
         if (hitTarget != null && entityHitPoint != null) {
             boolean headshot = entityHitPoint.y >= hitTarget.getEyeY() - 0.18;
             float dmg = headshot ? baseDamage * headshotMultiplier : baseDamage;
+            int previousImmunity=hitTarget.invulnerableTime;
             hitTarget.invulnerableTime = Math.min(hitTarget.invulnerableTime, 3);
+            int submittedImmunity=hitTarget.invulnerableTime;
             var source = player.damageSources().playerAttack(player);
             boolean hurt = hitTarget instanceof com.snowyrails.entity.YetiBossEntity yeti
                     ? yeti.hurtByGun(source, dmg) : hitTarget.hurt(source, dmg);
+            // A declined hit must not weaken later melee immunity. Restore only our own
+            // unchanged value: do not overwrite a protection hook's replacement timer.
+            if(!hurt&&hitTarget.invulnerableTime==submittedImmunity)hitTarget.invulnerableTime=previousImmunity;
             if (hurt) {
                 hitTarget.knockback(0.32, -look.x, -look.z);
                 // No arcade hit-confirm particles or XP/arrow-hit chime.

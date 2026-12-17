@@ -10,11 +10,12 @@ import net.minecraft.world.level.Level;
 public final class ConsumableUse {
     private ConsumableUse() {}
     public static boolean canStart(Player player, Level level, ItemStack stack, Item item) {
-        return player.level()==level&&player.isAlive()&&!player.isRemoved()&&!player.isSpectator()
+        return player!=null&&level!=null&&stack!=null&&item!=null&&player.level()==level&&player.isAlive()&&!player.isRemoved()&&!player.isSpectator()
                 &&!stack.isEmpty()&&stack.is(item)&&!player.getCooldowns().isOnCooldown(item)
                 &&!PlayerActionState.isIncapacitated(player);
     }
     public static boolean canFinish(Player player, Level level, ItemStack stack, Item item) {
-        return canStart(player,level,stack,item)&&player.isUsingItem()&&player.getUseItem()==stack;
+        return canStart(player,level,stack,item)&&player.isUsingItem()&&player.getUseItem()==stack
+                &&player.getItemInHand(player.getUsedItemHand())==stack;
     }
 }
