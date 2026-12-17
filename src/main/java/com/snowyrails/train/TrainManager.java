@@ -226,15 +226,13 @@ public final class TrainManager {
 
                 // Crossing itself is the debounce: no global flags shared by replacement trains.
                 if (prevCoal > TrainConstants.LOW_FUEL_WARN_15_TICKS
-                        && nextCoal <= TrainConstants.LOW_FUEL_WARN_15_TICKS
-                       ) {
+                        && nextCoal <= TrainConstants.LOW_FUEL_WARN_15_TICKS) {
                     notifyNearbyPlayers(level, data,
                             Component.translatable("message.snowyrails.train.low_fuel_15").withStyle(ChatFormatting.GOLD));
                     dirtyForSync = true;
                 }
                 if (prevCoal > TrainConstants.LOW_FUEL_WARN_5_TICKS
-                        && nextCoal <= TrainConstants.LOW_FUEL_WARN_5_TICKS
-                       ) {
+                        && nextCoal <= TrainConstants.LOW_FUEL_WARN_5_TICKS) {
                     notifyNearbyPlayers(level, data,
                             Component.translatable("message.snowyrails.train.low_fuel_5").withStyle(ChatFormatting.RED));
                     playCabSound(level, data, SoundEvents.FIRE_EXTINGUISH, 0.45F, 1.15F);
