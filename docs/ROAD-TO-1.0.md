@@ -55,7 +55,7 @@ VS2-физики, производительности, сетевой игры 
 зафиксирована в CHECK-04. Полный маршрут, все шейдерные состояния, кооператив и
 производительность пока не подтверждены. Не называть версию 1.0 «готовой» только по зелёному CI.
 
-## Актуальная граница автоматизации после0.46.9
+## Актуальная граница автоматизации после0.46.10
 
 - Связанная ресурсная цепочка1–3: реальные тайники/резервы →12survival-крафтов →
   3семафора/save; [подробности](../notes/CAMPAIGN-CHAIN-0456.md).
@@ -90,6 +90,10 @@ VS2-физики, производительности, сетевой игры 
 - Коррупция скорости/границ, отказ destructiveoperation, APIackVSdelete,
   placementpreflight, loadedstaticfootprint, railstateи scopedpassengerdismount:
   [0.46.9](../notes/TRAIN-REMOVAL-0469.md). VSAPIсинтетический; атомарного rollbackнет.
+
+- Fuelpauseпри отсутствующем bridge, lowfuelcrossingsпосле replacement,
+  command/listenercleanupпосле unavailable, loadeddeviceburnoutи recoveryticks:
+  [0.46.10](../notes/TRAIN-FUEL-RECOVERY.md). Реальный VS2и clientrideне проверены.
 
 Это несколько связанных серверных доказательств, НЕ одно непрерывное survival-
 прохождение. Между ними не проверены реальные движениеVS2/расход под сопротивлением,
