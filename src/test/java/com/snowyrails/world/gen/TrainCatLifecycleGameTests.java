@@ -98,4 +98,22 @@ public class TrainCatLifecycleGameTests {
             check(f.spawn()==null&&f.player.getUUID().equals(f.train.getCatUuid()),"wrong-entity UUID was forgotten/replaced");
         }pass(helper,"tetherDoesNotCaptureUnboundCatOrForgetWrongEntityUuid");
     }
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void trainRemovalDiscardsOnlyBoundTrainCatNotUnrelatedUuid(GameTestHelper helper){
+        for(int variant=0;variant<3;variant++)try(var f=new Fixture(helper)){
+            var cat=f.spawn();check(cat!=null,"fixture cat spawn failed");
+            if(variant==1)cat.setBoundToTrain(false);
+            if(variant==2)f.train.setCatUuid(f.player.getUUID());
+            var old=TrainSavedData.get(f.level);var origin=f.train.shipOriginPos();var before=f.level.getBlockState(origin);
+            f.train.setShipBounds(origin.getX(),origin.getY(),origin.getZ(),origin.getX(),origin.getY(),origin.getZ());
+            f.train.setTrackBounds(origin.getX(),origin.getY()-1,origin.getZ(),origin.getZ());f.level.getDataStorage().set("snowyrails_train",f.train);
+            try{
+                TrainBuilder.removeExistingTrain(f.level);
+                check(!f.train.hasTrain()&&!f.player.isRemoved(),"train removal discarded player referenced by corrupt cat UUID");
+                check(cat.isRemoved()==(variant==0),"train removal failed bound-cat ownership check: "+variant);
+            }finally{f.level.setBlock(origin,before,18);f.level.getDataStorage().set("snowyrails_train",old);}
+        }
+        pass(helper,"trainRemovalDiscardsOnlyBoundTrainCatNotUnrelatedUuid");
+    }
+
 }

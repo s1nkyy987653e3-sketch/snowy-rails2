@@ -29,12 +29,12 @@ public class TrainRemovalLifecycleGameTests {
     private static final class Fixture implements AutoCloseable {
         final net.minecraft.server.level.ServerLevel level;final TrainSavedData old,train=new TrainSavedData();
         final com.snowyrails.world.RouteSavedData route;final CompoundTag routeBefore;
-        final net.minecraft.world.entity.animal.Cat cat;
+        final com.snowyrails.entity.TrainCatEntity cat;
         Fixture(GameTestHelper helper){
             level=helper.getLevel();old=TrainSavedData.get(level);route=com.snowyrails.world.RouteSavedData.get(level);routeBefore=route.save(new CompoundTag());
             var pos=helper.absolutePos(new BlockPos(1,3,1));train.setHasTrain(true);train.setShipId(7);train.setShipOrigin(25000000,180,25000000);
             train.setCoalTicks(4321);train.setCurrentSpeed(7);train.setThrottleLevel(2);train.setBrakeEngaged(false);
-            cat=net.minecraft.world.entity.EntityType.CAT.create(level);check(cat!=null,"fixture cat creation failed");cat.setNoAi(true);cat.moveTo(pos.getX(),pos.getY(),pos.getZ(),0,0);check(level.addFreshEntity(cat),"fixture cat not added");train.setCatUuid(cat.getUUID());
+            cat=com.snowyrails.registry.ModEntities.TRAIN_CAT.get().create(level);check(cat!=null,"fixture cat creation failed");cat.setNoAi(true);cat.setBoundToTrain(true);cat.moveTo(pos.getX(),pos.getY(),pos.getZ(),0,0);check(level.addFreshEntity(cat),"fixture cat not added");train.setCatUuid(cat.getUUID());
             level.getDataStorage().set("snowyrails_train",train);
         }
         void retained(){

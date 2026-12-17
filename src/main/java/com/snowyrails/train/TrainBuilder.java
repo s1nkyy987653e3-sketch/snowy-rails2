@@ -170,8 +170,9 @@ public final class TrainBuilder {
         // Remove sleeping cat entity
         if (data.getCatUuid() != null) {
             Entity cat = level.getEntity(data.getCatUuid());
-            if (cat != null) {
-                cat.discard();
+            // Corrupt/stale UUID metadata must not discard a player, ordinary mob or unbound pet.
+            if (cat instanceof TrainCatEntity owned&&owned.isBoundToTrain()) {
+                owned.discard();
             }
         }
 
