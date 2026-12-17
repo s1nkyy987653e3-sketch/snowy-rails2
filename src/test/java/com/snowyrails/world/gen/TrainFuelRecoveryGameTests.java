@@ -15,11 +15,18 @@ import net.minecraftforge.fml.LogicalSide;
 public class TrainFuelRecoveryGameTests {
     private static void check(boolean ok,String message){if(!ok)throw new IllegalStateException(message);}
     private static void pass(GameTestHelper h,String name){h.succeed();System.out.println("SNOWYRAILS_GAME_TEST_PASS "+name);}
+    private static final class WarningPlayer extends net.minecraftforge.common.util.FakePlayer {
+        final java.util.List<String> warnings=new java.util.ArrayList<>();
+        WarningPlayer(net.minecraft.server.level.ServerLevel level){super(level,new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"sr_fuel_recovery"));}
+        @Override public void displayClientMessage(net.minecraft.network.chat.Component message,boolean actionBar){
+            if(message.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents content)warnings.add(content.getKey());
+        }
+    }
     private static final class Fixture implements AutoCloseable {
         final net.minecraft.server.level.ServerLevel level;
         final TrainSavedData old,train=new TrainSavedData();
         final com.snowyrails.world.RouteSavedData oldRoute,route=new com.snowyrails.world.RouteSavedData();
-        final net.minecraftforge.common.util.FakePlayer player;
+        final WarningPlayer player;
         final java.lang.reflect.Field available;
         final boolean oldAvailable;
         Fixture(GameTestHelper helper){
@@ -30,7 +37,7 @@ public class TrainFuelRecoveryGameTests {
             train.setTrackBounds(0,179,-50,200);train.setAutoExtendTrack(true);train.setLastShipWorldZ(123);
             train.setCoalTicks(5000);train.setCurrentSpeed(14);train.setThrottleLevel(4);train.setBrakeEngaged(false);
             level.getDataStorage().set("snowyrails_train",train);level.getDataStorage().set("snowyrails_route",route);
-            player=new net.minecraftforge.common.util.FakePlayer(level,new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"sr_fuel_recovery"));
+            player=new WarningPlayer(level);
             level.addNewPlayer(player);TrainManager.resetRuntimeState();
         }
         void tick(){TrainManager.onLevelTick(new TickEvent.LevelTickEvent(LogicalSide.SERVER,TickEvent.Phase.END,level,()->true));}
@@ -85,4 +92,27 @@ public class TrainFuelRecoveryGameTests {
         }
         pass(helper,"lastCoalServerTickShutsDownAndRefuelDoesNotRestart");
     }
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void fuelWarningsFollowCrossingsNotPreviousTrainRuntime(GameTestHelper helper){
+        try(var f=new Fixture(helper)){
+            f.train.setShipId(-1);f.train.setAutoExtendTrack(false);f.train.setThrottleLevel(0);f.train.setBrakeEngaged(true);
+            var cab=TrainManager.localToWorld(f.level,f.train,TrainConstants.CAB_TP_X,TrainConstants.CAB_TP_Y,TrainConstants.CAB_TP_Z);
+            f.player.setPos(cab.x,cab.y,cab.z);
+            int[] thresholds={TrainConstants.LOW_FUEL_WARN_15_TICKS,TrainConstants.LOW_FUEL_WARN_5_TICKS};
+            String[] keys={"message.snowyrails.train.low_fuel_15","message.snowyrails.train.low_fuel_5"};
+            for(int i=0;i<thresholds.length;i++){
+                int threshold=thresholds[i];String key=keys[i];
+                f.train.setCoalTicks(threshold+1);f.phase(3);f.tick();
+                check(java.util.Collections.frequency(f.player.warnings,key)==1,"first threshold crossing did not warn");
+                f.phase(3);f.tick();check(java.util.Collections.frequency(f.player.warnings,key)==1,"remaining below threshold repeated warning");
+                // New/recovered saved data must not inherit another train's transient warning latch.
+                var replacement=TrainSavedData.load(f.train.save(new CompoundTag()));replacement.setCoalTicks(threshold+1);
+                f.level.getDataStorage().set("snowyrails_train",replacement);f.phase(3);f.tick();
+                check(java.util.Collections.frequency(f.player.warnings,key)==2,"previous train suppressed replacement threshold warning");
+                f.level.getDataStorage().set("snowyrails_train",f.train);
+            }
+        }
+        pass(helper,"fuelWarningsFollowCrossingsNotPreviousTrainRuntime");
+    }
+
 }

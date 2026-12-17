@@ -66,8 +66,8 @@ public final class TrainManager {
     private static int railClackCooldown = 0;
     private static int railRollCooldown = 0;
     private static int railChugCooldown = 0;
-    private static boolean lowFuel15Warned = false;
-    private static boolean lowFuel5Warned = false;
+
+
 
     private TrainManager() {
     }
@@ -81,7 +81,7 @@ public final class TrainManager {
         lampsInitialized=false;
         globalLampSoundCooldown=140;
         railClackCooldown=railRollCooldown=railChugCooldown=0;
-        lowFuel15Warned=lowFuel5Warned=false;
+
         RouteManager.resetRuntimeState();
     }
     @SubscribeEvent
@@ -224,18 +224,17 @@ public final class TrainManager {
                 int nextCoal = Math.max(0, prevCoal - burn);
                 data.setCoalTicks(nextCoal);
 
+                // Crossing itself is the debounce: no global flags shared by replacement trains.
                 if (prevCoal > TrainConstants.LOW_FUEL_WARN_15_TICKS
                         && nextCoal <= TrainConstants.LOW_FUEL_WARN_15_TICKS
-                        && !lowFuel15Warned) {
-                    lowFuel15Warned = true;
+                       ) {
                     notifyNearbyPlayers(level, data,
                             Component.translatable("message.snowyrails.train.low_fuel_15").withStyle(ChatFormatting.GOLD));
                     dirtyForSync = true;
                 }
                 if (prevCoal > TrainConstants.LOW_FUEL_WARN_5_TICKS
                         && nextCoal <= TrainConstants.LOW_FUEL_WARN_5_TICKS
-                        && !lowFuel5Warned) {
-                    lowFuel5Warned = true;
+                       ) {
                     notifyNearbyPlayers(level, data,
                             Component.translatable("message.snowyrails.train.low_fuel_5").withStyle(ChatFormatting.RED));
                     playCabSound(level, data, SoundEvents.FIRE_EXTINGUISH, 0.45F, 1.15F);
@@ -835,8 +834,6 @@ public final class TrainManager {
 
     /** Publish once after an entire fuel interaction, not once for every item in its batch. */
     public static void syncFuelState(ServerLevel level, TrainSavedData data) {
-        if(data.getCoalTicks()>TrainConstants.LOW_FUEL_WARN_15_TICKS)lowFuel15Warned=false;
-        if(data.getCoalTicks()>TrainConstants.LOW_FUEL_WARN_5_TICKS)lowFuel5Warned=false;
         syncFireboxLitState(level,data,data.isEngineRunning());
         broadcastTrainState(level,data);
     }
