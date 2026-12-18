@@ -61,6 +61,19 @@ which do not currently implement it. No world/global progression data is changed
 Local quick-check/diff-check pass (local Java suites require CI JDK).
 Initial source1a76e32a790ce59a6d8df45d94f91f36d9c4028a / CI50309636624
 succeeded: full build,435source GameTest/runtime markers, JAR verification and
-artifact upload. The three additional boundary cases and final full remote
-validation are still pending. No new JAR publication is requested for this
-test-only package.
+artifact upload.
+
+Final test source3266e758fa721182d6bda77e20f26acb908c4313:
+[CI50311143439](https://github.com/s1nkyy987653e3-sketch/snowy-rails2/actions/runs/50311143439)
+succeeded, job155189429617. All438source-discovered GameTests are covered by
+the mandatory terminal log verifier; the explicit workflow gate additionally
+requires419unique success markers. Both new test-list gates and source discovery
+checks pass locally. Remote build, headless tests, JAR validation and artifact
+upload succeeded; publication was skipped as intended. The initial435test run
+also passed. No failed production probe was needed: the14new cases passed without
+changing any src/main file.
+
+Published release remainsv0.46.22-build.536-b4beea4. Its JAR GitHub digest was
+rechecked after final CI and remains
+b6e242bf42de332142330c7db36b4ad958e04a863b99acd25b18cf47d08a759d.
+No new player download or world migration is needed for this test-only audit.
