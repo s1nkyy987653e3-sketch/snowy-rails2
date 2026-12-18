@@ -259,7 +259,18 @@ jobs:
             if [[ -n "$failed_detail" ]]; then
               echo "::error title=GameTest failure details::${failed_detail}"
             fi
-            for test in merchantShiftCombinesRoomAcrossSeveralCompatibleStacks \
+            for test in timedMedicineCompletesOnceWithExactSurvivalCostAndEffects \
+                      medicineCooldownExpiresAtExistingExactBoundary \
+                      creativeMedicinePreservesStackButStillAppliesCooldown \
+                      timedEnergyDrinkKeepsExactBuffWarmthAndSingleCost \
+                      interruptedMedicineAndDrinkNeverSpendOrApplyBenefit \
+                      incapacitatedAtFinalUseTickCannotConsumeMedicineOrDrink \
+                      fullInventoryOffhandDrinkUsesOnlyItsOwnStack \
+                      creativeEnergyDrinkKeepsCountAndExistingBenefits \
+                      healthyFullWarmMedicineStartPreservesExistingPolicy \
+                      villageDrinksUseFoodCountdownWithoutEnergyEffectsOrNewContainers \
+                      canceledForgeUseStartCannotApplyDelayedConsumableBenefits \
+                      merchantShiftCombinesRoomAcrossSeveralCompatibleStacks \
                       merchantShiftHonorsSmallItemStackLimitBeforeSpending \
                       merchantShiftWholeUnstackableResultPreservesDamageAndTags \
                       merchantShiftRejectsSpaceForOnlyPartOfResult \
@@ -400,7 +411,18 @@ jobs:
             echo "::error title=No valid GameTest result::${detail:-No test result found.}"
             exit 1
           fi
-          for test in merchantShiftCombinesRoomAcrossSeveralCompatibleStacks \
+          for test in timedMedicineCompletesOnceWithExactSurvivalCostAndEffects \
+                      medicineCooldownExpiresAtExistingExactBoundary \
+                      creativeMedicinePreservesStackButStillAppliesCooldown \
+                      timedEnergyDrinkKeepsExactBuffWarmthAndSingleCost \
+                      interruptedMedicineAndDrinkNeverSpendOrApplyBenefit \
+                      incapacitatedAtFinalUseTickCannotConsumeMedicineOrDrink \
+                      fullInventoryOffhandDrinkUsesOnlyItsOwnStack \
+                      creativeEnergyDrinkKeepsCountAndExistingBenefits \
+                      healthyFullWarmMedicineStartPreservesExistingPolicy \
+                      villageDrinksUseFoodCountdownWithoutEnergyEffectsOrNewContainers \
+                      canceledForgeUseStartCannotApplyDelayedConsumableBenefits \
+                      merchantShiftCombinesRoomAcrossSeveralCompatibleStacks \
                       merchantShiftHonorsSmallItemStackLimitBeforeSpending \
                       merchantShiftWholeUnstackableResultPreservesDamageAndTags \
                       merchantShiftRejectsSpaceForOnlyPartOfResult \
