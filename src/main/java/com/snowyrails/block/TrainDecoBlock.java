@@ -201,7 +201,7 @@ public class TrainDecoBlock extends HorizontalDirectionalBlock {
         switch (particleKind) {
             case STEAM -> {
                 if (random.nextInt(4) == 0) {
-                    level.addParticle(
+                    com.snowyrails.client.ShipAttachedParticles.add(level,pos,
                             ParticleTypes.CLOUD,
                             pos.getX() + 0.5 + (random.nextDouble() - 0.5) * 0.08,
                             pos.getY() + 0.92,
@@ -213,7 +213,7 @@ public class TrainDecoBlock extends HorizontalDirectionalBlock {
             case STOVE_EMBER -> {
                 if (random.nextInt(5) == 0) {
                     Direction d = state.getValue(FACING);
-                    level.addParticle(
+                    com.snowyrails.client.ShipAttachedParticles.add(level,pos,
                             ParticleTypes.FLAME,
                             pos.getX() + 0.5 + d.getStepX() * 0.52 + (random.nextDouble() - 0.5) * 0.2,
                             pos.getY() + 0.35 + random.nextDouble() * 0.12,
@@ -222,7 +222,7 @@ public class TrainDecoBlock extends HorizontalDirectionalBlock {
                     );
                 }
                 if (random.nextInt(9) == 0) {
-                    level.addParticle(
+                    com.snowyrails.client.ShipAttachedParticles.add(level,pos,
                             ParticleTypes.CLOUD,
                             pos.getX() + 0.5, pos.getY() + 1.05, pos.getZ() + 0.5,
                             0.0, 0.016, 0.0
@@ -236,7 +236,7 @@ public class TrainDecoBlock extends HorizontalDirectionalBlock {
             case FORGE_EMBER -> {
                 if (random.nextInt(4) == 0) {
                     Direction d = state.getValue(FACING);
-                    level.addParticle(
+                    com.snowyrails.client.ShipAttachedParticles.add(level,pos,
                             ParticleTypes.LAVA,
                             pos.getX() + 0.5 + d.getStepX() * 0.52,
                             pos.getY() + 0.42,

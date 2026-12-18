@@ -908,5 +908,10 @@
   "loading.snowyrails.chunks": "Nearby chunks: %s / %s",
   "loading.snowyrails.safe": "Cold is suspended until ready",
   "block.snowyrails.broken_radiator": "Broken radiator (cold)",
-  "message.snowyrails.checkpoint": "Checkpoint: station %s. After death you will return to this warming spot. Sleeping in a bed can still change your respawn point."
+  "message.snowyrails.checkpoint": "Checkpoint: station %s. After death you will return to this warming spot. Sleeping in a bed can still change your respawn point.",
+  "menu.snowyrails.difficulty": "Survival difficulty",
+  "menu.snowyrails.difficulty.hint": "Difficulty affects enemies and campfire density",
+  "menu.snowyrails.difficulty.easy": "Easy — more campfires",
+  "menu.snowyrails.difficulty.normal": "Normal — half as many campfires",
+  "menu.snowyrails.difficulty.hard": "Hard — a quarter as many campfires"
 }

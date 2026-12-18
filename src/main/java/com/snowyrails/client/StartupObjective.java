@@ -13,11 +13,13 @@ import net.minecraftforge.fml.common.Mod;
 /** Persistent contextual start instructions, independent of expiring chat messages. Read-only. */
 @Mod.EventBusSubscriber(modid=SnowyRailsMod.MOD_ID,bus=Mod.EventBusSubscriber.Bus.MOD,value=Dist.CLIENT)
 public final class StartupObjective {
+    private static boolean workbenchVisited;
+    public static void setWorkbenchVisited(boolean visited){workbenchVisited=visited;}
     private StartupObjective() {}
     @SubscribeEvent public static void register(RegisterGuiOverlaysEvent event){
         event.registerAbove(VanillaGuiOverlay.CROSSHAIR.id(),"startup_objective",(gui,g,partial,w,h)->{
             var mc=Minecraft.getInstance();var p=mc.player;var journey=ClientJourneyState.get();
-            if(p==null||mc.level==null||mc.screen!=null||mc.options.hideGui||p.isSpectator()||!p.isAlive()
+            if(workbenchVisited||p==null||mc.level==null||mc.screen!=null||mc.options.hideGui||p.isSpectator()||!p.isAlive()
                     ||mc.level.dimension()!=net.minecraft.world.level.Level.OVERWORLD||!journey.initialized()
                     ||ClientProgressionState.getStageLevel()!=0)return;
             var snap=ClientColdState.get(p.getId());if(snap==null||snap.knockedDown())return;

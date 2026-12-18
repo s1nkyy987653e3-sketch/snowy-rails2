@@ -74,5 +74,7 @@ public class TrainWorkbenchBlock extends HorizontalDirectionalBlock {
                 title
         );
         NetworkHooks.openScreen(player, provider, buf -> buf.writeByte(initialTab));
+        if(block instanceof TrainWorkbenchBlock&&player.containerMenu instanceof TrainWorkbenchMenu)
+            com.snowyrails.world.WorkbenchOnboarding.opened(player);
     }
 }

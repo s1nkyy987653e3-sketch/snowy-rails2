@@ -908,5 +908,10 @@
   "loading.snowyrails.chunks": "Окрестности: %s / %s",
   "loading.snowyrails.safe": "Холод приостановлен до готовности",
   "block.snowyrails.broken_radiator": "Ржавая батарея (не греет)",
-  "message.snowyrails.checkpoint": "Контрольная точка: станция %s. После гибели вы вернётесь к этому месту обогрева. Кровать по-прежнему может изменить точку возрождения."
+  "message.snowyrails.checkpoint": "Контрольная точка: станция %s. После гибели вы вернётесь к этому месту обогрева. Кровать по-прежнему может изменить точку возрождения.",
+  "menu.snowyrails.difficulty": "Сложность выживания",
+  "menu.snowyrails.difficulty.hint": "Сложность меняет врагов и количество костров",
+  "menu.snowyrails.difficulty.easy": "Лёгкая — больше костров",
+  "menu.snowyrails.difficulty.normal": "Нормальная — вдвое меньше костров",
+  "menu.snowyrails.difficulty.hard": "Сложная — вчетверо меньше костров"
 }

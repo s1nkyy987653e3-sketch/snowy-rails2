@@ -66,10 +66,10 @@ public class TrainFireboxBlock extends HorizontalDirectionalBlock {
         double ox = dir.getStepX() * 0.54 + (random.nextDouble() - 0.5) * 0.32 * Math.abs(dir.getStepZ());
         double oz = dir.getStepZ() * 0.54 + (random.nextDouble() - 0.5) * 0.32 * Math.abs(dir.getStepX());
         if (random.nextInt(2) == 0) {
-            level.addParticle(ParticleTypes.FLAME, cx + ox, cy, cz + oz, 0.0, 0.01, 0.0);
+            com.snowyrails.client.ShipAttachedParticles.add(level,pos,ParticleTypes.FLAME, cx + ox, cy, cz + oz, 0.0, 0.01, 0.0);
         }
         if (random.nextInt(4) == 0) {
-            level.addParticle(ParticleTypes.SMOKE, cx + ox, cy + 0.1, cz + oz, 0.0, 0.02, 0.0);
+            com.snowyrails.client.ShipAttachedParticles.add(level,pos,ParticleTypes.SMOKE, cx + ox, cy + 0.1, cz + oz, 0.0, 0.02, 0.0);
         }
     }
 

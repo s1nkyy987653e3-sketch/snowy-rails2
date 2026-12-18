@@ -68,7 +68,7 @@ final class StationTwoVillage {
         // generators use the vanilla spruce feature at this route-relative site.
         VillageForest.plantInClassicWorld(c);
         buildWell(c, 42, 0);
-        c.coldCampfire(38, 1, 3, Direction.WEST);
+        c.essentialCampfire(38, 1, 3, Direction.WEST);
         // Three additional player-lit rests for 35 houses, far sparser than the tower's 14 floors.
         for(int z:new int[]{-48,0,48})c.coldCampfire(-14,1,z,Direction.EAST);
         // Existing Tier-2 bandits patrol the lanes; no new entity or zombie replacement.

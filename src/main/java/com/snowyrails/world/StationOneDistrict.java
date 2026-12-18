@@ -272,10 +272,12 @@ final class StationOneDistrict {
         c.deco(42, fy + 2, 4, ModBlocks.DISTRICT_EXIT_SIGN.get(), Direction.EAST);
         if ((floor % 4) == 0) {
             // Warm orange fires in a side room, never in the main stair path.
-            c.set(38, fy + 1, 6, Blocks.CAMPFIRE.defaultBlockState().setValue(CampfireBlock.LIT, true));
+            if(floor==0||CampaignCampfires.includes(c.level.getDifficulty(),floor/4,0))
+                c.set(38, fy + 1, 6, Blocks.CAMPFIRE.defaultBlockState().setValue(CampfireBlock.LIT, true));
         } else if (floor == 2 || floor == 7 || floor == 11) {
             // Other fires are the existing one-use, initially unlit station campfires.
-            c.coldCampfire(39, fy + 1, 14, Direction.NORTH);
+            if(CampaignCampfires.includes(c.level.getDifficulty(),floor,0))
+                c.essentialCampfire(39,fy+1,14,Direction.NORTH);
         }
         if (floor % 3 == 0) {
             c.deco(35, fy + 3, -18, ModBlocks.TRAIN_ICICLES.get(), Direction.WEST);

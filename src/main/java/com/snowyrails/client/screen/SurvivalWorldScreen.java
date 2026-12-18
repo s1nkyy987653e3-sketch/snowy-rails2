@@ -10,9 +10,11 @@ import net.minecraft.world.level.levelgen.WorldOptions;
 /** One click -> new survival/no-commands world with the real data-driven Snowy Rails preset. */
 public final class SurvivalWorldScreen extends Screen {
     private final Screen parent;
+    private final net.minecraft.world.Difficulty difficulty;
     private boolean started;
     private int ticks;
-    public SurvivalWorldScreen(Screen parent){super(Component.translatable("menu.snowyrails.creating"));this.parent=parent;}
+    public SurvivalWorldScreen(Screen parent){this(parent,net.minecraft.world.Difficulty.NORMAL);}
+    public SurvivalWorldScreen(Screen parent,net.minecraft.world.Difficulty difficulty){super(Component.translatable("menu.snowyrails.creating"));this.parent=parent;this.difficulty=difficulty;}
     @Override public void tick(){
         if(started||++ticks<3)return;
         started=true;
@@ -21,7 +23,7 @@ public final class SurvivalWorldScreen extends Screen {
         // Never load/replace an existing save, even on an extremely unlikely name collision.
         while(minecraft.getLevelSource().levelExists(folder))folder+="-new";
         try{
-            minecraft.createWorldOpenFlows().createFreshLevel(folder,com.snowyrails.world.SurvivalWorldSetup.settings("Snowy Rails / "+stamp),
+            minecraft.createWorldOpenFlows().createFreshLevel(folder,com.snowyrails.world.SurvivalWorldSetup.settings("Snowy Rails / "+stamp,difficulty),
                     WorldOptions.defaultWithRandomSeed(),com.snowyrails.world.DeveloperWorldSetup::dimensions);
             if(minecraft.screen==this)failure(); // vanilla flow can log+return on pack load failure
         }catch(Exception ex){SnowyRailsMod.LOGGER.error("Could not create Snowy Rails survival world",ex);failure();}

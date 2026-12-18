@@ -32,7 +32,7 @@ public final class SnowyMainMenuScreen extends Screen {
         version=net.minecraftforge.fml.ModList.get().getModContainerById("snowyrails").map(c->c.getModInfo().getVersion().toString()).orElse("");
         int total=Math.min(500,width-24);left=(width-total)/2;cardWidth=(total-10)/2;
         cardY=Math.min(height-82,Math.max(92,height/2+9));
-        addRenderableWidget(new RailButton(left,cardY,cardWidth,48,"player","01",()->minecraft.setScreen(new SurvivalWorldScreen(this))));
+        addRenderableWidget(new RailButton(left,cardY,cardWidth,48,"player","01",()->minecraft.setScreen(new SurvivalDifficultyScreen(this))));
         addRenderableWidget(new RailButton(left+cardWidth+10,cardY,cardWidth,48,"developer","02",()->minecraft.setScreen(new DeveloperWorldScreen(this))));
         int footY=height-27;
         int fw=Math.min(100,(width-32)/3),fx=(width-(fw*3+16))/2;

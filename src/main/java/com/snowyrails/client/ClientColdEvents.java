@@ -38,6 +38,7 @@ public final class ClientColdEvents {
         ClientTrainState.clear();
         ClientProgressionState.clear();
         ClientJourneyState.clear();
+        StartupObjective.setWorkbenchVisited(false);
         lastReviveTargetId = -1;
         wasHoldingRevive = false;
         reviveHeartbeatCounter = 0;

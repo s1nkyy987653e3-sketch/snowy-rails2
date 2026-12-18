@@ -9,7 +9,7 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class ModNetwork {
-    private static final String PROTOCOL_VERSION = "28";
+    private static final String PROTOCOL_VERSION = "29";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(SnowyRailsMod.MOD_ID, "main"),
             () -> PROTOCOL_VERSION,
@@ -23,6 +23,9 @@ public final class ModNetwork {
     }
 
     public static void register() {
+        CHANNEL.messageBuilder(WorkbenchVisitedS2CPacket.class,nextId(),NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(WorkbenchVisitedS2CPacket::encode).decoder(WorkbenchVisitedS2CPacket::decode)
+                .consumerMainThread(WorkbenchVisitedS2CPacket::handle).add();
         CHANNEL.messageBuilder(StartupPreparationPacket.class,nextId(),NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(StartupPreparationPacket::encode).decoder(StartupPreparationPacket::decode)
                 .consumerMainThread(StartupPreparationPacket::client).add();

@@ -68,4 +68,35 @@ public class PlaytestLifecycleGameTests {
         }finally{p.discard();level.getDataStorage().set("snowyrails_route",old);level.getDataStorage().set("snowyrails_train",oldTrain);}
         pass(h,"checkpointRequiresWorkingHeatAndDoesNotOverwriteLaterBed");
     }
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void difficultyChoiceControlsSurvivalSettingsAndNestedCampfireDensity(GameTestHelper h){
+        int easy=0,normal=0,hard=0;
+        for(int x=-32;x<32;x++){
+            boolean e=CampaignCampfires.includes(net.minecraft.world.Difficulty.EASY,x,19);
+            boolean n=CampaignCampfires.includes(net.minecraft.world.Difficulty.NORMAL,x,19);
+            boolean d=CampaignCampfires.includes(net.minecraft.world.Difficulty.HARD,x,19);
+            check(e&&(!d||n),"hard warming stop absent from easier mode");
+            if(e)easy++;if(n)normal++;if(d)hard++;
+        }
+        check(easy==64&&normal==32&&hard==16,"optional campfire density not 4:2:1");
+        for(var difficulty:new net.minecraft.world.Difficulty[]{net.minecraft.world.Difficulty.EASY,net.minecraft.world.Difficulty.NORMAL,net.minecraft.world.Difficulty.HARD}){
+            var settings=SurvivalWorldSetup.settings("difficulty test",difficulty);
+            check(settings.difficulty()==difficulty&&settings.gameType()==GameType.SURVIVAL&&!settings.allowCommands(),"selected difficulty lost or creative/commands enabled");
+        }
+        pass(h,"difficultyChoiceControlsSurvivalSettingsAndNestedCampfireDensity");
+    }
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void engineerHintCompletionIsPerPlayerPersistentAndNotGrantedByLogin(GameTestHelper h){
+        var first=player(h);var second=player(h);
+        try{
+            WorkbenchOnboarding.login(new PlayerEvent.PlayerLoggedInEvent(first));
+            check(!WorkbenchOnboarding.visited(first),"login completed engineer tutorial");
+            WorkbenchOnboarding.opened(first);
+            check(WorkbenchOnboarding.visited(first)&&!WorkbenchOnboarding.visited(second),"engineer completion leaked to another player");
+            var saved=first.getPersistentData().copy();second.getPersistentData().merge(saved);
+            check(WorkbenchOnboarding.visited(second),"engineer completion missing persistent NBT");
+        }finally{first.discard();second.discard();}
+        pass(h,"engineerHintCompletionIsPerPlayerPersistentAndNotGrantedByLogin");
+    }
+
 }

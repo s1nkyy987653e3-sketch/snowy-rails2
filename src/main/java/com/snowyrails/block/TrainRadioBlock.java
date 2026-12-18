@@ -111,7 +111,7 @@ public class TrainRadioBlock extends HorizontalDirectionalBlock {
         if (state.getValue(LIT) && random.nextInt(12) == 0) {
             // Warm cozy floating musical note drifting gently upward from the wooden grille
             double colorHue = (random.nextInt(4) * 2.0 + 3.0) / 24.0;
-            level.addParticle(
+            com.snowyrails.client.ShipAttachedParticles.add(level,pos,
                     ParticleTypes.NOTE,
                     pos.getX() + 0.5 + (random.nextDouble() - 0.5) * 0.36,
                     pos.getY() + 0.72 + random.nextDouble() * 0.12,

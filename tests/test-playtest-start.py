@@ -2,7 +2,7 @@ from pathlib import Path
 import json,runpy
 root=Path('src/main/java/com/snowyrails')
 menu=(root/'client/screen/SnowyMainMenuScreen.java').read_text()
-assert 'new SurvivalWorldScreen(this)' in menu and 'new SelectWorldScreen(this)' in menu
+assert 'new SurvivalDifficultyScreen(this)' in menu and 'new SelectWorldScreen(this)' in menu
 survival=(root/'client/screen/SurvivalWorldScreen.java').read_text()
 for token in ['createFreshLevel','levelExists(folder)','SurvivalWorldSetup.settings','DeveloperWorldSetup::dimensions']:
  assert token in survival,token

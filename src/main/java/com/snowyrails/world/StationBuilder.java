@@ -216,6 +216,11 @@ public final class StationBuilder {
 
         /** Extinguished 30-second station campfire (light 0 until player clicks RMB to ignite). */
         void coldCampfire(int dx, int dy, int dz, Direction facing) {
+            if(!CampaignCampfires.includes(level.getDifficulty(),ox+dx,oz+dz))return;
+            essentialCampfire(dx,dy,dz,facing);
+        }
+        /** A minimum safety stop remains even on hard; optional stops are thinned above. */
+        void essentialCampfire(int dx,int dy,int dz,Direction facing){
             set(dx, dy, dz, ModBlocks.STATION_CAMPFIRE.get().defaultBlockState()
                     .setValue(TimedCampfireBlock.FACING, facing)
                     .setValue(TimedCampfireBlock.LIT, false)
