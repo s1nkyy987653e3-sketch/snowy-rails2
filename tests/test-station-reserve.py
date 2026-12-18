@@ -2,7 +2,7 @@ from pathlib import Path
 import json
 r=Path('src/main/java/com/snowyrails')
 s=(r/'world/StationClothingReserve.java').read_text()
-for text in ['getChunkNow','MAIN_HAND','isShiftKeyDown()','player.isAlive()','player.isSpectator()','player.mayBuild()','getMainHandItem().isEmpty()','getOffhandItem().isEmpty()','distanceToSqr','isSurvivorLocked()','ProgressionManager.isStationUnlocked','Level.OVERWORLD','inventory.items.get(i).isEmpty()','slots.size()<stacks.size()','route.claimClothingReserve(station)']:
+for text in ['getChunkNow','MAIN_HAND','isShiftKeyDown()','player.isAlive()','player.isSpectator()','player.mayBuild()','getMainHandItem().isEmpty()','getOffhandItem().isEmpty()','ShipInteractionReach.within','isSurvivorLocked()','ProgressionManager.isStationUnlocked','Level.OVERWORLD','inventory.items.get(i).isEmpty()','slots.size()<stacks.size()','route.claimClothingReserve(station)']:
  assert text in s,text
 for text in ['box.setItem','box.getItem','box.clearContent','setLootTable','getChunk(','setBlock(','player.drop(','new ItemEntity']:
  assert text not in s,text

@@ -17,7 +17,7 @@ public final class MansionStorageEvents {
     /** Sneak + empty-hand use avoids placing blocks or stealing furniture interactions. */
     @SubscribeEvent
     public static void switchLights(PlayerInteractEvent.RightClickBlock e) {
-        if(e.getHand()!=net.minecraft.world.InteractionHand.MAIN_HAND||!e.getEntity().isShiftKeyDown()
+        if(e.isCanceled()||e.getHand()!=net.minecraft.world.InteractionHand.MAIN_HAND||!e.getEntity().isShiftKeyDown()
                 ||!e.getEntity().getMainHandItem().isEmpty()||!e.getEntity().getOffhandItem().isEmpty())return;
         if(e.getLevel() instanceof ServerLevel l&&StartingMansion.toggleLightsFromFixture(l,e.getPos(),e.getEntity())) {
             e.setCanceled(true);e.setCancellationResult(InteractionResult.SUCCESS);

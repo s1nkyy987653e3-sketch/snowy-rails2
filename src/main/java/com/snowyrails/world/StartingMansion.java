@@ -110,7 +110,10 @@ public final class StartingMansion {
     }
     /** Physical interaction is local, survival-safe and never force-loads the house. */
     public static boolean toggleLightsFromFixture(ServerLevel level,BlockPos pos,net.minecraft.world.entity.player.Player player) {
-        if(player.isSpectator()||!player.mayBuild()||player.distanceToSqr(pos.getX()+.5,pos.getY()+.5,pos.getZ()+.5)>36)return false;
+        if(level==null||pos==null||player==null||player.level()!=level||!player.isAlive()||player.isRemoved()
+                ||player.isSpectator()||!player.mayBuild()||com.snowyrails.cold.PlayerActionState.isIncapacitated(player)
+                ||!com.snowyrails.train.ShipInteractionReach.within(player.position(),net.minecraft.world.phys.Vec3.atCenterOf(pos),36)
+                ||level.getChunkSource().getChunkNow(pos.getX()>>4,pos.getZ()>>4)==null)return false;
         var route=RouteSavedData.get(level);
         if(!contains(route,pos)||!progress(level).sites.getCompound(key(route)).getBoolean("Complete")
                 ||!MansionLighting.controlled(level.getBlockState(pos)))return false;

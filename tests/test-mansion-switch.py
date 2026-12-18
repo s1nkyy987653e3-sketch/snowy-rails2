@@ -3,7 +3,7 @@ import json
 root=Path('src/main/java/com/snowyrails')
 s=(root/'world/StartingMansion.java').read_text()
 physical=s[s.index('public static boolean toggleLightsFromFixture'):s.index('private static int setLights')]
-for text in ['player.isSpectator()','!player.mayBuild()','player.distanceToSqr','contains(route,pos)','getBoolean("Complete")','MansionLighting.controlled','getChunkNow','setLights(level,route,"toggle")']:assert text in physical,text
+for text in ['player.isSpectator()','!player.mayBuild()','ShipInteractionReach.within','contains(route,pos)','getBoolean("Complete")','MansionLighting.controlled','getChunkNow','setLights(level,route,"toggle")']:assert text in physical,text
 assert 'level.getChunk(' not in physical
 assert s.count('MansionLighting.apply(level,route,on)')==1 # shared command/physical lifecycle
 assert 'if(!on&&!state.getBoolean("LightsOff"))' in s and 'level.getGameTime()+600' in s
