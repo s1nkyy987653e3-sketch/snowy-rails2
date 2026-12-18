@@ -13,3 +13,10 @@ for name in ['ClientMuzzleFlash','ClientWeaponInput','ClientWeaponPresentation']
 assert '!m.isPaused()' in (r/'client/ClientWeaponInput.java').read_text()
 assert 'EntityLeaveLevelEvent' in (r/'client/ClientMuzzleFlash.java').read_text()
 print('Trade/fuel: reused entity clears role/customer, restock clock bounded; authorized ship-space refuel, one batch sync and preserved partial policy; weapon state unload and paused input guard')
+
+getter=trader[trader.index('public Player getTradingPlayer()'):trader.index('public MerchantOffers getOffers()')]
+assert 'isTrader() && tradingPlayer != null && canTradeWith(tradingPlayer) ? tradingPlayer : null' in getter
+assert 'player != null && this.isAlive()' in trader
+assert 'tradingPlayer = null' not in getter and 'tradingPlayer=null' not in getter
+assert 'closeContainer' not in getter and 'resetUses' not in getter
+print('Merchant menu authority: every current-customer lookup rechecks live eligibility without losing raw refund owner or mutating stock')

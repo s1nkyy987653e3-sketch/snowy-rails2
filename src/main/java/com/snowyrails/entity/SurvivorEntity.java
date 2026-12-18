@@ -207,7 +207,7 @@ public class SurvivorEntity extends PathfinderMob implements Merchant {
 
     /** Server interaction and stale customer ownership use the same eligibility rule. */
     public boolean canTradeWith(Player player) {
-        return this.isAlive() && player.isAlive() && !player.isRemoved() && !player.isSpectator()
+        return player != null && this.isAlive() && player.isAlive() && !player.isRemoved() && !player.isSpectator()
                 && player.level() == this.level() && player.distanceToSqr(this) <= 64.0
                 && !com.snowyrails.cold.PlayerActionState.isIncapacitated(player);
     }
@@ -462,7 +462,10 @@ public class SurvivorEntity extends PathfinderMob implements Merchant {
     @Nullable
     @Override
     public Player getTradingPlayer() {
-        return this.tradingPlayer;
+        // Vanilla MerchantMenu.stillValid consults this getter for every server click.
+        // Do not leave a one-AI-tick window after freeze, death, movement or removal.
+        // Keep the raw owner until aiStep/removed can close the menu and refund payment.
+        return isTrader() && tradingPlayer != null && canTradeWith(tradingPlayer) ? tradingPlayer : null;
     }
 
     @Override
