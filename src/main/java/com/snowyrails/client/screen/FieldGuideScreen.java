@@ -122,7 +122,7 @@ public final class FieldGuideScreen extends Screen {
                         (long)journey.originZ()+stationOffset+pos.getZ())).append("\n");
             if(station==1){
                 text.append(Component.translatable("guide.snowyrails.landmark.heat_intro")).append("\n");
-                for(var pos:com.snowyrails.world.CampaignLandmarks.stationOneHeatRestSpots())
+                for(var pos:com.snowyrails.world.CampaignLandmarks.stationOneHeatRestSpots(minecraft.level==null?net.minecraft.world.Difficulty.NORMAL:minecraft.level.getDifficulty()))
                     text.append(Component.translatable("guide.snowyrails.landmark.heat",
                             (long)journey.originX()+pos.getX(),(long)journey.bedY()+pos.getY(),
                             (long)journey.originZ()+stationOffset+pos.getZ())).append("\n");

@@ -8,7 +8,12 @@ public final class CampaignLandmarks {
     private CampaignLandmarks() {}
     /** Stand beside, not inside, the existing permanent fires on floors1/5/9/13. */
     public static List<BlockPos> stationOneHeatRestSpots() {
-        return List.of(new BlockPos(39,1,6),new BlockPos(39,17,6),new BlockPos(39,33,6),new BlockPos(39,49,6));
+        return stationOneHeatRestSpots(net.minecraft.world.Difficulty.EASY);
+    }
+    public static List<BlockPos> stationOneHeatRestSpots(net.minecraft.world.Difficulty difficulty){
+        return java.util.stream.IntStream.range(0,4)
+                .filter(index->index==0||CampaignCampfires.includes(difficulty,index,0))
+                .mapToObj(index->new BlockPos(39,index*16+1,6)).toList();
     }
     /** Exterior approach to the relevant front door/stair entrance, same order as caches. */
     public static List<BlockPos> cacheEntrances(int station) {

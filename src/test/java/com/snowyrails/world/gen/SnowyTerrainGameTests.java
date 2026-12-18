@@ -151,7 +151,7 @@ public class SnowyTerrainGameTests {
         var probe=new com.snowyrails.world.BlockWalkProbe(level,new BlockPos(ox+32,by+1,sz-20),new BlockPos(ox+57,by+54,sz+20));
         var reachable=probe.reachable(start);
         var player=actionProbe(helper,"sr_heat_path");
-        for(var relative:com.snowyrails.world.CampaignLandmarks.stationOneHeatRestSpots()) {
+        for(var relative:com.snowyrails.world.CampaignLandmarks.stationOneHeatRestSpots(level.getDifficulty())) {
             var spot=relative.offset(ox,by,sz);
             require(reachable.containsKey(spot),"first-station stairs cannot reach warm stop "+relative);
             player.setPos(spot.getX()+.5,spot.getY(),spot.getZ()+.5);
@@ -162,7 +162,7 @@ public class SnowyTerrainGameTests {
         require(level.getBlockEntity(cache) instanceof TrainStorageBlockEntity,"upper cache missing");
         var stand=visibleCacheStand(level,reachable,cache);
         require(probe.reachable(stand).containsKey(start),"no return from first-station upper cache");
-        System.out.println("SNOWYRAILS_TEST_FIXTURE station1Walk reachableCells="+reachable.size()+" warmStops=4 upperCache=reachable model=0.6x1.8_1blockJump ignoresCombatColdSpeed=true");
+        System.out.println("SNOWYRAILS_TEST_FIXTURE station1Walk reachableCells="+reachable.size()+" warmStops=difficultyDependent upperCache=reachable model=0.6x1.8_1blockJump ignoresCombatColdSpeed=true");
         succeedAndLog(helper,"stationOneStairsReachUpperCacheAndEveryWarmRestSpot");
     }
 
