@@ -86,4 +86,23 @@ public class CampaignPreparationGameTests {
         check(inv.isEmpty()&&p.carriedMask()==0&&p.creditedMask()==5&&required(p).equals(costs(0,5)),"shared credit invented local armor or requested credited pieces");
         pass(h,"preparationTeamCreditSurvivesReloadWithoutInventingLocalItems");
     }
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void preparationMovesToNextTierAfterActualEquippedTeamCredit(GameTestHelper h){
+        var player=h.makeMockPlayer();var inv=player.getInventory();var data=new ProgressionSavedData();
+        for(int stage=0;stage<3;stage++){
+            for(var r:recipes(stage)){
+                var item=(com.snowyrails.item.WinterArmorItem)r.output().get();player.setItemSlot(item.getEquipmentSlot(),r.createResult());
+            }
+            var before=inv.save(new net.minecraft.nbt.ListTag());var uncredited=CampaignPreparation.plan(stage,0,inv);
+            check(uncredited.carriedMask()==15&&uncredited.materials().isEmpty(),"equipped found set still requested crafting before team credit");
+            check(ProgressionManager.collectEquipped(data,player)&&data.getTierMask(stage+2)==15,"actual equipped collection missed found set");
+            check(data.recomputeStageUnlock()&&data.getStageLevel()==stage+1,"full team set did not advance stage");
+            check(!ProgressionManager.collectEquipped(data,player),"same equipped set credited twice");
+            var loaded=ProgressionSavedData.load(data.save(new net.minecraft.nbt.CompoundTag()));var next=CampaignPreparation.plan(loaded.getStageLevel(),loaded.getTierMask(stage+3),inv);
+            if(stage<2)check(next.tier()==stage+3&&next.carriedMask()==0&&required(next).equals(costs(stage+1,0)),"next-stage shopping plan still requests old tier or treats old armor as next tier");
+            else check(next.tier()==0&&next.materials().isEmpty(),"unlocked finale still requests another suit");
+            check(before.equals(inv.save(new net.minecraft.nbt.ListTag())),"credit, recompute or planning changed player's equipped armor");
+        }pass(h,"preparationMovesToNextTierAfterActualEquippedTeamCredit");
+    }
+
 }
