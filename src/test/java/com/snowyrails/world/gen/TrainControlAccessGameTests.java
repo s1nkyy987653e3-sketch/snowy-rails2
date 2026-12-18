@@ -189,4 +189,35 @@ public class TrainControlAccessGameTests {
         }pass(h,"foreignFireboxInsideTrainBoundsCannotConsumeFuel");
     }
 
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void leverScrollWirePreservesAllSignedDirectionValues(GameTestHelper h){
+        for(int n=Byte.MIN_VALUE;n<=Byte.MAX_VALUE;n++){
+            var packet=new LeverScrollC2SPacket(new BlockPos(-30000000,300,30000000),(byte)n);
+            var buf=new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+            try{LeverScrollC2SPacket.encode(packet,buf);check(packet.equals(LeverScrollC2SPacket.decode(buf))&&!buf.isReadable(),"lever packet wire changed signed byte/position");}
+            finally{buf.release();}
+        }pass(h,"leverScrollWirePreservesAllSignedDirectionValues");
+    }
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void everyLeverDirectionChangesThrottleByAtMostOneStep(GameTestHelper h){
+        try(var f=new Fixture(h)){
+            for(int n=Byte.MIN_VALUE;n<=Byte.MAX_VALUE;n++){
+                f.data.setThrottleLevel(2);f.near(f.throttle);f.scroll(f.throttle,n);
+                check(f.data.getThrottleLevel()==2+Integer.signum(n),"raw byte skipped throttle step: "+n);
+                check(f.data.getCoalTicks()==5000&&!f.data.isEngineOn(),"scroll spent coal or started engine");
+            }
+        }pass(h,"everyLeverDirectionChangesThrottleByAtMostOneStep");
+    }
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void zeroAndRepeatedBrakeScrollPreserveSavedState(GameTestHelper h){
+        try(var f=new Fixture(h)){
+            f.near(f.brake);var before=f.data.save(new net.minecraft.nbt.CompoundTag());
+            f.scroll(f.brake,0);f.scroll(f.brake,-128);f.scroll(f.brake,-1);
+            check(before.equals(f.data.save(new net.minecraft.nbt.CompoundTag())),"zero/repeated brake-on changed saved train");
+            f.scroll(f.brake,127);check(!f.data.isBrakeEngaged(),"positive extreme did not release brake");before=f.data.save(new net.minecraft.nbt.CompoundTag());
+            f.scroll(f.brake,1);f.scroll(f.brake,0);f.scroll(f.brake,127);
+            check(before.equals(f.data.save(new net.minecraft.nbt.CompoundTag())),"repeated brake-off changed saved train");
+        }pass(h,"zeroAndRepeatedBrakeScrollPreserveSavedState");
+    }
+
 }
