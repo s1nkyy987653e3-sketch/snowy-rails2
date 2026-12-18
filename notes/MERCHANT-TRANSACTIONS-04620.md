@@ -75,3 +75,23 @@ CI50295618618 succeeded: build, all406source GameTests and runtime markers,
 JAR verification and artifact upload. The selection packet and actual aiStep
 refund cases passed. Versioned release and the extra stock/reload case require
 a complete final run before publication.
+
+## Published verification
+
+Final source e3845e42145c126358424eda5f6b5991ca4bdd2e / CI50296718571
+success: build, all407source GameTest success markers,388explicit unique legacy/
+milestone markers, JAR verification, artifact upload and release. The additional
+exhausted-stock/reload case passed. Push50296720601 was superseded/cancelled by
+dispatch concurrency, not a test failure.
+Release: v0.46.20-build.527-e3845e4.
+JAR: snowyrails-1.20.1-0.46.20.jar,13,018,162bytes.
+SHA-256: `2d5aa46021ec99a61767698f09489169edd5bf4a04d018c31a4767f7148b5879`.
+CI checksum annotation matches the GitHub published JAR asset digest. Protocol27
+unchanged. Back up the full world, remove the old mod JAR, update server and every
+client to the same version; no train/house recreation required.
+
+Real client UI synchronization, concurrent customer/merchant handoff, reconnect
+packet ordering, multiplayer playthrough and VS integration are NOT accepted by
+these tests. Death/disconnect payment drops remain vanilla policy, not insured
+inventory return. The only refund assertion here is a living connected frozen
+customer with enough inventory space, closed by actual NPC aiStep.
