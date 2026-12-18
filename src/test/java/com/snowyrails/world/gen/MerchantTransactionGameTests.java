@@ -229,4 +229,31 @@ public class MerchantTransactionGameTests {
         }pass(h,"merchantShiftDoesNotMergeResultIntoDifferentNbt");
     }
 
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void merchantShiftCombinesRoomAcrossSeveralCompatibleStacks(GameTestHelper h){
+        try(var f=new Fixture(h)){
+            breadRoom(f,2);f.player.getInventory().setItem(7,new ItemStack(Items.BREAD,63));f.pay(0,1);f.click(f.menu.containerId,2,ClickType.QUICK_MOVE);
+            check(f.count(Items.BREAD)==128&&f.menu.getSlot(0).getItem().isEmpty()&&f.trader.getOffers().get(0).getUses()==1,"whole output did not fit across compatible stacks");
+        }pass(h,"merchantShiftCombinesRoomAcrossSeveralCompatibleStacks");
+    }
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void merchantShiftHonorsSmallItemStackLimitBeforeSpending(GameTestHelper h){
+        try(var f=new Fixture(h)){
+            breadRoom(f,0);f.player.getInventory().setItem(8,new ItemStack(Items.ENDER_PEARL,15));
+            var offers=new MerchantOffers();offers.add(new MerchantOffer(new ItemStack(ModItems.DUBLES_100.get()),new ItemStack(Items.ENDER_PEARL,2),64,0,0));f.trader.overrideOffers(offers);f.pay(0,1);
+            var before=f.state();f.click(f.menu.containerId,2,ClickType.QUICK_MOVE);check(before.equals(f.state()),"partial sixteen-stack result spent payment");
+            f.player.getInventory().setItem(8,new ItemStack(Items.ENDER_PEARL,14));f.click(f.menu.containerId,2,ClickType.QUICK_MOVE);
+            check(f.count(Items.ENDER_PEARL)==16&&offers.get(0).getUses()==1&&f.menu.getSlot(0).getItem().isEmpty(),"exact sixteen-stack result failed/overflowed");
+        }pass(h,"merchantShiftHonorsSmallItemStackLimitBeforeSpending");
+    }
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void merchantShiftWholeUnstackableResultPreservesDamageAndTags(GameTestHelper h){
+        try(var f=new Fixture(h)){
+            breadRoom(f,0);f.player.getInventory().setItem(8,ItemStack.EMPTY);
+            var tool=new ItemStack(Items.IRON_PICKAXE);tool.setDamageValue(29);tool.setHoverName(net.minecraft.network.chat.Component.literal("shift tool"));tool.enchant(net.minecraft.world.item.enchantment.Enchantments.BLOCK_EFFICIENCY,1);
+            var offers=new MerchantOffers();offers.add(new MerchantOffer(new ItemStack(ModItems.DUBLES_100.get()),tool.copy(),64,0,0));f.trader.overrideOffers(offers);f.pay(0,1);f.click(f.menu.containerId,2,ClickType.QUICK_MOVE);
+            check(ItemStack.matches(f.player.getInventory().getItem(8),tool)&&offers.get(0).getUses()==1&&f.menu.getSlot(0).getItem().isEmpty(),"whole unstackable shift changed result properties/cost");
+        }pass(h,"merchantShiftWholeUnstackableResultPreservesDamageAndTags");
+    }
+
 }

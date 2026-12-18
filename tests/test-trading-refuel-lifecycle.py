@@ -31,3 +31,12 @@ assert 'containerMenu instanceof net.minecraft.world.inventory.MerchantMenu' not
 assert trader.count('retireTradingCustomer();')==3
 assert 'sendMerchantOffers' in trader and 'this.tradingPlayer=null; // A refused open' in trader
 print('Merchant sessions: bound server menu keeps vanilla screen/refund logic, exact-merchant cleanup, close-once and successor-safe scoped removal, refused-open ownership released')
+
+quick=menu[menu.index('public ItemStack quickMoveStack'):menu.index('@Override public void removed')]
+for text in ['!stillValid(player)','index==2&&!fitsWholeResult','i=3;i<39','slot.mayPlace(result)',
+             'slot.getMaxStackSize(result)','result.getMaxStackSize()','ItemStack.isSameItemSameTags(existing,result)','remaining==0']:
+ assert text in quick,text
+assert quick.index('index==2&&!fitsWholeResult')<quick.index('super.quickMoveStack')
+for bad in ['setItem(','.shrink(','.grow(','.split(','.drop(','.setCount(']:
+ assert bad not in quick,bad
+print('Merchant Shift output: pure full-result capacity preflight for exact vanilla player-slot range and NBT/stack limits before vanilla transfer/payment')
