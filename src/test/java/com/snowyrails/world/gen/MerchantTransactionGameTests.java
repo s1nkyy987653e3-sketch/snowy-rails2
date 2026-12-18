@@ -101,7 +101,8 @@ public class MerchantTransactionGameTests {
     public static void deadAndRemovedCustomersCannotTakePendingMerchantResult(GameTestHelper h){
         try(var f=new Fixture(h)){
             f.pay(0,1);var before=f.state();f.player.setHealth(0);check(!f.menu.stillValid(f.player),"dead customer retained menu");f.take();check(before.equals(f.state()),"dead packet changed transaction");
-            f.player.setHealth(20);f.player.discard();check(!f.menu.stillValid(f.player),"removed customer retained menu");f.take();check(before.equals(f.state()),"removed customer packet changed transaction");
+            // Retain the pending menu deliberately; ordinary Player.remove also closes/refunds it.
+            f.player.setHealth(20);f.player.setRemoved(net.minecraft.world.entity.Entity.RemovalReason.UNLOADED_TO_CHUNK);check(!f.menu.stillValid(f.player),"removed customer retained menu");f.take();check(before.equals(f.state()),"removed customer packet changed transaction");
         }pass(h,"deadAndRemovedCustomersCannotTakePendingMerchantResult");
     }
     @GameTest(template="empty",timeoutTicks=100)
@@ -134,7 +135,7 @@ public class MerchantTransactionGameTests {
         try(var f=new Fixture(h)){
             var a=new ItemStack(ModItems.DUBLES_100.get(),7);a.setHoverName(net.minecraft.network.chat.Component.literal("crew notes"));var b=new ItemStack(Items.DIAMOND,2);b.setHoverName(net.minecraft.network.chat.Component.literal("crew gems"));
             f.menu.getSlot(0).set(a.copy());f.menu.getSlot(1).set(b.copy());f.player.addEffect(new net.minecraft.world.effect.MobEffectInstance(com.snowyrails.registry.ModEffects.YETI_FREEZE.get(),100));
-            check(!f.menu.stillValid(f.player),"frozen refund fixture menu valid");f.player.closeContainer();
+            check(!f.menu.stillValid(f.player)&&f.trader.getTradingPlayer()==null,"frozen refund fixture menu valid");f.trader.aiStep();
             check(f.player.containerMenu==f.player.inventoryMenu&&f.trader.getTradingPlayer()==null,"close retained merchant ownership");
             check(f.count(ModItems.DUBLES_100.get())==7&&f.count(Items.DIAMOND)==2,"close did not return both payments");
             check(f.player.getInventory().items.stream().anyMatch(s->ItemStack.matches(s,a))&&f.player.getInventory().items.stream().anyMatch(s->ItemStack.matches(s,b)),"refund changed payment tags");
@@ -162,4 +163,18 @@ public class MerchantTransactionGameTests {
             f.menu.getSlot(1).set(new ItemStack(Items.IRON_INGOT));f.take();check(ItemStack.matches(f.menu.getCarried(),output)&&f.menu.getSlot(0).getItem().isEmpty()&&f.menu.getSlot(1).getItem().isEmpty()&&offers.get(0).getUses()==1,"two-cost trade lost properties or consumed wrong count");
         }pass(h,"twoInputMerchantOfferRequiresBothCostsAndPreservesNamedResult");
     }
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void frozenTradeSelectionCannotMoveNotesBeforeMerchantAiTick(GameTestHelper h){
+        try(var f=new Fixture(h)){
+            f.player.getInventory().setItem(9,new ItemStack(ModItems.DUBLES_500.get(),5));var before=f.state();
+            f.player.addEffect(new net.minecraft.world.effect.MobEffectInstance(com.snowyrails.registry.ModEffects.YETI_FREEZE.get(),100));
+            f.listener.handleSelectTrade(new net.minecraft.network.protocol.game.ServerboundSelectTradePacket(3));
+            check(before.equals(f.state()),"frozen selection moved payment or changed stock before AI cleanup");
+            f.player.removeEffect(com.snowyrails.registry.ModEffects.YETI_FREEZE.get());
+            f.listener.handleSelectTrade(new net.minecraft.network.protocol.game.ServerboundSelectTradePacket(3));
+            check(f.menu.getSlot(0).getItem().is(ModItems.DUBLES_500.get())&&f.menu.getSlot(2).getItem().is(ModItems.TRAIN_COAL.get()),"real valid selection did not prepare fuel offer");
+            check(f.count(ModItems.DUBLES_500.get())+f.menu.getSlot(0).getItem().getCount()==5&&f.trader.getOffers().get(3).getUses()==0,"selection spent or duplicated notes before purchase");
+        }pass(h,"frozenTradeSelectionCannotMoveNotesBeforeMerchantAiTick");
+    }
+
 }
