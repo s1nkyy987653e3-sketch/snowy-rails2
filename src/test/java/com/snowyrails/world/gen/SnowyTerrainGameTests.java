@@ -780,7 +780,7 @@ public class SnowyTerrainGameTests {
         var inventory=player.getInventory();inventory.clearContent();
         inventory.setItem(0,new ItemStack(ModItems.SCRAP_METAL.get(),16));inventory.setItem(1,new ItemStack(Items.GUNPOWDER,8));
         player.containerMenu=new com.snowyrails.menu.TrainWorkbenchMenu(1,inventory,0,level,pos);
-        var packet=new com.snowyrails.network.CraftRecipeC2SPacket("ammo_bullet",true);
+        var packet=new com.snowyrails.network.CraftRecipeC2SPacket(1,"ammo_bullet",true);
         var progress=com.snowyrails.progression.ProgressionSavedData.get(level.getServer().overworld());
         var before=progress.save(new CompoundTag()).copy();
         level.setBlock(pos,Blocks.AIR.defaultBlockState(),3);

@@ -13,6 +13,7 @@ import net.minecraft.world.item.ItemStack;
  */
 public class TrainWorkbenchMenu extends AbstractContainerMenu {
     private final int initialTab;
+    private boolean invalidated;
     private final java.util.UUID owner;
     private final net.minecraft.world.level.Level sourceLevel;
     private final net.minecraft.core.BlockPos sourcePos;
@@ -42,13 +43,29 @@ public class TrainWorkbenchMenu extends AbstractContainerMenu {
     }
 
     @Override
+    public void removed(Player player){
+        invalidated=true;
+        super.removed(player);
+    }
+
+    /** Block removal may be followed by same-type replacement before the next menu tick. */
+    public static void closeForRemovedBlock(net.minecraft.server.level.ServerLevel level,net.minecraft.core.BlockPos pos){
+        for(var player:level.players()){
+            if(player.containerMenu instanceof TrainWorkbenchMenu menu&&menu.sourceLevel==level&&pos.equals(menu.sourcePos)){
+                menu.invalidated=true; // Revoke before notifying/closing; retained references must stay invalid.
+                player.closeContainer();
+            }
+        }
+    }
+
+    @Override
     public ItemStack quickMoveStack(Player player, int index) {
         return ItemStack.EMPTY;
     }
 
     @Override
     public boolean stillValid(Player player) {
-        if (!owner.equals(player.getUUID()) || !player.isAlive() || player.isRemoved() || player.isSpectator()
+        if (invalidated || !owner.equals(player.getUUID()) || !player.isAlive() || player.isRemoved() || player.isSpectator()
                 || com.snowyrails.cold.PlayerActionState.isIncapacitated(player)) return false;
         // Client receives only tab selection. The authoritative anchor never comes from a packet.
         if (player.level().isClientSide) return true;

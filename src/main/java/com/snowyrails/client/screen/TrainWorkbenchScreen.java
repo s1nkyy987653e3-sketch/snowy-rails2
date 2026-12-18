@@ -489,7 +489,7 @@ public class TrainWorkbenchScreen extends AbstractContainerScreen<TrainWorkbench
             if((!creative&&!sel.isUnlocked(ClientProgressionState.getStageLevel()))
                     ||com.snowyrails.progression.WorkbenchCrafting.preview(player.getInventory(),sel,creative)
                     !=com.snowyrails.progression.WorkbenchCrafting.Result.CRAFTED)return true;
-            ModNetwork.sendToServer(new CraftRecipeC2SPacket(sel.id(), Screen.hasShiftDown()));
+            ModNetwork.sendToServer(new CraftRecipeC2SPacket(menu.containerId, sel.id(), Screen.hasShiftDown()));
             playClick();
             return true;
         }

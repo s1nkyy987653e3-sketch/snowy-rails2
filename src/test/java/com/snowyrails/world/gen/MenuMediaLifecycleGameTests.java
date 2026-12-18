@@ -32,7 +32,7 @@ public class MenuMediaLifecycleGameTests {
             player.containerMenu=new com.snowyrails.menu.TrainWorkbenchMenu(1,player.getInventory(),0,level,pos);
         }
         CompoundTag inventory(){var tag=new CompoundTag();tag.put("Items",player.getInventory().save(new net.minecraft.nbt.ListTag()));return tag;}
-        void craft(){com.snowyrails.network.CraftRecipeC2SPacket.execute(player,new com.snowyrails.network.CraftRecipeC2SPacket("ammo_bullet",true));}
+        void craft(){com.snowyrails.network.CraftRecipeC2SPacket.execute(player,new com.snowyrails.network.CraftRecipeC2SPacket(player.containerMenu.containerId,"ammo_bullet",true));}
         @Override public void close(){player.containerMenu=player.inventoryMenu;player.discard();level.setBlock(pos,old,18);}
     }
     @GameTest(template="empty",timeoutTicks=100)
@@ -83,8 +83,10 @@ public class MenuMediaLifecycleGameTests {
         try(var f=new Fixture(helper)){
             var before=f.inventory();f.player.addEffect(new net.minecraft.world.effect.MobEffectInstance(com.snowyrails.registry.ModEffects.YETI_FREEZE.get(),100));f.craft();
             check(before.equals(f.inventory()),"frozen craft mutated inventory");f.player.removeEffect(com.snowyrails.registry.ModEffects.YETI_FREEZE.get());
-            var menu=f.player.containerMenu;f.player.containerMenu=f.player.inventoryMenu;f.craft();check(before.equals(f.inventory()),"closed menu accepted delayed craft");
-            f.player.containerMenu=menu;f.craft();check(!before.equals(f.inventory()),"restored eligible menu could not craft");
+            var menu=f.player.containerMenu;menu.removed(f.player);f.player.containerMenu=f.player.inventoryMenu;f.craft();check(before.equals(f.inventory()),"closed menu accepted delayed craft");
+            f.player.containerMenu=menu;f.craft();check(before.equals(f.inventory()),"retained closed menu became valid again");
+            f.player.containerMenu=new com.snowyrails.menu.TrainWorkbenchMenu(2,f.player.getInventory(),0,f.level,f.pos);
+            f.craft();check(!before.equals(f.inventory()),"fresh eligible menu could not craft");
         }pass(helper,"delayedCraftAfterFreezeAndMenuClosureLeavesInventoryUntouched");
     }
     @SuppressWarnings("unchecked")

@@ -22,14 +22,15 @@ import java.util.function.Supplier;
  * Sent from TrainWorkbenchScreen when the player clicks the Craft button.
  * Performs full server-side progression and ingredient validation.
  */
-public record CraftRecipeC2SPacket(String recipeId, boolean batch) {
+public record CraftRecipeC2SPacket(int containerId, String recipeId, boolean batch) {
     public static void encode(CraftRecipeC2SPacket msg, FriendlyByteBuf buf) {
+        buf.writeVarInt(msg.containerId);
         buf.writeUtf(msg.recipeId, 64);
         buf.writeBoolean(msg.batch);
     }
 
     public static CraftRecipeC2SPacket decode(FriendlyByteBuf buf) {
-        return new CraftRecipeC2SPacket(buf.readUtf(64), buf.readBoolean());
+        return new CraftRecipeC2SPacket(buf.readVarInt(), buf.readUtf(64), buf.readBoolean());
     }
 
     public static void handle(CraftRecipeC2SPacket msg, Supplier<NetworkEvent.Context> ctx) {
@@ -39,7 +40,8 @@ public record CraftRecipeC2SPacket(String recipeId, boolean batch) {
 
     /** Shared server-thread transaction entry; menu must still be this player's live anchored menu. */
     public static void execute(ServerPlayer player, CraftRecipeC2SPacket msg) {
-        if (player == null || !player.isAlive() || !(player.containerMenu instanceof TrainWorkbenchMenu menu) || !menu.stillValid(player)) {
+        if (player == null || msg == null || !player.isAlive() || !(player.containerMenu instanceof TrainWorkbenchMenu menu)
+                || msg.containerId != menu.containerId || !menu.stillValid(player)) {
             return;
         }
 

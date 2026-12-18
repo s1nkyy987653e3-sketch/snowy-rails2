@@ -42,6 +42,13 @@ public class TrainWorkbenchBlock extends HorizontalDirectionalBlock {
     }
 
     @Override
+    public void onRemove(BlockState state,Level level,BlockPos pos,BlockState next,boolean moving){
+        if(!state.is(next.getBlock())&&level instanceof net.minecraft.server.level.ServerLevel server)
+            com.snowyrails.menu.TrainWorkbenchMenu.closeForRemovedBlock(server,pos);
+        super.onRemove(state,level,pos,next,moving);
+    }
+
+    @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (level.isClientSide) {
             return InteractionResult.SUCCESS;
