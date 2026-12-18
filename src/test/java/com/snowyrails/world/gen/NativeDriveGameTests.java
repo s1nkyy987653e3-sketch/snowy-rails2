@@ -166,4 +166,23 @@ public class NativeDriveGameTests {
         pass(helper,"acknowledgedNativeCommandRearmsOnlyAfterRealServerGap");
     }
 
+    public static class ModeAwareShip {
+        public boolean held=true;
+        public int changes;
+        public boolean isStatic(){return held;}
+        public void setStatic(boolean value){held=value;changes++;}
+    }
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void unchangedShipModeDoesNotResetRigidBodyEveryDriveTick(GameTestHelper helper){
+        try(var bridge=new com.snowyrails.train.vs.MissingShipBridgeTestAccess()){
+            var ship=new ModeAwareShip();bridge.ships.ship=ship;
+            for(int i=0;i<40;i++)check(com.snowyrails.train.vs.ValkyrienSkiesBridge.setShipStatic(helper.getLevel(),7,false),"dynamic mode failed");
+            check(ship.changes==1&&!ship.held,"unchanged dynamic body reconfigured every tick");
+            check(com.snowyrails.train.vs.ValkyrienSkiesBridge.setShipStatic(helper.getLevel(),7,true)&&ship.held&&ship.changes==2,"brake/park no longer changes mode");
+            var replacement=new ModeAwareShip();bridge.ships.ship=replacement;
+            check(com.snowyrails.train.vs.ValkyrienSkiesBridge.setShipStatic(helper.getLevel(),7,false)&&replacement.changes==1,"reloaded ship reused old object's state");
+        }
+        pass(helper,"unchangedShipModeDoesNotResetRigidBodyEveryDriveTick");
+    }
+
 }

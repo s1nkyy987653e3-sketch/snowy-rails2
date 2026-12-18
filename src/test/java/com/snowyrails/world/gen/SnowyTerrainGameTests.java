@@ -6048,4 +6048,31 @@ public class SnowyTerrainGameTests {
         succeedAndLog(helper,"brokenRadiatorIsColdAndApartmentRemnantsAreSmall");
     }
 
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void checkpointRejectsFireFluidHeadCollisionAndMissingFloor(GameTestHelper helper){
+        var level=helper.getLevel();var feet=helper.absolutePos(new BlockPos(3,2,3));
+        level.setBlock(feet.below(),Blocks.STONE.defaultBlockState(),3);
+        level.setBlock(feet,Blocks.AIR.defaultBlockState(),3);level.setBlock(feet.above(),Blocks.AIR.defaultBlockState(),3);
+        require(com.snowyrails.world.StationCheckpoint.safe(level,feet),"safe warming ground rejected");
+        for(var obstacle:new Block[]{Blocks.FIRE,Blocks.WATER,Blocks.STONE}){
+            level.setBlock(feet,obstacle.defaultBlockState(),3);
+            require(!com.snowyrails.world.StationCheckpoint.safe(level,feet),"unsafe checkpoint accepted: "+obstacle);
+        }
+        level.setBlock(feet,Blocks.AIR.defaultBlockState(),3);level.setBlock(feet.above(),Blocks.STONE.defaultBlockState(),3);
+        require(!com.snowyrails.world.StationCheckpoint.safe(level,feet),"head collision accepted");
+        level.setBlock(feet.above(),Blocks.AIR.defaultBlockState(),3);level.setBlock(feet.below(),Blocks.AIR.defaultBlockState(),3);
+        require(!com.snowyrails.world.StationCheckpoint.safe(level,feet),"mid-air checkpoint accepted");
+        succeedAndLog(helper,"checkpointRejectsFireFluidHeadCollisionAndMissingFloor");
+    }
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void trainLookaheadIsBoundedDirectionalAndNegativeCoordinateSafe(GameTestHelper helper){
+        var forward=com.snowyrails.train.TrainChunkAhead.windows(-.5,-.5,14);
+        var reverse=com.snowyrails.train.TrainChunkAhead.windows(-.5,-.5,-4);
+        require(forward.size()==4&&reverse.size()==4,"unbounded preload window");
+        require(forward.get(0).x==-1&&forward.get(0).z==-3&&forward.get(3).z==7,"forward negative coordinates rounded toward zero");
+        require(reverse.get(3).z==-9,"reverse lookahead points forward");
+        require(com.snowyrails.train.TrainChunkAhead.windows(Double.NaN,0,14).isEmpty(),"invalid transform generated chunk tickets");
+        succeedAndLog(helper,"trainLookaheadIsBoundedDirectionalAndNegativeCoordinateSafe");
+    }
+
 }

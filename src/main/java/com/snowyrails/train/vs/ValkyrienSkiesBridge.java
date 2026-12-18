@@ -242,7 +242,7 @@ public final class ValkyrienSkiesBridge {
         if (dimId == null) {
             return;
         }
-        if(!moving||DRIVE_STATE.resumesAfterServerGap(dimId,shipId,System.nanoTime()))START_WINDOW.clear(dimId); // Only an explicit stop rearms the same ship's bounded start attempt.
+        if(!moving||DRIVE_STATE.resumesAfterServerGap(dimId,shipId,System.nanoTime()))START_WINDOW.clear(dimId); // Acknowledged server gaps and explicit stops rearm one bounded start attempt.
         DRIVE_STATE.publish(dimId,shipId,moving,railX,railY,targetVelZ);
     }
 
@@ -524,6 +524,11 @@ public final class ValkyrienSkiesBridge {
 
     private static boolean setShipStaticObject(Object ship, boolean isStatic) {
         try {
+            // VS setters may wake/rebuild rigid-body state. Do not reapply an unchanged
+            // dynamic/static mode on every 20 Hz drive tick (physics runs independently).
+            Method getter=findMethodByNameAndArity(ship.getClass(),"isStatic",0);
+            if(getter==null)getter=findMethodByNameAndArity(ship.getClass(),"getStatic",0);
+            if(getter!=null&&getter.invoke(ship) instanceof Boolean current&&current==isStatic)return true;
             Method m = findMethodByNameAndArity(ship.getClass(), "setStatic", 1);
             if (m != null) {
                 m.invoke(ship, isStatic);

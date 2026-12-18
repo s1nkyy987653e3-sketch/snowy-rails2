@@ -40,6 +40,8 @@ sources=("$tmp/stubs/net/minecraft/client/sounds/AudioStream.java" "$tmp/stubs/o
     src/main/java/com/snowyrails/client/audio/FilteredRadioAudioStream.java
     "$tmp/stubs/com/mojang/blaze3d/audio/OggAudioStream.java"
     src/main/java/com/snowyrails/client/audio/CustomRadioAudioStream.java
+    src/main/java/com/snowyrails/client/audio/CompletionAudioStream.java
+    tests/RadioCompletionTest.java
     tests/CustomWavTest.java
     tests/RadioAcousticsTest.java)
 if [[ -n "${ECJ_JAR:-}" ]]; then
@@ -50,3 +52,5 @@ fi
 "${JAVA:-java}" -cp "$tmp/classes" com.snowyrails.client.audio.RadioAcousticsTest
 
 "${JAVA:-java}" -Djava.awt.headless=true -cp "$tmp/classes" com.snowyrails.client.audio.CustomWavTest
+
+"${JAVA:-java}" -cp "$tmp/classes" com.snowyrails.client.audio.RadioCompletionTest

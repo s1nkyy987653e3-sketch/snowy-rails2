@@ -907,5 +907,6 @@
   "loading.snowyrails.title": "Preparing the winter world",
   "loading.snowyrails.chunks": "Nearby chunks: %s / %s",
   "loading.snowyrails.safe": "Cold is suspended until ready",
-  "block.snowyrails.broken_radiator": "Broken radiator (cold)"
+  "block.snowyrails.broken_radiator": "Broken radiator (cold)",
+  "message.snowyrails.checkpoint": "Checkpoint: station %s. After death you will return to this warming spot. Sleeping in a bed can still change your respawn point."
 }

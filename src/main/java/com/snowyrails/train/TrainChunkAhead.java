@@ -12,11 +12,14 @@ public final class TrainChunkAhead {
     private TrainChunkAhead() {}
     public static void tick(ServerLevel level,double x,double z,double speed){
         if(level.getGameTime()%20!=0||!Double.isFinite(x)||!Double.isFinite(z))return;
+        for(var chunk:windows(x,z,speed))level.getChunkSource().addRegionTicket(TICKET,chunk,2,chunk);
+    }
+    public static java.util.List<ChunkPos> windows(double x,double z,double speed){
+        if(!Double.isFinite(x)||!Double.isFinite(z)||!Double.isFinite(speed))return java.util.List.of();
         int direction=speed<0?-1:1;
-        // Four overlapping 5x5 windows cover the train and 160 blocks of likely travel.
-        for(int offset:new int[]{-32,32,80,128}){
-            var chunk=new ChunkPos(net.minecraft.util.Mth.floor(x)>>4,net.minecraft.util.Mth.floor(z+offset*direction)>>4);
-            level.getChunkSource().addRegionTicket(TICKET,chunk,2,chunk);
-        }
+        var windows=new java.util.ArrayList<ChunkPos>(4);
+        for(int offset:new int[]{-32,32,80,128})
+            windows.add(new ChunkPos(net.minecraft.util.Mth.floor(x)>>4,net.minecraft.util.Mth.floor(z+offset*direction)>>4));
+        return java.util.List.copyOf(windows);
     }
 }

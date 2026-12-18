@@ -907,5 +907,6 @@
   "loading.snowyrails.title": "Подготовка зимнего мира",
   "loading.snowyrails.chunks": "Окрестности: %s / %s",
   "loading.snowyrails.safe": "Холод приостановлен до готовности",
-  "block.snowyrails.broken_radiator": "Ржавая батарея (не греет)"
+  "block.snowyrails.broken_radiator": "Ржавая батарея (не греет)",
+  "message.snowyrails.checkpoint": "Контрольная точка: станция %s. После гибели вы вернётесь к этому месту обогрева. Кровать по-прежнему может изменить точку возрождения."
 }

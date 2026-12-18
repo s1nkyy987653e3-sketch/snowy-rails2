@@ -25,6 +25,7 @@ public final class StartupPreparation {
     }
     @SubscribeEvent public static void logout(PlayerEvent.PlayerLoggedOutEvent event){WAITING.remove(event.getEntity());}
     private static void begin(ServerPlayer player){
+        if(player.isCreative()||player.isSpectator())return;
         int token=++nextToken;
         WAITING.put(player,new Session(token,player.server.getTickCount()+1200));
         ModNetwork.sendToPlayer(player,new StartupPreparationPacket(token));

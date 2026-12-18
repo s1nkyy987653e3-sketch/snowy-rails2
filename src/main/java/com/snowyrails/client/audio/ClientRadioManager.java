@@ -99,6 +99,8 @@ public final class ClientRadioManager {
     private static final Map<BlockPos, ActiveRadio> ACTIVE = new HashMap<>();
     private static final java.util.Set<BlockPos> LOCAL_TUNERS=new java.util.HashSet<>();
     private static final Map<BlockPos,Integer> RECOVERIES=new HashMap<>();
+    private static final Map<BlockPos,Integer> STARTED_AT=new HashMap<>();
+    private static int playbackTick;
     private static List<Path> cachedCustomTracks = new ArrayList<>();
     private static List<String> cachedUnsupportedFiles = new ArrayList<>();
     private static long lastFolderMtime = Long.MIN_VALUE;
@@ -366,11 +368,13 @@ public final class ClientRadioManager {
         SoundEvent event = customPath != null ? ModSounds.RADIO_CUSTOM.get() : builtinSound(builtinIdx);
         TrainRadioSoundInstance inst = new TrainRadioSoundInstance(pos, event, customPath);
         ACTIVE.put(pos.immutable(), new ActiveRadio(inst, builtinIdx, customName));
+        STARTED_AT.put(pos.immutable(),playbackTick);
         mc.getSoundManager().play(inst);
     }
 
     public static void stopLocal(BlockPos pos) {
         ActiveRadio prev = ACTIVE.remove(pos);
+        STARTED_AT.remove(pos);
         if (prev != null) {
             prev.instance().stopNow();
             Minecraft.getInstance().getSoundManager().stop(prev.instance());
@@ -380,11 +384,17 @@ public final class ClientRadioManager {
     public static void pruneStopped() {
         var mc=Minecraft.getInstance();
         if(mc.level==null||mc.player==null||mc.isPaused())return;
+        playbackTick++;
         for(BlockPos pos:new ArrayList<>(ACTIVE.keySet())){
             var current=ACTIVE.get(pos);var sound=current.instance();
             if(sound.disposed()){stopLocal(pos);LOCAL_TUNERS.remove(pos);RECOVERIES.remove(pos);continue;}
             // isStopped alone never notices natural streaming EOF: SoundEngine removes its source.
-            if(sound.ageTicks()<100||mc.getSoundManager().isActive(sound))continue;
+            int age=playbackTick-STARTED_AT.getOrDefault(pos,playbackTick);
+            if(mc.getSoundManager().isActive(sound)){
+                if(age>=600)RECOVERIES.remove(pos); // independent later stalls get their own bounded recovery
+                continue;
+            }
+            if(age<100)continue;
             if(!mc.level.isLoaded(pos))continue; // chunk gaps are not user stop commands
             if(sound.completed()){
                 scanFolder(false);
@@ -415,7 +425,7 @@ public final class ClientRadioManager {
             mc.getSoundManager().stop(ar.instance());
         }
         ACTIVE.clear();
-        LOCAL_TUNERS.clear();RECOVERIES.clear();
+        LOCAL_TUNERS.clear();RECOVERIES.clear();STARTED_AT.clear();playbackTick=0;
     }
 
     private static SoundEvent builtinSound(int idx) {
