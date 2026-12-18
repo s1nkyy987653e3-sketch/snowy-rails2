@@ -36,7 +36,7 @@ server thread against a real MerchantMenu, SurvivorEntity and payment/result slo
 Positive tests prove these handlers are active and actually consume/produce items.
 This is not a socket/client synchronization or latency test.
 
-Twelve new mandatory GameTests cover:
+Thirteen new mandatory GameTests cover:
 
 - real repeated paid bread purchases, exact uses/cost/output and empty-payment replay;
 - prepared-result packets rejected before any NPC aiStep for freeze, knockdown,
@@ -47,6 +47,7 @@ Twelve new mandatory GameTests cover:
 - two named payment stacks returned once by actual aiStep-driven close after freeze,
   with a second removal unable to duplicate payment;
 - all six denomination-exchange directions through actual result clicks;
+- final available stock sale, no replay/spending once exhausted, and preserved uses/prices on reload;
 - a two-cost offer requiring both payments and preserving a named damaged tool;
 - real selection packet rejected while frozen before it can move notes from the
   inventory, with the valid selection preparing the existing coal offer on recovery.
@@ -68,3 +69,9 @@ It no longer mistakes legitimate removal/close effects for effects of a later cl
 No production assertion or guard was weakened. This removed-reference test is not
 proof of a full real-player chunk-unload sequence. No release came from this run.
 The selection-packet case and actual aiStep refund strengthening await the rerun.
+
+Corrected baseline source565a538d0d6f41da6d58c3941e51b494368edf1c /
+CI50295618618 succeeded: build, all406source GameTests and runtime markers,
+JAR verification and artifact upload. The selection packet and actual aiStep
+refund cases passed. Versioned release and the extra stock/reload case require
+a complete final run before publication.

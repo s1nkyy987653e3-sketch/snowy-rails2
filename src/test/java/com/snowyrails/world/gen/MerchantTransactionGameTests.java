@@ -177,4 +177,16 @@ public class MerchantTransactionGameTests {
         }pass(h,"frozenTradeSelectionCannotMoveNotesBeforeMerchantAiTick");
     }
 
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void exhaustedMerchantOfferCannotReplayAndKeepsUsesOnReload(GameTestHelper h){
+        try(var f=new Fixture(h)){
+            var offer=f.trader.getOffers().get(0);for(int n=0;n<offer.getMaxUses()-1;n++)offer.increaseUses();
+            f.pay(0,2);f.take();check(offer.isOutOfStock()&&offer.getUses()==offer.getMaxUses()&&f.menu.getCarried().getCount()==3&&f.menu.getSlot(0).getItem().getCount()==1,"last available trade changed stock/cost/output");
+            var exhausted=f.state();f.take();check(exhausted.equals(f.state()),"out-of-stock click replayed trade or spent remaining note");
+            var saved=new CompoundTag();f.trader.addAdditionalSaveData(saved);var restored=ModEntities.SURVIVOR.get().create(f.level);check(restored!=null,"missing restored merchant");
+            try{restored.readAdditionalSaveData(saved);check(restored.getOffers().get(0).isOutOfStock()&&f.trader.getOffers().createTag().equals(restored.getOffers().createTag()),"reload reset exhausted stock/prices");}
+            finally{restored.discard();}
+        }pass(h,"exhaustedMerchantOfferCannotReplayAndKeepsUsesOnReload");
+    }
+
 }
