@@ -124,4 +124,69 @@ public class TrainControlAccessGameTests {
             f.near(newPos);f.scroll(newPos,1);check(restored.getThrottleLevel()==1,"restored new anchor lost authority");
         }pass(helper,"movedSavedAnchorRevokesOldLeverAndNbtKeepsNewAuthority");
     }
+    private static void fuelUse(Fixture f,net.minecraft.world.item.ItemStack stack,boolean batch,boolean creative){
+        f.near(f.fire);f.player.setShiftKeyDown(batch);f.player.getAbilities().instabuild=creative;
+        f.player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,stack);
+        f.level.getBlockState(f.fire).use(f.level,f.player,net.minecraft.world.InteractionHand.MAIN_HAND,
+                new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(f.fire),Direction.NORTH,f.fire,false));
+    }
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void fullFireboxDoesNotConsumeFuelOrChangeDriverState(GameTestHelper h){
+        try(var f=new Fixture(h)){
+            f.data.setCoalTicks(TrainConstants.MAX_COAL_TICKS);f.data.setThrottleLevel(2);f.data.setBrakeEngaged(false);
+            var stack=new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COAL,8);var before=f.data.save(new net.minecraft.nbt.CompoundTag());
+            fuelUse(f,stack,true,false);
+            check(stack.getCount()==8&&before.equals(f.data.save(new net.minecraft.nbt.CompoundTag())),"full firebox spent fuel or changed saved state");
+        }pass(h,"fullFireboxDoesNotConsumeFuelOrChangeDriverState");
+    }
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void fireboxUseSupportsEveryRegisteredFuelWithoutAutoIgnition(GameTestHelper h){
+        try(var f=new Fixture(h)){
+            var items=new net.minecraft.world.item.Item[]{net.minecraft.world.item.Items.COAL,net.minecraft.world.item.Items.CHARCOAL,net.minecraft.world.item.Items.COAL_BLOCK,
+                    com.snowyrails.registry.ModItems.TRAIN_COAL.get(),com.snowyrails.registry.ModItems.COAL_BRIQUETTE.get(),com.snowyrails.registry.ModItems.YETI_COAL.get()};
+            int[] values={TrainConstants.COAL_ITEM_TICKS,TrainConstants.COAL_ITEM_TICKS,TrainConstants.COAL_BLOCK_TICKS,TrainConstants.TRAIN_COAL_TICKS,TrainConstants.COAL_BRIQUETTE_TICKS,6000};
+            for(int n=0;n<items.length;n++){
+                f.data.setCoalTicks(0);var stack=new net.minecraft.world.item.ItemStack(items[n],3);fuelUse(f,stack,false,false);
+                check(stack.getCount()==2&&f.data.getCoalTicks()==values[n]&&!f.data.isEngineOn(),"fuel value/cost or auto-ignition changed");
+                check(!f.level.getBlockState(f.fire).getValue(TrainFireboxBlock.LIT),"engine-off refuel lit firebox");
+            }
+        }pass(h,"fireboxUseSupportsEveryRegisteredFuelWithoutAutoIgnition");
+    }
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void fireboxBatchCutoffPreservesExistingHalfItemPolicy(GameTestHelper h){
+        try(var f=new Fixture(h)){
+            f.data.setCoalTicks(TrainConstants.MAX_COAL_TICKS-1700);var stack=new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COAL,4);
+            fuelUse(f,stack,true,false);check(stack.getCount()==3&&f.data.getCoalTicks()==TrainConstants.MAX_COAL_TICKS-500,"batch wasted last sub-half item");
+            f.data.setCoalTicks(TrainConstants.MAX_COAL_TICKS-1800);stack.setCount(4);fuelUse(f,stack,true,false);
+            check(stack.getCount()==2&&f.data.getCoalTicks()==TrainConstants.MAX_COAL_TICKS,"exact half-item cutoff changed");
+        }pass(h,"fireboxBatchCutoffPreservesExistingHalfItemPolicy");
+    }
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void fireboxSinglePartialAndCreativeBatchKeepExistingCosts(GameTestHelper h){
+        try(var f=new Fixture(h)){
+            f.data.setCoalTicks(TrainConstants.MAX_COAL_TICKS-1);var stack=new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COAL,4);
+            fuelUse(f,stack,false,false);check(stack.getCount()==3&&f.data.getCoalTicks()==TrainConstants.MAX_COAL_TICKS,"first partial item policy changed");
+            f.data.setCoalTicks(0);stack.setCount(64);fuelUse(f,stack,true,true);
+            check(stack.getCount()==64&&f.data.getCoalTicks()==TrainConstants.MAX_COAL_TICKS&&!f.data.isEngineOn(),"creative batch spent items or auto-started engine");
+        }pass(h,"fireboxSinglePartialAndCreativeBatchKeepExistingCosts");
+    }
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void staleFireboxUseCannotRefuelReplacedBlock(GameTestHelper h){
+        try(var f=new Fixture(h)){
+            f.near(f.fire);var stale=f.level.getBlockState(f.fire);f.put(f.fire,net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+            var stack=new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COAL,4);f.player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,stack);
+            stale.use(f.level,f.player,net.minecraft.world.InteractionHand.MAIN_HAND,new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(f.fire),Direction.NORTH,f.fire,false));
+            check(stack.getCount()==4&&f.data.getCoalTicks()==5000&&f.level.getBlockState(f.fire).is(net.minecraft.world.level.block.Blocks.STONE),"stale firebox consumed fuel or replaced block");
+        }pass(h,"staleFireboxUseCannotRefuelReplacedBlock");
+    }
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void foreignFireboxInsideTrainBoundsCannotConsumeFuel(GameTestHelper h){
+        try(var f=new Fixture(h)){
+            var foreign=f.fire.offset(0,0,-2);f.put(foreign,com.snowyrails.registry.ModBlocks.TRAIN_FIREBOX.get().defaultBlockState());f.near(foreign);
+            var stack=new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COAL,4);f.player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,stack);
+            f.level.getBlockState(foreign).use(f.level,f.player,net.minecraft.world.InteractionHand.MAIN_HAND,new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(foreign),Direction.NORTH,foreign,false));
+            check(stack.getCount()==4&&f.data.getCoalTicks()==5000,"foreign firebox used global train fuel");
+        }pass(h,"foreignFireboxInsideTrainBoundsCannotConsumeFuel");
+    }
+
 }

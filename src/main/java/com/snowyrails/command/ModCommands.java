@@ -301,9 +301,8 @@ public final class ModCommands {
                                             }
                                             double kmh = TrainConstants.metersPerSecToKmh(data.getCurrentSpeed());
                                             int coalPct = Math.round(data.getCoalFraction() * 100.0F);
-                                            String vsInfo = data.isVsAssembled() && ValkyrienSkiesBridge.isAvailable()
-                                                    ? ValkyrienSkiesBridge.getDetectedMode() + " #" + data.getShipId()
-                                                    : "Static (no VS2)";
+                                            var diagnostics=com.snowyrails.train.TrainStatus.capture(overworld,data);
+                                            Component vsInfo=diagnostics.physics();
                                             Component brakeState = Component.translatable(data.isBrakeEngaged()
                                                     ? "train.snowyrails.brake.on" : "train.snowyrails.brake.off");
                                             ctx.getSource().sendSuccess(
@@ -316,6 +315,7 @@ public final class ModCommands {
                                                             .withStyle(ChatFormatting.GOLD),
                                                     false
                                             );
+                                            ctx.getSource().sendSuccess(diagnostics::details,false);
                                             return Command.SINGLE_SUCCESS;
                                         })))
                         .then(Commands.literal("progression")

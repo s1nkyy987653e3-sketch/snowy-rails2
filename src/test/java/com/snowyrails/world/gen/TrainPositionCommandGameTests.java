@@ -77,4 +77,18 @@ public class TrainPositionCommandGameTests {
         }pass(helper,"trainSyncRespectsForgeDismountVetoWithoutDiscardingSeat");
     }
 
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void trainStatusCommandPreservesSavedStateAndPublishedDriveTarget(GameTestHelper h){
+        try(var f=new Fixture(h);var bridge=new MissingShipBridgeTestAccess()){
+            var ship=new TrainStatusGameTests.Ship();ship.velocity.set(0,0,1);bridge.ships.ship=ship;
+            var field=ValkyrienSkiesBridge.class.getDeclaredField("DRIVE_STATE");field.setAccessible(true);
+            var drive=(NativeDriveState)field.get(null);String dimension=MissingShipBridgeTestAccess.dimension(f.level);
+            var target=drive.publish(dimension,7,true,10,20,1);var before=f.train.save(new CompoundTag());var position=f.player.position();
+            check(f.command("status")==1,"status command failed");
+            check(before.equals(f.train.save(new CompoundTag()))&&drive.target(dimension)==target&&f.player.position().equals(position),"status mutated save, command lease or player");
+            check(ship.reads==1,"status repeated velocity API lookup");
+        }catch(ReflectiveOperationException e){throw new IllegalStateException(e);}
+        pass(h,"trainStatusCommandPreservesSavedStateAndPublishedDriveTarget");
+    }
+
 }
