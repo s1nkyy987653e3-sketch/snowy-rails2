@@ -15,3 +15,11 @@ for lang in ['ru_ru','en_us']:
  for key in ['off','on','unloaded']:assert d['message.snowyrails.mansion_switch_'+key]
  assert '30' in d['guide.snowyrails.page.0']
 print('Mansion switch: local survival interaction, both hands empty, no force-load, shared heat/storage lifecycle, OP commands unchanged')
+
+for text in ['player.level()!=level','!player.isAlive()','player.isRemoved()','PlayerActionState.isIncapacitated(player)',
+             'ShipInteractionReach.within(player.position(),net.minecraft.world.phys.Vec3.atCenterOf(pos),36)']:
+ assert text in physical,text
+assert physical.index('getChunkNow')<physical.index('level.getBlockState(pos)')<physical.index('setLights(level,route,"toggle")')
+assert 'e.isCanceled()' in (root/'world/MansionStorageEvents.java').read_text()
+assert 'distanceToSqr' not in physical
+print('Mansion physical action: live same-dimension finite player, freeze/downed check before mutation, FULL clicked chunk before block read, canceled callback ignored')

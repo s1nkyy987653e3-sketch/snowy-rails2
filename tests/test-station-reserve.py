@@ -13,3 +13,11 @@ for lang in ['ru_ru','en_us']:
  d=json.loads(Path(f'src/main/resources/assets/snowyrails/lang/{lang}.json').read_text())
  for key in ['given','full','already']:assert '%s' in d['message.snowyrails.reserve.'+key]
 print('Reserve: local deliberate interaction, empty hands, loaded clicked chunk only; all-or-nothing inventory, persisted shared claim, no container edits')
+
+s=(r/'world/StationClothingReserve.java').read_text()
+for text in ['event.isCanceled()','player.isRemoved()',
+             'ShipInteractionReach.within(player.position(),net.minecraft.world.phys.Vec3.atCenterOf(pos),36)']:
+ assert text in s,text
+assert s.index('ShipInteractionReach.within')<s.index('var chunk=')<s.index('Result result=give(')
+assert 'distanceToSqr' not in s
+print('Reserve request: canceled/removed/nonfinite rejected before FULL chunk lookup and persisted claim; original six-block feet distance retained')

@@ -135,4 +135,15 @@ public class MansionSwitchAccessGameTests {
         }pass(h,"nonfiniteMansionPositionCannotToggleLightOrUnlockCargo");
     }
 
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void frozenMansionSwitchPostedOnForgeBusHasNoSideEffects(GameTestHelper h)throws ReflectiveOperationException{
+        try(var f=new Fixture(h)){
+            var before=f.sites.getCompound(f.key).copy();f.player.addEffect(new net.minecraft.world.effect.MobEffectInstance(com.snowyrails.registry.ModEffects.YETI_FREEZE.get(),100));
+            var frozen=f.event();net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(frozen);
+            check(frozen.isCanceled(),"real Forge bus failed to cancel frozen block interaction");f.unchanged(before);
+            f.player.removeEffect(com.snowyrails.registry.ModEffects.YETI_FREEZE.get());var valid=f.event();net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(valid);
+            check(valid.isCanceled()&&StartingMansion.lightsOff(f.level)&&!StartingMansion.storageLocked(f.level,f.cargo),"real bus did not restore valid switch interaction");
+        }pass(h,"frozenMansionSwitchPostedOnForgeBusHasNoSideEffects");
+    }
+
 }
