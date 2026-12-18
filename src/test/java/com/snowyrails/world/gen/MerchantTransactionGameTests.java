@@ -189,4 +189,44 @@ public class MerchantTransactionGameTests {
         }pass(h,"exhaustedMerchantOfferCannotReplayAndKeepsUsesOnReload");
     }
 
+    private static void breadRoom(Fixture f,int room){
+        for(int i=0;i<36;i++)f.player.getInventory().setItem(i,new ItemStack(Items.COBBLESTONE,64));
+        f.player.getInventory().setItem(8,new ItemStack(Items.BREAD,64-room));
+    }
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void merchantShiftRejectsSpaceForOnlyPartOfResult(GameTestHelper h){
+        try(var f=new Fixture(h)){
+            breadRoom(f,2);f.pay(0,1);var before=f.state();f.click(f.menu.containerId,2,ClickType.QUICK_MOVE);
+            check(before.equals(f.state()),"partial-capacity shift trade spent cost or delivered partial result");
+        }pass(h,"merchantShiftRejectsSpaceForOnlyPartOfResult");
+    }
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void merchantShiftFitsExactWholeResultWithoutChangingPrice(GameTestHelper h){
+        try(var f=new Fixture(h)){
+            breadRoom(f,3);f.pay(0,1);f.click(f.menu.containerId,2,ClickType.QUICK_MOVE);
+            check(f.count(Items.BREAD)==64&&f.menu.getSlot(0).getItem().isEmpty()&&f.trader.getOffers().get(0).getUses()==1,"exact-capacity shift trade lost output or changed cost");
+        }pass(h,"merchantShiftFitsExactWholeResultWithoutChangingPrice");
+    }
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void merchantRepeatedShiftStopsBeforePartialNextResult(GameTestHelper h){
+        try(var f=new Fixture(h)){
+            breadRoom(f,4);f.pay(0,2);f.click(f.menu.containerId,2,ClickType.QUICK_MOVE);
+            check(f.count(Items.BREAD)==63&&f.menu.getSlot(0).getItem().getCount()==1&&f.trader.getOffers().get(0).getUses()==1,"repeated shift consumed partial second trade");
+        }pass(h,"merchantRepeatedShiftStopsBeforePartialNextResult");
+    }
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void merchantCursorRejectsPartialSpaceWithoutSpending(GameTestHelper h){
+        try(var f=new Fixture(h)){
+            f.pay(0,1);f.menu.setCarried(new ItemStack(Items.BREAD,63));var before=f.state();f.take();
+            check(before.equals(f.state()),"partial cursor space lost result or exceeded stack limit");
+        }pass(h,"merchantCursorRejectsPartialSpaceWithoutSpending");
+    }
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void merchantShiftDoesNotMergeResultIntoDifferentNbt(GameTestHelper h){
+        try(var f=new Fixture(h)){
+            breadRoom(f,4);f.player.getInventory().getItem(8).setHoverName(net.minecraft.network.chat.Component.literal("crew bread"));
+            f.pay(0,1);var before=f.state();f.click(f.menu.containerId,2,ClickType.QUICK_MOVE);check(before.equals(f.state()),"trade merged incompatible tagged output");
+        }pass(h,"merchantShiftDoesNotMergeResultIntoDifferentNbt");
+    }
+
 }
