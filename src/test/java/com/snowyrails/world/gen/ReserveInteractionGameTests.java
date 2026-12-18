@@ -120,4 +120,81 @@ public class ReserveInteractionGameTests {
         }pass(h,"nonfiniteReservePositionCannotConsumeTeamClaims");
     }
 
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void reserveSharedClaimCannotBeRepeatedByDifferentPlayerAfterReload(GameTestHelper h){
+        try(var f=new Fixture(h)){
+            var loot=f.box.saveWithoutMetadata();f.claim();f.granted();var first=f.inventory();
+            f.route=RouteSavedData.load(f.route.save(new CompoundTag()));f.level.getDataStorage().set("snowyrails_route",f.route);
+            var next=new TestPlayer(f.level);
+            try{
+                next.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);next.setShiftKeyDown(true);next.setPos(f.player.getX(),f.player.getY(),f.player.getZ());
+                var e=new PlayerInteractEvent.RightClickBlock(next,InteractionHand.MAIN_HAND,f.pos,new BlockHitResult(Vec3.atCenterOf(f.pos),Direction.UP,f.pos,false));StationClothingReserve.interact(e);
+                check(e.isCanceled()&&next.getInventory().isEmpty(),"second player received already claimed shared reserve after reload");
+                check(first.equals(f.inventory())&&loot.equals(f.box.saveWithoutMetadata()),"second claim changed first player or clicked loot");
+            }finally{next.discard();}
+        }pass(h,"reserveSharedClaimCannotBeRepeatedByDifferentPlayerAfterReload");
+    }
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void lockedReserveStorageRejectsWithoutRollingLootThenRecovers(GameTestHelper h){
+        try(var f=new Fixture(h)){
+            f.box.setSurvivorLocked(true);var loot=f.box.saveWithoutMetadata();
+            check(!f.claim().isCanceled(),"survivor-locked storage granted reserve");f.unclaimed();
+            check(f.player.getInventory().isEmpty()&&loot.equals(f.box.saveWithoutMetadata()),"locked refusal edited loot or inventory");
+            f.box.setSurvivorLocked(false);loot=f.box.saveWithoutMetadata();check(f.claim().isCanceled(),"unlocked reserve failed to recover");f.granted();check(loot.equals(f.box.saveWithoutMetadata()),"unlock retry rolled loot");
+        }pass(h,"lockedReserveStorageRejectsWithoutRollingLootThenRecovers");
+    }
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void reserveAdventureOffhandAndNonSneakingCannotConsumeClaims(GameTestHelper h){
+        try(var f=new Fixture(h)){
+            var loot=f.box.saveWithoutMetadata();f.player.setGameMode(net.minecraft.world.level.GameType.ADVENTURE);
+            check(!f.claim().isCanceled(),"adventure player claimed build-only reserve");f.unclaimed();f.player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            var offhand=new PlayerInteractEvent.RightClickBlock(f.player,InteractionHand.OFF_HAND,f.pos,new BlockHitResult(Vec3.atCenterOf(f.pos),Direction.UP,f.pos,false));StationClothingReserve.interact(offhand);
+            check(!offhand.isCanceled(),"offhand duplicate event accepted reserve");f.unclaimed();f.player.setShiftKeyDown(false);
+            check(!f.claim().isCanceled(),"ordinary open interaction claimed reserve");f.unclaimed();
+            check(f.player.getInventory().isEmpty()&&loot.equals(f.box.saveWithoutMetadata()),"ineligible interactions changed inventory or rolled loot");
+            f.player.setShiftKeyDown(true);f.claim();f.granted();
+        }pass(h,"reserveAdventureOffhandAndNonSneakingCannotConsumeClaims");
+    }
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void laterStationReserveEventRequiresProgressionAndGrantsExactContents(GameTestHelper h){
+        for(int station=2;station<=3;station++)try(var f=new Fixture(h)){
+            f.route.reset(f.pos.getX(),f.pos.getY()-1,f.pos.getZ()-com.snowyrails.world.RouteConstants.getStation(station).worldZ(0),f.level.getSeed(),false);f.route.markStationBuilt(station);
+            var loot=f.box.saveWithoutMetadata();check(!f.claim().isCanceled()&&!f.route.isClothingReserveClaimed(station),"locked later station gave reserve");
+            check(f.player.getInventory().isEmpty()&&loot.equals(f.box.saveWithoutMetadata()),"progression refusal changed inventory/loot");
+            ProgressionSavedData.get(f.level.getServer().overworld()).forceSetStage(station-1);check(f.claim().isCanceled(),"unlocked later station refused reserve");
+            var expected=StationClothingReserve.contents(station);for(int n=0;n<expected.length;n++)check(ItemStack.matches(expected[n],f.player.getInventory().getItem(n)),"later station reserve contents/count changed");
+            check(f.route.isClothingReserveClaimed(station)&&!f.route.isStarterCrowbarClaimed()&&loot.equals(f.box.saveWithoutMetadata()),"later station spent crowbar claim or changed loot");
+            var inventory=f.inventory();check(f.claim().isCanceled()&&inventory.equals(f.inventory()),"later station repeat duplicated reserve");
+        }pass(h,"laterStationReserveEventRequiresProgressionAndGrantsExactContents");
+    }
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void splitStationOneClaimsGrantOnlyStillPendingPart(GameTestHelper h){
+        for(boolean clothingAlready:new boolean[]{false,true})try(var f=new Fixture(h)){
+            if(clothingAlready)f.route.claimClothingReserve(1);else f.route.claimStarterCrowbar();
+            f.route=RouteSavedData.load(f.route.save(new CompoundTag()));f.level.getDataStorage().set("snowyrails_route",f.route);
+            int needed=clothingAlready?1:2;
+            for(int n=needed;n<36;n++)f.player.getInventory().setItem(n,new ItemStack(Items.COBBLESTONE,64));
+            var loot=f.box.saveWithoutMetadata();check(f.claim().isCanceled(),"pending claim part not handled");
+            check(f.route.isClothingReserveClaimed(1)&&f.route.isStarterCrowbarClaimed(),"pending part did not commit both completed flags");
+            if(clothingAlready)check(f.player.getInventory().getItem(0).is(ModItems.CROWBAR.get()),"clothing-already case did not give only crowbar");
+            else{var expected=StationClothingReserve.contents(1);for(int n=0;n<2;n++)check(ItemStack.matches(expected[n],f.player.getInventory().getItem(n)),"crowbar-already case changed clothing contents");}
+            for(int n=needed;n<36;n++)check(f.player.getInventory().getItem(n).is(Items.COBBLESTONE)&&f.player.getInventory().getItem(n).getCount()==64,"pending-only grant overwrote unrelated inventory");
+            var inventory=f.inventory();f.claim();check(inventory.equals(f.inventory())&&loot.equals(f.box.saveWithoutMetadata()),"split-claim retry duplicated contents or changed loot");
+        }pass(h,"splitStationOneClaimsGrantOnlyStillPendingPart");
+    }
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void failedReserveCapacityDoesNotBlockDifferentPlayerClaim(GameTestHelper h){
+        try(var f=new Fixture(h)){
+            for(int n=1;n<36;n++)f.player.getInventory().setItem(n,new ItemStack(Items.COBBLESTONE,64));
+            var first=f.inventory();f.claim();f.unclaimed();var next=new TestPlayer(f.level);
+            try{
+                next.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);next.setShiftKeyDown(true);next.setPos(f.player.getX(),f.player.getY(),f.player.getZ());
+                var e=new PlayerInteractEvent.RightClickBlock(next,InteractionHand.MAIN_HAND,f.pos,new BlockHitResult(Vec3.atCenterOf(f.pos),Direction.UP,f.pos,false));StationClothingReserve.interact(e);
+                check(e.isCanceled()&&f.route.isClothingReserveClaimed(1)&&f.route.isStarterCrowbarClaimed(),"full first player consumed shared eligibility");
+                check(next.getInventory().getItem(0).is(ModItems.WOLF_PELT.get())&&next.getInventory().getItem(1).is(ModItems.THICK_FABRIC.get())&&next.getInventory().getItem(2).is(ModItems.CROWBAR.get()),"second player failed legitimate reserve grant");
+                f.claim();check(first.equals(f.inventory()),"first full player changed after second player's claim");
+            }finally{next.discard();}
+        }pass(h,"failedReserveCapacityDoesNotBlockDifferentPlayerClaim");
+    }
+
 }
