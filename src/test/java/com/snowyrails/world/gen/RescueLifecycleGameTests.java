@@ -170,4 +170,66 @@ public class RescueLifecycleGameTests {
         }pass(h,"futureRescueHeartbeatCannotRetainOrTransferProgress");
     }
 
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void rescueFinalTickRechecksRangeBeforeGrantingRecovery(GameTestHelper h){
+        try(var f=new Fixture(h)){
+            var helper=f.player();var target=f.player();down(target);target.setHealth(2);own(target,helper,29);
+            helper.setPos(target.getX()+4.001,target.getY(),target.getZ());tick(target);empty(target);
+            check(data(target).isKnockedDown()&&target.getHealth()==2&&data(target).getKnockdownTicksLeft()==99,"last-tick range loss still granted recovery");
+            helper.setPos(target.getX()+4,target.getY(),target.getZ());ColdEventHandler.handleReviveInput(helper,target.getId(),true);tick(target);
+            check(data(target).isKnockedDown()&&data(target).getReviveProgressTicks()==1,"exact reach boundary failed or inherited rejected progress");
+        }pass(h,"rescueFinalTickRechecksRangeBeforeGrantingRecovery");
+    }
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void rescueReleaseImmediatelyBeforeCompletionRequiresFullRestart(GameTestHelper h){
+        try(var f=new Fixture(h)){
+            var helper=f.player();var target=f.player();down(target);own(target,helper,29);
+            ColdEventHandler.handleReviveInput(helper,target.getId(),false);empty(target);tick(target);
+            check(data(target).isKnockedDown()&&data(target).getKnockdownTicksLeft()==99,"released rescue completed or paused death deadline");
+            ColdEventHandler.handleReviveInput(helper,target.getId(),true);tick(target);
+            check(data(target).getReviveProgressTicks()==1&&data(target).isKnockedDown(),"restarted hold inherited previous29ticks");
+        }pass(h,"rescueReleaseImmediatelyBeforeCompletionRequiresFullRestart");
+    }
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void staleRescuerTakeoverAndOldReleaseCannotEraseSuccessor(GameTestHelper h){
+        try(var f=new Fixture(h)){
+            var first=f.player();var next=f.player();var target=f.player();down(target);own(target,first,29);
+            data(target).setLastReviveInputTick(-1);ColdEventHandler.handleReviveInput(next,target.getId(),true);
+            check(next.getUUID().equals(data(target).getActiveRescuer())&&data(target).getReviveProgressTicks()==0,"stale helper handoff inherited progress");
+            tick(target);ColdEventHandler.handleReviveInput(first,target.getId(),false);
+            check(next.getUUID().equals(data(target).getActiveRescuer())&&data(target).getReviveProgressTicks()==1,"old helper release cleared successor");
+            tick(target);check(data(target).getReviveProgressTicks()==2&&data(target).isKnockedDown(),"successor hold stopped or completed early");
+        }pass(h,"staleRescuerTakeoverAndOldReleaseCannotEraseSuccessor");
+    }
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void switchingRescueAtFinalTickResetsOnlyOwnedPreviousTarget(GameTestHelper h){
+        try(var f=new Fixture(h)){
+            var helper=f.player();var other=f.player();var a=f.player();var b=f.player();var c=f.player();down(a);down(b);down(c);own(a,helper,29);own(c,other,12);
+            ColdEventHandler.handleReviveInput(helper,b.getId(),true);empty(a);tick(a);tick(b);
+            check(data(a).isKnockedDown()&&data(a).getKnockdownTicksLeft()==99&&data(b).getReviveProgressTicks()==1,"target switch completed old target or inherited progress");
+            check(other.getUUID().equals(data(c).getActiveRescuer())&&data(c).getReviveProgressTicks()==12,"target switch erased unrelated owner's session");
+            ColdEventHandler.handleReviveInput(helper,a.getId(),false);
+            check(helper.getUUID().equals(data(b).getActiveRescuer())&&data(b).getReviveProgressTicks()==1,"late release for former target canceled current hold");
+        }pass(h,"switchingRescueAtFinalTickResetsOnlyOwnedPreviousTarget");
+    }
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void freezeEffectOnlyAtFinalRescueTickRejectsRecovery(GameTestHelper h){
+        try(var f=new Fixture(h)){
+            var helper=f.player();var target=f.player();down(target);own(target,helper,29);target.setHealth(2);
+            helper.addEffect(new net.minecraft.world.effect.MobEffectInstance(com.snowyrails.registry.ModEffects.YETI_FREEZE.get(),100));tick(target);empty(target);
+            check(data(target).isKnockedDown()&&target.getHealth()==2&&data(target).getKnockdownTicksLeft()==99,"effect-only frozen rescuer completed recovery");
+            helper.removeEffect(com.snowyrails.registry.ModEffects.YETI_FREEZE.get());ColdEventHandler.handleReviveInput(helper,target.getId(),true);tick(target);
+            check(data(target).getReviveProgressTicks()==1&&data(target).isKnockedDown(),"thawed helper retained rejected progress");
+        }pass(h,"freezeEffectOnlyAtFinalRescueTickRejectsRecovery");
+    }
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void invalidRescueTargetDoesNotCancelValidCurrentHold(GameTestHelper h){
+        try(var f=new Fixture(h)){
+            var helper=f.player();var target=f.player();var healthy=f.player();down(target);own(target,helper,12);
+            for(int id:new int[]{-1,helper.getId(),healthy.getId(),Integer.MAX_VALUE})ColdEventHandler.handleReviveInput(helper,id,true);
+            check(helper.getUUID().equals(data(target).getActiveRescuer())&&data(target).getReviveProgressTicks()==12,"invalid target stole or canceled active valid hold");
+            tick(target);check(data(target).getReviveProgressTicks()==13&&data(target).getKnockdownTicksLeft()==99,"valid hold did not continue after invalid target inputs");
+        }pass(h,"invalidRescueTargetDoesNotCancelValidCurrentHold");
+    }
+
 }
