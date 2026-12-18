@@ -62,3 +62,20 @@ Corrected sourcead0ff59e4841697dc21cc9d42f60fc970141dd5a / CI50305971243
 succeeded: full build, all424source GameTest/runtime markers, JAR verification
 and artifact upload. The original two assertions were not weakened. No baseline
 release. Final versioned publication still requires a complete green rerun.
+
+## Published verification
+
+Final sourceb4beea48fbb2dbfd87ecdedb055107de9847ce51 / CI50307513410
+success: full build, all424source GameTest runtime markers,405unique explicit
+legacy/milestone markers, JAR verification, artifact upload and release. All eight
+new cases and original assertions passed. Push50307515129 was cancelled/superseded
+by dispatch concurrency, not a test failure.
+Release: v0.46.22-build.536-b4beea4.
+JAR: snowyrails-1.20.1-0.46.22.jar,13,020,918bytes.
+SHA-256: `b6e242bf42de332142330c7db36b4ad958e04a863b99acd25b18cf47d08a759d`.
+CI checksum annotation matches the published GitHub JAR asset digest. Protocol27
+unchanged. Back up the entire world, remove the old mod JAR and install the same
+version on server and every client. No train/house recreation is required.
+The guarantee targets legal result stacks and the production vanilla player-slot
+layout, not malformed over-max stacks or externally replaced/custom slot behavior.
+Real client prediction/correction, multiplayer/VS and full route remain unaccepted.
