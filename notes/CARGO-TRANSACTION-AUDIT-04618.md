@@ -59,4 +59,12 @@ Local quick-check and diff-check pass; three JDK-dependent suites are deferred t
 remote CI. Baseline test source db0f993 / CI50280926846 succeeded: build,
 379 source GameTests, required markers, JAR verification and artifact upload.
 No release was requested or published for this test-only package.
-The source-discovery gate still requires a separate complete remote validation.
+Final source 3e48a25 / CI50281938129 succeeded: full build, headless Forge
+server, all 379 source-discovered successful method markers, the 360 explicit
+unique legacy/milestone success gates, JAR verification and artifact upload.
+Release publishing was skipped, as intended. Local quick-check/diff-check passed.
+GitHub log archive download via the sandbox returned EOF, so no local replay of
+the downloaded full log is claimed; the new verifier ran inside the successful
+required headless step in CI. Both independent complete server runs were green.
+Published v0.46.18-build.515-27e985c remains unchanged, with JAR asset digest
+`f520f2dad16842f9e6f10a2c30a8d447214f664c6b5bb9d179416f657e538c96`.
