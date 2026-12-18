@@ -79,3 +79,18 @@ upload. No baseline release. Final null-opener guard/test,
 versioned build and publication still require complete remote validation.
 The final handoff fixture also snapshots/restores isolated route data so unrelated
 station NPC cleanup policy cannot influence its synchronous aiStep assertions.
+
+## Published verification
+
+Final source81239ca8a3e6f944067a160895a0b0b2cc70583b / CI50300081958
+success: build, all416source GameTest runtime markers,397unique explicit legacy/
+milestone markers, JAR verification, artifact upload and release. Null-opener and
+isolated-route fixtures passed too. Push50300083328 was cancelled/superseded by
+dispatch concurrency, not a test failure. No failed baseline run for this package.
+Release: v0.46.21-build.531-81239ca.
+JAR: snowyrails-1.20.1-0.46.21.jar,13,020,227bytes.
+SHA-256: `0d1b94e1a3a506689dabadc9a52ae8e26e04eab0af5592b8888599bdabbaacfc`.
+CI checksum annotation matches the published GitHub asset digest. Protocol27
+unchanged; back up the full world, remove the old mod JAR and install the same new
+version on server and clients. No train/house recreation required. Real client,
+concurrent socket/reconnect timing, VS and full coop campaign remain unaccepted.
