@@ -16,6 +16,15 @@ public final class CampaignPreparation {
         public static final Plan EMPTY = new Plan(0, 0, 0, List.of());
         public Plan { materials = List.copyOf(materials); }
         public boolean affordable() { return materials.stream().allMatch(m -> m.missing() == 0); }
+        /** Next action, not craft authorization: carried armor must still earn server team credit. */
+        public String actionKey() {
+            if (tier == 0) return "guide.snowyrails.preparation.finale";
+            if ((creditedMask & ProgressionSavedData.FULL_SET_MASK) == ProgressionSavedData.FULL_SET_MASK)
+                return "guide.snowyrails.preparation.sync";
+            if (((creditedMask | carriedMask) & ProgressionSavedData.FULL_SET_MASK) == ProgressionSavedData.FULL_SET_MASK)
+                return "guide.snowyrails.preparation.equip_only";
+            return "guide.snowyrails.preparation." + (affordable() ? "ready" : "gather");
+        }
     }
     public static Plan plan(int stage, int creditedMask, Inventory inventory) {
         if (stage < 0 || stage >= 3 || inventory == null) return Plan.EMPTY;

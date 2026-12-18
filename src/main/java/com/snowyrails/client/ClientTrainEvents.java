@@ -34,14 +34,24 @@ public final class ClientTrainEvents {
     }
 
     @SubscribeEvent
+    public static void unload(net.minecraftforge.event.level.LevelEvent.Unload event) {
+        if(event.getLevel() instanceof net.minecraft.client.multiplayer.ClientLevel){
+            scrollAccumulator=0.0;lastTargetPos=null;
+        }
+    }
+
+    @SubscribeEvent
     public static void onMouseScroll(InputEvent.MouseScrollingEvent event) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.level == null || mc.screen != null || mc.player.isSpectator()) {
+        if (mc.player == null || mc.level == null || mc.screen != null || mc.isPaused() || !mc.player.isAlive() || mc.player.isSpectator()) {
             scrollAccumulator = 0.0;
+            lastTargetPos = null;
             return;
         }
-        if (ClientColdState.isKnockedDown(mc.player.getId())) {
+        if (!Double.isFinite(event.getScrollDelta()) || ClientColdState.isKnockedDown(mc.player.getId())
+                || com.snowyrails.cold.PlayerActionState.isIncapacitated(mc.player)) {
             scrollAccumulator = 0.0;
+            lastTargetPos = null;
             return;
         }
 

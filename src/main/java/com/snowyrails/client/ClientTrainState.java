@@ -9,6 +9,7 @@ import net.minecraft.util.Mth;
  */
 public final class ClientTrainState {
     private static boolean hasTrain = false;
+    private static boolean received;
     private static boolean vsActive = false;
     private static float targetSpeedFraction = 0.0F;
     private static float targetCoalFraction = 0.4F;
@@ -32,6 +33,7 @@ public final class ClientTrainState {
     }
 
     public static void update(SyncTrainDataS2CPacket pkt) {
+        received = true;
         boolean first = !hasTrain && pkt.hasTrain();
         hasTrain = pkt.hasTrain();
         vsActive = pkt.vsActive();
@@ -68,6 +70,7 @@ public final class ClientTrainState {
     }
 
     public static void clear() {
+        received = false;
         hasTrain = false;
         vsActive = false;
         currentSpeed = 0.0F;
@@ -88,6 +91,7 @@ public final class ClientTrainState {
         snowfallEnabled = true;
     }
 
+    public static boolean hasSnapshot() { return received; }
     public static boolean hasTrain() { return hasTrain; }
     public static boolean isVsActive() { return vsActive; }
     public static float getCurrentSpeed() { return currentSpeed; }

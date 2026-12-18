@@ -54,6 +54,9 @@ jobs:
       - name: Make Gradle wrapper executable
         run: chmod +x ./gradlew
 
+      - name: Check departure guide and transient client control input
+        run: python3 tests/test-departure-readiness.py
+
       - name: Check route math, saved layouts and aurora fade
         shell: bash
         run: bash tests/test-route-math.sh
@@ -259,7 +262,12 @@ jobs:
             if [[ -n "$failed_detail" ]]; then
               echo "::error title=GameTest failure details::${failed_detail}"
             fi
-            for test in preparationMovesToNextTierAfterActualEquippedTeamCredit \
+            for test in departureGuideExhaustsAvailabilityFuelBrakeAndThrottlePriority \
+                      departureGuideSanitizesTelemetryWithoutInventingEngineConfirmation \
+                      departureGuideDistinguishesWaitingFromConfirmedAbsentTrainAndClearsOnLogout \
+                      preparationActionSeparatesFoundSuitFromCraftAndPendingStageSync \
+                      preparationActionUsesCraftOnlyWhenOutstandingRecipeMaterialsAreReady \
+                      preparationMovesToNextTierAfterActualEquippedTeamCredit \
                       preparationExhaustsEverySharedAndCarriedSlotCombination \
                       preparationMaterialCountsTrackOffhandAndRemovalWithoutBankingSnapshot \
                       preparationDamagedNamedFoundArmorSkipsOnlyItsRecipe \
@@ -445,7 +453,12 @@ jobs:
             echo "::error title=No valid GameTest result::${detail:-No test result found.}"
             exit 1
           fi
-          for test in preparationMovesToNextTierAfterActualEquippedTeamCredit \
+          for test in departureGuideExhaustsAvailabilityFuelBrakeAndThrottlePriority \
+                      departureGuideSanitizesTelemetryWithoutInventingEngineConfirmation \
+                      departureGuideDistinguishesWaitingFromConfirmedAbsentTrainAndClearsOnLogout \
+                      preparationActionSeparatesFoundSuitFromCraftAndPendingStageSync \
+                      preparationActionUsesCraftOnlyWhenOutstandingRecipeMaterialsAreReady \
+                      preparationMovesToNextTierAfterActualEquippedTeamCredit \
                       preparationExhaustsEverySharedAndCarriedSlotCombination \
                       preparationMaterialCountsTrackOffhandAndRemovalWithoutBankingSnapshot \
                       preparationDamagedNamedFoundArmorSkipsOnlyItsRecipe \

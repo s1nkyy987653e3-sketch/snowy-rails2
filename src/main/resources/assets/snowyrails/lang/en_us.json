@@ -881,5 +881,18 @@
   "guide.snowyrails.landmark.depot": "After victory: covered Northern depot near X %s, Y %s, Z %s. Enter alive; the completion message confirms the saved result.",
   "guide.snowyrails.landmark.scope": "Current-layout landmarks, not a loot scanner: teammates may have emptied storage, players may have changed it, and older saves may differ. This guide never loads chunks or restores supplies.",
   "guide.snowyrails.landmark.heat_intro": "WARM-UP STOPS: stand beside the permanent fires on floors 1, 5, 9 and 13. Do not stand in the fire; recover warmth before the next climb. These spots do not protect against enemies.",
-  "guide.snowyrails.landmark.heat": "Beside the fire: X %s, Y %s, Z %s."
+  "guide.snowyrails.landmark.heat": "Beside the fire: X %s, Y %s, Z %s.",
+  "guide.snowyrails.preparation.sync": "Every piece is already credited. Wait for the server stage update; do not craft the set again.",
+  "guide.snowyrails.preparation.equip_only": "All required pieces are found or credited. Equip the uncredited pieces and let the server update team progress; no more crafting is needed.",
+  "guide.snowyrails.preparation.gather": "Gather the missing materials listed above. Cache landmarks and the station reserve are listed below.",
+  "guide.snowyrails.departure.title": "Before departure — server data",
+  "guide.snowyrails.departure.waiting": "Train data has not arrived yet. Wait for synchronization.",
+  "guide.snowyrails.departure.no_train": "The server has not reported a created train yet. Allow world preparation to finish; do not recreate a train just to update the mod.",
+  "guide.snowyrails.departure.physics_unconfirmed": "VS2 movement is unconfirmed: the train is not assembled as a ship or the VS2 bridge is unavailable. Check dependencies; do not delete the saved train.",
+  "guide.snowyrails.departure.refuel": "Fuel is empty. Refuel the firebox, then turn the engine key on: refueling does not turn it on for you.",
+  "guide.snowyrails.departure.release_brake": "The brake is engaged. To depart, turn the key on, select throttle and release the brake at the saved cab controls.",
+  "guide.snowyrails.departure.select_throttle": "Throttle is neutral. Check the engine key and select throttle at the cab lever.",
+  "guide.snowyrails.departure.check_key": "Fuel is available, throttle is selected and the brake is released. If the train is not moving, check the engine key; on repeated failure, park safely and keep latest.log.",
+  "guide.snowyrails.departure.values": "Fuel: %s/%s ticks · Throttle: %s · Brake: %s · Commanded speed: %s km/h",
+  "guide.snowyrails.departure.scope": "This is not measured VS2 physical speed or confirmation of the engine key. To park: throttle 0, brake on, key off. The open guide does not pause the world."
 }

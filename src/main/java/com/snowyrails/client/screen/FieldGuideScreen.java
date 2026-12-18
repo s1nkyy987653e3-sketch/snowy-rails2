@@ -19,6 +19,7 @@ public final class FieldGuideScreen extends Screen {
     private int page,scroll,left,top,panelWidth,panelHeight,contentY,visibleLines;
     private long lastProgress=-1,lastJourney=-1;
     private int refreshTicks;
+    private com.snowyrails.train.DepartureReadiness.Plan departure;
     private com.snowyrails.cold.WarmthPreparation.Plan warmth;
     private com.snowyrails.progression.CampaignPreparation.Plan preparation=com.snowyrails.progression.CampaignPreparation.Plan.EMPTY;
     private List<FormattedCharSequence> lines=List.of();
@@ -40,13 +41,14 @@ public final class FieldGuideScreen extends Screen {
     }
     private void rebuild(){
         lastProgress=ClientProgressionState.revision();lastJourney=ClientJourneyState.revision();
-        preparation=currentPreparation();warmth=currentWarmth();
+        preparation=currentPreparation();warmth=currentWarmth();departure=currentDeparture();
         Component body=pageText();
         if(page==0)body=warmthText().copy().append("\n\n").append(body);
         if(page==3){
             body=goalText()
                     .withStyle(ChatFormatting.GOLD).append(Component.literal("\n\n").withStyle(ChatFormatting.RESET))
                     .append(warmthText().copy().withStyle(ChatFormatting.RESET)).append("\n\n")
+                    .append(departureText().copy().withStyle(ChatFormatting.RESET)).append("\n\n")
                     .append(preparationText().copy().withStyle(ChatFormatting.RESET)).append("\n\n")
                     .append(landmarkText().copy().withStyle(ChatFormatting.RESET)).append("\n\n")
                     .append(statusText().copy().withStyle(ChatFormatting.RESET)).append("\n\n")
@@ -79,8 +81,26 @@ public final class FieldGuideScreen extends Screen {
         if(preparation.carriedMask()!=0)text.append(Component.translatable("guide.snowyrails.preparation.equip")).append("\n");
         for(var material:preparation.materials())text.append(Component.translatable("guide.snowyrails.preparation.material",
                 material.item().getDescription(),material.held(),material.required(),material.missing())).append("\n");
-        if(preparation.affordable())text.append(Component.translatable("guide.snowyrails.preparation.ready")).append("\n");
+        text.append(Component.translatable(preparation.actionKey())).append("\n");
         return text.append(Component.translatable("guide.snowyrails.preparation.scope"));
+    }
+    private com.snowyrails.train.DepartureReadiness.Plan currentDeparture(){
+        return com.snowyrails.train.DepartureReadiness.plan(
+                com.snowyrails.client.ClientTrainState.hasSnapshot(),com.snowyrails.client.ClientTrainState.hasTrain(),
+                com.snowyrails.client.ClientTrainState.isVsActive(),com.snowyrails.client.ClientTrainState.getCoalTicks(),
+                com.snowyrails.client.ClientTrainState.getMaxCoalTicks(),com.snowyrails.client.ClientTrainState.getThrottleLevel(),
+                com.snowyrails.client.ClientTrainState.isBrakeEngaged(),com.snowyrails.client.ClientTrainState.getCurrentSpeed());
+    }
+    private Component departureText(){
+        var text=Component.translatable("guide.snowyrails.departure.title").append("\n");
+        text.append(Component.translatable("guide.snowyrails.departure."+departure.action().name().toLowerCase(java.util.Locale.ROOT))).append("\n");
+        if(departure.action()!=com.snowyrails.train.DepartureReadiness.Action.WAITING
+                &&departure.action()!=com.snowyrails.train.DepartureReadiness.Action.NO_TRAIN){
+            text.append(Component.translatable("guide.snowyrails.departure.values",departure.coalTicks(),departure.maxCoalTicks(),
+                    departure.throttle(),Component.translatable(departure.brake()?"command.snowyrails.train.on":"command.snowyrails.train.off"),
+                    String.format(java.util.Locale.ROOT,"%.1f",departure.commandedSpeed()*3.6F))).append("\n");
+        }
+        return text.append(Component.translatable("guide.snowyrails.departure.scope"));
     }
     private Component landmarkText(){
         var journey=ClientJourneyState.get();
@@ -151,11 +171,12 @@ public final class FieldGuideScreen extends Screen {
         boolean refresh=++refreshTicks%10==0;
         boolean inventoryChanged=page==3&&refresh&&!preparation.equals(currentPreparation());
         boolean warmthChanged=(page==0||page==3)&&refresh&&!java.util.Objects.equals(warmth,currentWarmth());
-        if(lastProgress!=ClientProgressionState.revision()||lastJourney!=ClientJourneyState.revision()||inventoryChanged||warmthChanged)rebuild();
+        if(lastProgress!=ClientProgressionState.revision()||lastJourney!=ClientJourneyState.revision()||inventoryChanged||warmthChanged
+                ||(page==3&&refresh&&!java.util.Objects.equals(departure,currentDeparture())))rebuild();
     }
     @Override public Component getNarrationMessage(){
         return Component.empty().append(title).append(". ").append(Component.translatable("guide.snowyrails.tab."+page))
-                .append(". ").append(page==3?Component.empty().append(goalText()).append(". ").append(preparationText()).append(". ").append(landmarkText()).append(". ").append(statusText()):Component.empty())
+                .append(". ").append(page==3?Component.empty().append(goalText()).append(". ").append(departureText()).append(". ").append(preparationText()).append(". ").append(landmarkText()).append(". ").append(statusText()):Component.empty())
                 .append(". ").append(page==0||page==3?warmthText():Component.empty()).append(". ").append(pageText());
     }
     @Override public boolean mouseScrolled(double x,double y,double amount){
