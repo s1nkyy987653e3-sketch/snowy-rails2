@@ -49,3 +49,18 @@ its registered tests in the baseline, but that gate did not independently prove
 these names executed. All 60 markers are now also required on success. A new
 local regression ensures diagnostic-list names are a subset of mandatory success
 names and that each has a source method. Publication requires a full new run.
+
+## Published evidence
+
+Final source: 27e985c351ebe57cf064cd8ae01e0a7d13fdeac2.
+CI50278221750 succeeded: build, headless Forge suite (367 source @GameTest
+methods), all 348 unique required success markers including the 60 repaired
+gates, JAR verification, artifact upload and release. These counts differ because
+not every registered test has a separate marker, and some markers are fixture
+milestones rather than test methods. Superseded push runs were cancelled, not
+failed tests. Release: v0.46.18-build.515-27e985c.
+JAR: snowyrails-1.20.1-0.46.18.jar, 13,017,772 bytes.
+SHA-256: `f520f2dad16842f9e6f10a2c30a8d447214f664c6b5bb9d179416f657e538c96`.
+The CI checksum annotation matches the GitHub asset digest. Full client, moving
+VS and multiplayer acceptance remain open. Back up the entire world, remove the
+old mod JAR and update server plus every client together (protocol 27).
