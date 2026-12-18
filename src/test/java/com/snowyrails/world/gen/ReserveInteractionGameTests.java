@@ -164,7 +164,9 @@ public class ReserveInteractionGameTests {
             ProgressionSavedData.get(f.level.getServer().overworld()).forceSetStage(station-1);check(f.claim().isCanceled(),"unlocked later station refused reserve");
             var expected=StationClothingReserve.contents(station);for(int n=0;n<expected.length;n++)check(ItemStack.matches(expected[n],f.player.getInventory().getItem(n)),"later station reserve contents/count changed");
             check(f.route.isClothingReserveClaimed(station)&&!f.route.isStarterCrowbarClaimed()&&loot.equals(f.box.saveWithoutMetadata()),"later station spent crowbar claim or changed loot");
-            var inventory=f.inventory();check(f.claim().isCanceled()&&inventory.equals(f.inventory()),"later station repeat duplicated reserve");
+            // Delivery fills selected slot0: move that item away before repeating the empty-hand gesture.
+            f.player.getInventory().setItem(10,f.player.getInventory().removeItemNoUpdate(0));
+            var inventory=f.inventory();check(f.claim().isCanceled()&&inventory.equals(f.inventory()),"eligible later station repeat changed inventory");
         }pass(h,"laterStationReserveEventRequiresProgressionAndGrantsExactContents");
     }
     @GameTest(template="empty",timeoutTicks=100)
@@ -195,6 +197,31 @@ public class ReserveInteractionGameTests {
                 f.claim();check(first.equals(f.inventory()),"first full player changed after second player's claim");
             }finally{next.discard();}
         }pass(h,"failedReserveCapacityDoesNotBlockDifferentPlayerClaim");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void laterStationFullInventoryRejectsAtomicallyAndRetriesWithThreeSlots(GameTestHelper h){
+        for(int station=2;station<=3;station++)try(var f=new Fixture(h)){
+            f.route.reset(f.pos.getX(),f.pos.getY()-1,f.pos.getZ()-com.snowyrails.world.RouteConstants.getStation(station).worldZ(0),f.level.getSeed(),false);f.route.markStationBuilt(station);
+            ProgressionSavedData.get(f.level.getServer().overworld()).forceSetStage(station-1);
+            for(int n=2;n<36;n++)f.player.getInventory().setItem(n,new ItemStack(Items.COBBLESTONE,64));
+            var before=f.inventory();var saved=f.route.save(new CompoundTag());var loot=f.box.saveWithoutMetadata();
+            check(f.claim().isCanceled()&&!f.route.isClothingReserveClaimed(station),"two empty slots partially granted three-stack reserve");
+            check(before.equals(f.inventory())&&saved.equals(f.route.save(new CompoundTag()))&&loot.equals(f.box.saveWithoutMetadata()),"capacity failure changed player, claims or loot");
+            f.route=RouteSavedData.load(saved);f.level.getDataStorage().set("snowyrails_route",f.route);f.player.getInventory().setItem(2,ItemStack.EMPTY);f.claim();
+            var expected=StationClothingReserve.contents(station);for(int n=0;n<3;n++)check(ItemStack.matches(expected[n],f.player.getInventory().getItem(n)),"capacity retry failed exact three-stack grant");
+            check(f.route.isClothingReserveClaimed(station)&&!f.route.isStarterCrowbarClaimed(),"capacity retry changed wrong claims");
+        }pass(h,"laterStationFullInventoryRejectsAtomicallyAndRetriesWithThreeSlots");
+    }
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void unlockedButUnbuiltStationCannotConsumeReserveBeforeConstruction(GameTestHelper h){
+        for(int station=1;station<=3;station++)try(var f=new Fixture(h)){
+            f.route.reset(f.pos.getX(),f.pos.getY()-1,f.pos.getZ()-com.snowyrails.world.RouteConstants.getStation(station).worldZ(0),f.level.getSeed(),false);
+            ProgressionSavedData.get(f.level.getServer().overworld()).forceSetStage(station-1);var loot=f.box.saveWithoutMetadata();var saved=f.route.save(new CompoundTag());
+            check(!f.claim().isCanceled()&&f.player.getInventory().isEmpty()&&saved.equals(f.route.save(new CompoundTag()))&&loot.equals(f.box.saveWithoutMetadata()),"unbuilt station consumed eligibility or changed inventory/loot");
+            f.route.markStationBuilt(station);check(f.claim().isCanceled()&&f.route.isClothingReserveClaimed(station),"construction did not recover unlocked reserve");
+            check(f.route.isStarterCrowbarClaimed()==(station==1),"construction retry changed wrong crowbar flag");
+        }pass(h,"unlockedButUnbuiltStationCannotConsumeReserveBeforeConstruction");
     }
 
 }
