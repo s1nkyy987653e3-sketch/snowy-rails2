@@ -20,3 +20,14 @@ assert 'player != null && this.isAlive()' in trader
 assert 'tradingPlayer = null' not in getter and 'tradingPlayer=null' not in getter
 assert 'closeContainer' not in getter and 'resetUses' not in getter
 print('Merchant menu authority: every current-customer lookup rechecks live eligibility without losing raw refund owner or mutating stock')
+
+menu=(r/'menu/SurvivorMerchantMenu.java').read_text()
+for text in ['extends MerchantMenu','player==customer','if(removed||player!=customer)return','removed=true','removeTradingMenu(customer,()->super.removed(player))']:
+ assert text in menu,text
+for text in ['menu.belongsTo(this,previous)','new com.snowyrails.menu.SurvivorMerchantMenu','finally{removingMenuCustomer=previous;}',
+             'if(player==null&&removingMenuCustomer!=null&&this.tradingPlayer!=removingMenuCustomer)return;']:
+ assert text in trader,text
+assert 'containerMenu instanceof net.minecraft.world.inventory.MerchantMenu' not in trader
+assert trader.count('retireTradingCustomer();')==3
+assert 'sendMerchantOffers' in trader and 'this.tradingPlayer=null; // A refused open' in trader
+print('Merchant sessions: bound server menu keeps vanilla screen/refund logic, exact-merchant cleanup, close-once and successor-safe scoped removal, refused-open ownership released')

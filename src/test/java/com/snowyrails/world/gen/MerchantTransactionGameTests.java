@@ -43,7 +43,7 @@ public class MerchantTransactionGameTests {
             player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);player.setPos(pos.getX()+.5,pos.getY(),pos.getZ()+.5);
             trader=ModEntities.SURVIVOR.get().create(level);check(trader!=null,"missing fixture merchant");
             trader.setRole(SurvivorEntity.ROLE_STATION_TRADER);trader.setNoAi(true);trader.setPos(pos.getX()+1.5,pos.getY(),pos.getZ()+.5);
-            trader.setTradingPlayer(player);menu=new MerchantMenu(9,player.getInventory(),trader);player.containerMenu=menu;
+            trader.setTradingPlayer(player);menu=new com.snowyrails.menu.SurvivorMerchantMenu(9,player.getInventory(),trader);player.containerMenu=menu;
             listener=new RealClickListener(player);check(menu.stillValid(player),"fixture trade menu invalid");
         }
         void pay(int offerIndex,int multiples){

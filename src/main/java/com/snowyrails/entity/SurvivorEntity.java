@@ -75,6 +75,8 @@ public class SurvivorEntity extends PathfinderMob implements Merchant {
     @Nullable
     private Player tradingPlayer;
     @Nullable
+    private Player removingMenuCustomer;
+    @Nullable
     private MerchantOffers offers;
     private long lastRestockTick = 0L;
 
@@ -127,11 +129,7 @@ public class SurvivorEntity extends PathfinderMob implements Merchant {
         int clamped = Mth.clamp(role, ROLE_HOUSE_RESIDENT, ROLE_STATION_TRADER);
         // Legacy depot merchants become ordinary residents; the terminal has no trading.
         if (clamped >= ROLE_TRADER_FUEL && clamped <= ROLE_TRADER_GEAR) clamped = ROLE_DEPOT_RESIDENT;
-        if(this.tradingPlayer!=null) {
-            Player previous=this.tradingPlayer;this.tradingPlayer=null;
-            if(previous instanceof net.minecraft.server.level.ServerPlayer serverPlayer
-                    &&serverPlayer.containerMenu instanceof net.minecraft.world.inventory.MerchantMenu)serverPlayer.closeContainer();
-        }
+        retireTradingCustomer();
         this.entityData.set(DATA_ROLE, clamped);
         if (clamped == ROLE_DEPOT_RESIDENT) {
             this.setCustomName(Component.literal("Житель Северной"));
@@ -224,7 +222,7 @@ public class SurvivorEntity extends PathfinderMob implements Merchant {
         if (!this.level().isClientSide) {
             if (isTrader() && canTradeWith(player)) {
                 if (this.tradingPlayer != null && !canTradeWith(this.tradingPlayer)) {
-                    this.tradingPlayer = null;
+                    retireTradingCustomer();
                 }
                 if (this.tradingPlayer == null) {
                     restockIfNeeded();
@@ -363,13 +361,7 @@ public class SurvivorEntity extends PathfinderMob implements Merchant {
     @Override public void aiStep() {
         super.aiStep();
         if (!level().isClientSide && tradingPlayer != null && !canTradeWith(tradingPlayer)) {
-            Player previous = tradingPlayer;
-            tradingPlayer = null;
-            // Return vanilla merchant payment slots rather than leave a downed customer trading.
-            if (previous instanceof net.minecraft.server.level.ServerPlayer serverPlayer
-                    && serverPlayer.containerMenu instanceof net.minecraft.world.inventory.MerchantMenu) {
-                serverPlayer.closeContainer();
-            }
+            retireTradingCustomer();
         }
         if(isTrader()) {
             clearFire();setAirSupply(getMaxAirSupply());
@@ -454,8 +446,36 @@ public class SurvivorEntity extends PathfinderMob implements Merchant {
         return list;
     }
 
+    /** Revoke first, then refund only a menu actually bound to this merchant/customer. */
+    private void retireTradingCustomer(){
+        Player previous=this.tradingPlayer;this.tradingPlayer=null;
+        if(previous instanceof net.minecraft.server.level.ServerPlayer serverPlayer
+                &&serverPlayer.containerMenu instanceof com.snowyrails.menu.SurvivorMerchantMenu menu
+                &&menu.belongsTo(this,previous))serverPlayer.closeContainer();
+    }
+
+    /** Scope vanilla MerchantMenu.removed's unqualified setTradingPlayer(null) to its customer. */
+    public void removeTradingMenu(Player customer,Runnable vanillaRemoval){
+        Player previous=removingMenuCustomer;removingMenuCustomer=customer;
+        try{vanillaRemoval.run();}finally{removingMenuCustomer=previous;}
+    }
+
+    @Override
+    public void openTradingScreen(Player player,Component title,int level){
+        if(getTradingPlayer()!=player)return;
+        var id=player.openMenu(new net.minecraft.world.SimpleMenuProvider(
+                (containerId,inventory,viewer)->new com.snowyrails.menu.SurvivorMerchantMenu(containerId,inventory,this),title));
+        if(id.isPresent()){
+            var catalogue=getOffers();
+            if(!catalogue.isEmpty())player.sendMerchantOffers(id.getAsInt(),catalogue,level,getVillagerXp(),showProgressBar(),canRestock());
+        }else if(this.tradingPlayer==player){
+            this.tradingPlayer=null; // A refused open must not leave an invisible busy customer.
+        }
+    }
+
     @Override
     public void setTradingPlayer(@Nullable Player player) {
+        if(player==null&&removingMenuCustomer!=null&&this.tradingPlayer!=removingMenuCustomer)return;
         this.tradingPlayer = player;
     }
 
