@@ -19,7 +19,8 @@ public final class FieldGuideScreen extends Screen {
     private int page,scroll,left,top,panelWidth,panelHeight,contentY,visibleLines;
     private long lastProgress=-1,lastJourney=-1;
     private int refreshTicks;
-    private com.snowyrails.train.DepartureReadiness.Plan departure;
+    private com.snowyrails.train.DepartureReadiness.Plan departure=com.snowyrails.train.DepartureReadiness.plan(
+            false,false,false,0,com.snowyrails.train.TrainConstants.MAX_COAL_TICKS,0,true,0);
     private com.snowyrails.cold.WarmthPreparation.Plan warmth;
     private com.snowyrails.progression.CampaignPreparation.Plan preparation=com.snowyrails.progression.CampaignPreparation.Plan.EMPTY;
     private List<FormattedCharSequence> lines=List.of();
@@ -98,7 +99,7 @@ public final class FieldGuideScreen extends Screen {
                 &&departure.action()!=com.snowyrails.train.DepartureReadiness.Action.NO_TRAIN){
             text.append(Component.translatable("guide.snowyrails.departure.values",departure.coalTicks(),departure.maxCoalTicks(),
                     departure.throttle(),Component.translatable(departure.brake()?"command.snowyrails.train.on":"command.snowyrails.train.off"),
-                    String.format(java.util.Locale.ROOT,"%.1f",departure.commandedSpeed()*3.6F))).append("\n");
+                    String.format(java.util.Locale.ROOT,"%.1f",(double)departure.commandedSpeed()*3.6D))).append("\n");
         }
         return text.append(Component.translatable("guide.snowyrails.departure.scope"));
     }

@@ -33,6 +33,8 @@ public class CampaignPreparationGameTests {
             var before=inv.save(new net.minecraft.nbt.ListTag());var p=CampaignPreparation.plan(stage,credit,inv);
             check(p.tier()==stage+2&&p.creditedMask()==credit&&p.carriedMask()==(carried&~credit),"shared/carried slot masks overlap or omit uncredited piece");
             check(required(p).equals(costs(stage,credit|carried)),"remaining costs differ from uncredited/unheld recipe slots");
+            String action=credit==15?"sync":(credit|carried)==15?"equip_only":"gather";
+            check(p.actionKey().endsWith("."+action),"next action conflicts with actual shared/carried masks");
             check(before.equals(inv.save(new net.minecraft.nbt.ListTag())),"shopping plan mutated carried armor");
         }pass(h,"preparationExhaustsEverySharedAndCarriedSlotCombination");
     }

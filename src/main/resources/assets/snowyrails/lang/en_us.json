@@ -894,5 +894,5 @@
   "guide.snowyrails.departure.select_throttle": "Throttle is neutral. Check the engine key and select throttle at the cab lever.",
   "guide.snowyrails.departure.check_key": "Fuel is available, throttle is selected and the brake is released. If the train is not moving, check the engine key; on repeated failure, park safely and keep latest.log.",
   "guide.snowyrails.departure.values": "Fuel: %s/%s ticks · Throttle: %s · Brake: %s · Commanded speed: %s km/h",
-  "guide.snowyrails.departure.scope": "This is not measured VS2 physical speed or confirmation of the engine key. To park: throttle 0, brake on, key off. The open guide does not pause the world."
+  "guide.snowyrails.departure.scope": "This is not measured VS2 physical speed or confirmation of the engine key or loaded ship. To park: throttle 0, brake on, key off. The open guide does not pause the world."
 }
