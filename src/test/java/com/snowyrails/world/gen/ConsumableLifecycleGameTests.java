@@ -157,4 +157,34 @@ public class ConsumableLifecycleGameTests {
             }finally{net.minecraftforge.common.MinecraftForge.EVENT_BUS.unregister(cancel);}
         }pass(h,"canceledForgeUseStartCannotApplyDelayedConsumableBenefits");
     }
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void fullInventoryLastMedicineChangesOnlyUsedHand(GameTestHelper h){
+        for(var item:medicines())for(var hand:InteractionHand.values())try(var f=new Fixture(h)){
+            for(int n=0;n<36;n++)f.player.getInventory().setItem(n,new ItemStack(Items.COBBLESTONE,64));
+            var stack=f.start(item,hand,1);var before=new java.util.ArrayList<ItemStack>();for(var entry:f.player.getInventory().items)before.add(entry.copy());f.finish(stack);
+            check(f.player.getItemInHand(hand).isEmpty()&&f.player.getHealth()>5,"last medicine failed at full inventory");
+            for(int n=0;n<36;n++)if(hand!=InteractionHand.MAIN_HAND||n!=f.player.getInventory().selected)
+                check(ItemStack.matches(before.get(n),f.player.getInventory().getItem(n)),"last medicine overwrote unrelated inventory slot");
+        }pass(h,"fullInventoryLastMedicineChangesOnlyUsedHand");
+    }
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void secondHandCannotCompleteOrReplaceActiveConsumable(GameTestHelper h){
+        try(var f=new Fixture(h)){
+            var medicine=ModItems.MEDKIT.get();var drink=ModItems.ENERGY_DRINK.get();var active=f.start(medicine,InteractionHand.MAIN_HAND,3);var other=new ItemStack(drink,3);f.player.setItemInHand(InteractionHand.OFF_HAND,other);
+            var before=f.snapshot();drink.use(f.level,f.player,InteractionHand.OFF_HAND);drink.finishUsingItem(other,f.level,f.player);
+            check(before.equals(f.snapshot())&&f.player.getUseItem()==active&&f.player.getUsedItemHand()==InteractionHand.MAIN_HAND,"second hand replaced/completed active consumable");
+            f.finish(active);check(active.getCount()==2&&other.getCount()==3&&f.player.getHealth()==15&&f.cold.getColdTimerTicks()==400&&!f.cold.hasWarmthSource()&&!f.player.hasEffect(MobEffects.MOVEMENT_SPEED),"first completion spent second hand or mixed benefits");
+            drink.use(f.level,f.player,InteractionHand.OFF_HAND);check(f.player.getUseItem()==other,"distinct drink blocked by medicine cooldown");f.finish(other);
+            check(other.getCount()==2&&active.getCount()==2&&f.cold.getColdTimerTicks()==900&&f.cold.hasWarmthSource(),"later legitimate offhand drink changed costs or warmth");
+        }pass(h,"secondHandCannotCompleteOrReplaceActiveConsumable");
+    }
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void timedWarmConsumablesSaturateWithoutChangingHealthOnlyStartPolicy(GameTestHelper h){
+        for(var item:new Item[]{ModItems.MEDKIT.get(),ModItems.ARMY_MEDKIT.get(),ModItems.ENERGY_DRINK.get()})try(var f=new Fixture(h)){
+            f.player.setHealth(f.player.getMaxHealth());f.cold.setMaxColdTicks(200);f.cold.setColdTimerTicks(199);
+            var stack=f.start(item,InteractionHand.OFF_HAND,2);f.finish(stack);
+            check(stack.getCount()==1&&f.player.getHealth()==f.player.getMaxHealth()&&f.cold.getColdTimerTicks()==200,"warmth-only completion wrapped/overfilled gauge or changed item cost");
+        }pass(h,"timedWarmConsumablesSaturateWithoutChangingHealthOnlyStartPolicy");
+    }
+
 }
