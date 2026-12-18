@@ -59,4 +59,16 @@ performance, complete house-template migration or full survival acceptance.
 Local quick-check/diff-check pass. Initial source 5aedb299a645c46fc6db66b315fea3cabb27f518 / CI50285127404
 succeeded: full build, 393 source GameTests and their mandatory runtime markers,
 JAR verification and artifact upload. No release from this baseline.
-Final versioned build, Forge bus case and release evidence still require CI.
+Final source 108a5dc20ce75de5a87c8c71dce4f7d8130a2285 / CI50286158785
+succeeded: full build, all 394 source methods emitted required runtime markers,
+375 unique explicit legacy/milestone gates, JAR verification, artifact upload and
+publication. The extra real Forge-bus freeze/recovery case passed. Superseded push
+CI50286159618 was cancelled by dispatch concurrency, not a test failure.
+
+Release: v0.46.19-build.522-108a5dc.
+JAR: snowyrails-1.20.1-0.46.19.jar, 13,018,130 bytes.
+SHA-256: `746d7e85d3d9a0d126a178cefeb630241a72170714356649135de83c26eb0c70`.
+CI checksum annotation matches the published GitHub JAR asset digest. No real
+client, multiplayer or VS acceptance is inferred. Back up the full world, remove
+the old mod JAR and update server/clients to the same version. No house/train
+reconstruction is required. Protocol remains27 (0.46.18 protocol), not26.
