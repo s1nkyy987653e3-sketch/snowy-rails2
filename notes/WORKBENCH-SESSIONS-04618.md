@@ -39,3 +39,13 @@ Local quick-check and diff checks pass (local Java suites require CI JDK).
 Baseline source e976456 / CI50276841575 succeeded: build, all 367 source
 GameTests including mandatory new markers, JAR verification and artifact upload.
 Versioned publication requires another full run; it is not yet recorded.
+
+## CI gate audit before publication
+
+The first versioned run CI50278025255 was deliberately cancelled before release.
+Audit found 60 recent test markers (including these nine) in the failure-diagnostic
+loop only, absent from the success-path mandatory-marker loop. Forge still ran
+its registered tests in the baseline, but that gate did not independently prove
+these names executed. All 60 markers are now also required on success. A new
+local regression ensures diagnostic-list names are a subset of mandatory success
+names and that each has a source method. Publication requires a full new run.

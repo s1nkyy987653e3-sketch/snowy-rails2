@@ -343,7 +343,67 @@ jobs:
             echo "::error title=No valid GameTest result::${detail:-No test result found.}"
             exit 1
           fi
-          for test in realMediaReplacementCannotReplayOldRuntimeEntry \
+          for test in craftPacketRoundtripIncludesMenuSessionId \
+                      delayedCraftFromPreviousMenuCannotSpendInNewMenu \
+                      incorrectCraftMenuIdsCannotSpendOrCreditProgression \
+                      sameTypeWorkbenchReplacementPermanentlyRevokesLiveMenu \
+                      sameTypeTailorReplacementPermanentlyRevokesLiveMenu \
+                      workbenchPropertyUpdateDoesNotRevokeCurrentSession \
+                      closingWorkbenchPermanentlyRevokesRetainedMenuObject \
+                      removingOtherWorkbenchDoesNotCloseCurrentSession \
+                      currentSessionBatchCraftKeepsFourCraftLimitAndExactCost \
+                      trainStatusCommandPreservesSavedStateAndPublishedDriveTarget \
+                      trainStatusSeparatesCommandedAndVsReportedRailSpeed \
+                      trainStatusDoesNotMislabelSavedShipAsStaticWithoutVs \
+                      trainStatusUnavailableVelocityNeverBecomesFakeZero \
+                      trainStatusDistinguishesKeyFromRunningWithoutMutatingCooling \
+                      fullFireboxDoesNotConsumeFuelOrChangeDriverState \
+                      fireboxUseSupportsEveryRegisteredFuelWithoutAutoIgnition \
+                      fireboxBatchCutoffPreservesExistingHalfItemPolicy \
+                      fireboxSinglePartialAndCreativeBatchKeepExistingCosts \
+                      staleFireboxUseCannotRefuelReplacedBlock \
+                      foreignFireboxInsideTrainBoundsCannotConsumeFuel \
+                      weaponRayRejectsNonfiniteAndDegenerateInput \
+                      invalidAimCannotSpendAmmoDurabilityOrCooldown \
+                      offhandItemUseBlocksGunWithoutSpendingResources \
+                      declinedGunHitRestoresOnlySubmittedImmunityChange \
+                      declinedGunHitPreservesProtectionHookReplacementTimer \
+                      acceptedGunHitRetainsExistingCadencePolicy \
+                      serverGunCooldownPreventsDuplicateRequestCost \
+                      replacedMainHandMedicineCannotFinishDetachedStack \
+                      replacedOffhandDrinkCannotFinishDetachedStack \
+                      rescuerDeathSpectatorAndOfflineLookupStopHoldWithoutPausingDeadline \
+                      futureRescueHeartbeatCannotRetainOrTransferProgress \
+                      rescueHeartbeatSpamCannotAdvanceServerProgress \
+                      rescueCompletesOnlyAfterFullServerHoldAndDoesNotRepeat \
+                      validRescuerCannotBeStolenAndTargetSwitchRetiresOldProgress \
+                      rescueReleasePacketCannotCancelAnotherHelpersSession \
+                      rescueRangeAndStaleHeartbeatAreRecheckedByActualColdTick \
+                      rescuerLogoutClearsOnlyOwnedSessionsImmediately \
+                      rescuerTravelAndRespawnCannotCarryPreviousHold \
+                      freezeAndKnockdownImmediatelyRetireOutgoingRescue \
+                      invalidRescueInputsCannotAcquireSession \
+                      deniedFreezingDamageDoesNotForceSecondDeath \
+                      acknowledgedFreezingHitSurvivorDoesNotForceSecondDeath \
+                      frozenVerticalJumpIsCanceledButFallingIsPreserved \
+                      frozenVanillaActionsBlockAndRecoverAfterExpiry \
+                      downedVanillaActionsStillBlockAndRecoverAfterReset \
+                      newlyAppliedFreezeInterruptsAlreadyStartedItemUse \
+                      newlyAppliedKnockdownInterruptsAlreadyStartedItemUse \
+                      freezeRefreshKeepsTrackerAndEffectBoundedAndAligned \
+                      freezeExpiryReleasesOwnEffectAndHorizontalHold \
+                      reconnectDropsOrphanedInfiniteFreezeWithoutClearingOtherEffects \
+                      freezeRefreshReplacesOrphanedInfiniteMirror \
+                      freezeLogoutClearsTrackerAndEffectIdempotently \
+                      nondeathCloneTransfersFreezeWithMatchingEffect \
+                      deathCloneCannotInheritTrackedOrOrphanedFreeze \
+                      freezeCleanupPreservesUnownedPowderSnowTicks \
+                      downedDimensionTravelReanchorsWithoutReviveOrTimerReset \
+                      downedLoginReanchorsAndDropsPreviousRescuerHeartbeat \
+                      endReturnPreservesKnockdownAtNewRespawnAnchor \
+                      deathRespawnClearsKnockdownAndStaleRescue \
+                      yetiGripNeverOverwritesUnrelatedSlowness \
+                      realMediaReplacementCannotReplayOldRuntimeEntry \
                       negativeChunkUnloadRetiresMediaWithoutLoadingSourceOrNeighbor \
                       chunkUnloadRetiresOnlyMatchingMediaAndNeverMutatesBlocks \
                       repairedAlignmentRemainsParkedThroughActualFirstLoadedTick \
