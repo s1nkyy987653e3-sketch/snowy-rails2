@@ -105,4 +105,20 @@ public class WinterEquipmentGameTests {
             else check(slow==null&&f.target.getTicksFrozen()==0,"ordinary melee gained frost effect");
         }pass(h,"realMeleeAttackHasSingleWearAndOnlyIcePickChills");
     }
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void rejectedMeleeHitCannotSpendDurabilityOrApplyIcePickChill(GameTestHelper h){
+        for(var item:new Item[]{ModItems.CROWBAR.get(),ModItems.FIRE_AXE.get(),ModItems.ICE_PICK.get()})try(var f=new Fixture(h)){
+            f.equip(item);f.target.setInvulnerable(true);float hp=f.target.getHealth();f.player.attack(f.target);
+            check(f.target.getHealth()==hp&&f.player.getMainHandItem().getDamageValue()==0&&f.target.getActiveEffects().isEmpty()&&f.target.getTicksFrozen()==0,"rejected hurt still spent durability or applied frost");
+        }pass(h,"rejectedMeleeHitCannotSpendDurabilityOrApplyIcePickChill");
+    }
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void creativeRealMeleeRetainsDurabilityWithoutLosingIceEffect(GameTestHelper h){
+        for(var item:new Item[]{ModItems.CROWBAR.get(),ModItems.FIRE_AXE.get(),ModItems.ICE_PICK.get()})try(var f=new Fixture(h)){
+            f.player.setGameMode(net.minecraft.world.level.GameType.CREATIVE);f.equip(item);float hp=f.target.getHealth();f.player.attack(f.target);
+            check(f.target.getHealth()<hp&&f.player.getMainHandItem().getDamageValue()==0,"creative melee lost damage or spent durability");
+            check((f.target.getTicksFrozen()==70)==(item==ModItems.ICE_PICK.get()),"creative ice pick effect differs from survival policy");
+        }pass(h,"creativeRealMeleeRetainsDurabilityWithoutLosingIceEffect");
+    }
+
 }
