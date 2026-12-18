@@ -153,4 +153,17 @@ public class NativeDriveGameTests {
         }
         pass(helper,"realBridgeCannotAcknowledgeReplacedInFlightTarget");
     }
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void acknowledgedNativeCommandRearmsOnlyAfterRealServerGap(GameTestHelper helper){
+        var state=new NativeDriveState();var target=state.publish("ow",7,true,10,20,7,0);
+        check(!state.resumesAfterServerGap("ow",7,NativeDriveState.COMMAND_NANOS),"unacknowledged/broken native gained recurring grace");
+        state.applied("ow",target,1);
+        check(!state.resumesAfterServerGap("ow",7,NativeDriveState.FRESH_NANOS-1),"ordinary jitter rearmed startup");
+        check(state.resumesAfterServerGap("ow",7,NativeDriveState.FRESH_NANOS),"server pause did not rearm healthy prior native");
+        check(!state.resumesAfterServerGap("other",7,NativeDriveState.COMMAND_NANOS)&&!state.resumesAfterServerGap("ow",8,NativeDriveState.COMMAND_NANOS),"foreign ship/dimension rearmed");
+        state.publish("ow",7,true,10,20,7,NativeDriveState.COMMAND_NANOS+1);
+        check(!state.resumesAfterServerGap("ow",7,NativeDriveState.COMMAND_NANOS+2)&&!state.active("ow",7,NativeDriveState.COMMAND_NANOS+2),"fresh command granted fake acknowledgement or repeating startup");
+        pass(helper,"acknowledgedNativeCommandRearmsOnlyAfterRealServerGap");
+    }
+
 }

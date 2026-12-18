@@ -36,3 +36,6 @@ Thumbs.db
 # Python bytecode from the offline asset tools
 __pycache__/
 *.pyc
+
+# Local exporter inspection environment
+.venv/

@@ -75,6 +75,8 @@ public final class WarmthDetector {
                     ?CozyReason.MANSION_COOLING:CozyReason.NONE;
         }
 
+        if(com.snowyrails.world.StartingMansion.isSheltered(level,player.blockPosition()))return CozyReason.INDOORS;
+
         if (isNearHeatSource(level, player)) {
             return CozyReason.HEAT_SOURCE;
         }

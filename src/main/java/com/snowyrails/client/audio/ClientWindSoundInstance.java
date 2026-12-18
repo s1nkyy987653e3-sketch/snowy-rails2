@@ -59,7 +59,7 @@ public class ClientWindSoundInstance extends AbstractTickableSoundInstance {
                 || snap.cozyReason() == CozyReason.STATION_SHELTER);
 
         BlockPos headPos = BlockPos.containing(player.getX(), player.getEyeY(), player.getZ());
-        boolean seesSky = mc.level.isLoaded(headPos) && mc.level.canSeeSky(headPos);
+        boolean seesSky = mc.level.isLoaded(headPos) && mc.level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,headPos.getX(),headPos.getZ())<=headPos.getY();
 
         float targetVol;
         float targetPitch = 0.93F + 0.09F * gust;
@@ -69,7 +69,7 @@ public class ClientWindSoundInstance extends AbstractTickableSoundInstance {
             targetVol = 0.042F * gustMod;
             targetPitch = 0.84F;
         } else if (sealedIndoors) {
-            targetVol = 0.09F * gustMod;
+            targetVol = 0.0F;
             targetPitch = 0.88F;
         } else if (seesSky) {
             // Full howling winter wind outdoors (slightly stronger if riding open rear balcony at speed!)
@@ -81,7 +81,7 @@ public class ClientWindSoundInstance extends AbstractTickableSoundInstance {
             targetPitch = 0.94F + 0.08F * gust + (nearTrain ? spdBoost * 0.45F : 0.0F);
         } else {
             // Inside abandoned dark Khrushchyovka with broken windows: hollow drafty wind!
-            targetVol = 0.24F * gustMod;
+            targetVol = 0.0F;
             targetPitch = 0.88F + 0.05F * gust;
         }
 
@@ -90,7 +90,7 @@ public class ClientWindSoundInstance extends AbstractTickableSoundInstance {
         }
 
         currentVol = Mth.lerp(0.06F, currentVol, targetVol);
-        this.volume = Math.max(0.002F, currentVol);
+        this.volume = currentVol < 0.001F ? 0.0F : currentVol;
         this.pitch = Mth.lerp(0.05F, this.pitch, targetPitch);
     }
 }

@@ -242,7 +242,7 @@ public final class ValkyrienSkiesBridge {
         if (dimId == null) {
             return;
         }
-        if(!moving)START_WINDOW.clear(dimId); // Only an explicit stop rearms the same ship's bounded start attempt.
+        if(!moving||DRIVE_STATE.resumesAfterServerGap(dimId,shipId,System.nanoTime()))START_WINDOW.clear(dimId); // Only an explicit stop rearms the same ship's bounded start attempt.
         DRIVE_STATE.publish(dimId,shipId,moving,railX,railY,targetVelZ);
     }
 

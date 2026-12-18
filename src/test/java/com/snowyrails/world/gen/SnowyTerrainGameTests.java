@@ -1975,6 +1975,9 @@ public class SnowyTerrainGameTests {
         for(int n=0;n<natural.length;n++)level.setBlock(new BlockPos(ox-130+n,by,oz),natural[n].defaultBlockState(),2);
         require(com.snowyrails.world.StartingMansion.prepareArrival(level,route),"login failed to create house without commands");
         require(level.getBlockState(new BlockPos(ox-111,by+1,oz-1)).is(Blocks.DARK_OAK_DOOR),"automatic entrance missing");
+        require(com.snowyrails.world.StartingMansion.isSheltered(level,route,new BlockPos(ox-128,by+1,oz+6)),"reported tall hall has no authored shelter");
+        require(com.snowyrails.world.StartingMansion.isSheltered(level,route,new BlockPos(ox+com.snowyrails.world.StartingMansion.SPAWN_X,by+1,oz+com.snowyrails.world.StartingMansion.SPAWN_Z)),"first arrival is not under the house roof");
+        require(!com.snowyrails.world.StartingMansion.isSheltered(level,route,new BlockPos(ox-107,by+1,oz-1)),"old outdoor paving became a heated room");
         var edit=new BlockPos(ox-120,by+2,oz);level.setBlock(edit,Blocks.DIAMOND_BLOCK.defaultBlockState(),2);
         require(com.snowyrails.world.StartingMansion.prepareArrival(level,route)&&level.getBlockState(edit).is(Blocks.DIAMOND_BLOCK),"repeat login reset house edits");
         require(RouteConstants.distanceToAnyFlatClearing(level.getSeed(),-139,-18)==0
@@ -6023,4 +6026,12 @@ public class SnowyTerrainGameTests {
         helper.succeed();
         System.out.println("SNOWYRAILS_GAME_TEST_PASS " + name);
     }
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void playerWorldIsSurvivalWithoutCommandsAndSpawnScatter(GameTestHelper helper){
+        var settings=com.snowyrails.world.SurvivalWorldSetup.settings("Player test");
+        require(settings.gameType()==net.minecraft.world.level.GameType.SURVIVAL&&!settings.allowCommands()&&!settings.hardcore(),"player world recipe is not ordinary survival/no commands");
+        require(settings.gameRules().getInt(net.minecraft.world.level.GameRules.RULE_SPAWN_RADIUS)==0,"new campaign can scatter spawn onto outdoor paving");
+        succeedAndLog(helper,"playerWorldIsSurvivalWithoutCommandsAndSpawnScatter");
+    }
+
 }

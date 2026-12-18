@@ -113,6 +113,8 @@ public final class ClientModRenderers {
             text = Component.translatable("hud.snowyrails.hint.mansion_light",
                     Component.keybind("key.sneak"), Component.keybind("key.use"));
             accentColor = 0xFFF6E2A2;
+        } else if (block == ModBlocks.TRAIN_WORKBENCH.get()) {
+            text = Component.translatable("hud.snowyrails.hint.engineer_workbench",Component.keybind("key.use"));
         } else if (block instanceof ThrottleLeverBlock) {
             Component label = ThrottleLeverBlock.throttleLabel(ClientTrainState.getThrottleLevel());
             text = Component.translatable("hud.snowyrails.hint.throttle_scroll", label);

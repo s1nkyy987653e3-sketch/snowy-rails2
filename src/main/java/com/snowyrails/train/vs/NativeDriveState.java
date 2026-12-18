@@ -28,6 +28,12 @@ public final class NativeDriveState {
         long age=now-state.publishedAt;
         return age>=0&&age<COMMAND_NANOS;
     }
+    /** A previously acknowledged command survived a server pause, but its native startup window did not. */
+    public boolean resumesAfterServerGap(String dimension,long shipId,long now){
+        var state=states.get(dimension);
+        return state!=null&&state.target.shipId==shipId&&state.target.moving&&state.applied
+                &&now-state.publishedAt>=FRESH_NANOS;
+    }
     public Target target(String dimension){var state=states.get(dimension);return state==null?null:state.target;}
     public boolean isCurrent(String dimension,Target target){return isCurrent(dimension,target,System.nanoTime());}
     public boolean isCurrent(String dimension,Target target,long now){

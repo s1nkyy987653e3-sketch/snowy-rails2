@@ -32,11 +32,13 @@ public final class SnowyMainMenuScreen extends Screen {
         version=net.minecraftforge.fml.ModList.get().getModContainerById("snowyrails").map(c->c.getModInfo().getVersion().toString()).orElse("");
         int total=Math.min(500,width-24);left=(width-total)/2;cardWidth=(total-10)/2;
         cardY=Math.min(height-82,Math.max(92,height/2+9));
-        addRenderableWidget(new RailButton(left,cardY,cardWidth,48,"player","01",()->minecraft.setScreen(new SelectWorldScreen(this))));
+        addRenderableWidget(new RailButton(left,cardY,cardWidth,48,"player","01",()->minecraft.setScreen(new SurvivalWorldScreen(this))));
         addRenderableWidget(new RailButton(left+cardWidth+10,cardY,cardWidth,48,"developer","02",()->minecraft.setScreen(new DeveloperWorldScreen(this))));
         int footY=height-27;
-        addRenderableWidget(new RailButton(width/2-104,footY,100,19,"options","",()->minecraft.setScreen(new OptionsScreen(this,minecraft.options))));
-        addRenderableWidget(new RailButton(width/2+4,footY,100,19,"quit","",()->minecraft.stop()));
+        int fw=Math.min(100,(width-32)/3),fx=(width-(fw*3+16))/2;
+        addRenderableWidget(new RailButton(fx,footY,fw,19,"worlds","",()->minecraft.setScreen(new SelectWorldScreen(this))));
+        addRenderableWidget(new RailButton(fx+fw+8,footY,fw,19,"options","",()->minecraft.setScreen(new OptionsScreen(this,minecraft.options))));
+        addRenderableWidget(new RailButton(fx+fw*2+16,footY,fw,19,"quit","",()->minecraft.stop()));
     }
     @Override public void tick(){age++;if(age%20==0){clockTime=java.time.LocalTime.now();clockText=MenuInstruments.clockText(clockTime);}}
     @Override public boolean shouldCloseOnEsc(){return false;}

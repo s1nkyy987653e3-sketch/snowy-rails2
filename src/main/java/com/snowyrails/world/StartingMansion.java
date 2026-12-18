@@ -10,7 +10,7 @@ import net.minecraft.world.level.saveddata.SavedData;
 /** Budgeted exact player-authored schematic; existing completed sites remain protected. */
 public final class StartingMansion {
     public static final int MIN_X=-139,MAX_X=-105,MIN_Z=-18,MAX_Z=18,MAX_Y=26;
-    public static final int SPAWN_X=-107;
+    public static final int SPAWN_X=-123,SPAWN_Z=0;
     private static final int WIDTH=37,HOUSE_COLUMNS=35*37;
     private static final int MARGIN=HouseLandscapeBlend.MARGIN,APRON_WIDTH=35+2*MARGIN,APRON_LENGTH=37+2*MARGIN;
     private static final int COLUMNS=HOUSE_COLUMNS+APRON_WIDTH*APRON_LENGTH;
@@ -43,7 +43,7 @@ public final class StartingMansion {
         boolean done=false;
         for(int n=0;n<64&&!done;n++)done=buildStep(level,route,128);
         if(done)prepareField(level,route);
-        if(done)level.setDefaultSpawnPos(new BlockPos(route.getOriginX()+SPAWN_X,route.getBedY()+1,route.getOriginZ()-1),90F);
+        if(done)level.setDefaultSpawnPos(new BlockPos(route.getOriginX()+SPAWN_X,route.getBedY()+1,route.getOriginZ()+SPAWN_Z),90F);
         return done;
     }
     /** One-time synchronous preparation before login/arrival, never grown in gameplay ticks. */
@@ -84,6 +84,18 @@ public final class StartingMansion {
         return r.isInitialized()&&p.getX()>=r.getOriginX()+MIN_X&&p.getX()<=r.getOriginX()+MAX_X
                 &&p.getZ()>=r.getOriginZ()+MIN_Z&&p.getZ()<=r.getOriginZ()+MAX_Z
                 &&p.getY()>=r.getBedY()-2&&p.getY()<=r.getBedY()+MAX_Y;
+    }
+    /** Authored tall halls exceed the generic 12-block shelter probe. No warmth in uncovered yard. */
+    public static boolean isSheltered(ServerLevel level,BlockPos feet) {
+        return isSheltered(level,RouteSavedData.get(level),feet);
+    }
+    public static boolean isSheltered(ServerLevel level,RouteSavedData route,BlockPos feet) {
+        if(!contains(route,feet)||level.getChunkSource().getChunkNow(feet.getX()>>4,feet.getZ()>>4)==null)return false;
+        for(int y=feet.getY()+2;y<=Math.min(level.getMaxBuildHeight()-1,route.getBedY()+MAX_Y);y++){
+            var pos=new BlockPos(feet.getX(),y,feet.getZ());var state=level.getBlockState(pos);
+            if(!state.is(BlockTags.LEAVES)&&!state.is(BlockTags.LOGS)&&!state.getCollisionShape(level,pos).isEmpty())return true;
+        }
+        return false;
     }
     public static boolean lightsOff(ServerLevel l) {
         var r=RouteSavedData.get(l);var s=progress(l).sites.getCompound(key(r));
