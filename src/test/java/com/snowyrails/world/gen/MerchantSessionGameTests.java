@@ -28,8 +28,11 @@ public class MerchantSessionGameTests {
     }
     private static final class Fixture implements AutoCloseable {
         final Buyer first,second;final SurvivorEntity a,b;
+        final net.minecraft.server.level.ServerLevel level;final com.snowyrails.world.RouteSavedData oldRoute;
         Fixture(GameTestHelper h){
-            var level=h.getLevel();var pos=h.absolutePos(new BlockPos(1,3,1));
+            level=h.getLevel();oldRoute=com.snowyrails.world.RouteSavedData.get(level);
+            level.getDataStorage().set("snowyrails_route",new com.snowyrails.world.RouteSavedData());
+            var pos=h.absolutePos(new BlockPos(1,3,1));
             first=new Buyer(level);second=new Buyer(level);first.setPos(pos.getX(),pos.getY(),pos.getZ());second.setPos(pos.getX()+1,pos.getY(),pos.getZ());
             a=ModEntities.SURVIVOR.get().create(level);b=ModEntities.SURVIVOR.get().create(level);check(a!=null&&b!=null,"fixture merchants missing");
             for(var trader:new SurvivorEntity[]{a,b}){trader.setRole(SurvivorEntity.ROLE_STATION_TRADER);trader.setNoAi(true);trader.setPos(pos.getX()+.5,pos.getY(),pos.getZ()+.5);}
@@ -46,7 +49,7 @@ public class MerchantSessionGameTests {
         }
         @Override public void close(){
             for(var buyer:new Buyer[]{first,second}){buyer.closeContainer();buyer.discard();}
-            a.discard();b.discard();
+            a.discard();b.discard();level.getDataStorage().set("snowyrails_route",oldRoute);
         }
     }
     @GameTest(template="empty",timeoutTicks=100)
@@ -110,6 +113,7 @@ public class MerchantSessionGameTests {
     @GameTest(template="empty",timeoutTicks=100)
     public static void refusedMerchantScreenDoesNotLeaveInvisibleBusyOwner(GameTestHelper h){
         try(var f=new Fixture(h)){
+            f.a.openTradingScreen(null,f.a.getDisplayName(),1);
             f.first.refuse=true;f.a.interact(f.first,InteractionHand.MAIN_HAND);
             check(f.first.containerMenu==f.first.inventoryMenu&&f.a.getTradingPlayer()==null,"refused open retained busy customer");
             check(f.open(f.a,f.second).stillValid(f.second),"second customer blocked after refused open");

@@ -462,7 +462,7 @@ public class SurvivorEntity extends PathfinderMob implements Merchant {
 
     @Override
     public void openTradingScreen(Player player,Component title,int level){
-        if(getTradingPlayer()!=player)return;
+        if(player==null||getTradingPlayer()!=player)return;
         var id=player.openMenu(new net.minecraft.world.SimpleMenuProvider(
                 (containerId,inventory,viewer)->new com.snowyrails.menu.SurvivorMerchantMenu(containerId,inventory,this),title));
         if(id.isPresent()){
