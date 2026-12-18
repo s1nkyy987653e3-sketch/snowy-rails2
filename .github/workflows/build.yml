@@ -259,7 +259,13 @@ jobs:
             if [[ -n "$failed_detail" ]]; then
               echo "::error title=GameTest failure details::${failed_detail}"
             fi
-            for test in laterStationFullInventoryRejectsAtomicallyAndRetriesWithThreeSlots \
+            for test in preparationExhaustsEverySharedAndCarriedSlotCombination \
+                      preparationMaterialCountsTrackOffhandAndRemovalWithoutBankingSnapshot \
+                      preparationDamagedNamedFoundArmorSkipsOnlyItsRecipe \
+                      preparationWrongTierAndDuplicatePiecesCannotCoverOtherSlots \
+                      preparationAffordableBoundaryRequiresEveryRemainingMaterial \
+                      preparationTeamCreditSurvivesReloadWithoutInventingLocalItems \
+                      laterStationFullInventoryRejectsAtomicallyAndRetriesWithThreeSlots \
                       unlockedButUnbuiltStationCannotConsumeReserveBeforeConstruction \
                       reserveSharedClaimCannotBeRepeatedByDifferentPlayerAfterReload \
                       lockedReserveStorageRejectsWithoutRollingLootThenRecovers \
@@ -438,7 +444,13 @@ jobs:
             echo "::error title=No valid GameTest result::${detail:-No test result found.}"
             exit 1
           fi
-          for test in laterStationFullInventoryRejectsAtomicallyAndRetriesWithThreeSlots \
+          for test in preparationExhaustsEverySharedAndCarriedSlotCombination \
+                      preparationMaterialCountsTrackOffhandAndRemovalWithoutBankingSnapshot \
+                      preparationDamagedNamedFoundArmorSkipsOnlyItsRecipe \
+                      preparationWrongTierAndDuplicatePiecesCannotCoverOtherSlots \
+                      preparationAffordableBoundaryRequiresEveryRemainingMaterial \
+                      preparationTeamCreditSurvivesReloadWithoutInventingLocalItems \
+                      laterStationFullInventoryRejectsAtomicallyAndRetriesWithThreeSlots \
                       unlockedButUnbuiltStationCannotConsumeReserveBeforeConstruction \
                       reserveSharedClaimCannotBeRepeatedByDifferentPlayerAfterReload \
                       lockedReserveStorageRejectsWithoutRollingLootThenRecovers \
