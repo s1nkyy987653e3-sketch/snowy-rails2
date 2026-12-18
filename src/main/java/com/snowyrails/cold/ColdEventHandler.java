@@ -197,6 +197,7 @@ public final class ColdEventHandler {
             return;
         }
 
+        if(com.snowyrails.world.StartupPreparation.pending(player))return;
         player.getCapability(PlayerColdProvider.PLAYER_COLD).ifPresent(data -> tickServerPlayer(player, data));
     }
 

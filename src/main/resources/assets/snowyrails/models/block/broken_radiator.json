@@ -1,0 +1,9 @@
+{
+  "parent": "snowyrails:block/train_radiator",
+  "textures": {
+    "iron": "snowyrails:block/district_rust",
+    "silver": "snowyrails:block/district_rust",
+    "red": "snowyrails:block/district_rust",
+    "particle": "snowyrails:block/district_rust"
+  }
+}

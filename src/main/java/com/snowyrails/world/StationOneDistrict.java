@@ -365,6 +365,9 @@ final class StationOneDistrict {
         };
     }
 
+    private static net.minecraft.resources.ResourceLocation fridgeLoot(){return new net.minecraft.resources.ResourceLocation("snowyrails","chests/apartment_fridge");}
+    private static net.minecraft.resources.ResourceLocation kitchenLoot(){return new net.minecraft.resources.ResourceLocation("snowyrails","chests/apartment_remnants");}
+
     private static void furnishApartment(Canvas c, int floor, int room, int fy, int z) {
         int style = apartmentStyle(floor, room);
         int wallSide = (style & 1) == 0 ? -1 : 1;
@@ -378,14 +381,14 @@ final class StationOneDistrict {
 
         // Each block is directly against the apartment's outer/partition wall;
         // all fronts, including the fridge and furnace, face the room. Kitchen
-        // inventories and both fridge compartments start empty, with no loot table.
-        c.lootBox(fridgeX, fy + 1, kitchenZ, ModBlocks.DISTRICT_FRIDGE_LOWER.get(), face, null);
-        c.lootBox(fridgeX, fy + 2, kitchenZ, ModBlocks.DISTRICT_FRIDGE_UPPER.get(), face, null);
-        c.lootBox(drawerX, fy + 1, kitchenZ, ModBlocks.DISTRICT_KITCHEN_DRAWER.get(), face, null);
+        // inventories contain small thematic remnants, not full station reward rolls.
+        c.lootBox(fridgeX, fy + 1, kitchenZ, ModBlocks.DISTRICT_FRIDGE_LOWER.get(), face, fridgeLoot());
+        c.lootBox(fridgeX, fy + 2, kitchenZ, ModBlocks.DISTRICT_FRIDGE_UPPER.get(), face, fridgeLoot());
+        c.lootBox(drawerX, fy + 1, kitchenZ, ModBlocks.DISTRICT_KITCHEN_DRAWER.get(), face, kitchenLoot());
         c.deco(48, fy + 1, kitchenZ, ModBlocks.DISTRICT_SINK.get(), face);
         c.set(stoveX, fy + 1, kitchenZ, Blocks.FURNACE.defaultBlockState()
                 .setValue(net.minecraft.world.level.block.FurnaceBlock.FACING, face));
-        c.lootBox(cupboardX, fy + 1, kitchenZ, ModBlocks.DISTRICT_KITCHEN_CABINET.get(), face, null);
+        c.lootBox(cupboardX, fy + 1, kitchenZ, ModBlocks.DISTRICT_KITCHEN_CABINET.get(), face, kitchenLoot());
 
         // Move the dining group to the opposite side as the kitchen changes wall.
         int diningZ = z - wallSide * 2;
@@ -395,6 +398,8 @@ final class StationOneDistrict {
 
         Block sofa = (floor + room) % 2 == 0 ? ModBlocks.DISTRICT_SOFA_GREEN.get() : ModBlocks.DISTRICT_SOFA.get();
         Block bed = (floor * 2 + room) % 3 == 0 ? ModBlocks.DISTRICT_BED_RED.get() : ModBlocks.DISTRICT_BED.get();
+        // Four working radiators across 56 apartments; the rest are visibly rusted and cold.
+        Block radiator=floor%4==0&&room==0?ModBlocks.TRAIN_RADIATOR.get():ModBlocks.BROKEN_RADIATOR.get();
         int dresserX, dresserZ;
         Direction dresserFace;
         switch (style) {
@@ -403,7 +408,7 @@ final class StationOneDistrict {
                 bed(c, bed, 55, fy + 1, z + 2, Direction.EAST);
                 dresserX = 52; dresserZ = z + 2; dresserFace = Direction.EAST;
                 c.deco(52, fy + 1, z - 3, ModBlocks.TRAIN_BOOKSHELF.get(), Direction.EAST);
-                c.deco(56, fy + 1, z + 4, ModBlocks.TRAIN_RADIATOR.get(), Direction.WEST);
+                c.deco(56, fy + 1, z + 4, radiator, Direction.WEST);
                 c.set(54, fy + 1, z + 3, ModBlocks.DISTRICT_TABLE.get());
             }
             case 1 -> {
@@ -411,7 +416,7 @@ final class StationOneDistrict {
                 bed(c, bed, 55, fy + 1, z - 2, Direction.EAST);
                 dresserX = 56; dresserZ = z + 2; dresserFace = Direction.WEST;
                 c.deco(52, fy + 1, z - 3, ModBlocks.TRAIN_BOOKSHELF.get(), Direction.EAST);
-                c.deco(52, fy + 1, z + 2, ModBlocks.TRAIN_RADIATOR.get(), Direction.EAST);
+                c.deco(52, fy + 1, z + 2, radiator, Direction.EAST);
                 c.set(53, fy + 1, z - 2, ModBlocks.DISTRICT_TABLE.get());
             }
             case 2 -> {
@@ -419,7 +424,7 @@ final class StationOneDistrict {
                 bed(c, bed, 54, fy + 1, z - 3, Direction.NORTH);
                 dresserX = 52; dresserZ = z + 2; dresserFace = Direction.EAST;
                 c.deco(56, fy + 1, z - 2, ModBlocks.TRAIN_BOOKSHELF.get(), Direction.WEST);
-                c.deco(52, fy + 1, z - 3, ModBlocks.TRAIN_RADIATOR.get(), Direction.EAST);
+                c.deco(52, fy + 1, z - 3, radiator, Direction.EAST);
                 c.set(54, fy + 1, z + 3, ModBlocks.DISTRICT_TABLE.get());
             }
             default -> {
@@ -427,7 +432,7 @@ final class StationOneDistrict {
                 bed(c, bed, 55, fy + 1, z + 3, Direction.SOUTH);
                 dresserX = 56; dresserZ = z - 2; dresserFace = Direction.WEST;
                 c.deco(52, fy + 1, z + 2, ModBlocks.TRAIN_BOOKSHELF.get(), Direction.EAST);
-                c.deco(52, fy + 1, z - 2, ModBlocks.TRAIN_RADIATOR.get(), Direction.EAST);
+                c.deco(52, fy + 1, z - 2, radiator, Direction.EAST);
                 c.set(53, fy + 1, z + 2, ModBlocks.DISTRICT_TABLE.get());
             }
         }
@@ -444,7 +449,7 @@ final class StationOneDistrict {
         } else {
             boolean containsLoot = room == Math.floorMod(floor, 4) || room == 0 && floor % 2 == 0;
             c.lootBox(dresserX, fy + 1, dresserZ, storage, dresserFace,
-                    containsLoot ? RouteConstants.LOOT_STATION_1 : null);
+                    containsLoot ? RouteConstants.LOOT_STATION_1 : kitchenLoot());
         }
     }
 

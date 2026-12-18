@@ -97,6 +97,8 @@ public final class ClientRadioManager {
     }
 
     private static final Map<BlockPos, ActiveRadio> ACTIVE = new HashMap<>();
+    private static final java.util.Set<BlockPos> LOCAL_TUNERS=new java.util.HashSet<>();
+    private static final Map<BlockPos,Integer> RECOVERIES=new HashMap<>();
     private static List<Path> cachedCustomTracks = new ArrayList<>();
     private static List<String> cachedUnsupportedFiles = new ArrayList<>();
     private static long lastFolderMtime = Long.MIN_VALUE;
@@ -216,6 +218,8 @@ public final class ClientRadioManager {
 
         Minecraft mc = Minecraft.getInstance();
         BlockPos pos = rawPos.immutable();
+        LOCAL_TUNERS.add(pos);
+        RECOVERIES.remove(pos);
         ActiveRadio cur = ACTIVE.get(pos);
         boolean currentlyPlaying = cur != null && !cur.instance().isStopped();
 
@@ -312,6 +316,8 @@ public final class ClientRadioManager {
     public static void handleRemoteState(RadioStateS2CPacket msg) {
         ensureFolderExists();
         BlockPos pos = msg.pos().immutable();
+        LOCAL_TUNERS.remove(pos);
+        RECOVERIES.remove(pos);
         if (!msg.playing()) {
             stopLocal(pos);
             return;
@@ -372,8 +378,33 @@ public final class ClientRadioManager {
     }
 
     public static void pruneStopped() {
-        for (BlockPos pos : new ArrayList<>(ACTIVE.keySet())) {
-            if (ACTIVE.get(pos).instance().isStopped()) stopLocal(pos);
+        var mc=Minecraft.getInstance();
+        if(mc.level==null||mc.player==null||mc.isPaused())return;
+        for(BlockPos pos:new ArrayList<>(ACTIVE.keySet())){
+            var current=ACTIVE.get(pos);var sound=current.instance();
+            if(sound.disposed()){stopLocal(pos);LOCAL_TUNERS.remove(pos);RECOVERIES.remove(pos);continue;}
+            // isStopped alone never notices natural streaming EOF: SoundEngine removes its source.
+            if(sound.ageTicks()<100||mc.getSoundManager().isActive(sound))continue;
+            if(!mc.level.isLoaded(pos))continue; // chunk gaps are not user stop commands
+            if(sound.completed()){
+                scanFolder(false);
+                int total=cachedCustomTracks.size()+BUILTIN_KEYS.length;
+                int next=Math.floorMod(resolveSlotIndex(current,cachedCustomTracks.size())+1,total);
+                boolean custom=next<cachedCustomTracks.size();
+                Path file=custom?cachedCustomTracks.get(next):null;
+                String name=custom?file.getFileName().toString():"";
+                int builtin=custom?0:next-cachedCustomTracks.size();
+                startLocal(pos,builtin,name,file);
+                RECOVERIES.remove(pos);
+                // Only the person who tuned this radio publishes automatic changes in co-op.
+                if(LOCAL_TUNERS.contains(pos))ModNetwork.sendToServer(new RadioActionC2SPacket(pos,true,(byte)builtin,name));
+            }else{
+                int attempts=RECOVERIES.getOrDefault(pos,0);
+                if(attempts>=3){stopLocal(pos);LOCAL_TUNERS.remove(pos);continue;}
+                RECOVERIES.put(pos,attempts+1);
+                stopLocal(pos); // force a fresh OpenAL source, not the duplicate-state fast path
+                startLocal(pos,current.builtinIndex(),current.customFile(),findCustomByName(current.customFile()));
+            }
         }
     }
 
@@ -384,6 +415,7 @@ public final class ClientRadioManager {
             mc.getSoundManager().stop(ar.instance());
         }
         ACTIVE.clear();
+        LOCAL_TUNERS.clear();RECOVERIES.clear();
     }
 
     private static SoundEvent builtinSound(int idx) {

@@ -903,5 +903,9 @@
   "hud.snowyrails.start.train": "Следующая цель — поезд у рельсов. В кабине находятся ключ, топка, тяга и тормоз.",
   "hud.snowyrails.start.workbench": "Осмотри поезд: в заднем вагоне инженерный верстак. Там создаётся следующий комплект одежды. Затем отправляйся на станцию 1.",
   "hud.snowyrails.start.guide": "Подробности: %s.",
-  "menu.snowyrails.creating_survival_hint": "Зимняя генерация · Выживание · Без команд"
+  "menu.snowyrails.creating_survival_hint": "Зимняя генерация · Выживание · Без команд",
+  "loading.snowyrails.title": "Подготовка зимнего мира",
+  "loading.snowyrails.chunks": "Окрестности: %s / %s",
+  "loading.snowyrails.safe": "Холод приостановлен до готовности",
+  "block.snowyrails.broken_radiator": "Ржавая батарея (не греет)"
 }

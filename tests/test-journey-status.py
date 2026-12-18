@@ -3,7 +3,7 @@ import json
 r=Path('src/main/java/com/snowyrails')
 p=(r/'network/SyncJourneyS2CPacket.java').read_text();sync=(r/'world/JourneyStatusSync.java').read_text()
 client=(r/'client/ClientJourneyState.java').read_text();guide=(r/'client/screen/FieldGuideScreen.java').read_text();hud=(r/'client/ClientModRenderers.java').read_text()
-for t in ['NetworkDirection.PLAY_TO_CLIENT','consumerMainThread(SyncJourneyS2CPacket::handle)','PROTOCOL_VERSION = "27"']:assert t in (r/'network/ModNetwork.java').read_text(),t
+for t in ['NetworkDirection.PLAY_TO_CLIENT','consumerMainThread(SyncJourneyS2CPacket::handle)','PROTOCOL_VERSION = "28"']:assert t in (r/'network/ModNetwork.java').read_text(),t
 for t in ['stationsBuilt&=30','reservesClaimed&=14','if(!initialized)']:
  assert t in p,t
 for t in ['Phase.END','Level.OVERWORLD','getGameTime()%20','getPlayerList().getPlayers()','!snapshot.equals(LAST.get(player))','PlayerLoggedOutEvent','ServerStoppedEvent','LAST.clear()']:assert t in sync,t

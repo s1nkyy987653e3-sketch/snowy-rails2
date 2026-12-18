@@ -78,7 +78,14 @@ public final class ClientWeaponPresentation {
         e.setRoll(e.getRoll()+Mth.sin(t*2.3F)*k*.07F);
     }
     @SubscribeEvent public static void hand(RenderHandEvent e){
-        var mc=Minecraft.getInstance();if(!active(mc)||e.getHand()!=InteractionHand.MAIN_HAND||e.getItemStack().getItem()!=mc.player.getMainHandItem().getItem())return;
+        var mc=Minecraft.getInstance();
+        if(active(mc)&&e.getHand()==InteractionHand.OFF_HAND&&handheldLight(mc.player.getOffhandItem())){
+            // Keep the carried light (including dynamic-light integration), but clear the sights.
+            float side=mc.player.getMainArm()==HumanoidArm.RIGHT?1:-1;
+            e.getPoseStack().translate(-side*.28,-.22,.12);
+            return;
+        }
+        if(!active(mc)||e.getHand()!=InteractionHand.MAIN_HAND||e.getItemStack().getItem()!=mc.player.getMainHandItem().getItem())return;
         float a=Mth.lerp(e.getPartialTick(),oldAim,aim);
         float t=mc.player.tickCount+e.getPartialTick(),side=mc.player.getMainArm()==HumanoidArm.RIGHT?1:-1;
         double movement=Math.min(1,mc.player.getDeltaMovement().horizontalDistance()*5);
@@ -88,8 +95,12 @@ public final class ClientWeaponPresentation {
         // Render the player's own skin/sleeves; no fixed skin tone or borrowed meshes.
         if(e.getEquipProgress()<.98F&&!mc.player.isInvisible()&&mc.getEntityRenderDispatcher().getRenderer(mc.player) instanceof PlayerRenderer renderer) {
             arm(e,renderer,side,side*.59,-.58,-.70);
-            if(mc.player.getOffhandItem().isEmpty())arm(e,renderer,-side,side*.12,-.52,-.78);
+            if(mc.player.getOffhandItem().isEmpty()||handheldLight(mc.player.getOffhandItem()))arm(e,renderer,-side,side*.12,-.52,-.78);
         }
+    }
+    private static boolean handheldLight(net.minecraft.world.item.ItemStack stack){
+        return stack.is(net.minecraft.world.item.Items.TORCH)||stack.is(net.minecraft.world.item.Items.SOUL_TORCH)
+                ||stack.is(net.minecraft.world.item.Items.LANTERN)||stack.is(net.minecraft.world.item.Items.SOUL_LANTERN);
     }
     private static void arm(RenderHandEvent e,PlayerRenderer renderer,float side,double x,double y,double z) {
         var mc=Minecraft.getInstance();var pose=e.getPoseStack();pose.pushPose();

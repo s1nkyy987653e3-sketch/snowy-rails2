@@ -69,6 +69,8 @@ final class StationTwoVillage {
         VillageForest.plantInClassicWorld(c);
         buildWell(c, 42, 0);
         c.coldCampfire(38, 1, 3, Direction.WEST);
+        // Three additional player-lit rests for 35 houses, far sparser than the tower's 14 floors.
+        for(int z:new int[]{-48,0,48})c.coldCampfire(-14,1,z,Direction.EAST);
         // Existing Tier-2 bandits patrol the lanes; no new entity or zombie replacement.
         var patrols=new java.util.ArrayList<>(VillageLayout.paths());
         for(int n=0;n<11;n++) {

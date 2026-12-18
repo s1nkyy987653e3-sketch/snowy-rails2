@@ -260,6 +260,7 @@ public final class TrainManager {
 
         // Clamp against track ends, locked progression semaphore gates & buffer-stop (plus lazy winter route streaming)
         double currentTrainZ = data.getLastShipWorldZ();
+        if(vsReady)TrainChunkAhead.tick(level,data.getRailCenterX(),currentTrainZ,speed);
         if (vsReady) {
             Vector3d shipPos = ValkyrienSkiesBridge.getShipWorldPosition(level, data.getShipId());
             if (shipPos != null && Double.isFinite(shipPos.x) && Double.isFinite(shipPos.y) && Double.isFinite(shipPos.z)) {

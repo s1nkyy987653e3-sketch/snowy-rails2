@@ -362,6 +362,7 @@ public final class ModBlocks {
     public static final RegistryObject<Block> TRAIN_SINK = deco("train_sink", ShapePreset.FULL, metalProps(MapColor.TERRACOTTA_WHITE, 2.5F).noOcclusion());
     public static final RegistryObject<Block> TRAIN_COUNTER = deco("train_counter", ShapePreset.FULL, woodProps(MapColor.TERRACOTTA_WHITE, 2.4F));
     public static final RegistryObject<Block> TRAIN_BREAD_PLATE = deco("train_bread_plate", ShapePreset.BREAD_PLATE, woodProps(MapColor.WOOD, 0.4F).noOcclusion().noCollission());
+    public static final RegistryObject<Block> BROKEN_RADIATOR = deco("broken_radiator", ShapePreset.RADIATOR, metalProps(MapColor.METAL, 2.8F).noOcclusion());
     public static final RegistryObject<Block> TRAIN_RADIATOR = deco("train_radiator", ShapePreset.RADIATOR, metalProps(MapColor.METAL, 2.8F).noOcclusion());
     public static final RegistryObject<Block> TRAIN_CLOCK = deco("train_clock", ShapePreset.CLOCK, woodProps(MapColor.GOLD, 1.0F).noOcclusion().noCollission());
     public static final RegistryObject<Block> TRAIN_RADIO = BLOCKS.register(

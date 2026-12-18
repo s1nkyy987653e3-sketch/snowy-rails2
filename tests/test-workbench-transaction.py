@@ -29,5 +29,5 @@ for token in ['private boolean invalidated','invalidated=true','closeForRemovedB
 for file in ['TrainWorkbenchBlock','TailorStationBlock']:
  text=(r/f'block/{file}.java').read_text()
  assert '!state.is(next.getBlock())' in text and 'closeForRemovedBlock(server,pos)' in text
-assert 'PROTOCOL_VERSION = "27"' in (r/'network/ModNetwork.java').read_text()
+assert 'PROTOCOL_VERSION = "28"' in (r/'network/ModNetwork.java').read_text()
 print('Workbench session: live container ID on wire/UI, mismatch rejected before recipe lookup, removed/anchor-replaced menu revoked, protocol 27 requires matching clients')

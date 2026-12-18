@@ -363,6 +363,7 @@ public final class ModItems {
     public static final RegistryObject<Item> TRAIN_SINK = registerTrainBlockItem("train_sink", ModBlocks.TRAIN_SINK);
     public static final RegistryObject<Item> TRAIN_COUNTER = registerTrainBlockItem("train_counter", ModBlocks.TRAIN_COUNTER);
     public static final RegistryObject<Item> TRAIN_BREAD_PLATE = registerTrainBlockItem("train_bread_plate", ModBlocks.TRAIN_BREAD_PLATE);
+    public static final RegistryObject<Item> BROKEN_RADIATOR = registerTrainBlockItem("broken_radiator", ModBlocks.BROKEN_RADIATOR);
     public static final RegistryObject<Item> TRAIN_RADIATOR = registerTrainBlockItem("train_radiator", ModBlocks.TRAIN_RADIATOR);
     public static final RegistryObject<Item> TRAIN_CLOCK = registerTrainBlockItem("train_clock", ModBlocks.TRAIN_CLOCK);
     public static final RegistryObject<Item> TRAIN_RADIO = registerTrainBlockItem("train_radio", ModBlocks.TRAIN_RADIO);

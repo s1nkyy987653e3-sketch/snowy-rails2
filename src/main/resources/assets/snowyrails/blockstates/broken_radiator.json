@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "snowyrails:block/broken_radiator"
+    },
+    "facing=east": {
+      "model": "snowyrails:block/broken_radiator",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "snowyrails:block/broken_radiator",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "snowyrails:block/broken_radiator",
+      "y": 270
+    }
+  }
+}

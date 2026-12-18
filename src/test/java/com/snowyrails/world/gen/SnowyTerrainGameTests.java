@@ -5396,11 +5396,11 @@ public class SnowyTerrainGameTests {
                 int fridgeX = mirrored ? 50 : 46, drawerX = mirrored ? 49 : 47;
                 int stoveX = mirrored ? 47 : 49, cupboardX = mirrored ? 46 : 50;
                 BlockPos fridge = new BlockPos(ox + fridgeX, fy + 1, kitchenZ);
-                assertEmptyKitchenStorage(level, fridge, ModBlocks.DISTRICT_FRIDGE_LOWER.get(), face);
-                assertEmptyKitchenStorage(level, fridge.above(), ModBlocks.DISTRICT_FRIDGE_UPPER.get(), face);
-                assertEmptyKitchenStorage(level, new BlockPos(ox + drawerX, fy + 1, kitchenZ),
+                assertThematicKitchenStorage(level, fridge, ModBlocks.DISTRICT_FRIDGE_LOWER.get(), face);
+                assertThematicKitchenStorage(level, fridge.above(), ModBlocks.DISTRICT_FRIDGE_UPPER.get(), face);
+                assertThematicKitchenStorage(level, new BlockPos(ox + drawerX, fy + 1, kitchenZ),
                         ModBlocks.DISTRICT_KITCHEN_DRAWER.get(), face);
-                assertEmptyKitchenStorage(level, new BlockPos(ox + cupboardX, fy + 1, kitchenZ),
+                assertThematicKitchenStorage(level, new BlockPos(ox + cupboardX, fy + 1, kitchenZ),
                         ModBlocks.DISTRICT_KITCHEN_CABINET.get(), face);
                 BlockPos sink = new BlockPos(ox + 48, fy + 1, kitchenZ);
                 BlockPos stove = new BlockPos(ox + stoveX, fy + 1, kitchenZ);
@@ -5556,7 +5556,7 @@ public class SnowyTerrainGameTests {
         succeedAndLog(helper, "stationOneRoofStairsAreTraversable");
     }
 
-    private static void assertEmptyKitchenStorage(net.minecraft.server.level.ServerLevel level, BlockPos pos,
+    private static void assertThematicKitchenStorage(net.minecraft.server.level.ServerLevel level, BlockPos pos,
                                                   Block expected, Direction facing) {
         var state = level.getBlockState(pos);
         var entity = level.getBlockEntity(pos);
@@ -5564,9 +5564,14 @@ public class SnowyTerrainGameTests {
                         && entity instanceof TrainStorageBlockEntity,
                 "kitchen storage missing or facing incorrectly at " + pos);
         TrainStorageBlockEntity storage = (TrainStorageBlockEntity) entity;
-        require(storage.getType().isValid(state) && storage.getContainerSize() == 27
-                        && !storage.saveWithoutMetadata().contains("LootTable") && storage.isEmpty(),
-                "generated kitchen storage must start empty, without a loot table at " + pos);
+        boolean fridge=expected==ModBlocks.DISTRICT_FRIDGE_LOWER.get()||expected==ModBlocks.DISTRICT_FRIDGE_UPPER.get();
+        String table="snowyrails:chests/"+(fridge?"apartment_fridge":"apartment_remnants");
+        require(storage.getType().isValid(state)&&storage.getContainerSize()==27
+                        &&storage.saveWithoutMetadata().getString("LootTable").equals(table),
+                "generated kitchen storage missing thematic remnants table at "+pos);
+        storage.unpackLootTable(null);
+        int count=0;for(int slot=0;slot<storage.getContainerSize();slot++)count+=storage.getItem(slot).getCount();
+        require(count==1,"small apartment remnant became an empty container or excessive reward: "+count);
     }
 
     @GameTest(template = "empty", timeoutTicks = 400)
@@ -6032,6 +6037,15 @@ public class SnowyTerrainGameTests {
         require(settings.gameType()==net.minecraft.world.level.GameType.SURVIVAL&&!settings.allowCommands()&&!settings.hardcore(),"player world recipe is not ordinary survival/no commands");
         require(settings.gameRules().getInt(net.minecraft.world.level.GameRules.RULE_SPAWN_RADIUS)==0,"new campaign can scatter spawn onto outdoor paving");
         succeedAndLog(helper,"playerWorldIsSurvivalWithoutCommandsAndSpawnScatter");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void brokenRadiatorIsColdAndApartmentRemnantsAreSmall(GameTestHelper helper){
+        var level=helper.getLevel();var pos=helper.absolutePos(new BlockPos(2,2,2));
+        level.setBlock(pos,ModBlocks.BROKEN_RADIATOR.get().defaultBlockState(),3);
+        require(!level.getBlockState(pos).is(com.snowyrails.cold.WarmthDetector.HEAT_SOURCES),"broken radiator still heats");
+        require(ModBlocks.TRAIN_RADIATOR.get().defaultBlockState().is(com.snowyrails.cold.WarmthDetector.HEAT_SOURCES),"working train heating was removed");
+        succeedAndLog(helper,"brokenRadiatorIsColdAndApartmentRemnantsAreSmall");
     }
 
 }

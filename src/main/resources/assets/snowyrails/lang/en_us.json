@@ -903,5 +903,9 @@
   "hud.snowyrails.start.train": "Next: reach the train at the tracks. The cab has the key, firebox, throttle and brake.",
   "hud.snowyrails.start.workbench": "Explore the train: the rear car has an engineer's workbench for the next clothing set. Then travel to station 1.",
   "hud.snowyrails.start.guide": "Details: %s.",
-  "menu.snowyrails.creating_survival_hint": "Winter generation · Survival · No commands"
+  "menu.snowyrails.creating_survival_hint": "Winter generation · Survival · No commands",
+  "loading.snowyrails.title": "Preparing the winter world",
+  "loading.snowyrails.chunks": "Nearby chunks: %s / %s",
+  "loading.snowyrails.safe": "Cold is suspended until ready",
+  "block.snowyrails.broken_radiator": "Broken radiator (cold)"
 }

@@ -42,6 +42,11 @@ public final class TrainRadioSoundInstance extends AbstractTickableSoundInstance
     private final Path customFile;
     private volatile boolean disposed;
     private int ageTicks = 0;
+    private int missingBlockTicks;
+    private volatile boolean completed;
+    public boolean completed(){return completed;}
+    public boolean disposed(){return disposed;}
+    public int ageTicks(){return ageTicks;}
     private float smoothedObstruction = 0.0F;
     // Written by the client tick thread and read while streaming on the sound thread.
     private volatile float targetMuffling = 0.0F;
@@ -51,7 +56,7 @@ public final class TrainRadioSoundInstance extends AbstractTickableSoundInstance
         this.radioPos = radioPos.immutable();
         this.playbackLevel = Minecraft.getInstance().level;
         this.customFile = customFile;
-        this.looping = true;
+        this.looping = false;
         this.delay = 0;
         // A centred, listener-relative source avoids the HRTF rear-facing coloration.
         // Distance and occlusion are calculated below instead of applying OpenAL's
@@ -82,6 +87,7 @@ public final class TrainRadioSoundInstance extends AbstractTickableSoundInstance
     @Override
     public void tick() {
         Minecraft mc = Minecraft.getInstance();
+        ageTicks++;
         if (mc.level == null || mc.player == null || mc.level != playbackLevel) {
             this.stopNow();
             return;
@@ -91,9 +97,11 @@ public final class TrainRadioSoundInstance extends AbstractTickableSoundInstance
             return;
         }
         if (!(mc.level.getBlockState(radioPos).getBlock() instanceof TrainRadioBlock)) {
-            this.stopNow();
+            this.volume=0.0F;
+            if(++missingBlockTicks>=40)this.stopNow();
             return;
         }
+        missingBlockTicks=0;
 
         Vector3d sourceWorld = ValkyrienSkiesBridge.blockCenterToWorld(mc.level, radioPos);
         // Use the camera entity's ears, not a third-person camera orbiting its head:
@@ -101,6 +109,10 @@ public final class TrainRadioSoundInstance extends AbstractTickableSoundInstance
         var cameraEntity = mc.getCameraEntity() != null ? mc.getCameraEntity() : mc.player;
         Vec3 ear = cameraEntity.getEyePosition();
         Vector3d earWorld = ValkyrienSkiesBridge.positionToWorld(mc.level, ear.x, ear.y, ear.z);
+        if(sourceWorld==null||earWorld==null||!Double.isFinite(sourceWorld.x)||!Double.isFinite(sourceWorld.y)
+                ||!Double.isFinite(sourceWorld.z)||!Double.isFinite(earWorld.x)||!Double.isFinite(earWorld.y)||!Double.isFinite(earWorld.z)){
+            this.volume=0.0F;return;
+        }
         Vec3 fromWorld = new Vec3(sourceWorld.x, sourceWorld.y, sourceWorld.z);
         Vec3 toWorld = new Vec3(earWorld.x, earWorld.y, earWorld.z);
         double distance = fromWorld.distanceTo(toWorld);
@@ -125,7 +137,6 @@ public final class TrainRadioSoundInstance extends AbstractTickableSoundInstance
         smoothedObstruction += (obstruction - smoothedObstruction) * 0.35F;
         targetMuffling = RadioAcousticsMath.muffling(smoothedObstruction);
 
-        ageTicks++;
         float warmup = Math.min(1.0F, ageTicks / (float) WARMUP_TICKS);
         float gain = ClientRadioManager.getVolume() * warmup * RadioAcousticsMath.distanceGain(distance)
                 * RadioAcousticsMath.obstructionGain(smoothedObstruction);
@@ -164,6 +175,7 @@ public final class TrainRadioSoundInstance extends AbstractTickableSoundInstance
                     : super.getStream(soundBuffers, sound, looping));
         }
         return raw.thenApply(stream -> new FilteredRadioAudioStream(
-                        com.snowyrails.audio.MediaResourceGate.accept(stream, () -> !disposed), () -> targetMuffling));
+                        new CompletionAudioStream(com.snowyrails.audio.MediaResourceGate.accept(stream, () -> !disposed),
+                                () -> completed=true), () -> targetMuffling));
     }
 }
