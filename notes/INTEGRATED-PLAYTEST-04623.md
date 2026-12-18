@@ -82,10 +82,21 @@ step. All old tests remain gated by the whole-source terminal log verifier.
 Baseline sourcebb091cd00fa21705d185949d4a8e379f3dbe91d8:
 [CI50364564998](https://github.com/s1nkyy987653e3-sketch/snowy-rails2/actions/runs/50364564998)
 succeeded:474source GameTests and455explicit mandatory markers, build/JAR/artifact.
-Additional client intent cleanup, defensive narration initialization, extended
-mask action assertion, version/docs and final publication await full rerun.
+Final source7aa1b4e1c5ae3b5d3121ce4b7cea09ae5c0967e6 includes client intent
+cleanup, defensive narration initialization, extended mask assertion and version/docs.
+[CI50366514677](https://github.com/s1nkyy987653e3-sketch/snowy-rails2/actions/runs/50366514677)
+succeeded, run556/job155382015062: all474source-discovered GameTests,
+455explicit unique markers, Java build, JAR validation, artifact upload and release
+publication. The simultaneous push run50366503564was superseded/canceled by
+this deliberate publication run, not a test failure.
 Local quick-check/diff-check pass; no local Java compiler, remote JDK required.
 
-Published release evidence will be added only after final CI and release asset
-metadata have been verified. During preparation,0.46.22 remains the previous
-published JAR; do not treat an unbuilt filename as a downloadable release.
+Published [v0.46.23-build.556-7aa1b4e](https://github.com/s1nkyy987653e3-sketch/snowy-rails2/releases/tag/v0.46.23-build.556-7aa1b4e).
+JAR snowyrails-1.20.1-0.46.23.jar,13026984bytes. SHA256:
+1f3338516f1796757a71e1a1c8f3e89b1f961056c4a7edacdbb44dbf37977193.
+GitHub asset digest, release body and CI Built JAR SHA-256 annotation match.
+Sibling .sha256 and .build.json assets present. Asset was not redownloaded locally;
+this verifies published metadata, not a signature or actual client compatibility.
+All player clients/server should replace the old mod JAR after full world backup.
+No house/train/world recreation needed. The remaining owner checklist is not
+marked passed by this evidence.
