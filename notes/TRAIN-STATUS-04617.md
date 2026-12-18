@@ -58,3 +58,14 @@ metersPerSecToKmh helper, which intentionally takes abs for command/HUD speed.
 The diagnostic now converts velocity.z * 3.6 directly to retain direction. The
 assertion was not weakened; all other 357 cases passed in that run. Final corrected
 versioned build is gated on a complete rerun, not that failed baseline.
+
+## Published verification
+
+Final corrected source f65f728e7e8b59980e7e8279f355c5f9f0d76a62 / CI50224372847
+success: build, mandatory Forge success markers (358 source GameTests), JAR
+verification, artifact upload and release passed. Superseded push 50224367145 was
+cancelled, not a test failure. Release: v0.46.17-build.510-f65f728.
+JAR size: 13,016,697 bytes. SHA-256:
+`b2bbd7e70b6567ead795e9a5b8b198a8c52dcce743e5120b74e66f0a92bddbfb`.
+CI verification annotation matches the published GitHub asset digest. Real VS2
+velocity/command chat, client HUD, ride and multiplayer acceptance remain open.
