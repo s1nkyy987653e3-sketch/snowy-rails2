@@ -70,26 +70,6 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "snowyrails:starter_hat",
-          "weight": 2
-        },
-        {
-          "type": "minecraft:item",
-          "name": "snowyrails:starter_coat",
-          "weight": 2
-        },
-        {
-          "type": "minecraft:item",
-          "name": "snowyrails:starter_pants",
-          "weight": 2
-        },
-        {
-          "type": "minecraft:item",
-          "name": "snowyrails:starter_boots",
-          "weight": 2
-        },
-        {
-          "type": "minecraft:item",
           "name": "snowyrails:scrap_pistol",
           "weight": 2
         },

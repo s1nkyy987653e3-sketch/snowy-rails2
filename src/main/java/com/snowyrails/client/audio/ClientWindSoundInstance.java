@@ -54,7 +54,7 @@ public class ClientWindSoundInstance extends AbstractTickableSoundInstance {
         float gustMod = 0.70F + 0.55F * gust;
 
         ClientColdState.Snapshot snap = ClientColdState.get(player.getId());
-        boolean insideTrain = snap != null && snap.cozyReason() == CozyReason.TRAIN_AURA;
+        boolean insideTrain = snap != null && (snap.cozyReason() == CozyReason.TRAIN_AURA || snap.cozyReason() == CozyReason.TRAIN_COOLING);
         boolean sealedIndoors = snap != null && (snap.cozyReason() == CozyReason.INDOORS
                 || snap.cozyReason() == CozyReason.STATION_SHELTER);
 
@@ -65,8 +65,8 @@ public class ClientWindSoundInstance extends AbstractTickableSoundInstance {
         float targetPitch = 0.93F + 0.09F * gust;
 
         if (insideTrain) {
-            // Very soft cozy distant wind whisper behind warm train windows
-            targetVol = 0.042F * gustMod;
+            // Enclosed train remains acoustically sheltered even when its fire cools.
+            targetVol = 0.0F;
             targetPitch = 0.84F;
         } else if (sealedIndoors) {
             targetVol = 0.0F;
@@ -80,7 +80,7 @@ public class ClientWindSoundInstance extends AbstractTickableSoundInstance {
             targetVol = (0.44F + (nearTrain ? spdBoost : 0.0F)) * gustMod;
             targetPitch = 0.94F + 0.08F * gust + (nearTrain ? spdBoost * 0.45F : 0.0F);
         } else {
-            // Inside abandoned dark Khrushchyovka with broken windows: hollow drafty wind!
+            // A solid roof suppresses the outdoor howl independently of heat sources.
             targetVol = 0.0F;
             targetPitch = 0.88F + 0.05F * gust;
         }

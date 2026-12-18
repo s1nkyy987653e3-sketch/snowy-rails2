@@ -21,3 +21,6 @@ for lang in ['ru_ru','en_us']:
  for k in ['lights','supplies','leave','train','workbench','guide']:assert d['hud.snowyrails.start.'+k]
  assert d['menu.snowyrails.worlds'] and d['hud.snowyrails.hint.engineer_workbench']
 print('Playtest startup: explicit survival preset, old saves retained, indoor authored arrival/tall hall, pause recovery and persistent contextual guidance')
+
+loot=json.loads(Path("src/main/resources/data/snowyrails/loot_tables/chests/mansion_supplies.json").read_text())
+assert not any(e.get("name", "").startswith("snowyrails:starter_") for pool in loot["pools"] for e in pool["entries"])
