@@ -55,6 +55,8 @@ public class BanditEntity extends Monster {
             SynchedEntityData.defineId(BanditEntity.class, EntityDataSerializers.INT);
 
     private int zoneTier = 1;
+    private boolean firearmRolled;
+    private int pistolCooldown=24;
     @Nullable
     private BlockPos homePos;
     private int patrolRadius = 15;
@@ -88,7 +90,11 @@ public class BanditEntity extends Monster {
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new FloatGoal(this));
         this.goalSelector.addGoal(1, new OpenDoorGoal(this, true));
-        this.goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.18, true));
+        this.goalSelector.addGoal(2, new PistolCombatGoal(this));
+        this.goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.18, true) {
+            @Override public boolean canUse(){return !isPistolBandit()&&super.canUse();}
+            @Override public boolean canContinueToUse(){return !isPistolBandit()&&super.canContinueToUse();}
+        });
         this.goalSelector.addGoal(3, new PatrolHomeGoal(this, 0.72));
         this.goalSelector.addGoal(4, new LookAtPlayerGoal(this, Player.class, 10.0F));
         this.goalSelector.addGoal(5, new RandomLookAroundGoal(this));
@@ -177,6 +183,12 @@ public class BanditEntity extends Monster {
     }
 
     private void equipTierWeapon(RandomSource rng) {
+        firearmRolled=true;
+        if(rng.nextFloat()<pistolChance(zoneTier)) {
+            setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(ModItems.SCRAP_PISTOL.get()));
+            setDropChance(EquipmentSlot.MAINHAND,0.08F);
+            return;
+        }
         Item weapon = switch (zoneTier) {
             case 1 -> rng.nextFloat() < 0.72F ? ModItems.CROWBAR.get() : ModItems.FIRE_AXE.get();
             case 2 -> rng.nextFloat() < 0.45F ? ModItems.CROWBAR.get() : ModItems.FIRE_AXE.get();
@@ -211,6 +223,7 @@ public class BanditEntity extends Monster {
         if (!recentlyHit) {
             return;
         }
+        if(isPistolBandit())spawnAtLocation(new ItemStack(ModItems.AMMO_BULLET.get(),2+random.nextInt(5)));
         // Guaranteed tier-relevant winter crafting loot on defeat so fighting bandits pays off!
         int rolls = 1 + (this.random.nextFloat() < 0.55F + looting * 0.15F ? 1 : 0);
         for (int i = 0; i < rolls; i++) {
@@ -257,6 +270,8 @@ public class BanditEntity extends Monster {
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
+        tag.putBoolean("FirearmRolled",firearmRolled);
+        tag.putInt("PistolCooldown",pistolCooldown);
         tag.putInt("Variant", getVariant());
         tag.putInt("ZoneTier", zoneTier);
         tag.putInt("PatrolRadius", patrolRadius);
@@ -270,6 +285,8 @@ public class BanditEntity extends Monster {
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
+        firearmRolled=tag.getBoolean("FirearmRolled");
+        pistolCooldown=Mth.clamp(tag.contains("PistolCooldown")?tag.getInt("PistolCooldown"):24,0,60);
         setVariant(tag.getInt("Variant"));
         zoneTier = Mth.clamp(tag.contains("ZoneTier") ? tag.getInt("ZoneTier") : 1, 1, 4);
         patrolRadius = Mth.clamp(tag.contains("PatrolRadius") ? tag.getInt("PatrolRadius") : 15, 6, 36);
@@ -302,6 +319,89 @@ public class BanditEntity extends Monster {
     @Override
     public float getVoicePitch() {
         return 0.78F + (this.getVariant() * 0.08F) + (this.random.nextFloat() - 0.5F) * 0.08F;
+    }
+
+    public static float pistolChance(int tier){return 0.15F+0.05F*(Mth.clamp(tier,1,4)-1);}
+    public boolean isPistolBandit(){return getMainHandItem().is(ModItems.SCRAP_PISTOL.get());}
+
+    @Override public void aiStep() {
+        super.aiStep();
+        if(!level().isClientSide) {
+            // One roll for legacy bandits too; never reroll when a chunk reloads.
+            if(!firearmRolled) {
+                firearmRolled=true;
+                if(!isPistolBandit()&&random.nextFloat()<pistolChance(zoneTier)) {
+                    setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(ModItems.SCRAP_PISTOL.get()));
+                    setDropChance(EquipmentSlot.MAINHAND,0.08F);
+                }
+            }
+            if(pistolCooldown>0)pistolCooldown--;
+        }
+    }
+
+    /** Server-owned hitscan: cover blocks the ray, intervening entities catch the bullet. */
+    public boolean tryPistolShot(net.minecraft.world.entity.LivingEntity target) {
+        if(!(level() instanceof net.minecraft.server.level.ServerLevel server)||!isPistolBandit()
+                ||pistolCooldown>0||!target.isAlive()||distanceToSqr(target)>24*24
+                ||(target instanceof Player p&&!isValidBanditTarget(p))
+                ||!getSensing().hasLineOfSight(target))return false;
+        Vec3 start=getEyePosition();
+        Vec3 aim=target.getEyePosition().subtract(start).normalize();
+        // Deliberate inaccuracy rather than a perfect aimbot.
+        aim=aim.add(random.triangle(0,0.045),random.triangle(0,0.025),random.triangle(0,0.045)).normalize();
+        Vec3 end=start.add(aim.scale(24));
+        var block=server.clip(new net.minecraft.world.level.ClipContext(start,end,
+                net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                net.minecraft.world.level.ClipContext.Fluid.NONE,this));
+        end=block.getLocation();double closest=start.distanceToSqr(end);
+        net.minecraft.world.entity.LivingEntity victim=null;
+        for(var entity:server.getEntities(this,getBoundingBox().expandTowards(aim.scale(24)).inflate(1),
+                e->e instanceof net.minecraft.world.entity.LivingEntity&&e.isAlive()&&e.isPickable()&&!e.isSpectator())) {
+            var hit=entity.getBoundingBox().clip(start,end);
+            if(hit.isPresent()&&start.distanceToSqr(hit.get())<closest) {
+                closest=start.distanceToSqr(hit.get());end=hit.get();
+                victim=(net.minecraft.world.entity.LivingEntity)entity;
+            }
+        }
+        if(victim!=null&&!(victim instanceof Player p&&!isValidBanditTarget(p)))
+            victim.hurt(damageSources().mobAttack(this),4.0F);
+        Vec3 muzzle=start.add(aim.scale(0.65));
+        server.sendParticles(net.minecraft.core.particles.ParticleTypes.FLAME,muzzle.x,muzzle.y,muzzle.z,2,0.02,0.02,0.02,0.01);
+        for(int n=1;n<=8;n++) {
+            Vec3 point=muzzle.lerp(end,n/8.0);
+            server.sendParticles(net.minecraft.core.particles.ParticleTypes.SMOKE,point.x,point.y,point.z,1,0,0,0,0);
+        }
+        server.playSound(null,blockPosition(),SoundEvents.FIREWORK_ROCKET_BLAST,net.minecraft.sounds.SoundSource.HOSTILE,0.65F,1.5F);
+        swing(InteractionHand.MAIN_HAND);
+        pistolCooldown=28+random.nextInt(13);
+        return true;
+    }
+
+    private static final class PistolCombatGoal extends Goal {
+        private final BanditEntity mob;
+        PistolCombatGoal(BanditEntity mob){this.mob=mob;setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));}
+        @Override public boolean canUse(){
+            var target=mob.getTarget();
+            return mob.isPistolBandit()&&target!=null&&target.isAlive()
+                    &&(!(target instanceof Player p)||isValidBanditTarget(p));
+        }
+        @Override public boolean canContinueToUse(){return canUse();}
+        @Override public boolean requiresUpdateEveryTick(){return true;}
+        @Override public void stop(){mob.getNavigation().stop();mob.setAggressive(false);}
+        @Override public void tick(){
+            var target=mob.getTarget();if(target==null)return;
+            mob.setAggressive(true);mob.getLookControl().setLookAt(target,30,30);
+            double distance=mob.distanceToSqr(target);
+            if(!mob.getSensing().hasLineOfSight(target)||distance>16*16)mob.getNavigation().moveTo(target,1.0);
+            else {
+                mob.getNavigation().stop();
+                if(distance<5*5) {
+                    Vec3 away=mob.position().subtract(target.position()).normalize().scale(3);
+                    mob.getNavigation().moveTo(mob.getX()+away.x,mob.getY(),mob.getZ()+away.z,0.9);
+                }
+            }
+            mob.tryPistolShot(target);
+        }
     }
 
     /**

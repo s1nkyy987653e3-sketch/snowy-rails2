@@ -75,7 +75,8 @@ public class TrainFireboxBlock extends HorizontalDirectionalBlock {
 
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (hand != InteractionHand.MAIN_HAND) {
+        if (hand != InteractionHand.MAIN_HAND || !player.isAlive() || player.isRemoved()
+                || player.isSpectator() || com.snowyrails.cold.PlayerActionState.isIncapacitated(player)) {
             return InteractionResult.PASS;
         }
         if (level.isClientSide) {
@@ -86,6 +87,13 @@ public class TrainFireboxBlock extends HorizontalDirectionalBlock {
         }
 
         TrainSavedData data = TrainSavedData.get(serverLevel);
+        if(!canRefuel(data,pos)) {
+            player.displayClientMessage(Component.translatable("message.snowyrails.firebox.not_train"),true);
+            return InteractionResult.CONSUME;
+        }
+        if(!com.snowyrails.train.TrainControlAccess.canUse(serverLevel,player,pos,
+                com.snowyrails.train.TrainControlAccess.Control.FIREBOX))return InteractionResult.CONSUME;
+        state=serverLevel.getBlockState(pos);
         ItemStack stack = player.getItemInHand(hand);
         int fuelPerItem = fuelValueTicks(stack);
 
@@ -110,29 +118,12 @@ public class TrainFireboxBlock extends HorizontalDirectionalBlock {
             return InteractionResult.CONSUME;
         }
 
-        int maxToLoad = player.isShiftKeyDown() ? stack.getCount() : 1;
-        int consumed = 0;
-        for (int i = 0; i < maxToLoad; i++) {
-            int space = TrainConstants.MAX_COAL_TICKS - data.getCoalTicks();
-            if (space <= 0) {
-                break;
-            }
-            // Don't waste a whole coal block if less than 1 coal of space remains (unless single click and not full)
-            if (consumed > 0 && space < fuelPerItem / 2) {
-                break;
-            }
-            int added = TrainManager.addCoalFuel(serverLevel, fuelPerItem);
-            if (added <= 0) {
-                break;
-            }
-            consumed++;
-            if (!player.getAbilities().instabuild) {
-                stack.shrink(1);
-            }
-        }
-
+        var loaded=com.snowyrails.train.TrainFuelLoading.load(data,stack,fuelPerItem,
+                player.isShiftKeyDown(),player.getAbilities().instabuild);
+        int consumed=loaded.items();
         if (consumed > 0) {
-            if (!state.getValue(LIT)) {
+            TrainManager.syncFuelState(serverLevel,data);
+            if (!state.getValue(LIT)&&com.snowyrails.train.TrainSavedData.get(serverLevel).isEngineRunning()) {
                 serverLevel.setBlock(pos, state.setValue(LIT, true), 3);
             }
             serverLevel.playSound(null, player.getX(), player.getY(), player.getZ(),
@@ -151,6 +142,11 @@ public class TrainFireboxBlock extends HorizontalDirectionalBlock {
             );
         }
         return InteractionResult.CONSUME;
+    }
+
+    /** Uses ship-space block coordinates, same as authored train bounds and ignition. */
+    public static boolean canRefuel(TrainSavedData data, BlockPos pos) {
+        return com.snowyrails.train.TrainPower.aboard(data,pos);
     }
 
     private static int fuelValueTicks(ItemStack stack) {

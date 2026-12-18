@@ -69,8 +69,19 @@ repositories {
     // ForgeGradle adds MinecraftForge Maven and Maven Central automatically.
 }
 
+// The MP4 decoder lives on the mod's own runtime classpath and is embedded into
+// the final JAR by unpacking its classes, so players never install it by hand.
+configurations {
+    embed
+    implementation.extendsFrom(embed)
+}
+
 dependencies {
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+    embed('org.jcodec:jcodec:0.2.5')
+    // Forge's source runs need non-mod libraries on its runtime module path too.
+    // Production still receives the same classes through the embedded JAR payload.
+    minecraftLibrary 'org.jcodec:jcodec:0.2.5'
 }
 
 tasks.named('processResources', ProcessResources).configure {
@@ -108,6 +119,8 @@ tasks.named('jar', Jar).configure {
     }
 
     finalizedBy 'reobfJar'
+    // Unpack the MP4 decoder into the mod JAR so one download is enough.
+    from { configurations.embed.collect { it.isDirectory() ? it : zipTree(it) } }
 }
 
 publishing {

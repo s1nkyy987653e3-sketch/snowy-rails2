@@ -5,6 +5,7 @@ import com.snowyrails.block.BrakeLeverBlock;
 import com.snowyrails.block.ThrottleLeverBlock;
 import com.snowyrails.block.TrainRadioBlock;
 import com.snowyrails.client.audio.ClientRadioManager;
+import com.snowyrails.client.audio.ClientTvManager;
 import com.snowyrails.network.LeverScrollC2SPacket;
 import com.snowyrails.network.ModNetwork;
 import net.minecraft.client.Minecraft;
@@ -33,14 +34,24 @@ public final class ClientTrainEvents {
     }
 
     @SubscribeEvent
+    public static void unload(net.minecraftforge.event.level.LevelEvent.Unload event) {
+        if(event.getLevel() instanceof net.minecraft.client.multiplayer.ClientLevel){
+            scrollAccumulator=0.0;lastTargetPos=null;
+        }
+    }
+
+    @SubscribeEvent
     public static void onMouseScroll(InputEvent.MouseScrollingEvent event) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.level == null || mc.screen != null || mc.player.isSpectator()) {
+        if (mc.player == null || mc.level == null || mc.screen != null || mc.isPaused() || !mc.player.isAlive() || mc.player.isSpectator()) {
             scrollAccumulator = 0.0;
+            lastTargetPos = null;
             return;
         }
-        if (ClientColdState.isKnockedDown(mc.player.getId())) {
+        if (!Double.isFinite(event.getScrollDelta()) || ClientColdState.isKnockedDown(mc.player.getId())
+                || com.snowyrails.cold.PlayerActionState.isIncapacitated(mc.player)) {
             scrollAccumulator = 0.0;
+            lastTargetPos = null;
             return;
         }
 
@@ -55,7 +66,8 @@ public final class ClientTrainEvents {
         Block block = mc.level.getBlockState(pos).getBlock();
         boolean isLever = block instanceof ThrottleLeverBlock || block instanceof BrakeLeverBlock;
         boolean isRadio = block instanceof TrainRadioBlock;
-        if (!isLever && !isRadio) {
+        boolean isTv = block instanceof com.snowyrails.block.TrainTvBlock;
+        if (!isLever && !isRadio && !isTv) {
             scrollAccumulator = 0.0;
             lastTargetPos = null;
             return;
@@ -80,7 +92,9 @@ public final class ClientTrainEvents {
         }
 
         if (step != 0) {
-            if (isRadio) {
+            if (isTv) {
+                ClientTvManager.adjustVolume(step);
+            } else if (isRadio) {
                 ClientRadioManager.adjustVolume(step);
             } else {
                 ModNetwork.sendToServer(new LeverScrollC2SPacket(pos, (byte) step));

@@ -52,19 +52,41 @@ public class GunItem extends Item {
         this.loreKey = loreKey;
     }
 
+    public float recoilPitch(){return recoilPitch;}
+
+    /** A shot changes durability in survival, not the weapon being equipped.
+     * Keep real item/slot switches animated but don't lower/re-equip on damage sync. */
+    @Override
+    public boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged) {
+        return slotChanged || oldStack.getItem() != newStack.getItem();
+    }
+
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        return InteractionResultHolder.pass(player.getItemInHand(hand)); // RMB is client-side aim only.
+    }
+
+    public InteractionResultHolder<ItemStack> fire(Level level, Player player, InteractionHand hand) {
+        if(!(level instanceof ServerLevel)||level != player.level()||!player.isAlive()||player.isRemoved()
+                ||player.isSpectator()||player.isUsingItem()||hand!=InteractionHand.MAIN_HAND
+                ||player.containerMenu!=player.inventoryMenu
+                ||com.snowyrails.cold.PlayerActionState.isIncapacitated(player)
+                ||!player.getItemInHand(hand).is(this))
+            return InteractionResultHolder.fail(player.getItemInHand(hand));
         ItemStack gun = player.getItemInHand(hand);
         if (player.getCooldowns().isOnCooldown(this)) {
             return InteractionResultHolder.pass(gun);
         }
+
+        WeaponRay ray=WeaponRay.create(player.getEyePosition(),player.getLookAngle(),range);
+        if(ray==null)return InteractionResultHolder.fail(gun);
 
         boolean creative = player.getAbilities().instabuild;
         ItemStack ammoStack = creative ? ItemStack.EMPTY : findAmmo(player);
         if (!creative && ammoStack.isEmpty()) {
             if (!level.isClientSide) {
                 level.playSound(null, player.getX(), player.getY(), player.getZ(),
-                        SoundEvents.DISPENSER_FAIL, SoundSource.PLAYERS, 0.7F, 1.4F);
+                        com.snowyrails.registry.ModSounds.WEAPON_DRY.get(), SoundSource.PLAYERS, 0.7F, 1.4F);
                 player.displayClientMessage(
                         Component.translatable("message.snowyrails.gun.no_ammo").withStyle(ChatFormatting.RED),
                         true
@@ -74,22 +96,19 @@ public class GunItem extends Item {
             return InteractionResultHolder.fail(gun);
         }
 
-        if (level.isClientSide) {
-            // Subtle tactile visual recoil kick
-            player.setXRot(Math.max(-90.0F, player.getXRot() - recoilPitch));
-            return InteractionResultHolder.consume(gun);
-        }
-
         if (!creative) {
             ammoStack.shrink(1);
             gun.hurtAndBreak(1, player, p -> p.broadcastBreakEvent(hand));
         }
         player.getCooldowns().addCooldown(this, cooldownTicks);
 
+        if(player instanceof net.minecraft.server.level.ServerPlayer shooter)
+            com.snowyrails.network.ModNetwork.sendToTrackingAndSelf(shooter,new com.snowyrails.network.WeaponShotS2CPacket(shooter.getId()));
         ServerLevel serverLevel = (ServerLevel) level;
-        Vec3 eye = player.getEyePosition();
-        Vec3 look = player.getLookAngle().normalize();
-        Vec3 maxEnd = eye.add(look.scale(range));
+        boolean rapid=cooldownTicks<=2;
+        Vec3 eye = ray.eye();
+        Vec3 look = ray.look();
+        Vec3 maxEnd = ray.end();
 
         // 1. Block hit raycast
         BlockHitResult blockHit = serverLevel.clip(new ClipContext(
@@ -117,49 +136,30 @@ public class GunItem extends Item {
 
         Vec3 tracerEnd = entityHitPoint != null ? entityHitPoint : hitPos;
 
-        // 3. Muzzle flash & crisp gunshot sound
-        Vec3 muzzle = eye.add(look.scale(0.85)).add(0.0, -0.08, 0.0);
-        serverLevel.sendParticles(ParticleTypes.FLAME, muzzle.x, muzzle.y, muzzle.z, 4, 0.04, 0.04, 0.04, 0.01);
-        serverLevel.sendParticles(ParticleTypes.SMOKE, muzzle.x, muzzle.y, muzzle.z, 6, 0.08, 0.08, 0.08, 0.02);
-        serverLevel.playSound(null, player.getX(), player.getY(), player.getZ(),
-                SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 0.55F, soundPitch);
-        serverLevel.playSound(null, player.getX(), player.getY(), player.getZ(),
-                SoundEvents.FIREWORK_ROCKET_BLAST, SoundSource.PLAYERS, 0.75F, soundPitch * 0.9F);
-
-        // 4. Visible tracer trail along bullet path
-        double totalDist = eye.distanceTo(tracerEnd);
-        int steps = Math.min(36, Math.max(2, (int) (totalDist / 1.8)));
-        for (int i = 1; i <= steps; i++) {
-            double t = i / (double) steps;
-            Vec3 p = muzzle.lerp(tracerEnd, t);
-            serverLevel.sendParticles(ParticleTypes.SMOKE, p.x, p.y, p.z, 1, 0.01, 0.01, 0.01, 0.0);
-            if (i % 2 == 0) {
-                serverLevel.sendParticles(ParticleTypes.CRIT, p.x, p.y, p.z, 1, 0.0, 0.0, 0.0, 0.0);
-            }
-        }
+        // Muzzle effects are attached item-model geometry, never free world particles.
+        serverLevel.playSound(null,player.getX(),player.getY(),player.getZ(),SoundEvents.GENERIC_EXPLODE,SoundSource.PLAYERS,rapid?.28F:.55F,soundPitch);
+        serverLevel.playSound(null,player.getX(),player.getY(),player.getZ(),SoundEvents.FIREWORK_ROCKET_BLAST,SoundSource.PLAYERS,rapid?.35F:.75F,soundPitch*.9F);
 
         // 5. Apply damage / impact
         if (hitTarget != null && entityHitPoint != null) {
             boolean headshot = entityHitPoint.y >= hitTarget.getEyeY() - 0.18;
             float dmg = headshot ? baseDamage * headshotMultiplier : baseDamage;
+            int previousImmunity=hitTarget.invulnerableTime;
             hitTarget.invulnerableTime = Math.min(hitTarget.invulnerableTime, 3);
-            boolean hurt = hitTarget.hurt(player.damageSources().playerAttack(player), dmg);
+            int submittedImmunity=hitTarget.invulnerableTime;
+            var source = player.damageSources().playerAttack(player);
+            boolean hurt = hitTarget instanceof com.snowyrails.entity.YetiBossEntity yeti
+                    ? yeti.hurtByGun(source, dmg) : hitTarget.hurt(source, dmg);
+            // A declined hit must not weaken later melee immunity. Restore only our own
+            // unchanged value: do not overwrite a protection hook's replacement timer.
+            if(!hurt&&hitTarget.invulnerableTime==submittedImmunity)hitTarget.invulnerableTime=previousImmunity;
             if (hurt) {
                 hitTarget.knockback(0.32, -look.x, -look.z);
-                serverLevel.sendParticles(headshot ? ParticleTypes.ENCHANTED_HIT : ParticleTypes.CRIT,
-                        entityHitPoint.x, entityHitPoint.y, entityHitPoint.z,
-                        headshot ? 14 : 7, 0.15, 0.15, 0.15, 0.08);
-                serverLevel.playSound(null, player.getX(), player.getY(), player.getZ(),
-                        headshot ? SoundEvents.EXPERIENCE_ORB_PICKUP : SoundEvents.ARROW_HIT_PLAYER,
-                        SoundSource.PLAYERS, 0.55F, headshot ? 1.55F : 1.1F);
+                // No arcade hit-confirm particles or XP/arrow-hit chime.
+
             }
         } else if (blockHit.getType() == HitResult.Type.BLOCK) {
-            serverLevel.sendParticles(ParticleTypes.SMOKE,
-                    hitPos.x, hitPos.y, hitPos.z, 5, 0.08, 0.08, 0.08, 0.02);
-            serverLevel.sendParticles(ParticleTypes.CRIT,
-                    hitPos.x, hitPos.y, hitPos.z, 4, 0.06, 0.06, 0.06, 0.04);
-            serverLevel.playSound(null, hitPos.x, hitPos.y, hitPos.z,
-                    SoundEvents.STONE_HIT, SoundSource.BLOCKS, 0.6F, 1.35F);
+            serverLevel.sendParticles(com.snowyrails.registry.ModWeaponParticles.DUST.get(),hitPos.x,hitPos.y,hitPos.z,3,.025,.025,.025,.025);
         }
 
         return InteractionResultHolder.consume(gun);

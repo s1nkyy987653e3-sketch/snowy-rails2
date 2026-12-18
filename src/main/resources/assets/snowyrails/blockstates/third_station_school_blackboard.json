@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "snowyrails:block/third_station_school_blackboard",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "snowyrails:block/third_station_school_blackboard",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "snowyrails:block/third_station_school_blackboard",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "snowyrails:block/third_station_school_blackboard",
+      "y": 270
+    }
+  }
+}

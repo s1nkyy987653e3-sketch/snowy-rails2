@@ -20,7 +20,7 @@ public record RadioActionC2SPacket(BlockPos pos, boolean playing, byte builtinIn
         }
         String s = raw.trim();
         // Strip any directory separators or control chars to strictly prevent path traversal
-        s = s.replace('\0', ' ').trim();
+        for(int i=0;i<s.length();i++)if(Character.isISOControl(s.charAt(i)))return "";
         int slash = Math.max(s.lastIndexOf('/'), s.lastIndexOf('\\'));
         if (slash >= 0) {
             s = s.substring(slash + 1);
@@ -29,7 +29,7 @@ public record RadioActionC2SPacket(BlockPos pos, boolean playing, byte builtinIn
             return "";
         }
         if (s.length() > MAX_FILENAME_LEN) {
-            s = s.substring(0, MAX_FILENAME_LEN);
+            return "";
         }
         return s;
     }

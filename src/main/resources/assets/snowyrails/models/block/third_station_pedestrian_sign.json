@@ -1,0 +1,93 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "snowyrails:block/third_station_pedestrian_sign",
+    "face": "snowyrails:block/third_station_pedestrian_sign",
+    "metal": "snowyrails:block/third_station_road_post"
+  },
+  "elements": [
+    {
+      "from": [
+        1,
+        1.5,
+        14.8
+      ],
+      "to": [
+        15,
+        15.5,
+        15.6
+      ],
+      "faces": {
+        "south": {
+          "texture": "#metal",
+          "uv": [
+            0,
+            0,
+            14,
+            14.0
+          ]
+        },
+        "east": {
+          "texture": "#metal",
+          "uv": [
+            0,
+            0,
+            0.8,
+            14.0
+          ]
+        },
+        "west": {
+          "texture": "#metal",
+          "uv": [
+            0,
+            0,
+            0.8,
+            14.0
+          ]
+        },
+        "up": {
+          "texture": "#metal",
+          "uv": [
+            0,
+            0,
+            14,
+            0.8
+          ]
+        },
+        "down": {
+          "texture": "#metal",
+          "uv": [
+            0,
+            0,
+            14,
+            0.8
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        1,
+        1.5,
+        14.78
+      ],
+      "to": [
+        15,
+        15.5,
+        14.8
+      ],
+      "faces": {
+        "north": {
+          "texture": "#face",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    }
+  ]
+}

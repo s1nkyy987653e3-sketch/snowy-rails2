@@ -42,7 +42,7 @@ public final class RouteManager {
 
     /**
      * Configures a brand-new "Snowy Rails (Flat Winter)" world on first load:
-     * permanent winter night and thunder-snow, disabled vanilla mob/weather cycles, default spawn
+     * natural day/night cycle and permanent thunder-snow, disabled vanilla mob/weather cycles, default spawn
      * next to the locomotive, and auto-spawns the train at {@code (0, GROUND_Y, 0)}.
      *
      * @return true if this call just initialized a fresh flat world for the very first time
@@ -54,20 +54,21 @@ public final class RouteManager {
         // This must run on every startup, including saves configured by older versions.
         maintainWinterWeather(level);
         RouteSavedData route = RouteSavedData.get(level);
+        route.enableDayNightCycle(level);
         if (route.isFlatWorldConfigured()) {
             return false;
         }
         route.setFlatWorldConfigured(true);
 
-        // Lock eternal winter night and disable vanilla mob spawning.
+        // Keep ordinary time progression, while disabling vanilla mob spawning.
         GameRules rules = level.getGameRules();
-        rules.getRule(GameRules.RULE_DAYLIGHT).set(false, level.getServer());
+        rules.getRule(GameRules.RULE_DAYLIGHT).set(true, level.getServer());
         rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, level.getServer());
         rules.getRule(GameRules.RULE_SPAWN_RADIUS).set(0, level.getServer());
-        level.setDayTime(17500L);
+        // Do not reset the world clock on creation or reload.
 
         int groundY = SnowyPlainsChunkGenerator.GROUND_Y;
-        level.setDefaultSpawnPos(new BlockPos(7, groundY + 1, 19), 90.0F);
+        level.setDefaultSpawnPos(new BlockPos(StartingMansion.SPAWN_X, groundY + 1, -1), 90.0F);
 
         TrainSavedData train = TrainSavedData.get(level);
         if (!train.hasTrain()) {
@@ -123,6 +124,11 @@ public final class RouteManager {
         if (!train.hasTrain() || level.dimension() != Level.OVERWORLD) {
             return;
         }
+        // City migration is a small column budget, not a whole structure per pulse.
+        if ((tickCounter % 2) == 0) {
+            RouteSavedData sceneryRoute = RouteSavedData.get(level);
+            if (sceneryRoute.isInitialized()) DepotApproachRetrofit.applyNear(level, sceneryRoute, shipWorldZ);
+        }
         // Throttle streaming checks to twice per second, building at most 1 structure per pulse
         if ((tickCounter % 10) != 0) {
             return;
@@ -133,6 +139,22 @@ public final class RouteManager {
         }
 
         buildDepotIfNeeded(level, route);
+        // 0.14.0: put the dining-car TV into a train that was built before it existed.
+        // Only loaded chunks and the untouched kitchen wall panel are involved.
+        if (train.needsTvRetrofit()) {
+            com.snowyrails.train.TrainTvRetrofit.apply(level, train);
+        }
+        // The yeti encounter is built lazily around station 3→4 and never force-loads its chunks.
+        YetiEncounter.ensureEncounter(level, route);
+        YetiEncounter.tick(level, route);
+        NorthernDepot.tick(level, route, shipWorldZ);
+        StationTraders.tick(level,route);
+        StationPopulation.tick(level,route);
+        StartingMansion.tick(level,route);
+        StructureWildlife.tick(level,route);
+        TreeCrownRepair.tick(level);
+        StationTwoVillage.tick(level,route);
+        TelevisionTower.tick(level, route);
         if (route.needsPowerLineRetrofit() && !level.players().isEmpty()) {
             retrofitLoadedPowerLine(level, route, shipWorldZ);
         }
@@ -153,11 +175,15 @@ public final class RouteManager {
         repairRailsNear(level, route, train, frontZ);
         int beaconBudget = route.isFlatWorld() ? retrofitRoofBeaconsNear(level, route, frontZ, 2) : 0;
         StationOneWallRetrofit.applyNear(level, route, frontZ);
+        StationThreeRoadRetrofit.applyNear(level, route, frontZ);
+        StationThreeLampRetrofit.applyNear(level, route, frontZ);
         for (ServerPlayer sp : level.players()) {
             if (Math.abs(sp.getX() - route.getOriginX()) < 140.0) {
                 repairRailsNear(level, route, train, sp.getZ());
                 if (beaconBudget > 0) beaconBudget = retrofitRoofBeaconsNear(level, route, sp.getZ(), beaconBudget);
                 StationOneWallRetrofit.applyNear(level, route, sp.getZ());
+                StationThreeRoadRetrofit.applyNear(level, route, sp.getZ());
+                StationThreeLampRetrofit.applyNear(level, route, sp.getZ());
             }
         }
 
@@ -188,6 +214,7 @@ public final class RouteManager {
         }
         for (PoiSpec poi : route.getPois()) {
             if (budget <= 0) break;
+            if (DepotApproachLayout.ruinFree(poi.sideX(), poi.zOffset())) continue;
             if (!route.isPoiBuilt(poi.id()) || route.isBeaconPoiChecked(poi.id())
                     || Math.abs(poi.worldZ(route.getOriginZ()) - anchorZ) > 160.0) continue;
             if (RoofBeaconRetrofit.restorePoiIfLoaded(level, route, poi)) {
@@ -365,14 +392,28 @@ public final class RouteManager {
                 : sz + st.halfLengthZ() + 2;
         TrainBuilder.layRailsOnly(level, ox, by, railStart, railEnd);
         route.markStationBuilt(st.number());
+        StationTraders.ensure(level,route,st.number());
         route.markBeaconStationChecked(st.number()); // this builder already placed its roof markers
         if (st.number() == 1) route.markStationOneWallsChecked(); // new walls do not need the legacy upgrade
+        if (st.number() == 3) {
+            route.markStationThreeRoadsChecked(); // already built with modelled fixtures
+            route.markStationThreeLampsChecked();
+        }
         SnowyRailsMod.LOGGER.info("Built Snowy Rails 0.10.0 Station {} at Z={} (flat={}, warmZones={})",
                 st.number(), sz, route.isFlatWorld(), warm.size());
     }
 
     private static void buildPoiNow(ServerLevel level, RouteSavedData route, PoiSpec poi) {
         if (route.isPoiBuilt(poi.id())) {
+            return;
+        }
+        // Keep the lived-in terminal and its approaches free of ALL procedural POIs.
+        // IDs remain stable for old saves; suppressed entries are simply marked handled.
+        if (DepotApproachLayout.ruinOverlaps(poi.sideX()-poi.depthOutwardX()-8,
+                poi.sideX()+poi.depthOutwardX()+8,poi.zOffset()-poi.clearHalfZ()-8,
+                poi.zOffset()+poi.clearHalfZ()+8)) {
+            route.markPoiBuilt(poi.id());
+            route.markBeaconPoiChecked(poi.id());
             return;
         }
         int ox = route.getOriginX();
@@ -436,6 +477,11 @@ public final class RouteManager {
 
     @Nullable
     public static GateSpec findBlockingGate(ServerLevel level, double frontZ) {
+        return findBlockingGate(level,frontZ,frontZ);
+    }
+
+    /** Includes a tick which crosses the approach boundary, not only its starting position. */
+    public static GateSpec findBlockingGate(ServerLevel level,double frontZ,double nextFrontZ) {
         RouteSavedData route = RouteSavedData.get(level);
         if (!route.isInitialized()) {
             return null;
@@ -446,7 +492,7 @@ public final class RouteManager {
                 continue;
             }
             int gz = gate.worldZ(route.getOriginZ());
-            if (frontZ >= gz - 7.0 && frontZ <= gz + 5.0) {
+            if (com.snowyrails.train.TrainTravelLimits.intersects(frontZ,nextFrontZ,gz-7.0,gz+5.0)) {
                 return gate;
             }
         }
@@ -503,7 +549,8 @@ public final class RouteManager {
             boolean wasOpen = route.isGateOpen(gate.number());
             if (wasOpen != shouldBeOpen) {
                 int gz = gate.worldZ(oz);
-                StationBuilder.buildSemaphoreGate(level, ox, by, gz, shouldBeOpen);
+                // Leave unloaded gates pending; the loaded-only reconciler finishes on approach.
+                if(!SemaphoreGateState.applyLoaded(level,ox,by,gz,shouldBeOpen))continue;
                 route.setGateOpen(gate.number(), shouldBeOpen);
 
                 if (shouldBeOpen && announceOpen) {
@@ -524,6 +571,11 @@ public final class RouteManager {
         }
     }
 
+    /** PA coverage includes all station buildings; notify packets do not attenuate through distance. */
+    public static boolean isWithinStationAnnouncement(double px,double py,double pz,int x,int y,int z) {
+        return Math.abs(px-x)<=192&&Math.abs(pz-z)<=160&&Math.abs(py-y)<=100;
+    }
+
     private static void announceStationArrival(ServerLevel level, StationSpec st, int x, int y, int z) {
         Component msg = st.isFinale()
                 ? Component.translatable("message.snowyrails.station.arrive_finale",
@@ -533,8 +585,8 @@ public final class RouteManager {
         for (ServerPlayer sp : level.players()) {
             sp.displayClientMessage(msg, true);
             sp.sendSystemMessage(msg);
-            level.playSound(null, sp.getX(), sp.getY(), sp.getZ(),
-                    ModSounds.STATION_BELL.get(), SoundSource.BLOCKS, 0.52F, 0.86F);
+            if(isWithinStationAnnouncement(sp.getX(),sp.getY(),sp.getZ(),x,y,z))
+                sp.playNotifySound(ModSounds.STATION_BELL.get(),SoundSource.BLOCKS,0.85F,0.86F);
         }
     }
 
@@ -571,7 +623,7 @@ public final class RouteManager {
         // or the ground of a station built by an older version.
         int landY = stationNum == 1
                 ? level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, landX, landZ)
-                : route.getBedY() + 1;
+                : route.getBedY() + (stationNum == 4 ? 3 : 1);
         return new BlockPos(landX, landY, landZ);
     }
 
@@ -588,6 +640,9 @@ public final class RouteManager {
             return null;
         }
         PoiSpec poi = pois.get(poiId);
+        if (DepotApproachLayout.ruinOverlaps(poi.sideX()-poi.depthOutwardX()-8,
+                poi.sideX()+poi.depthOutwardX()+8,poi.zOffset()-poi.clearHalfZ()-8,
+                poi.zOffset()+poi.clearHalfZ()+8)) return null;
         int ox = route.getOriginX();
         int by = route.isFlatWorld() ? SnowyPlainsChunkGenerator.GROUND_Y : route.getBedY();
         int pz = poi.worldZ(route.getOriginZ());

@@ -46,7 +46,12 @@ public class TrainDeployerItem extends Item {
                 : clicked.getY();
         int originZ = clicked.getZ();
 
-        TrainBuilder.SpawnResult result = TrainBuilder.spawnTrain(serverLevel, originX, bedY, originZ);
+        TrainBuilder.SpawnResult result;
+        try{result=TrainBuilder.spawnTrain(serverLevel,originX,bedY,originZ);}
+        catch(IllegalStateException refused){
+            if(ctx.getPlayer()!=null)ctx.getPlayer().sendSystemMessage(Component.literal(refused.getMessage()).withStyle(ChatFormatting.RED));
+            return InteractionResult.FAIL;
+        }
         serverLevel.playSound(null, clicked, SoundEvents.ANVIL_USE, SoundSource.BLOCKS, 0.9F, 0.85F);
 
         Player player = ctx.getPlayer();

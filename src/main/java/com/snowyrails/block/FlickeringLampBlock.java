@@ -26,6 +26,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  */
 public class FlickeringLampBlock extends Block {
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
+    public static final BooleanProperty POWERED=BooleanProperty.create("powered");
     public static final BooleanProperty ENABLED = BlockStateProperties.ENABLED;
 
     private static final VoxelShape CEILING_SHAPE = Block.box(4.0, 10.2, 4.0, 12.0, 16.0, 12.0);
@@ -37,7 +38,7 @@ public class FlickeringLampBlock extends Block {
         super(properties);
         this.hanging = hanging;
         this.registerDefaultState(this.stateDefinition.any()
-                .setValue(LIT, true)
+                .setValue(POWERED,true).setValue(LIT, true)
                 .setValue(ENABLED, true));
     }
 
@@ -47,7 +48,7 @@ public class FlickeringLampBlock extends Block {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(LIT, ENABLED);
+        builder.add(LIT, ENABLED, POWERED);
     }
 
     @Override
@@ -61,6 +62,7 @@ public class FlickeringLampBlock extends Block {
         if (hand != InteractionHand.MAIN_HAND) {
             return InteractionResult.PASS;
         }
+        if (!state.getValue(POWERED))return InteractionResult.sidedSuccess(level.isClientSide);
         if (!level.isClientSide) {
             boolean nextEnabled = !state.getValue(ENABLED);
             level.setBlock(pos, state.setValue(ENABLED, nextEnabled).setValue(LIT, nextEnabled), 3);

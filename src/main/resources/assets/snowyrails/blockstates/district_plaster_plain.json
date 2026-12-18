@@ -4,22 +4,22 @@
       {
         "model": "snowyrails:block/district_plaster_plain",
         "y": 0,
-        "weight": 30
+        "weight": 180
       },
       {
         "model": "snowyrails:block/district_plaster_plain",
         "y": 90,
-        "weight": 30
+        "weight": 180
       },
       {
         "model": "snowyrails:block/district_plaster_plain",
         "y": 180,
-        "weight": 30
+        "weight": 180
       },
       {
         "model": "snowyrails:block/district_plaster_plain",
         "y": 270,
-        "weight": 30
+        "weight": 180
       },
       {
         "model": "snowyrails:block/district_plaster_plain_graffiti_vasya",
@@ -118,6 +118,146 @@
       },
       {
         "model": "snowyrails:block/district_plaster_plain_graffiti_heart",
+        "y": 270,
+        "weight": 1
+      },
+      {
+        "model": "snowyrails:block/district_plaster_plain_graffiti_signal",
+        "y": 0,
+        "weight": 1
+      },
+      {
+        "model": "snowyrails:block/district_plaster_plain_graffiti_signal",
+        "y": 90,
+        "weight": 1
+      },
+      {
+        "model": "snowyrails:block/district_plaster_plain_graffiti_signal",
+        "y": 180,
+        "weight": 1
+      },
+      {
+        "model": "snowyrails:block/district_plaster_plain_graffiti_signal",
+        "y": 270,
+        "weight": 1
+      },
+      {
+        "model": "snowyrails:block/district_plaster_plain_graffiti_spring",
+        "y": 0,
+        "weight": 1
+      },
+      {
+        "model": "snowyrails:block/district_plaster_plain_graffiti_spring",
+        "y": 90,
+        "weight": 1
+      },
+      {
+        "model": "snowyrails:block/district_plaster_plain_graffiti_spring",
+        "y": 180,
+        "weight": 1
+      },
+      {
+        "model": "snowyrails:block/district_plaster_plain_graffiti_spring",
+        "y": 270,
+        "weight": 1
+      },
+      {
+        "model": "snowyrails:block/district_plaster_plain_graffiti_home",
+        "y": 0,
+        "weight": 1
+      },
+      {
+        "model": "snowyrails:block/district_plaster_plain_graffiti_home",
+        "y": 90,
+        "weight": 1
+      },
+      {
+        "model": "snowyrails:block/district_plaster_plain_graffiti_home",
+        "y": 180,
+        "weight": 1
+      },
+      {
+        "model": "snowyrails:block/district_plaster_plain_graffiti_home",
+        "y": 270,
+        "weight": 1
+      },
+      {
+        "model": "snowyrails:block/district_plaster_plain_graffiti_north",
+        "y": 0,
+        "weight": 1
+      },
+      {
+        "model": "snowyrails:block/district_plaster_plain_graffiti_north",
+        "y": 90,
+        "weight": 1
+      },
+      {
+        "model": "snowyrails:block/district_plaster_plain_graffiti_north",
+        "y": 180,
+        "weight": 1
+      },
+      {
+        "model": "snowyrails:block/district_plaster_plain_graffiti_north",
+        "y": 270,
+        "weight": 1
+      },
+      {
+        "model": "snowyrails:block/district_plaster_plain_graffiti_arrow",
+        "y": 0,
+        "weight": 1
+      },
+      {
+        "model": "snowyrails:block/district_plaster_plain_graffiti_arrow",
+        "y": 90,
+        "weight": 1
+      },
+      {
+        "model": "snowyrails:block/district_plaster_plain_graffiti_arrow",
+        "y": 180,
+        "weight": 1
+      },
+      {
+        "model": "snowyrails:block/district_plaster_plain_graffiti_arrow",
+        "y": 270,
+        "weight": 1
+      },
+      {
+        "model": "snowyrails:block/district_plaster_plain_graffiti_star",
+        "y": 0,
+        "weight": 1
+      },
+      {
+        "model": "snowyrails:block/district_plaster_plain_graffiti_star",
+        "y": 90,
+        "weight": 1
+      },
+      {
+        "model": "snowyrails:block/district_plaster_plain_graffiti_star",
+        "y": 180,
+        "weight": 1
+      },
+      {
+        "model": "snowyrails:block/district_plaster_plain_graffiti_star",
+        "y": 270,
+        "weight": 1
+      },
+      {
+        "model": "snowyrails:block/district_plaster_plain_graffiti_sun",
+        "y": 0,
+        "weight": 1
+      },
+      {
+        "model": "snowyrails:block/district_plaster_plain_graffiti_sun",
+        "y": 90,
+        "weight": 1
+      },
+      {
+        "model": "snowyrails:block/district_plaster_plain_graffiti_sun",
+        "y": 180,
+        "weight": 1
+      },
+      {
+        "model": "snowyrails:block/district_plaster_plain_graffiti_sun",
         "y": 270,
         "weight": 1
       }

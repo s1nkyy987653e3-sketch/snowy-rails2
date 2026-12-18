@@ -36,6 +36,13 @@ public class TailorStationBlock extends HorizontalDirectionalBlock {
     }
 
     @Override
+    public void onRemove(BlockState state,Level level,BlockPos pos,BlockState next,boolean moving){
+        if(!state.is(next.getBlock())&&level instanceof net.minecraft.server.level.ServerLevel server)
+            com.snowyrails.menu.TrainWorkbenchMenu.closeForRemovedBlock(server,pos);
+        super.onRemove(state,level,pos,next,moving);
+    }
+
+    @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (hand != InteractionHand.MAIN_HAND) {
             return InteractionResult.PASS;
@@ -47,7 +54,7 @@ public class TailorStationBlock extends HorizontalDirectionalBlock {
             level.playSound(null, player.getX(), player.getY(), player.getZ(),
                     SoundEvents.WOOL_PLACE, SoundSource.BLOCKS, 0.55F, 1.15F);
             // Opens directly on the Armor progression tab!
-            TrainWorkbenchBlock.openWorkbench(sp, 0, TITLE);
+            TrainWorkbenchBlock.openWorkbench(sp, pos, 0, TITLE);
         }
         return InteractionResult.CONSUME;
     }

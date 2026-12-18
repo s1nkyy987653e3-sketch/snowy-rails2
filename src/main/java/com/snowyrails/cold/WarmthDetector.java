@@ -57,8 +57,22 @@ public final class WarmthDetector {
     public static CozyReason detectCozyReason(ServerPlayer player) {
         ServerLevel level = player.serverLevel();
 
+        if(com.snowyrails.train.TrainManager.isPlayerInsideTrain(player,level)){
+            var train=com.snowyrails.train.TrainSavedData.get(level);
+            // Resolve train membership once: do not ask the registry to repeat a mutable VS lookup.
+            if(!train.isEngineRunning())return train.coolingTicks(level.getGameTime())>0?CozyReason.TRAIN_COOLING:CozyReason.NONE;
+            return CozyReason.TRAIN_AURA;
+        }
         if (CozyZoneRegistry.isInsideCozyZone(player, level)) {
             return CozyReason.TRAIN_AURA;
+        }
+
+        // An unpowered mansion is a timed cold zone, even though geometrically enclosed.
+        // Train aura above remains a safe escape and is deliberately not overridden.
+        if (com.snowyrails.world.StartingMansion.contains(com.snowyrails.world.RouteSavedData.get(level),player.blockPosition())
+                &&com.snowyrails.world.StartingMansion.lightsOff(level)) {
+            return com.snowyrails.world.StartingMansion.coolingTicks(level,player.blockPosition())>0
+                    ?CozyReason.MANSION_COOLING:CozyReason.NONE;
         }
 
         if (isNearHeatSource(level, player)) {

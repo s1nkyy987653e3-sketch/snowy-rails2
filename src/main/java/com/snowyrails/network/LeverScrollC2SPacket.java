@@ -2,17 +2,12 @@ package com.snowyrails.network;
 
 import com.snowyrails.block.BrakeLeverBlock;
 import com.snowyrails.block.ThrottleLeverBlock;
-import com.snowyrails.cold.PlayerColdProvider;
-import com.snowyrails.entity.TrainSeatEntity;
-import com.snowyrails.train.vs.ValkyrienSkiesBridge;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.network.NetworkEvent;
-import org.joml.Vector3d;
 
 import java.util.function.Supplier;
 
@@ -33,33 +28,22 @@ public record LeverScrollC2SPacket(BlockPos pos, byte direction) {
 
     public static void handle(LeverScrollC2SPacket msg, Supplier<NetworkEvent.Context> ctx) {
         ServerPlayer player = ctx.get().getSender();
+        apply(player,msg);
+    }
+
+    /** Same main-thread path used by the network handler; revalidates live player, anchor and block. */
+    public static void apply(ServerPlayer player,LeverScrollC2SPacket msg){
         if (player == null || !player.isAlive() || player.isSpectator() || msg.direction == 0) {
             return;
         }
-        boolean knockedDown = player.getCapability(PlayerColdProvider.PLAYER_COLD)
-                .map(d -> d.isKnockedDown())
-                .orElse(false);
-        if (knockedDown) {
-            return;
-        }
+        if (com.snowyrails.cold.PlayerActionState.isIncapacitated(player)) return;
 
         ServerLevel level = player.serverLevel();
         if (!level.isLoaded(msg.pos)) {
             return;
         }
 
-        // Compute real world-space reach (transforms shipyard BlockPos when on a VS2 ship!)
-        Vec3 blockWorld = new Vec3(msg.pos.getX() + 0.5, msg.pos.getY() + 0.5, msg.pos.getZ() + 0.5);
-        long shipId = TrainSeatEntity.resolveShipId(level, msg.pos);
-        if (shipId >= 0L && ValkyrienSkiesBridge.isAvailable()) {
-            Vector3d w = ValkyrienSkiesBridge.shipToWorld(level, shipId, blockWorld.x, blockWorld.y, blockWorld.z);
-            if (w != null) {
-                blockWorld = new Vec3(w.x, w.y, w.z);
-            }
-        }
-        if (player.getEyePosition().distanceToSqr(blockWorld) > MAX_INTERACT_DIST_SQ) {
-            return;
-        }
+        if (!com.snowyrails.train.ShipInteractionReach.canReach(player, level, msg.pos, .5, MAX_INTERACT_DIST_SQ)) return;
 
         BlockState state = level.getBlockState(msg.pos);
         int delta = msg.direction > 0 ? 1 : -1;

@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.snowyrails.world.RouteConstants;
 import com.snowyrails.world.RouteConstants.RiverSpec;
+import com.snowyrails.world.VillageLayout;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -208,14 +209,21 @@ public class SnowyPlainsChunkGenerator extends ChunkGenerator {
             for (int lx = 0; lx < 16; lx++) {
                 int wx = baseX + lx;
                 int absX = Math.abs(wx);
+                // Rounded clearing and straight open approach, smoothly fading into natural relief.
+                double mansionRelief=com.snowyrails.world.MansionFieldMath.reliefWeight(wx,wz);
+                if(mansionRelief==0)continue;
 
-                float riverD = RouteConstants.riverTerrainDepth(seed, wx, wz);
+
+                float riverD = RouteConstants.riverTerrainDepth(seed, wx, wz)*(float)mansionRelief;
                 int reservationDistance = RouteConstants.distanceToAnyFlatClearing(seed, wx, wz);
                 int foundationDistance = RouteConstants.distanceToTerrainFoundation(seed, wx, wz);
-                float waterFade = RouteConstants.reliefFadeForDistance(reservationDistance, 10.0F);
+                float waterFade = RouteConstants.reliefFadeForDistance(reservationDistance, 10.0F)*(float)mansionRelief;
                 float driftFade = RouteConstants.reliefFadeForDistance(foundationDistance, 5.0F);
                 float hillFade = RouteConstants.reliefFadeForDistance(foundationDistance, 12.0F);
                 float mtnFade = RouteConstants.terrainMountainFade(wx, foundationDistance);
+
+                double cityBlend = com.snowyrails.world.DepotLandscape.weight(wx,wz);
+                riverD *= (float)(1-cityBlend);
 
                 // 1) Frozen River channel (carves straight underneath railway bridges too!)
                 if (riverD > 0.01F) {
@@ -259,13 +267,13 @@ public class SnowyPlainsChunkGenerator extends ChunkGenerator {
                 }
 
                 // The actual floor/rail/power footprint stays exact Y = 63, not its entire apron.
-                if (driftFade <= 0.005F) {
+                if (driftFade <= 0.005F && cityBlend <= 0) {
                     continue;
                 }
 
                 // Lakes still use the larger safety reservation, independent of the smaller
                 // relief footprint, so a naturally hilly apron never floods a building.
-                float lakeD = RouteConstants.lakeTerrainDepth(seed, wx, wz) * waterFade;
+                float lakeD = RouteConstants.lakeTerrainDepth(seed, wx, wz) * waterFade * (float)(1-cityBlend);
                 if (lakeD > 0.04F) {
                     float nDetail = RouteConstants.smoothValueNoise(seed ^ 0x44A10CL, wx / 8.0F, wz / 8.0F);
                     int bedY = Math.max(56, GROUND_Y - Math.round(lakeD * 7.2F));
@@ -352,12 +360,15 @@ public class SnowyPlainsChunkGenerator extends ChunkGenerator {
                 }
 
                 // Subtle frost/gravel windswept rim next to east shoulder
-                if (wx >= 9 && wx <= 11 && detail > 0.82F && broad < 0.34F && hillH < 0.3F) {
+                if (cityBlend <= 0 && wx >= 9 && wx <= 11 && detail > 0.82F && broad < 0.34F && hillH < 0.3F) {
                     setSurfaceBlock(chunk, oceanFloor, worldSurface, cursor, lx, GROUND_Y, lz, wx == 9 ? GRAVEL : PACKED_ICE);
                     continue;
                 }
 
                 float totalH = ((drift + ridge) * driftFade + apronDrift) * waterSuppress + hillH + mtnH;
+                if (cityBlend > 0) totalH = (float)(totalH*(1-cityBlend)
+                        + com.snowyrails.world.DepotLandscape.height(seed,wx,wz)*cityBlend);
+                totalH *= (float)mansionRelief;
                 int fullBlocks = (int) Math.floor(totalH);
                 int snowLayers = Math.round((totalH - fullBlocks) * 8.0F);
                 if (snowLayers >= 8) {
@@ -482,14 +493,25 @@ public class SnowyPlainsChunkGenerator extends ChunkGenerator {
             }
         }
 
+        com.snowyrails.world.DepotApproachDistrict.decorate(seed, chunk, GROUND_Y);
+
+        // Do not add decoration in the small house clearing/straight approach.
+        if(baseX<=com.snowyrails.world.MansionFieldMath.X1+8&&baseX+15>=com.snowyrails.world.MansionFieldMath.X0-8
+                &&baseZ<=com.snowyrails.world.MansionFieldMath.Z1+8&&baseZ+15>=com.snowyrails.world.MansionFieldMath.Z0-8)return;
+
         // 3. Varied dark Siberian spruce forests in Forest zones (climbs hills up to timberline, ZERO structures in Forest!)
         for (int gz = 1; gz < 16; gz += 4) {
             for (int gx = 1; gx < 16; gx += 4) {
                 int wx = baseX + gx + rng.nextInt(3) - 1;
                 int wz = baseZ + gz + rng.nextInt(3) - 1;
+                if (com.snowyrails.world.DepotApproachLayout.noTrees(wx, wz)) continue;
                 if (wx >= -13 && wx <= 8) continue; // Keep track & overhead power line clear of trees!
 
-                float density = RouteConstants.sampleFlatTreeDensityAt(seed, wx, wz);
+                // A forest ring around Station 2 uses this same natural spruce feature,
+                // without changing the saved POI layout's forest classification.
+                float density = Math.max(RouteConstants.sampleFlatTreeDensityAt(seed, wx, wz),
+                        VillageLayout.surroundingForestDensity(wx, wz - VillageLayout.STATION_Z));
+                if (com.snowyrails.world.DepotApproachLayout.forestSide(wx, wz)) density = Math.max(density, 0.88F);
                 if (density <= 0.06F) continue;
                 // Leave space for the full crown and fallen logs, not only the trunk.
                 if (RouteConstants.distanceToAnyFlatClearing(seed, wx, wz) < 5) continue;
@@ -512,7 +534,10 @@ public class SnowyPlainsChunkGenerator extends ChunkGenerator {
         // 4. Refined Plains detailing: REDUCED stones & dried trees, varied lone snowy spruces, scenic lake/bank accents
         int cx = baseX + 8;
         int cz = baseZ + 8;
-        if ((cx < -13 || cx > 9) && RouteConstants.sampleFlatTreeDensityAt(seed, cx, cz) <= 0.04F) {
+        if (!com.snowyrails.world.DepotApproachLayout.ruinOverlaps(baseX-16,baseX+31,baseZ-16,baseZ+31)
+                && com.snowyrails.world.DepotApproachLayout.distance(cx, cz) > 24
+                && (cx < -13 || cx > 9) && RouteConstants.sampleFlatTreeDensityAt(seed, cx, cz) <= 0.04F
+                && VillageLayout.surroundingForestDensity(cx, cz - VillageLayout.STATION_Z) <= 0.04F) {
             // 4a. Sparse, expressive glacial boulders (~4x rarer than 0.9.0 — no rocky spam!)
             int bx = baseX + 3 + rng.nextInt(10);
             int bz = baseZ + 3 + rng.nextInt(10);
@@ -957,6 +982,15 @@ public class SnowyPlainsChunkGenerator extends ChunkGenerator {
             return;
         }
 
+        // Do not write half a feature at a chunk/rail boundary or through occupied blocks.
+        // Radius3 is the widest of all four silhouettes, plus one cell for the snow cap.
+        if(wx-3<=8&&wx+3>=-12)return;
+        for(int dx=-3;dx<=3;dx++)for(int dz=-3;dz<=3;dz++)for(int dy=0;dy<=height+2;dy++){
+            p.set(wx+dx,wy+dy,wz+dz);
+            if(!level.ensureCanWrite(p))return;
+            var old=level.getBlockState(p);
+            if(!old.isAir()&&!old.is(Blocks.SNOW))return;
+        }
         for (int y = 0; y < height; y++) {
             safeSet(level, p, wx, wy + y, wz, SPRUCE_LOG);
         }
@@ -1008,7 +1042,7 @@ public class SnowyPlainsChunkGenerator extends ChunkGenerator {
                     if (level.ensureCanWrite(p) && level.getBlockState(p).isAir()) {
                         level.setBlock(p, SPRUCE_LEAVES, FAST_FLAGS);
                         float snowChance = (style == 2) ? 0.80F : 0.56F;
-                        if (fromTop <= 1 || ((y & 1) == 0 && rng.nextFloat() < snowChance)) {
+                        if ((dx!=0||dz!=0||y==height+1) && (fromTop <= 1 || ((y & 1) == 0 && rng.nextFloat() < snowChance))) {
                             int sl = (style == 2 && fromTop <= 2) ? 2 : 1;
                             safeSetIfAir(level, p, lx, wy + y + 1, wz + dz, SNOW_LAYERS[sl]);
                         }
@@ -1016,11 +1050,8 @@ public class SnowyPlainsChunkGenerator extends ChunkGenerator {
                 }
             }
         }
-        // Extra crisp tip spire on tall Siberian pines
-        if (style == 0) {
-            safeSetIfAir(level, p, wx, wy + height + 2, wz, SPRUCE_LEAVES);
-            safeSetIfAir(level, p, wx, wy + height + 3, wz, SNOW_LAYERS[1]);
-        }
+        // Do not add a second leaf above the snow cap: that creates a floating crown.
+
     }
 
     // ==================== SPARSE BOULDERS, DEAD TREES & MICRO-DECOR ====================

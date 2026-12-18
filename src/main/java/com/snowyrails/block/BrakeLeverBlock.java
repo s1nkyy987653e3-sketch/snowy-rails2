@@ -75,6 +75,9 @@ public class BrakeLeverBlock extends HorizontalDirectionalBlock {
     }
 
     public static void applyScroll(ServerLevel serverLevel, BlockPos pos, BlockState state, ServerPlayer player, boolean engage) {
+        if(!com.snowyrails.train.TrainControlAccess.canUse(serverLevel,player,pos,
+                com.snowyrails.train.TrainControlAccess.Control.BRAKE))return;
+        state=serverLevel.getBlockState(pos); // Never write a caller's stale facing/state back into the world.
         TrainSavedData data = TrainSavedData.get(serverLevel);
         boolean wasEngaged = data.isBrakeEngaged();
         if (wasEngaged == engage) {

@@ -1,17 +1,42 @@
 name: Build and Release Mod
 
+# Один релиз на версию, делает его ЧЕЛОВЕК вручную.
+#
+# - push в любую ветку  -> только сборка + тесты (релиз НЕ публикуется)
+# - push в main         -> сборка + тесты + публикация релиза
+# - Actions -> "Run workflow" (workflow_dispatch) -> сборка + тесты + релиз
+#     с той ветки/тега, которую человек указал вручную
+#
+# Так два параллельных агента не гоняют релизы на каждый коммит:
+# они видят зелёную/красную сборку в своей ветке, а релиз остаётся
+# за человеком и только за ним.
+
 on:
   push:
     branches:
       - '**'
   workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Опубликовать релиз (человек подтверждает вручную)'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
 
+concurrency:
+  # Один прогон на ветку: два агента не отменяют друг друга,
+  # а повторный push в ту же ветку отменяет предыдущий прогон.
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-and-release:
     runs-on: ubuntu-latest
+    env:
+      # Релиз только: ручной запуск с галочкой ИЛИ пуш в main.
+      PUBLISH: ${{ (github.event_name == 'workflow_dispatch' && inputs.publish) || (github.event_name == 'push' && github.ref == 'refs/heads/main') }}
 
     steps:
       - name: Checkout repository
@@ -29,6 +54,9 @@ jobs:
       - name: Make Gradle wrapper executable
         run: chmod +x ./gradlew
 
+      - name: Check departure guide and transient client control input
+        run: python3 tests/test-departure-readiness.py
+
       - name: Check route math, saved layouts and aurora fade
         shell: bash
         run: bash tests/test-route-math.sh
@@ -36,11 +64,167 @@ jobs:
       - name: Check radio distance, filtering and audio-stream lifecycle
         run: bash tests/test-radio-acoustics.sh
 
+      - name: Check winding mansion approach and relight
+        run: python3 tests/test-mansion-approach.py
+
+      - name: Check festive house refresh
+        run: python3 tests/test-house-festive-refresh.py
+
+      - name: Check weapon controls and original effects
+        run: python3 tests/test-weapon-controls.py
+
+      - name: Check first-person weapon presentation
+        run: python3 tests/test-weapon-presentation.py
+
+      - name: Check photographed rural furniture and drinks
+        run: python3 tests/test-rural-refinements.py
+
+      - name: Check Vasya alien merchant model and station placement
+        run: python3 tests/test-vasya.py
+
+      - name: Check non-destructive winter track streaming
+        run: python3 tests/test-track-snow.py
+
+      - name: Check opaque train roof and icicle cutouts
+        run: python3 tests/test-train-roof.py
+
+      - name: Check train ignition and power lifecycle
+        run: python3 tests/test-train-power.py
+
+      - name: Check custom trader screen
+        run: python3 tests/test-trader-screen.py
+
+      - name: Check mansion cooling and supplies
+        run: python3 tests/test-mansion-supplies.py
+
+      - name: Check HUD toggle safety
+        run: python3 tests/test-hud-toggle.py
+
       - name: Check frost texture visibility
         run: python3 tests/test-frost-textures.py
 
       - name: Check residential district models and textures
         run: python3 tests/test-station-one-assets.py
+
+      - name: Check city models, textures and localisation
+        run: python3 tests/test-station-three-assets.py
+
+      - name: Check yeti boss artwork, UV atlas and localisation
+        run: python3 tests/test-yeti-assets.py
+
+      - name: Check TV effects and speaker filter
+        run: bash tests/test-tv-effects.sh
+
+      - name: Check TV models, sounds and localisation
+        run: python3 tests/test-tv-assets.py
+
+      - name: Check northern depot furniture and announcement
+        run: python3 tests/test-depot-assets.py
+
+      - name: Check abandoned rural models and translucent merchandise
+        run: python3 tests/test-rural-assets.py
+
+      - name: Check Dubles currency assets and loot
+        run: python3 tests/test-currency-assets.py
+
+      - name: Check guardian firearm cadence and preserved damage reductions
+        run: python3 tests/test-yeti-gun-cadence.py
+
+      - name: Audit fuel and ammunition scenarios (not client acceptance)
+        run: python3 tests/test-fuel-ammo-budget.py
+
+      - name: Check bounded media decoding and payload cache
+        run: python3 tests/test-media-bounds.py
+      - name: Check trading reload, refuel authorization and weapon world cleanup
+        run: python3 tests/test-trading-refuel-lifecycle.py
+      - name: Check player/world transition and delayed consumable invariants
+        run: python3 tests/test-world-player-transitions.py
+      - name: Check save, storage, route and release regressions
+        run: |
+          python3 tests/test-save-storage-route.py
+          python3 tests/test-release-verification.py
+      - name: Check incapacitation authorization and cold state lifetime
+        run: python3 tests/test-action-lifecycle.py
+      - name: Check client media session and asynchronous cleanup
+        run: python3 tests/test-media-lifecycle.py
+      - name: Check co-op rescue, trade ownership and media replay safety
+        run: python3 tests/test-coop-actions.py
+      - name: Check transactional workbench and lifecycle resynchronization
+        run: python3 tests/test-workbench-transaction.py
+
+      - name: Check journey snapshot, live progress and station reserve hints
+        run: python3 tests/test-journey-status.py
+
+      - name: Check contextual mansion light hint and HUD wrapping
+        run: python3 tests/test-mansion-hint.py
+
+      - name: Check current player guide, source version and local links
+        run: python3 tests/test-player-guide.py
+
+      - name: Check one-time starter crowbar and old reserve compatibility
+        run: python3 tests/test-starter-crowbar.py
+
+      - name: Check non-destructive station clothing reserves
+        run: python3 tests/test-station-reserve.py
+
+      - name: Audit baseline clothing deficits and exact reserve top-up
+        run: python3 tests/test-resource-budget.py
+
+      - name: Check persistent arrival-based campaign completion
+        run: python3 tests/test-campaign-completion.py
+
+      - name: Check progression save recovery and route invariants
+        run: python3 tests/test-progression-recovery.py
+
+      - name: Check survival mansion light interaction
+        run: python3 tests/test-mansion-switch.py
+
+      - name: Check read-only onboarding guide and once-only hint
+        run: python3 tests/test-field-guide.py
+
+      - name: Check maintenance, hot paths and repository hygiene
+        run: python3 tests/test-maintenance.py
+
+      - name: Check custom title menu and automatic developer world
+        run: python3 tests/test-main-menu.py
+
+      - name: Check detailed hunting rifle and preserved scope transforms
+        run: python3 tests/test-hunting-rifle-detail.py
+
+      - name: Check detailed pistol assets and preserved transforms
+        run: python3 tests/test-pistol-detail.py
+
+      - name: Check automatic rifle model and recipe
+        run: python3 tests/test-automatic-rifle-assets.py
+
+      - name: Check modern mansion models and furnishings
+        run: python3 tests/test-mansion-assets.py
+
+      - name: Check furniture depth surfaces and tree crowns
+        run: python3 tests/test-furniture-surfaces.py
+
+      - name: Check synchronized depot speaker network
+        run: python3 tests/test-depot-pa.py
+
+      - name: Check reference-photo house exterior
+        run: python3 tests/test-reference-house-assets.py
+
+      - name: Check festive house interior assets
+        run: python3 tests/test-holiday-interior.py
+
+      - name: Check exact player-authored house export
+        run: python3 tests/test-player-house.py
+
+      - name: Check avalanche track preservation and loaded-only recovery
+        run: python3 tests/test-yeti-track-recovery.py
+
+      - name: Check live saved-cab control authorization
+        run: python3 tests/test-train-control-access.py
+
+      - name: Check train motion and native drive safety
+        run: python3 tests/test-native-train-drive.py
+      - name: Check accepted guardian death and production finale path
+        run: python3 tests/test-finale-lifecycle.py
 
       - name: Build mod JAR
         shell: bash
@@ -48,9 +232,11 @@ jobs:
           set -o pipefail
           LOG="$(mktemp)"
           if ! ./gradlew build --no-daemon 2>&1 | tee "$LOG"; then
-            grep -E '(:[0-9]+: error:|FAILURE:|What went wrong:|^\* )' "$LOG" | head -n 40 | while IFS= read -r line; do
-              echo "::error::${line}"
-            done
+            detail="$( { grep -A 8 -B 1 -E ":[0-9]+: error:" "$LOG" || true; tail -n 35 "$LOG"; } )"
+            detail="${detail//%/%25}"
+            detail="${detail//$'\r'/%0D}"
+            detail="${detail//$'\n'/%0A}"
+            echo "::error title=Gradle build failed::${detail}"
             rm -f "$LOG"
             exit 1
           fi
@@ -69,6 +255,185 @@ jobs:
             detail="$(grep -Ei 'SNOWYRAILS_|required tests failed|failed!|GAME TESTS COMPLETE|game test server crashed' "$LOG" \
               | tail -n 15 | cut -c1-240 | sed 's/%/%25/g; s/\r/%0D/g' | awk '{printf "%s%%0A", $0}' || true)"
             echo "::error title=GameTest failures::${detail:-No test markers or failure report found.}"
+            # Keep actual failure details separately: successful markers printed
+            # later in the run must not push the failing test out of the tail.
+            failed_detail="$(grep -Ei -B 2 -A 6 'failed!|failed with exception|GameTestAssertException|IllegalStateException|game test .*failed' "$LOG" \
+              | head -n 80 | cut -c1-240 | sed 's/%/%25/g; s/\r/%0D/g' | awk '{printf "%s%%0A", $0}' || true)"
+            if [[ -n "$failed_detail" ]]; then
+              echo "::error title=GameTest failure details::${failed_detail}"
+            fi
+            for test in departureGuideExhaustsAvailabilityFuelBrakeAndThrottlePriority \
+                      departureGuideSanitizesTelemetryWithoutInventingEngineConfirmation \
+                      departureGuideDistinguishesWaitingFromConfirmedAbsentTrainAndClearsOnLogout \
+                      preparationActionSeparatesFoundSuitFromCraftAndPendingStageSync \
+                      preparationActionUsesCraftOnlyWhenOutstandingRecipeMaterialsAreReady \
+                      preparationMovesToNextTierAfterActualEquippedTeamCredit \
+                      preparationExhaustsEverySharedAndCarriedSlotCombination \
+                      preparationMaterialCountsTrackOffhandAndRemovalWithoutBankingSnapshot \
+                      preparationDamagedNamedFoundArmorSkipsOnlyItsRecipe \
+                      preparationWrongTierAndDuplicatePiecesCannotCoverOtherSlots \
+                      preparationAffordableBoundaryRequiresEveryRemainingMaterial \
+                      preparationTeamCreditSurvivesReloadWithoutInventingLocalItems \
+                      laterStationFullInventoryRejectsAtomicallyAndRetriesWithThreeSlots \
+                      unlockedButUnbuiltStationCannotConsumeReserveBeforeConstruction \
+                      reserveSharedClaimCannotBeRepeatedByDifferentPlayerAfterReload \
+                      lockedReserveStorageRejectsWithoutRollingLootThenRecovers \
+                      reserveAdventureOffhandAndNonSneakingCannotConsumeClaims \
+                      laterStationReserveEventRequiresProgressionAndGrantsExactContents \
+                      splitStationOneClaimsGrantOnlyStillPendingPart \
+                      failedReserveCapacityDoesNotBlockDifferentPlayerClaim \
+                      fullRescueOnFinalDeadlineTickWinsWithoutLethalAttempt \
+                      incompleteRescueCannotExtendLastKnockdownTick \
+                      rescueFinalTickRechecksRangeBeforeGrantingRecovery \
+                      rescueReleaseImmediatelyBeforeCompletionRequiresFullRestart \
+                      staleRescuerTakeoverAndOldReleaseCannotEraseSuccessor \
+                      switchingRescueAtFinalTickResetsOnlyOwnedPreviousTarget \
+                      freezeEffectOnlyAtFinalRescueTickRejectsRecovery \
+                      invalidRescueTargetDoesNotCancelValidCurrentHold \
+                      rejectedMeleeHitCannotSpendDurabilityOrApplyIcePickChill \
+                      creativeRealMeleeRetainsDurabilityWithoutLosingIceEffect \
+                      everyWinterArmorPieceContributesOnlyWhenEquipped \
+                      fullWinterSetsAndMixedSlotsMatchDeclaredWarmth \
+                      damagedAndReloadedWinterArmorKeepsWarmthUntilBreak \
+                      winterArmorRepairIngredientsAndPowderSnowRemainTierSpecific \
+                      incapacitatedRealMeleeAttackCannotDamageSpendOrFreeze \
+                      realMeleeAttackHasSingleWearAndOnlyIcePickChills \
+                      fullInventoryLastMedicineChangesOnlyUsedHand \
+                      secondHandCannotCompleteOrReplaceActiveConsumable \
+                      timedWarmConsumablesSaturateWithoutChangingHealthOnlyStartPolicy \
+                      timedMedicineCompletesOnceWithExactSurvivalCostAndEffects \
+                      medicineCooldownExpiresAtExistingExactBoundary \
+                      creativeMedicinePreservesStackButStillAppliesCooldown \
+                      timedEnergyDrinkKeepsExactBuffWarmthAndSingleCost \
+                      interruptedMedicineAndDrinkNeverSpendOrApplyBenefit \
+                      incapacitatedAtFinalUseTickCannotConsumeMedicineOrDrink \
+                      fullInventoryOffhandDrinkUsesOnlyItsOwnStack \
+                      creativeEnergyDrinkKeepsCountAndExistingBenefits \
+                      healthyFullWarmMedicineStartPreservesExistingPolicy \
+                      villageDrinksUseFoodCountdownWithoutEnergyEffectsOrNewContainers \
+                      canceledForgeUseStartCannotApplyDelayedConsumableBenefits \
+                      merchantShiftCombinesRoomAcrossSeveralCompatibleStacks \
+                      merchantShiftHonorsSmallItemStackLimitBeforeSpending \
+                      merchantShiftWholeUnstackableResultPreservesDamageAndTags \
+                      merchantShiftRejectsSpaceForOnlyPartOfResult \
+                      merchantShiftFitsExactWholeResultWithoutChangingPrice \
+                      merchantRepeatedShiftStopsBeforePartialNextResult \
+                      merchantCursorRejectsPartialSpaceWithoutSpending \
+                      merchantShiftDoesNotMergeResultIntoDifferentNbt \
+                      productionMerchantScreenKeepsVanillaTypeAndBindsExactOwner \
+                      validMerchantCustomerCannotBeStolenBySecondBuyer \
+                      frozenCustomerHandoffRefundsOldMenuBeforeOpeningSuccessor \
+                      retiredMerchantAiCannotCloseAnotherMerchantsCurrentMenu \
+                      merchantRoleChangeCannotCloseAnotherMerchantsCurrentMenu \
+                      lateOldMenuRemovalReturnsOwnPaymentWithoutClearingNewBuyer \
+                      refusedMerchantScreenDoesNotLeaveInvisibleBusyOwner \
+                      removedMerchantMenuCannotReviveOrRefundWrongCustomer \
+                      merchantRoleChangeRefundsOnlyItsBoundCurrentCustomer \
+                      exhaustedMerchantOfferCannotReplayAndKeepsUsesOnReload \
+                      frozenTradeSelectionCannotMoveNotesBeforeMerchantAiTick \
+                      merchantClickHandlerActuallyConsumesPaymentAndCreditsOneTrade \
+                      frozenCustomerCannotTakePreparedTradeBeforeMerchantAiTick \
+                      downedCustomerCannotTakePreparedTradeBeforeMerchantAiTick \
+                      distantCustomerCannotTakePreparedTradeBeforeMerchantAiTick \
+                      deadAndRemovedCustomersCannotTakePendingMerchantResult \
+                      removedMerchantCannotAuthorizePreparedResultPacket \
+                      previousMerchantOwnerAndWrongContainerIdCannotTakeResult \
+                      fullInventoryMerchantShiftTakeDoesNotSpendMoneyOrUses \
+                      canceledMerchantMenuReturnsBothPaymentsOnceAfterFreeze \
+                      allSixMoneyExchangesUseRealClickAndConserveNominalValue \
+                      twoInputMerchantOfferRequiresBothCostsAndPreservesNamedResult \
+                      frozenMansionSwitchPostedOnForgeBusHasNoSideEffects \
+                      frozenMansionSwitchCannotChangeLightsHeatOrStorage \
+                      downedMansionSwitchCannotBypassActionState \
+                      deadAndRemovedPlayersCannotUseMansionSwitch \
+                      mansionSwitchRejectsWrongDimensionAndInvalidInput \
+                      mansionSwitchKeepsSixBlockFootDistanceBoundary \
+                      mansionSwitchCallbackRespectsCanceledEventAndOccupiedHands \
+                      nonfiniteMansionPositionCannotToggleLightOrUnlockCargo \
+                      reserveEventGrantsOnceAcrossReloadWithoutRollingClickedLoot \
+                      fullReserveEventDoesNotConsumeClaimsAndCanRetry \
+                      incapacitatedReserveEventsCannotClaimUntilRecovery \
+                      canceledOrOccupiedHandReserveEventsLeaveTeamClaimsUntouched \
+                      deadSpectatorAndRemovedReservePlayerCannotClaim \
+                      reserveEventKeepsSixBlockDistanceAndEmptySlotPolicy \
+                      nonfiniteReservePositionCannotConsumeTeamClaims \
+                      cargoShiftTakeWithFullPlayerInventoryIsLossless \
+                      cargoPartialShiftTakePreservesExactNamedRemainder \
+                      cargoShiftTakeNeverMergesDifferentNbt \
+                      cargoShiftDepositWithFullBoxDoesNotConsumePlayerStack \
+                      cargoPartialShiftDepositAndReloadKeepExactCounts \
+                      cargoPickupSplitPlaceRetainsTagsAndTotal \
+                      cargoAutomationPartialInsertOwnsInputAndRemainder \
+                      cargoAutomationPartialSimulationAndExtractionAreIndependent \
+                      cargoShiftTransferPreservesUnstackableDamageAndEnchantments \
+                      leverScrollWirePreservesAllSignedDirectionValues \
+                      everyLeverDirectionChangesThrottleByAtMostOneStep \
+                      zeroAndRepeatedBrakeScrollPreserveSavedState \
+                      craftPacketRoundtripIncludesMenuSessionId \
+                      delayedCraftFromPreviousMenuCannotSpendInNewMenu \
+                      incorrectCraftMenuIdsCannotSpendOrCreditProgression \
+                      sameTypeWorkbenchReplacementPermanentlyRevokesLiveMenu \
+                      sameTypeTailorReplacementPermanentlyRevokesLiveMenu \
+                      workbenchPropertyUpdateDoesNotRevokeCurrentSession \
+                      closingWorkbenchPermanentlyRevokesRetainedMenuObject \
+                      removingOtherWorkbenchDoesNotCloseCurrentSession \
+                      currentSessionBatchCraftKeepsFourCraftLimitAndExactCost \
+                      trainStatusCommandPreservesSavedStateAndPublishedDriveTarget \
+                      trainStatusSeparatesCommandedAndVsReportedRailSpeed \
+                      trainStatusDoesNotMislabelSavedShipAsStaticWithoutVs \
+                      trainStatusUnavailableVelocityNeverBecomesFakeZero \
+                      trainStatusDistinguishesKeyFromRunningWithoutMutatingCooling \
+                      fullFireboxDoesNotConsumeFuelOrChangeDriverState \
+                      fireboxUseSupportsEveryRegisteredFuelWithoutAutoIgnition \
+                      fireboxBatchCutoffPreservesExistingHalfItemPolicy \
+                      fireboxSinglePartialAndCreativeBatchKeepExistingCosts \
+                      staleFireboxUseCannotRefuelReplacedBlock \
+                      foreignFireboxInsideTrainBoundsCannotConsumeFuel \
+                      weaponRayRejectsNonfiniteAndDegenerateInput \
+                      invalidAimCannotSpendAmmoDurabilityOrCooldown \
+                      offhandItemUseBlocksGunWithoutSpendingResources \
+                      declinedGunHitRestoresOnlySubmittedImmunityChange \
+                      declinedGunHitPreservesProtectionHookReplacementTimer \
+                      acceptedGunHitRetainsExistingCadencePolicy \
+                      serverGunCooldownPreventsDuplicateRequestCost \
+                      replacedMainHandMedicineCannotFinishDetachedStack \
+                      replacedOffhandDrinkCannotFinishDetachedStack \
+                      rescuerDeathSpectatorAndOfflineLookupStopHoldWithoutPausingDeadline \
+                      futureRescueHeartbeatCannotRetainOrTransferProgress \
+                      rescueHeartbeatSpamCannotAdvanceServerProgress \
+                      rescueCompletesOnlyAfterFullServerHoldAndDoesNotRepeat \
+                      validRescuerCannotBeStolenAndTargetSwitchRetiresOldProgress \
+                      rescueReleasePacketCannotCancelAnotherHelpersSession \
+                      rescueRangeAndStaleHeartbeatAreRecheckedByActualColdTick \
+                      rescuerLogoutClearsOnlyOwnedSessionsImmediately \
+                      rescuerTravelAndRespawnCannotCarryPreviousHold \
+                      freezeAndKnockdownImmediatelyRetireOutgoingRescue \
+                      invalidRescueInputsCannotAcquireSession \
+                      deniedFreezingDamageDoesNotForceSecondDeath \
+                      acknowledgedFreezingHitSurvivorDoesNotForceSecondDeath \
+                      frozenVerticalJumpIsCanceledButFallingIsPreserved \
+                      frozenVanillaActionsBlockAndRecoverAfterExpiry \
+                      downedVanillaActionsStillBlockAndRecoverAfterReset \
+                      newlyAppliedFreezeInterruptsAlreadyStartedItemUse \
+                      newlyAppliedKnockdownInterruptsAlreadyStartedItemUse \
+                      freezeRefreshKeepsTrackerAndEffectBoundedAndAligned \
+                      freezeExpiryReleasesOwnEffectAndHorizontalHold \
+                      reconnectDropsOrphanedInfiniteFreezeWithoutClearingOtherEffects \
+                      freezeRefreshReplacesOrphanedInfiniteMirror \
+                      freezeLogoutClearsTrackerAndEffectIdempotently \
+                      nondeathCloneTransfersFreezeWithMatchingEffect \
+                      deathCloneCannotInheritTrackedOrOrphanedFreeze \
+                      freezeCleanupPreservesUnownedPowderSnowTicks \
+                      downedDimensionTravelReanchorsWithoutReviveOrTimerReset \
+                      downedLoginReanchorsAndDropsPreviousRescuerHeartbeat \
+                      endReturnPreservesKnockdownAtNewRespawnAnchor \
+                      deathRespawnClearsKnockdownAndStaleRescue \
+                      yetiGripNeverOverwritesUnrelatedSlowness \
+                      stationThreeCityIsWalkableAndOneSided stationThreeRoadModelsRotateAndKeepLegacy stationThreeRoadRetrofitPreservesEdits stationThreeLampRetrofitPreservesEdits yetiDriftBlocksLineUntilBossDies yetiFreezeAndEnergyDrinkWarmth yetiBossBehaviourIsTelegraphed; do
+              if ! grep -Fq "SNOWYRAILS_GAME_TEST_PASS $test" "$LOG"; then
+                echo "::error title=Missing station 3 GameTest::$test did not pass"
+              fi
+            done
             # A test-source compiler error occurs before the server emits any test
             # markers. Include nearby javac diagnostics instead of only the Gradle tail.
             compile_detail="$(grep -E -A 4 ':[0-9]+: error:|^\* What went wrong:|Compilation failed|> Task :compileTestJava FAILED' "$LOG" \
@@ -82,17 +447,340 @@ jobs:
           fi
           # GameTestServer can exit zero on startup failures or when no tests are found.
           # Require a non-vacuous success report before publishing a release.
-          if ! grep -Eq 'All (2[89]|[3-9][0-9]|[1-9][0-9][0-9]+) required tests passed' "$LOG"; then
+          if ! grep -Eq 'All ([3-9][0-9]|[1-9][0-9][0-9]+) required tests passed' "$LOG"; then
             detail="$(grep -Ei 'SNOWYRAILS_|required tests|failed!|GAME TESTS COMPLETE|error|exception' "$LOG" \
               | tail -n 15 | cut -c1-240 | sed 's/%/%25/g; s/\r/%0D/g' | awk '{printf "%s%%0A", $0}' || true)"
             echo "::error title=No valid GameTest result::${detail:-No test result found.}"
             exit 1
           fi
-          for test in sculptedTerrainMaintainsHeightmaps baseColumnIsIsolatedAndHeightBounded \
+          for test in departureGuideExhaustsAvailabilityFuelBrakeAndThrottlePriority \
+                      departureGuideSanitizesTelemetryWithoutInventingEngineConfirmation \
+                      departureGuideDistinguishesWaitingFromConfirmedAbsentTrainAndClearsOnLogout \
+                      preparationActionSeparatesFoundSuitFromCraftAndPendingStageSync \
+                      preparationActionUsesCraftOnlyWhenOutstandingRecipeMaterialsAreReady \
+                      preparationMovesToNextTierAfterActualEquippedTeamCredit \
+                      preparationExhaustsEverySharedAndCarriedSlotCombination \
+                      preparationMaterialCountsTrackOffhandAndRemovalWithoutBankingSnapshot \
+                      preparationDamagedNamedFoundArmorSkipsOnlyItsRecipe \
+                      preparationWrongTierAndDuplicatePiecesCannotCoverOtherSlots \
+                      preparationAffordableBoundaryRequiresEveryRemainingMaterial \
+                      preparationTeamCreditSurvivesReloadWithoutInventingLocalItems \
+                      laterStationFullInventoryRejectsAtomicallyAndRetriesWithThreeSlots \
+                      unlockedButUnbuiltStationCannotConsumeReserveBeforeConstruction \
+                      reserveSharedClaimCannotBeRepeatedByDifferentPlayerAfterReload \
+                      lockedReserveStorageRejectsWithoutRollingLootThenRecovers \
+                      reserveAdventureOffhandAndNonSneakingCannotConsumeClaims \
+                      laterStationReserveEventRequiresProgressionAndGrantsExactContents \
+                      splitStationOneClaimsGrantOnlyStillPendingPart \
+                      failedReserveCapacityDoesNotBlockDifferentPlayerClaim \
+                      fullRescueOnFinalDeadlineTickWinsWithoutLethalAttempt \
+                      incompleteRescueCannotExtendLastKnockdownTick \
+                      rescueFinalTickRechecksRangeBeforeGrantingRecovery \
+                      rescueReleaseImmediatelyBeforeCompletionRequiresFullRestart \
+                      staleRescuerTakeoverAndOldReleaseCannotEraseSuccessor \
+                      switchingRescueAtFinalTickResetsOnlyOwnedPreviousTarget \
+                      freezeEffectOnlyAtFinalRescueTickRejectsRecovery \
+                      invalidRescueTargetDoesNotCancelValidCurrentHold \
+                      rejectedMeleeHitCannotSpendDurabilityOrApplyIcePickChill \
+                      creativeRealMeleeRetainsDurabilityWithoutLosingIceEffect \
+                      everyWinterArmorPieceContributesOnlyWhenEquipped \
+                      fullWinterSetsAndMixedSlotsMatchDeclaredWarmth \
+                      damagedAndReloadedWinterArmorKeepsWarmthUntilBreak \
+                      winterArmorRepairIngredientsAndPowderSnowRemainTierSpecific \
+                      incapacitatedRealMeleeAttackCannotDamageSpendOrFreeze \
+                      realMeleeAttackHasSingleWearAndOnlyIcePickChills \
+                      fullInventoryLastMedicineChangesOnlyUsedHand \
+                      secondHandCannotCompleteOrReplaceActiveConsumable \
+                      timedWarmConsumablesSaturateWithoutChangingHealthOnlyStartPolicy \
+                      timedMedicineCompletesOnceWithExactSurvivalCostAndEffects \
+                      medicineCooldownExpiresAtExistingExactBoundary \
+                      creativeMedicinePreservesStackButStillAppliesCooldown \
+                      timedEnergyDrinkKeepsExactBuffWarmthAndSingleCost \
+                      interruptedMedicineAndDrinkNeverSpendOrApplyBenefit \
+                      incapacitatedAtFinalUseTickCannotConsumeMedicineOrDrink \
+                      fullInventoryOffhandDrinkUsesOnlyItsOwnStack \
+                      creativeEnergyDrinkKeepsCountAndExistingBenefits \
+                      healthyFullWarmMedicineStartPreservesExistingPolicy \
+                      villageDrinksUseFoodCountdownWithoutEnergyEffectsOrNewContainers \
+                      canceledForgeUseStartCannotApplyDelayedConsumableBenefits \
+                      merchantShiftCombinesRoomAcrossSeveralCompatibleStacks \
+                      merchantShiftHonorsSmallItemStackLimitBeforeSpending \
+                      merchantShiftWholeUnstackableResultPreservesDamageAndTags \
+                      merchantShiftRejectsSpaceForOnlyPartOfResult \
+                      merchantShiftFitsExactWholeResultWithoutChangingPrice \
+                      merchantRepeatedShiftStopsBeforePartialNextResult \
+                      merchantCursorRejectsPartialSpaceWithoutSpending \
+                      merchantShiftDoesNotMergeResultIntoDifferentNbt \
+                      productionMerchantScreenKeepsVanillaTypeAndBindsExactOwner \
+                      validMerchantCustomerCannotBeStolenBySecondBuyer \
+                      frozenCustomerHandoffRefundsOldMenuBeforeOpeningSuccessor \
+                      retiredMerchantAiCannotCloseAnotherMerchantsCurrentMenu \
+                      merchantRoleChangeCannotCloseAnotherMerchantsCurrentMenu \
+                      lateOldMenuRemovalReturnsOwnPaymentWithoutClearingNewBuyer \
+                      refusedMerchantScreenDoesNotLeaveInvisibleBusyOwner \
+                      removedMerchantMenuCannotReviveOrRefundWrongCustomer \
+                      merchantRoleChangeRefundsOnlyItsBoundCurrentCustomer \
+                      exhaustedMerchantOfferCannotReplayAndKeepsUsesOnReload \
+                      frozenTradeSelectionCannotMoveNotesBeforeMerchantAiTick \
+                      merchantClickHandlerActuallyConsumesPaymentAndCreditsOneTrade \
+                      frozenCustomerCannotTakePreparedTradeBeforeMerchantAiTick \
+                      downedCustomerCannotTakePreparedTradeBeforeMerchantAiTick \
+                      distantCustomerCannotTakePreparedTradeBeforeMerchantAiTick \
+                      deadAndRemovedCustomersCannotTakePendingMerchantResult \
+                      removedMerchantCannotAuthorizePreparedResultPacket \
+                      previousMerchantOwnerAndWrongContainerIdCannotTakeResult \
+                      fullInventoryMerchantShiftTakeDoesNotSpendMoneyOrUses \
+                      canceledMerchantMenuReturnsBothPaymentsOnceAfterFreeze \
+                      allSixMoneyExchangesUseRealClickAndConserveNominalValue \
+                      twoInputMerchantOfferRequiresBothCostsAndPreservesNamedResult \
+                      frozenMansionSwitchPostedOnForgeBusHasNoSideEffects \
+                      frozenMansionSwitchCannotChangeLightsHeatOrStorage \
+                      downedMansionSwitchCannotBypassActionState \
+                      deadAndRemovedPlayersCannotUseMansionSwitch \
+                      mansionSwitchRejectsWrongDimensionAndInvalidInput \
+                      mansionSwitchKeepsSixBlockFootDistanceBoundary \
+                      mansionSwitchCallbackRespectsCanceledEventAndOccupiedHands \
+                      nonfiniteMansionPositionCannotToggleLightOrUnlockCargo \
+                      reserveEventGrantsOnceAcrossReloadWithoutRollingClickedLoot \
+                      fullReserveEventDoesNotConsumeClaimsAndCanRetry \
+                      incapacitatedReserveEventsCannotClaimUntilRecovery \
+                      canceledOrOccupiedHandReserveEventsLeaveTeamClaimsUntouched \
+                      deadSpectatorAndRemovedReservePlayerCannotClaim \
+                      reserveEventKeepsSixBlockDistanceAndEmptySlotPolicy \
+                      nonfiniteReservePositionCannotConsumeTeamClaims \
+                      cargoShiftTakeWithFullPlayerInventoryIsLossless \
+                      cargoPartialShiftTakePreservesExactNamedRemainder \
+                      cargoShiftTakeNeverMergesDifferentNbt \
+                      cargoShiftDepositWithFullBoxDoesNotConsumePlayerStack \
+                      cargoPartialShiftDepositAndReloadKeepExactCounts \
+                      cargoPickupSplitPlaceRetainsTagsAndTotal \
+                      cargoAutomationPartialInsertOwnsInputAndRemainder \
+                      cargoAutomationPartialSimulationAndExtractionAreIndependent \
+                      cargoShiftTransferPreservesUnstackableDamageAndEnchantments \
+                      leverScrollWirePreservesAllSignedDirectionValues \
+                      everyLeverDirectionChangesThrottleByAtMostOneStep \
+                      zeroAndRepeatedBrakeScrollPreserveSavedState \
+                      craftPacketRoundtripIncludesMenuSessionId \
+                      delayedCraftFromPreviousMenuCannotSpendInNewMenu \
+                      incorrectCraftMenuIdsCannotSpendOrCreditProgression \
+                      sameTypeWorkbenchReplacementPermanentlyRevokesLiveMenu \
+                      sameTypeTailorReplacementPermanentlyRevokesLiveMenu \
+                      workbenchPropertyUpdateDoesNotRevokeCurrentSession \
+                      closingWorkbenchPermanentlyRevokesRetainedMenuObject \
+                      removingOtherWorkbenchDoesNotCloseCurrentSession \
+                      currentSessionBatchCraftKeepsFourCraftLimitAndExactCost \
+                      trainStatusCommandPreservesSavedStateAndPublishedDriveTarget \
+                      trainStatusSeparatesCommandedAndVsReportedRailSpeed \
+                      trainStatusDoesNotMislabelSavedShipAsStaticWithoutVs \
+                      trainStatusUnavailableVelocityNeverBecomesFakeZero \
+                      trainStatusDistinguishesKeyFromRunningWithoutMutatingCooling \
+                      fullFireboxDoesNotConsumeFuelOrChangeDriverState \
+                      fireboxUseSupportsEveryRegisteredFuelWithoutAutoIgnition \
+                      fireboxBatchCutoffPreservesExistingHalfItemPolicy \
+                      fireboxSinglePartialAndCreativeBatchKeepExistingCosts \
+                      staleFireboxUseCannotRefuelReplacedBlock \
+                      foreignFireboxInsideTrainBoundsCannotConsumeFuel \
+                      weaponRayRejectsNonfiniteAndDegenerateInput \
+                      invalidAimCannotSpendAmmoDurabilityOrCooldown \
+                      offhandItemUseBlocksGunWithoutSpendingResources \
+                      declinedGunHitRestoresOnlySubmittedImmunityChange \
+                      declinedGunHitPreservesProtectionHookReplacementTimer \
+                      acceptedGunHitRetainsExistingCadencePolicy \
+                      serverGunCooldownPreventsDuplicateRequestCost \
+                      replacedMainHandMedicineCannotFinishDetachedStack \
+                      replacedOffhandDrinkCannotFinishDetachedStack \
+                      rescuerDeathSpectatorAndOfflineLookupStopHoldWithoutPausingDeadline \
+                      futureRescueHeartbeatCannotRetainOrTransferProgress \
+                      rescueHeartbeatSpamCannotAdvanceServerProgress \
+                      rescueCompletesOnlyAfterFullServerHoldAndDoesNotRepeat \
+                      validRescuerCannotBeStolenAndTargetSwitchRetiresOldProgress \
+                      rescueReleasePacketCannotCancelAnotherHelpersSession \
+                      rescueRangeAndStaleHeartbeatAreRecheckedByActualColdTick \
+                      rescuerLogoutClearsOnlyOwnedSessionsImmediately \
+                      rescuerTravelAndRespawnCannotCarryPreviousHold \
+                      freezeAndKnockdownImmediatelyRetireOutgoingRescue \
+                      invalidRescueInputsCannotAcquireSession \
+                      deniedFreezingDamageDoesNotForceSecondDeath \
+                      acknowledgedFreezingHitSurvivorDoesNotForceSecondDeath \
+                      frozenVerticalJumpIsCanceledButFallingIsPreserved \
+                      frozenVanillaActionsBlockAndRecoverAfterExpiry \
+                      downedVanillaActionsStillBlockAndRecoverAfterReset \
+                      newlyAppliedFreezeInterruptsAlreadyStartedItemUse \
+                      newlyAppliedKnockdownInterruptsAlreadyStartedItemUse \
+                      freezeRefreshKeepsTrackerAndEffectBoundedAndAligned \
+                      freezeExpiryReleasesOwnEffectAndHorizontalHold \
+                      reconnectDropsOrphanedInfiniteFreezeWithoutClearingOtherEffects \
+                      freezeRefreshReplacesOrphanedInfiniteMirror \
+                      freezeLogoutClearsTrackerAndEffectIdempotently \
+                      nondeathCloneTransfersFreezeWithMatchingEffect \
+                      deathCloneCannotInheritTrackedOrOrphanedFreeze \
+                      freezeCleanupPreservesUnownedPowderSnowTicks \
+                      downedDimensionTravelReanchorsWithoutReviveOrTimerReset \
+                      downedLoginReanchorsAndDropsPreviousRescuerHeartbeat \
+                      endReturnPreservesKnockdownAtNewRespawnAnchor \
+                      deathRespawnClearsKnockdownAndStaleRescue \
+                      yetiGripNeverOverwritesUnrelatedSlowness \
+                      realMediaReplacementCannotReplayOldRuntimeEntry \
+                      negativeChunkUnloadRetiresMediaWithoutLoadingSourceOrNeighbor \
+                      chunkUnloadRetiresOnlyMatchingMediaAndNeverMutatesBlocks \
+                      repairedAlignmentRemainsParkedThroughActualFirstLoadedTick \
+                      validMovingSaveResumesAcknowledgedFallbackAfterReload \
+                      validTrainSaveRoundtripPreservesDriverStateWithoutDirtyRepair \
+                      repairedTrainAlignmentParksAndPersistsWithoutLosingIdentity \
+                      clampedTrainResourcesBecomeDirtyAndStableOnSecondLoad \
+                      negativeSavedHeatDeadlineRepairsWithoutGrantingNewWarmth \
+                      engineOffSaveKeepsCoolingDeadlineFuelAndDriverSettings \
+                      runtimeShutdownRevokesDriveWithoutChangingSavedTrain \
+                      serverShutdownDropsMediaAcrossDimensionsWithoutTouchingBlocks \
+                      coolingSnapshotUsesNamedHeatSourceNotCurrentLocationFallback \
+                      noncoolingSnapshotDoesNotResolveTrainOrMutateCoolingDeadline \
+                      wagonInteriorRejectsEveryNonfiniteAxis \
+                      missingBridgeOrShipCannotGrantRawCoordinateTrainWarmth \
+                      invalidInverseTransformCannotGrantWarmthAndFiniteRecoveryWorks \
+                      runningTrainWarmthResolvesMutableMembershipOnlyOnce \
+                      staticTrainHeatAndCoolingRemainIndependentOfOptionalVs \
+                      missingRuntimeStopsActualColdRecoveryUntilResolvedAgain \
+                      corruptFutureCoolingDeadlineIsRepairedOnceAndExpires \
+                      coolingClockRollbackAndExtremeTimesRemainBounded \
+                      trainRemovalDiscardsOnlyBoundTrainCatNotUnrelatedUuid \
+                      trainSyncRespectsForgeDismountVetoWithoutDiscardingSeat \
+                      trainTeleportCommandRefusesMissingFailedAndNonfiniteTransform \
+                      trainSyncFailurePreservesShipSeatBeforeAnyDismount \
+                      staticTrainTeleportStillWorksWithoutVsBridge \
+                      knownMissingCatUuidIsNotReplacedAcrossNbt \
+                      catSpawnAcknowledgesJoinAndIsIdempotent \
+                      catSpawnRequiresFiniteResolvedShipTransform \
+                      boundCatTetherKeepsLastPositionUntilTransformRecovers \
+                      catSpawnDoesNotLoadDestinationOrCreateWithoutTrain \
+                      tetherDoesNotCaptureUnboundCatOrForgetWrongEntityUuid \
+                      missingBridgeCannotMountSavedShipChairAsStatic \
+                      cancelledSeatJoinOrMountLeavesNoEmptyEntityOrRotation \
+                      frozenOrSpectatingPlayerCannotMountSeat \
+                      failedShipTransformCannotCreateSeatOrMountPlayer \
+                      legacySeatTickPreservesLastPositionUntilTransformRecovers \
+                      seatAdmissionRejectsRemoteDeadAndStaleBlock \
+                      seatAdmissionPreservesExistingMountAndUsesLiveFacing \
+                      corruptSeatOffsetsCannotMountAndReloadRepairsThem \
+                      shipSeatDismountDoesNotReturnRawAnchorOnTransformFailure \
+                      seatDismountSearchDoesNotLoadAdjacentChunk \
+                      actualTickResumesOnlyAfterBridgeAndShipBothRecover \
+                      lastCoalTickPowersOffLoadedDevicesAndRestartRestoresThem \
+                      missingBridgeEmptyEngineStillPowersOffLoadedDevices \
+                      unavailableBridgeCleanupRevokesOwnedPhysicsCommand \
+                      unavailableBridgeUnloadDetachesListenerAndRequiresFreshCommand \
+                      fuelWarningsFollowCrossingsNotPreviousTrainRuntime \
+                      missingBridgePausesSavedShipFuelAndRouteAcrossNbt \
+                      emptyFuelStillShutsDownBeforeMissingBridgePause \
+                      lastCoalServerTickShutsDownAndRefuelDoesNotRestart \
+                      sculptedTerrainMaintainsHeightmaps baseColumnIsIsolatedAndHeightBounded \
                       terrainReliefReachesPoiAprons microPoiPreservesNearbyDrifts \
                       stationOneNaturalGroundMatchesRailBed stationOnePreservesNearbyDrifts stationOneBenchSeatsPlayers \
                       stationOneKitchenStorageOpensAndMigrates stationOneWallRetrofitPreservesEdits villagePreservesSnowBetweenBuildings \
-                      permanentBlizzardRestoresAfterClear \
+                      villageForestFeaturePreservesOccupiedBlocks builtVillageIsNotReplaced \
+                      stationThreeCityIsWalkableAndOneSided stationThreeRoadModelsRotateAndKeepLegacy \
+                      stationThreeRoadRetrofitPreservesEdits stationThreeLampRetrofitPreservesEdits \
+                      seatRemovalOwnershipUsesShipIdentityAndPersistedStaticAnchor \
+                      staticRemovalDismountsOnlyOwnedSeatAndPreservesOutsideSitter \
+                      staticRemovalPreservesExistingRailStateAndDoesNotRebuildSurroundings \
+                      vsDeleteFailureRetainsTrainAndCatWhileParkingControls \
+                      missingVsLookupRefusesBeforeSavedStateOrCatChanges \
+                      vsDeleteDeclineCannotPermitTrainRespawn \
+                      deleteExceptionAfterExternalMutationDoesNotForgetOrRetry \
+                      assemblerDeleteReportsDeclineFailureAndAcknowledgement \
+                      invalidNewPlacementCannotRemoveExistingTrainOrResetRoute \
+                      unloadedStaticRemovalRefusesWithoutLoadingOrClearingSavedTrain \
+                      missingVsBridgeCannotTreatShipyardBoundsAsStaticWorld \
+                      impossibleSavedSpeedParksControlsWithoutResettingTrainOrRoute \
+                      legalSpeedRoundtripAndMotionRemainWithinProductionLimits \
+                      corruptStaticRemovalRefusesBeforeBlockOrSaveMutation \
+                      staticRemovalPreflightRejectsInvertedRemoteAndOutOfWorldBounds \
+                      validSmallStaticTrainRemovalStillCompletes \
+                      engineShutdownRetiresUnloadedMediaWithoutLoadingOrStoppingOutside \
+                      engineOffReloadSyncRepairsStalePlaybackAndIsIdempotent \
+                      fuelEmptyPowerSyncRetiresPlaybackBeforeEngineFlagNormalization \
+                      poweredSyncPreservesOwnedPlaybackAndNoTrainCannotClaimOutside \
+                      engineShutdownRejectsDelayedRadioAndTvRestart \
+                      delayedCraftAfterShipMovementDoesNotConsumeOrAward \
+                      delayedCraftAfterFreezeAndMenuClosureLeavesInventoryUntouched \
+                      trainMediaCleanupPreservesOutsideSourcesAndClearsUnloadedOwnedEntries \
+                      movingStorageMenuRevokesOldReachWithoutLosingCargo \
+                      storageHandlerSetterOwnsCopyOfIncomingStack \
+                      replacedStorageRevokesOldMenuAndRetainedHandler \
+                      storageMenuRechecksFreezeSpectatorAndDeathWithoutCargoLoss \
+                      manualStorageAndWorkbenchRemainAccessibleWithEngineOff \
+                      transformedWorkbenchMenuRevalidatesMovementOwnerAndBlock \
+                      unloadedInteractionSourceNeverInvokesTransformOrLoadsChunk \
+                      transformedInteractionUsesRequestedHeightAtExactReachBoundary \
+                      transformedInteractionRevokesOldWorldPositionAfterShipMoves \
+                      transformedInteractionRejectsBrokenNonfiniteAndInvalidInputs \
+                      shipyardSeatReachStillWorksWithoutTransformLookup \
+                      actualControlPacketFollowsLiveShipTransformAndSavedAnchor \
+                      frozenPlayerCannotUseAnyCabControlOrConsumeFuel \
+                      fireboxUseRechecksReachBeforeConsumingStack \
+                      onlySavedCabLeversCanChangeTrainControls \
+                      directControlCallsRevalidatePlayerReachAndCurrentBlock \
+                      controlScrollNormalizesDeltaAndPreservesLiveFacing \
+                      ignitionRequiresLiveNearbyPlayerAndExactCurrentKey \
+                      movedSavedAnchorRevokesOldLeverAndNbtKeepsNewAuthority \
+                      actualFallbackTickStopsAtSweptGateAndResumesAfterUnlock \
+                      actualFallbackTickStopsBeforeForwardAndReverseRailEnds \
+                      actualFallbackTickCanRetreatFromClosedGate \
+                      actualGateStopStillHoldsWhenStopTeleportThrows \
+                      actualTickReconcilesObservedPositionAfterTeleportSideEffectException \
+                      reflectiveTeleportSupportsTypedFiveAndSixArgumentFactories \
+                      reflectiveTeleportReportsMissingApiDeclineAndInvocationFailure \
+                      reflectiveTeleportRejectsNonfiniteArgumentsBeforeFactory \
+                      fallbackProgressRequiresSuccessfulTeleportAndSurvivesNbt \
+                      fallbackCannotAdvanceWhenShipCannotLeaveStaticState \
+                      nativeFallbackHandoffUsesActualCallbackWithoutDoubleProgress \
+                      nativeDriftCorrectionRequiresSuccessfulTeleport \
+                      teleportExceptionAfterExternalMutationIsNotRetriedOrAcknowledged \
+                      expiredNativeStartupStillParksFailedFallbackInLiveTick \
+                      nativeStartWindowIsBoundedAndStopRearmsIt \
+                      nativeRestartSurvivesFailedTeleportUntilAsyncCallback \
+                      actualTickParksFailedFallbackAndClearsPublishedTarget \
+                      physicsBindingRecoversWhenShipRuntimeClassChanges \
+                      physicsBindingTracksLevelRuntimeClassWithoutReusingForeignMethod \
+                      physicsRuntimeResetDropsCommandHealthAndCachedApiClasses \
+                      nativeCommandLeaseExpiresDespiteRecentPhysicsSuccess \
+                      realCallbackRejectsExpiredLeaseAndStopDuringForce \
+                      actualListenerProxyRejectsReplacedRegistryAndUnloadedCallbacks \
+                      actualListenerCannotRedirectCallbackIntoForeignDimension \
+                      stoppedShipHoldIsImmediateAndTracksLoadedObjectIdentity \
+                      unattendedTickReholdsReloadedShipWithoutWaitingFortyTicks \
+                      removedTrainTickClearsOldPhysicsCommandBeforeEarlyReturn \
+                      realBridgeSupportsAlternateMassAndTwoArgumentForceApi \
+                      nativeDriveHealthIsScopedFreshAndRequiresAppliedForce \
+                      nativeDriveRejectsStaleCallbacksInvalidTargetsAndStopResume \
+                      nativeTargetsAreAtomicAcrossPublishingThreads \
+                      realBridgeCallbackMarksOnlySuccessfulForceApplication \
+                      realBridgeRejectsMissingHandlesAndNonfinitePhysics \
+                      realBridgeCannotAcknowledgeReplacedInFlightTarget \
+                      actualServerTickDoesNotBurnOrTravelWithMissingOrInvalidShip \
+                      productionMotionAcceleratesCoastsBrakesAndReverses \
+                      productionFuelScheduleAndMotionCoverAllTickPhases \
+                      productionEngineStopCoolingReloadAndRefuelKeepSafeControls \
+                      unattendedServerTickParksWithoutBurnOrRouteStreaming \
+                      sweptTravelLimitsStopBeforeForwardAndReverseEnds \
+                      actualGateLookupHonorsSweptApproachStageAndReload \
+                      sweptAvalancheLookupRetainsVictoryAndOutsideWindowGuards \
+                      cancelledLateGuardianDeathKeepsWallAndBossBar \
+                      cancelledZeroHealthIsNotAcceptedGuardianDeath \
+                      acceptedLethalHitClearsLegacyWallAndPersistsVictory \
+                      ordinaryYetiDeathAndLivingGuardianCannotUnlockFinale \
+                      alreadyWonRouteDoesNotCelebrateSecondGuardianDeath \
+                      realLevelArrivalRequiresEveryCampaignPrerequisite \
+                      teamArrivalReloadKeepsCompletedSnapshotWithoutSecondReward \
+                      finaleWithoutPlayersDoesNotLoadDistantDepot \
+                      generatedDepotWalkHeatAcceptedDeathAndArrival \
+                      freshAvalanchePreservesRailsAndClearsTrainCollisionEnvelope \
+                      avalancheKeepsNonstandardRailState \
+                      legacyBuriedRailsRestoreAfterSavedVictory \
+                      avalancheCleanupPreservesCargoEditsAndUnsupportedBeds \
+                      avalancheCleanupDefersAtUnloadedRailNeighborThenRecovers \
+                      yetiDriftBlocksLineUntilBossDies yetiFreezeAndEnergyDrinkWarmth \
+                      yetiBossBehaviourIsTelegraphed \
+                      fittingCurtainLegacyIsSafe builtCityIsNotReplaced permanentBlizzardRestoresAfterClear \
                       trainTelemetryPacketRoundTrips powerLineDoesNotOverwriteStoredItems \
                       depotApproachPreservesWiresAndTrainClearance bridgeSurvivesTrackStreaming \
                       retrofitOnlyTouchesLoadedChunks legacyRouteStateRoundTrips \
@@ -101,16 +789,103 @@ jobs:
                       workshopRearIciclesHaveRoofSupport panelExitsPostersAndLootStayIntact \
                       campfireBurnoutPersistsAndCannotRelight poiConstructionPreservesBothRails \
                       oldRailGapsRepairWithoutOverwritingOrLoading redBeaconsMarkOnlyDarkHouseRoofs \
-                      roofBeaconRetrofitIsLoadedSafeAndOnceOnly; do
+                      roofBeaconRetrofitIsLoadedSafeAndOnceOnly playerHouseTemplateCopiesEveryExportedBlock houseLoginPreparationIsAutomaticAndIdempotent snowCoverIncludesGlassAndUpperFloors winterBiomeUsesDaylightSkyPalette houseSnowApronFeathersAndPreservesOccupancy mansionRelightAndWindingApproach carCollisionMatchesNormalProportions \
+                      journeySnapshotCodecAndLegacyDefaults journeyClientUpdatesGoalsAndClearsOnWorldChange \
+                      journeyReserveSnapshotsFollowSharedClaimsAndReset mansionLightHintStaysInsideSavedPlot \
+                      starterCrowbarUpgradesClaimedReserveWithoutDuplication stationClothingReservesAreSufficientAndOncePerTeam \
+                      yetiAcceptsGunCadenceWithoutWeakeningMeleeOrIce campaignCompletesOnlyOnLivingArrivalAndSurvivesReload \
+                      progressionSetsAndReloadKeepRouteReachable \
+                      workbenchCraftingNeverConsumesOnCapacityFailure workbenchRecipesPreserveCountsAndTaggedItems \
+                      workbenchCreativeAndProgressLifecycleStayReadOnlyOnFailure \
+                      reviveOwnershipCannotInheritAnotherHelpersProgress \
+                      mediaReplayRejectsUnlitRemovedAndUnloadedDevices \
+                      traderEligibilityRejectsDistantAndDeadCustomers \
+                      mediaGenerationRejectsRetunedClosedAndQueuedCompletions \
+                      lateMediaResourcesCloseInsteadOfStartingStoppedPlayback \
+                      coldSnapshotsClampAndForgetEntityLifetimes \
+                      blockedGunActionsPreserveAmmoDurabilityAndCooldown \
+                      incapacitationConsistentlyBlocksCraftingAndTrade \
+                      storageReloadReplacesLootSourceWithoutLosingNamedItems \
+                      lockedStorageRejectsAutomationAndStaleMenus \
+                      storageSyncDoesNotExposeCargoOrUnopenedLoot \
+                      trainSavePreservesControlsFuelAndRejectsNonfiniteTelemetry \
+                      trainClearAndCoolingCannotLeakAcrossRebuilds \
+                      trainHudRejectsNaNAndClearsFuelOnDisconnect \
+                      routeMilestoneIndicesCannotAliasStationsOrGates \
+                      routeMasksNormalizeWithoutResettingClaimsOrFinale \
+                      coldClonePreservesTemporaryWarmthExceptOnDeath \
+                      coldReloadClearsStaleStateAndRejectsInvalidAnchors \
+                      warmthDurationAndSaturatingRecoveryAreExact \
+                      warmthPlanDistinguishesColdFullDownAndInactive \
+                      warmthPlanBoundsAndResidualHeatWarnings \
+                      permanentFireReallyRefillsAndLeavingConsumesWarmth \
+                      timedFireRecoverySurvivesReloadAndEndsAtBurnout \
+                      naturalWarmthSamplingNoticesBurnoutWithinTenTicks \
+                      zeroWarmthReallyKnocksDownAndHeatAloneDoesNotRevive \
+                      armorUpgradeDoesNotInstantlyRefillInWarmth \
+                      delayedMedicineRejectsInterruptedAndIncapacitatedCompletion \
+                      energyDrinkRequiresActiveUseAndCannotDoubleComplete \
+                      physicsBindingsFollowLiveRegistryAcrossWorlds \
+                      physicsBindingsRetryFailureAndLeaveForeignEntriesAlone \
+                      equippedProgressionOnlyCreditsLivingCollectors \
+                      traderReloadPreservesOffersUsesAndRestockClock \
+                      traderReloadAndRoleMigrationClearTransientCustomers \
+                      fireboxEligibilityUsesAuthoredShipSpaceBounds \
+                      fuelBatchPreservesExistingPartialPolicyAndCreativeCosts \
+                      rejectedFuelLoadingDoesNotConsumeOrMutateSavedData \
+                      mediaCacheEvictsByBytesAndRecentlyUsedOrder \
+                      mediaCacheBoundsEntryCountAndOverflowWeights \
+                      realPngDecodeScalesAndRejectsOversizedHeader \
+                      realGifDecodeKeepsFramesLoopAndPayload \
+                      interruptedMediaDecodeDoesNotPublishPartialSuccess \
+                      mediaNamesAndChannelListsStayShareableAndImmutable \
+                      workbenchMenuTracksAnchorRangeAndRemoval \
+                      tailorMenuRejectsReplacementForeignOwnerAndIncapacitation \
+                      workbenchMenuCannotBeUnboundOrCrossWorld \
+                      rejectedCraftPacketLeavesInventoryAndProgressUntouched \
+                      shipInteractionReachRejectsNonfiniteAndPreservesBoundary \
+                      rescueHeartbeatRejectsFutureStaleAndOverflowTime \
+                      rescueReachRejectsNonfiniteWithoutChangingDistance \
+                      cargoMenuRequiresLiveNearbyCapablePlayer \
+                      rejectedCargoOpenDoesNotRollDeferredLoot \
+                      cargoCapabilitySimulationPreservesInputAndNamedStacks \
+                      cachedCargoCapabilityHonorsLockAndRemoval \
+                      cargoCapabilityInvalidatesAndRevivesWithoutLosingCargo \
+                      cargoReplacementRejectsOldMenuAndResolvedHandler \
+                      cargoRoundtripKeepsEverySlotAndNeverRefills \
+                      brokenCargoDropsExactNamedContentsOnlyOnce \
+                      mansionPowerLockRevokesCachedCargoWithoutErasingItems \
+                      preparationUsesActualRecipeTotalsForEveryTier \
+                      preparationCountsSharedCreditAndCarriedArmorWithoutMutation \
+                      preparationSnapshotsAreImmutableAndAlreadyCreditedDoesNotCost \
+                      generatedStationCachesCraftAllSuitsOpenGatesAndPersistFinale \
+                      discardedGuardianReleasesOnlyItsIdentityWithoutGrantingVictory \
+                      unloadedGuardianKeepsPersistedIdentityAndCannotDuplicate \
+                      peacefulGuardianDespawnDoesNotPermanentlyLockReturnToCombat \
+                      foreignGuardianRemovalCannotEraseActiveEncounterRecord \
+                      reloadedStageRepairsClosedPhysicalGateWithoutRecrafting \
+                      gateOpeningPreservesCargoRailsAndPlayerGantryEdits \
+                      distantGateUnlockDefersWithoutLoadingChunksThenFinishesOnApproach \
+                      gateCloseOpenCycleMovesOnlyAuthoredArmsAndSignals \
+                      gateReconcileIsIdempotentAndNeverBuildsUnbuiltSites \
+                      gatePreflightIncludesUnloadedNeighborNotificationChunk \
+                      stationOneStairsReachUpperCacheAndEveryWarmRestSpot \
+                      walkProbeRejectsSealedCorridorAndKeepsSnapshotImmutable \
+                      walkProbeUsesActualSnowLayerCollisionHeight \
+                      cacheSightlineRejectsOpaquePartition \
+                      villageCacheHasDoorRouteSightlineAndReturn \
+                      cityBothUpperCachesHaveStairRoutesSightlinesAndReturns \
+                      walkProbeRequiresHeadroomForOneBlockJump; do
             if ! grep -Fq "SNOWYRAILS_GAME_TEST_PASS $test" "$LOG"; then
               echo "::error::Missing successful GameTest: $test"
               exit 1
             fi
           done
+          python3 tools/verify-gametest-log.py "$LOG"
           grep -F 'SNOWYRAILS_TEST_FIXTURE ' "$LOG" | while IFS= read -r line; do
             echo "::notice title=GameTest fixture::${line}"
           done || true
-          echo '::notice title=Snowy Rails GameTests::All 28 required terrain, structures, kitchen storage, seating, campfire, rail, roof-beacon, wall retrofit, audio and saved-route tests ran and passed.'
+          echo '::notice title=Snowy Rails GameTests::Required terrain, station 1/2/3, storage, seating, campfire, rail, roof-beacon, audio and saved-route tests ran and passed.'
 
       - name: Verify built JAR
         id: verify
@@ -120,7 +895,7 @@ jobs:
           MOD_VERSION="$(grep -E '^mod_version=' gradle.properties | cut -d'=' -f2- | tr -d '\r')"
           MC_VERSION="$(grep -E '^minecraft_version=' gradle.properties | cut -d'=' -f2- | tr -d '\r')"
           FORGE_VERSION="$(grep -E '^forge_version=' gradle.properties | cut -d'=' -f2- | tr -d '\r')"
-          JAR_PATH="$(find build/libs -maxdepth 1 -type f -name '*.jar' ! -name '*-sources.jar' ! -name '*-javadoc.jar' ! -name '*-dev.jar' | sort | head -n 1)"
+          JAR_PATH="build/libs/snowyrails-${MC_VERSION}-${MOD_VERSION}.jar"
 
           if [[ -z "${JAR_PATH}" || ! -s "${JAR_PATH}" ]]; then
             echo "ERROR: Built mod JAR not found in build/libs"
@@ -134,6 +909,9 @@ jobs:
           unzip -tq "${JAR_PATH}"
           JAR_SHA256="$(sha256sum "${JAR_PATH}" | cut -d' ' -f1)"
           echo "::notice title=Built JAR SHA-256::${JAR_SHA256}"
+          python3 tools/verify-release.py --jar "${JAR_PATH}" --version "${MOD_VERSION}" \
+            --minecraft "${MC_VERSION}" --forge "${FORGE_VERSION}" --commit "${GITHUB_SHA}" \
+            --run-url "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
 
           if unzip -p "${JAR_PATH}" META-INF/mods.toml | grep -q '\${'; then
             echo "ERROR: Unexpanded placeholder found in META-INF/mods.toml"
@@ -146,6 +924,19 @@ jobs:
             unzip -p "${JAR_PATH}" pack.mcmeta
             exit 1
           fi
+
+          # --- Release gate: версия должна быть поднята относительно main ---
+          # Иначе "релиз" это просто свежая сборка посреди работы, и игроки
+          # скачают недоделанную деревню/текстуры.
+          MAIN_PROPERTIES="$(git show origin/main:gradle.properties 2>/dev/null || true)"
+          # grep выходит с кодом 1, если поля нет; при set -e это убило бы шаг.
+          MAIN_VERSION="$(printf '%s' "${MAIN_PROPERTIES}" | grep -E '^mod_version=' | cut -d'=' -f2- | tr -d '\r' || true)"
+          RELEASE_READY=true
+          if [[ -n "${MAIN_VERSION}" && "${MOD_VERSION}" == "${MAIN_VERSION}" ]]; then
+            RELEASE_READY=false
+            echo "::warning title=Not a release build::mod_version=${MOD_VERSION} не поднят относительно main (${MAIN_VERSION}). Релиз не публикуется — это обычная сборка."
+          fi
+          echo "release_ready=${RELEASE_READY}" >> "${GITHUB_OUTPUT}"
 
           SHORT_SHA="${GITHUB_SHA::7}"
           TAG="v${MOD_VERSION}-build.${GITHUB_RUN_NUMBER}-${SHORT_SHA}"
@@ -165,10 +956,21 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ${{ steps.verify.outputs.jar_name }}
-          path: ${{ steps.verify.outputs.jar_path }}
+          path: |
+            ${{ steps.verify.outputs.jar_path }}
+            ${{ steps.verify.outputs.jar_path }}.sha256
+            ${{ steps.verify.outputs.jar_path }}.build.json
           if-no-files-found: error
 
+      - name: Explain skipped release
+        if: env.PUBLISH != 'true' || steps.verify.outputs.release_ready != 'true'
+        run: |
+          echo "::notice title=Release skipped::Сборка и тесты прошли, JAR доступен как artifact. Релиз не публикуется:"
+          echo "::notice::  1) релиз делает человек — пушем в main или Actions → Run workflow с publish=true;"
+          echo "::notice::  2) и только если mod_version в gradle.properties поднят относительно main."
+
       - name: Publish GitHub Release
+        if: env.PUBLISH == 'true' && steps.verify.outputs.release_ready == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ steps.verify.outputs.tag }}
@@ -186,17 +988,19 @@ jobs:
           {
             printf 'Автоматическая сборка **Snowy Rails** (`%s`).\n\n' "${JAR_NAME}"
             printf -- '- **Minecraft:** %s\n' "${MC_VERSION}"
-            printf -- '- **Forge:** %s (рекомендуется 47.3.0–47.4.0 для совместимости с Valkyrien Skies 2)\n' "${FORGE_VERSION}"
+            printf -- '- **Forge сборки:** %s; VS2 и зависимости выбирайте по требованиям его дистрибутива.\n' "${FORGE_VERSION}"
             printf -- '- **Ветка:** `%s`\n' "${GITHUB_REF_NAME}"
             printf -- '- **Коммит:** `%s` — %s\n\n' "${SHORT_SHA}" "${COMMIT_MSG}"
+            printf -- '- **SHA-256:** `%s`\n' "$(cut -d' ' -f1 "${JAR_PATH}.sha256")"
+            printf 'Рядом приложены `.sha256` и `.build.json`: контрольная сумма и сведения о сборке, не подтверждение полного клиентского прохождения.\n\n'
             printf '### Установка\n'
             printf 'Скачайте `%s` и поместите файл в папку `mods/` вашего клиента/сервера Minecraft Forge %s.\n' "${JAR_NAME}" "${MC_VERSION}"
           } > "${NOTES_FILE}"
 
           if gh release view "${TAG}" >/dev/null 2>&1; then
-            gh release upload "${TAG}" "${JAR_PATH}" --clobber
+            gh release upload "${TAG}" "${JAR_PATH}" "${JAR_PATH}.sha256" "${JAR_PATH}.build.json" --clobber
           else
-            gh release create "${TAG}" "${JAR_PATH}" \
+            gh release create "${TAG}" "${JAR_PATH}" "${JAR_PATH}.sha256" "${JAR_PATH}.build.json" \
               --target "${GITHUB_SHA}" \
               --title "Snowy Rails v${MOD_VERSION} (build #${GITHUB_RUN_NUMBER})" \
               --notes-file "${NOTES_FILE}"

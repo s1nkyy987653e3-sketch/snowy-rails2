@@ -12,13 +12,17 @@ import com.snowyrails.block.TrainStorageBlock;
 import com.snowyrails.blockentity.TimedCampfireBlockEntity;
 import com.snowyrails.blockentity.TrainStorageBlockEntity;
 import com.snowyrails.client.audio.ClientRadioManager;
+import com.snowyrails.client.audio.ClientTvManager;
 import com.snowyrails.client.render.BanditRenderer;
 import com.snowyrails.client.render.SurvivorRenderer;
 import com.snowyrails.registry.ModBlocks;
 import com.snowyrails.client.hud.HudTheme;
 import com.snowyrails.client.model.TrainCatModel;
+import com.snowyrails.client.model.YetiModel;
+import com.snowyrails.client.render.YetiRenderer;
 import com.snowyrails.client.render.TrainCatRenderer;
 import com.snowyrails.client.render.TrainGaugeRenderer;
+import com.snowyrails.client.render.TrainTvRenderer;
 import com.snowyrails.client.screen.TrainWorkbenchScreen;
 import com.snowyrails.registry.ModBlockEntities;
 import com.snowyrails.registry.ModEntities;
@@ -28,6 +32,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.renderer.entity.NoopRenderer;
+import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.BlockHitResult;
@@ -46,25 +51,36 @@ public final class ClientModRenderers {
     }
 
     @SubscribeEvent
+    public static void onSnowParticles(net.minecraftforge.client.event.RegisterParticleProvidersEvent event) {
+        event.registerSpriteSet(net.minecraft.core.particles.ParticleTypes.SNOWFLAKE,sprites ->
+                (type,level,x,y,z,dx,dy,dz)->new RoofAwareSnowParticle(level,x,y,z,dx,dy,dz,sprites));
+    }
+
+    @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
             MenuScreens.register(ModMenus.TRAIN_WORKBENCH.get(), TrainWorkbenchScreen::new);
             ClientRadioManager.ensureFolderExists();
+            ClientTvManager.ensureFolderExists();
         });
     }
 
     @SubscribeEvent
     public static void onRegisterLayerDefinitions(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(TrainCatModel.LAYER_LOCATION, TrainCatModel::createBodyLayer);
+        event.registerLayerDefinition(YetiModel.LAYER_LOCATION, YetiModel::createBodyLayer);
     }
 
     @SubscribeEvent
     public static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(ModBlockEntities.TRAIN_GAUGE.get(), TrainGaugeRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.TRAIN_TV.get(), TrainTvRenderer::new);
         event.registerEntityRenderer(ModEntities.TRAIN_CAT.get(), TrainCatRenderer::new);
         event.registerEntityRenderer(ModEntities.TRAIN_SEAT.get(), NoopRenderer::new);
         event.registerEntityRenderer(ModEntities.BANDIT.get(), BanditRenderer::new);
         event.registerEntityRenderer(ModEntities.SURVIVOR.get(), SurvivorRenderer::new);
+        event.registerEntityRenderer(ModEntities.YETI.get(), YetiRenderer::new);
+        event.registerEntityRenderer(ModEntities.YETI_SNOWBALL.get(), com.snowyrails.client.render.YetiSnowballRenderer::new);
     }
 
     @SubscribeEvent
@@ -90,7 +106,14 @@ public final class ClientModRenderers {
         Component text = null;
         int accentColor = 0xFFE8C068;
 
-        if (block instanceof ThrottleLeverBlock) {
+        var pos = blockHit.getBlockPos();
+        if (mc.level.dimension() == net.minecraft.world.level.Level.OVERWORLD
+                && ClientJourneyState.mansionAt(pos.getX(), pos.getY(), pos.getZ())
+                && com.snowyrails.world.MansionLighting.controlled(mc.level.getBlockState(pos))) {
+            text = Component.translatable("hud.snowyrails.hint.mansion_light",
+                    Component.keybind("key.sneak"), Component.keybind("key.use"));
+            accentColor = 0xFFF6E2A2;
+        } else if (block instanceof ThrottleLeverBlock) {
             Component label = ThrottleLeverBlock.throttleLabel(ClientTrainState.getThrottleLevel());
             text = Component.translatable("hud.snowyrails.hint.throttle_scroll", label);
             accentColor = 0xFFF2C974;
@@ -116,6 +139,19 @@ public final class ClientModRenderers {
                 accentColor = 0xFFF6D47A;
             } else {
                 text = Component.translatable("hud.snowyrails.hint.radio");
+                accentColor = 0xFFF2C974;
+            }
+        } else if (block instanceof com.snowyrails.block.TrainTvBlock) {
+            if (ClientTvManager.isPlayingAt(blockHit.getBlockPos())) {
+                Component channel = ClientTvManager.getChannelLabelAt(blockHit.getBlockPos());
+                text = Component.translatable(
+                        "hud.snowyrails.hint.tv_playing",
+                        channel != null ? channel : Component.translatable("hud.snowyrails.hint.tv_snow"),
+                        ClientTvManager.getVolumePercent()
+                );
+                accentColor = 0xFFB8E8D0;
+            } else {
+                text = Component.translatable("hud.snowyrails.hint.tv");
                 accentColor = 0xFFF2C974;
             }
         } else if (block == ModBlocks.SIGN_STOP_KRAN.get()) {
@@ -149,6 +185,16 @@ public final class ClientModRenderers {
                 && storage.isSurvivorLocked()) {
             text = Component.translatable("hud.snowyrails.hint.storage_locked");
             accentColor = 0xFFE6A85C;
+        } else if (mc.level.dimension() == net.minecraft.world.level.Level.OVERWORLD
+                && block instanceof TrainStorageBlock
+                && mc.level.getBlockEntity(pos) instanceof TrainStorageBlockEntity) {
+            int station = ClientJourneyState.stationAt(pos.getX(), pos.getY(), pos.getZ());
+            if (station != 0 && ClientProgressionState.getStage().isStationUnlocked(station)) {
+                int slots = ClientJourneyState.reserveSlots(station);
+                text = slots == 0 ? Component.translatable("hud.snowyrails.hint.reserve_claimed", station)
+                        : Component.translatable("hud.snowyrails.hint.reserve", station,
+                                Component.keybind("key.sneak"), Component.keybind("key.use"), slots);
+            }
         }
 
         if (text == null) {
@@ -156,13 +202,17 @@ public final class ClientModRenderers {
         }
 
         Font font = mc.font;
-        int tw = font.width(text);
+        // Wrap long localized or rebound-key hints instead of shrinking text off-screen.
+        var lines = font.split(text, Math.max(40, Math.min(360, width - 28)));
+        int tw = 0;
+        for (var line : lines) tw = Math.max(tw, font.width(line));
         int pw = tw + 12;
-        int ph = 15;
+        int ph = lines.size() * 10 + 8;
         int px = (width - pw) / 2;
-        int py = height / 2 + 14;
+        int py = Math.max(4, Math.min(height / 2 + 14, height - ph - 8));
 
         HudTheme.drawThemedPanel(g, px, py, pw, ph, 0.0F, false, 0.88F);
-        g.drawString(font, text, px + 6, py + 4, accentColor, true);
+        for (int i = 0; i < lines.size(); i++)
+            g.drawString(font, lines.get(i), px + 6, py + 4 + i * 10, accentColor, true);
     }
 }

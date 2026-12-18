@@ -29,6 +29,9 @@ public class ProgressionSavedData extends SavedData {
         data.tier2Mask = tag.getInt("Tier2Mask") & FULL_SET_MASK;
         data.tier3Mask = tag.getInt("Tier3Mask") & FULL_SET_MASK;
         data.tier4Mask = tag.getInt("Tier4Mask") & FULL_SET_MASK;
+        // Recover an interrupted/older save with complete masks but a stale stage.
+        // Never demote an explicitly unlocked stage or invent missing armor pieces.
+        data.recomputeStageUnlock();
         return data;
     }
 
@@ -61,7 +64,8 @@ public class ProgressionSavedData extends SavedData {
      * Returns true if the mask changed.
      */
     public boolean markArmorPiece(int tier, int slotBit) {
-        int bit = 1 << (slotBit & 3);
+        if (slotBit < 0 || slotBit > 3) return false;
+        int bit = 1 << slotBit;
         return switch (tier) {
             case 2 -> {
                 if ((tier2Mask & bit) != 0) yield false;

@@ -77,6 +77,7 @@ public final class ColdEventHandler {
         if (!(event.getEntity() instanceof ServerPlayer player)) {
             return;
         }
+        RescueSessions.releaseOwnedBy(player);
         player.getCapability(PlayerColdProvider.PLAYER_COLD).ifPresent(data -> {
             if (!data.hasReceivedStarterGear()) {
                 giveStarterClothing(player);
@@ -93,11 +94,7 @@ public final class ColdEventHandler {
             }
 
             data.setNeedsWarmthRecheck(true);
-            if (data.isKnockedDown()) {
-                player.setForcedPose(Pose.SWIMMING);
-            } else {
-                player.setForcedPose(null);
-            }
+            reanchorAfterTravel(player,data);
             syncPlayerToAll(player, data);
         });
     }
@@ -123,6 +120,7 @@ public final class ColdEventHandler {
         if (!(event.getEntity() instanceof ServerPlayer player)) {
             return;
         }
+        RescueSessions.releaseOwnedBy(player);
         player.setForcedPose(null);
         if (!event.isEndConquered() && hasEmptyArmorSlots(player)) {
             giveStarterClothing(player);
@@ -136,6 +134,7 @@ public final class ColdEventHandler {
                 data.setInitialized(true);
             }
             data.setNeedsWarmthRecheck(true);
+            reanchorAfterTravel(player,data);
             syncPlayerToAll(player, data);
         });
     }
@@ -145,10 +144,28 @@ public final class ColdEventHandler {
         if (!(event.getEntity() instanceof ServerPlayer player)) {
             return;
         }
+        RescueSessions.releaseOwnedBy(player);
         player.getCapability(PlayerColdProvider.PLAYER_COLD).ifPresent(data -> {
             data.setNeedsWarmthRecheck(true);
+            reanchorAfterTravel(player,data);
             syncPlayerToAll(player, data);
         });
+    }
+
+    @SubscribeEvent
+    public static void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event){
+        if(event.getEntity() instanceof ServerPlayer player){
+            RescueSessions.releaseOwnedBy(player);
+            player.getCapability(PlayerColdProvider.PLAYER_COLD).ifPresent(PlayerColdData::resetRevive);
+        }
+    }
+
+    /** A saved/old-dimension anchor is not a teleport destination after server-managed travel. */
+    private static void reanchorAfterTravel(ServerPlayer player,PlayerColdData data){
+        data.resetRevive();
+        data.setCozyReason(CozyReason.NONE);
+        if(data.isKnockedDown())data.setDownPosition(player.getX(),player.getZ());
+        player.setForcedPose(data.isKnockedDown()?Pose.SWIMMING:null);
     }
 
     @SubscribeEvent
@@ -186,6 +203,8 @@ public final class ColdEventHandler {
     private static void tickServerPlayer(ServerPlayer player, PlayerColdData data) {
         boolean forceSync = false;
         boolean activeInCold = isColdActiveFor(player);
+        // Timed drinks expire in game ticks, even indoors/in other modes; never bank the effect.
+        int sourceGain=data.tickWarmthSource();
         if (activeInCold != data.isActiveInCold()) {
             data.setActiveInCold(activeInCold);
             data.setNeedsWarmthRecheck(true);
@@ -246,7 +265,7 @@ public final class ColdEventHandler {
             player.setForcedPose(null);
         }
 
-        boolean shouldCheckWarmth = data.needsWarmthRecheck()
+        boolean shouldCheckWarmth = data.getCozyReason()==CozyReason.MANSION_COOLING || data.getCozyReason()==CozyReason.TRAIN_COOLING || data.needsWarmthRecheck()
                 || ((player.tickCount + player.getId()) % ColdConstants.WARMTH_CHECK_INTERVAL_TICKS == 0);
         if (shouldCheckWarmth) {
             CozyReason newReason = WarmthDetector.detectCozyReason(player);
@@ -272,16 +291,28 @@ public final class ColdEventHandler {
                 player.setTicksFrozen(Math.max(0, player.getTicksFrozen() - 3));
             }
         } else {
-            int remaining = data.getColdTimerTicks() - 1;
-            data.setColdTimerTicks(remaining);
-            if (remaining <= 0) {
-                startKnockdown(player, data);
-                syncPlayerToAll(player, data);
-                return;
+            // A hot energy drink keeps the gauge rising for a few seconds even outdoors.
+            int gain = sourceGain;
+            if (gain > 0) {
+                data.addWarmth(gain);
+                warmingUp = data.getColdTimerTicks() > 0;
+                if (player.tickCount % 8 == 0 && player.level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+                    serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.FLAME,
+                            player.getX(), player.getY() + 0.9, player.getZ(),
+                            1, 0.25, 0.3, 0.25, 0.01);
+                }
+            } else {
+                int remaining = data.getColdTimerTicks() - 1;
+                data.setColdTimerTicks(remaining);
+                if (remaining <= 0) {
+                    startKnockdown(player, data);
+                    syncPlayerToAll(player, data);
+                    return;
+                }
             }
         }
 
-        if (forceSync || ((!data.isCozy() || warmingUp) && player.tickCount % 5 == 0)) {
+        if (forceSync || ((!data.isCozy() || warmingUp || data.getCozyReason()==CozyReason.MANSION_COOLING || data.getCozyReason()==CozyReason.TRAIN_COOLING) && player.tickCount % 5 == 0)) {
             syncPlayerToAll(player, data);
         }
     }
@@ -304,6 +335,7 @@ public final class ColdEventHandler {
             player.setDeltaMovement(0.0, Math.min(0.0, motion.y), 0.0);
         }
 
+        if(!data.hasValidDownPosition())data.setDownPosition(player.getX(),player.getZ());
         double dx = player.getX() - data.getDownX();
         double dz = player.getZ() - data.getDownZ();
         if (dx * dx + dz * dz > 0.0625) {
@@ -365,6 +397,7 @@ public final class ColdEventHandler {
     }
 
     public static void startKnockdown(ServerPlayer player, PlayerColdData data) {
+        RescueSessions.releaseOwnedBy(player);
         data.setColdTimerTicks(0);
         data.setKnockedDown(true);
         data.setKnockdownTicksLeft(ColdConstants.KNOCKDOWN_DURATION_TICKS);
@@ -372,6 +405,7 @@ public final class ColdEventHandler {
         data.resetRevive();
 
         player.stopRiding();
+        player.stopUsingItem();
         player.setSprinting(false);
         player.setDeltaMovement(0.0, Math.min(0.0, player.getDeltaMovement().y), 0.0);
         player.setForcedPose(Pose.SWIMMING);
@@ -446,23 +480,21 @@ public final class ColdEventHandler {
                         .getHolderOrThrow(ModDamageTypes.FREEZING)
         );
         player.invulnerableTime = 0;
+        // One damage attempt. Totems, invulnerability and Forge cancellation may legitimately
+        // leave the player alive; never bypass that result with setHealth(0) / a second die().
         player.hurt(freezingSource, Float.MAX_VALUE);
-        if (player.isAlive() && !player.isCreative() && !player.isSpectator()) {
-            player.setHealth(0.0F);
-            player.die(freezingSource);
-        }
     }
 
     public static void handleReviveInput(ServerPlayer rescuer, int targetEntityId, boolean holding) {
-        if (!rescuer.isAlive() || rescuer.isSpectator()) {
+        if (rescuer==null || !rescuer.isAlive() || rescuer.isRemoved() || rescuer.isSpectator()) {
             return;
         }
-        if (isPlayerKnockedDown(rescuer)) {
+        if (PlayerActionState.isIncapacitated(rescuer)) {
             return;
         }
 
         Entity targetEntity = rescuer.serverLevel().getEntity(targetEntityId);
-        if (!(targetEntity instanceof ServerPlayer target) || target == rescuer || !target.isAlive()) {
+        if (!(targetEntity instanceof ServerPlayer target) || target == rescuer || !target.isAlive() || target.isRemoved() || target.isSpectator()) {
             return;
         }
 
@@ -478,14 +510,23 @@ public final class ColdEventHandler {
                 return;
             }
 
-            double maxDistSqr = ColdConstants.REVIVE_REACH_BLOCKS * ColdConstants.REVIVE_REACH_BLOCKS;
-            if (rescuer.distanceToSqr(target) > maxDistSqr) {
+            if (!RescueRules.withinReach(rescuer.position(), target.position())) {
                 return;
             }
 
             UUID current = targetData.getActiveRescuer();
             if (current == null || current.equals(rescuer.getUUID()) || getValidRescuer(target, targetData) == null) {
                 if (!rescuer.getUUID().equals(current)) {
+                    // One rescuer cannot advance several downed teammates with alternating packets.
+                    for (ServerPlayer other : rescuer.serverLevel().players()) {
+                        if (other == target) continue;
+                        other.getCapability(PlayerColdProvider.PLAYER_COLD).ifPresent(otherData -> {
+                            if (rescuer.getUUID().equals(otherData.getActiveRescuer())) {
+                                otherData.resetRevive();
+                                syncPlayerToAll(other, otherData);
+                            }
+                        });
+                    }
                     targetData.setActiveRescuer(rescuer.getUUID());
                 }
                 targetData.setLastReviveInputTick(target.serverLevel().getGameTime());
@@ -499,56 +540,55 @@ public final class ColdEventHandler {
             return null;
         }
         ServerLevel level = downed.serverLevel();
-        if (level.getGameTime() - data.getLastReviveInputTick() > ColdConstants.REVIVE_INPUT_TIMEOUT_TICKS) {
+        if (!RescueRules.recentInput(level.getGameTime(), data.getLastReviveInputTick())) {
             return null;
         }
         ServerPlayer rescuer = level.getServer().getPlayerList().getPlayer(rescuerId);
-        if (rescuer == null || !rescuer.isAlive() || rescuer.isSpectator() || rescuer.level() != level) {
+        if (rescuer == null || !rescuer.isAlive() || rescuer.isRemoved() || rescuer.isSpectator() || rescuer.level() != level) {
             return null;
         }
-        if (isPlayerKnockedDown(rescuer)) {
+        if (PlayerActionState.isIncapacitated(rescuer)) {
             return null;
         }
-        double maxDistSqr = ColdConstants.REVIVE_REACH_BLOCKS * ColdConstants.REVIVE_REACH_BLOCKS;
-        if (rescuer.distanceToSqr(downed) > maxDistSqr) {
+        if (!RescueRules.withinReach(rescuer.position(), downed.position())) {
             return null;
         }
         return rescuer;
     }
 
-    // Block actions while knocked down, and prevent accidental item use while clicking a downed teammate.
+    // Block actions while incapacitated, and prevent accidental item use while clicking a downed teammate.
 
     @SubscribeEvent
     public static void onAttackEntity(AttackEntityEvent event) {
-        if (isPlayerKnockedDown(event.getEntity())) {
+        if (PlayerActionState.isIncapacitated(event.getEntity())) {
             event.setCanceled(true);
         }
     }
 
     @SubscribeEvent
     public static void onLeftClickBlock(PlayerInteractEvent.LeftClickBlock event) {
-        if (isPlayerKnockedDown(event.getEntity())) {
+        if (PlayerActionState.isIncapacitated(event.getEntity())) {
             event.setCanceled(true);
         }
     }
 
     @SubscribeEvent
     public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
-        if (isPlayerKnockedDown(event.getEntity())) {
+        if (PlayerActionState.isIncapacitated(event.getEntity())) {
             event.setCanceled(true);
         }
     }
 
     @SubscribeEvent
     public static void onRightClickItem(PlayerInteractEvent.RightClickItem event) {
-        if (isPlayerKnockedDown(event.getEntity())) {
+        if (PlayerActionState.isIncapacitated(event.getEntity())) {
             event.setCanceled(true);
         }
     }
 
     @SubscribeEvent
     public static void onEntityInteract(PlayerInteractEvent.EntityInteract event) {
-        if (isPlayerKnockedDown(event.getEntity())) {
+        if (PlayerActionState.isIncapacitated(event.getEntity())) {
             event.setCanceled(true);
             return;
         }
@@ -559,7 +599,7 @@ public final class ColdEventHandler {
 
     @SubscribeEvent
     public static void onEntityInteractSpecific(PlayerInteractEvent.EntityInteractSpecific event) {
-        if (isPlayerKnockedDown(event.getEntity())) {
+        if (PlayerActionState.isIncapacitated(event.getEntity())) {
             event.setCanceled(true);
             return;
         }
@@ -570,14 +610,14 @@ public final class ColdEventHandler {
 
     @SubscribeEvent
     public static void onUseItemStart(LivingEntityUseItemEvent.Start event) {
-        if (event.getEntity() instanceof Player player && isPlayerKnockedDown(player)) {
+        if (event.getEntity() instanceof Player player && PlayerActionState.isIncapacitated(player)) {
             event.setCanceled(true);
         }
     }
 
     @SubscribeEvent
     public static void onBlockBreak(BlockEvent.BreakEvent event) {
-        if (isPlayerKnockedDown(event.getPlayer())) {
+        if (PlayerActionState.isIncapacitated(event.getPlayer())) {
             event.setCanceled(true);
         }
     }

@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "snowyrails:block/city_trader_notice",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "snowyrails:block/city_trader_notice",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "snowyrails:block/city_trader_notice",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "snowyrails:block/city_trader_notice",
+      "y": 270
+    }
+  }
+}

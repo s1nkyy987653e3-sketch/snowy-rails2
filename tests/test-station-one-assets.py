@@ -187,11 +187,11 @@ for block in facades + plasters:
     else:
         # A sparse model variation puts a distinct drawing on one face only. The
         # existing block ID and per-face textures stay the same in saved worlds.
-        designs = ('vasya', 'here', 'forgotten', 'alive', 'heart')
+        designs = tuple(wording)
         graffiti = [s for s in states if s not in normal]
         assert len(graffiti) == 4 * len(designs), block
         chance = sum(s.get('weight', 1) for s in graffiti) / sum(s.get('weight', 1) for s in states)
-        assert 0.07 <= chance <= 0.20, f'graffiti should be occasional, not on every block: {chance}'
+        assert 0.04 <= chance <= 0.08, f'graffiti should be sparse and diverse: {chance}'
         hashes = set()
         base_rows = images[0][2]
         for design in designs:
@@ -282,8 +282,8 @@ for floor in range(14):
             if '_graffiti_' in chosen['model'] and chosen.get('y', 0) == 270:
                 visible_count += 1
                 visible_designs.add(chosen['model'].rsplit('_', 1)[-1])
-assert visible_designs == {'vasya', 'here', 'forgotten', 'alive', 'heart'}
-assert 0.01 < visible_count / corridor_faces < 0.10, f'bad visible graffiti density: {visible_count}/{corridor_faces}'
+assert len(visible_designs) >= 7, f'not enough distinct visible graffiti: {visible_designs}'
+assert 0.005 < visible_count / corridor_faces < 0.035, f'bad visible graffiti density: {visible_count}/{corridor_faces}'
 
 # The refrigerator is composed as a single 32x64 body. The door seam coincides
 # with the boundary between independently usable upper and lower block entities.

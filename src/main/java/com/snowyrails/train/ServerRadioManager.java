@@ -15,7 +15,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.level.LevelEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -48,12 +47,7 @@ public final class ServerRadioManager {
         if (sender == null || !sender.isAlive() || sender.isSpectator()) {
             return;
         }
-        boolean knockedDown = sender.getCapability(PlayerColdProvider.PLAYER_COLD)
-                .map(d -> d.isKnockedDown())
-                .orElse(false);
-        if (knockedDown) {
-            return;
-        }
+        if (com.snowyrails.cold.PlayerActionState.isIncapacitated(sender)) return;
 
         ServerLevel level = sender.serverLevel();
         BlockPos pos = msg.pos().immutable();
@@ -66,14 +60,17 @@ public final class ServerRadioManager {
         }
 
         // VS2-safe reach check (handles walking in world space AND sitting on shipyard seats!)
-        Vec3 eye = sender.getEyePosition();
-        double directDistSq = eye.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.35, pos.getZ() + 0.5);
+        if (!ShipInteractionReach.canReach(sender, level, pos, .35, MAX_INTERACT_DIST_SQ)) return;
         Vector3d w = ValkyrienSkiesBridge.blockCenterToWorld(level, pos);
-        double worldDistSq = eye.distanceToSqr(w.x, w.y, w.z);
-        if (Math.min(directDistSq, worldDistSq) > MAX_INTERACT_DIST_SQ) {
+        // Do not propagate a failed transform into sounds/network playback positions.
+        if (w == null || !Double.isFinite(w.x) || !Double.isFinite(w.y) || !Double.isFinite(w.z)) return;
+
+        if(!TrainPower.canUseDevice(level,pos)){
+            ModNetwork.sendToPlayer(sender,new com.snowyrails.network.RadioStateS2CPacket(pos.immutable(),false,(byte)0,"",true));
+            stopRadio(level,pos);
+            if(state.getValue(TrainRadioBlock.LIT))level.setBlock(pos,state.setValue(TrainRadioBlock.LIT,false),3);
             return;
         }
-
         boolean playing = msg.playing();
         byte builtinIdx = (byte) Math.max(0, Math.min(BUILTIN_STATION_COUNT - 1, msg.builtinIndex()));
         String customFile = RadioActionC2SPacket.sanitizeFileName(msg.customFile());
@@ -117,6 +114,21 @@ public final class ServerRadioManager {
         }
     }
 
+    /** Remove runtime playback owned by this train only, including unloaded shipyard sources. */
+    public static void stopTrain(ServerLevel level,TrainSavedData train) {
+        Map<BlockPos,RadioEntry> entries=ACTIVE.get(level.dimension());
+        if(entries==null)return;
+        for(BlockPos pos:new ArrayList<>(entries.keySet())){
+            if(!TrainPower.aboard(train,pos))continue;
+            stopRadio(level,pos);
+            if(level.isLoaded(pos)){
+                var state=level.getBlockState(pos);
+                if(state.getBlock() instanceof TrainRadioBlock&&state.getValue(TrainRadioBlock.LIT))
+                    level.setBlock(pos,state.setValue(TrainRadioBlock.LIT,false),3);
+            }
+        }
+    }
+
     public static void stopAll(ServerLevel level) {
         Map<BlockPos, RadioEntry> dimMap = ACTIVE.remove(level.dimension());
         if (dimMap == null || dimMap.isEmpty()) {
@@ -137,6 +149,14 @@ public final class ServerRadioManager {
         }
     }
 
+    /** Read-only replay gate: never loads chunks or restarts a powered-off device. */
+    public static boolean canReplay(ServerLevel level, BlockPos pos) {
+        if (!level.isLoaded(pos)) return false;
+        BlockState state = level.getBlockState(pos);
+        return state.getBlock() instanceof TrainRadioBlock && state.getValue(TrainRadioBlock.LIT)
+                && TrainPower.canUseDevice(level, pos);
+    }
+
     private static void syncActiveToPlayer(ServerPlayer player) {
         ServerLevel level = player.serverLevel();
         Map<BlockPos, RadioEntry> dimMap = ACTIVE.get(level.dimension());
@@ -144,6 +164,8 @@ public final class ServerRadioManager {
             return;
         }
         for (Map.Entry<BlockPos, RadioEntry> e : dimMap.entrySet()) {
+            // Runtime broadcasts are not persisted playback. Never replay stale/unloaded devices.
+            if (!canReplay(level, e.getKey())) continue;
             RadioEntry entry = e.getValue();
             ModNetwork.sendToPlayer(player, new RadioStateS2CPacket(
                     e.getKey(), true, entry.builtinIndex(), entry.customFile(), true
@@ -159,10 +181,36 @@ public final class ServerRadioManager {
     }
 
     @SubscribeEvent
+    public static void onPlayerRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            syncActiveToPlayer(player);
+        }
+    }
+
+    @SubscribeEvent
     public static void onPlayerChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             syncActiveToPlayer(player);
         }
+    }
+
+    /** Chunk unload does not call block onRemove. Retire playback without querying/loading blocks. */
+    @SubscribeEvent
+    public static void onChunkUnload(net.minecraftforge.event.level.ChunkEvent.Unload event) {
+        if(!(event.getLevel() instanceof ServerLevel level))return;
+        var entries=ACTIVE.get(level.dimension());
+        if(entries==null||entries.isEmpty())return;
+        var chunk=event.getChunk().getPos();
+        for(BlockPos pos:List.copyOf(entries.keySet())){
+            if(Math.floorDiv(pos.getX(),16)==chunk.x&&Math.floorDiv(pos.getZ(),16)==chunk.z)
+                stopRadio(level,pos);
+        }
+    }
+
+    /** Final safety net between integrated-server worlds; never persist or replay runtime playback. */
+    @SubscribeEvent
+    public static void onServerStopped(net.minecraftforge.event.server.ServerStoppedEvent event) {
+        ACTIVE.clear();
     }
 
     @SubscribeEvent

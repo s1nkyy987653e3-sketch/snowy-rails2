@@ -62,28 +62,13 @@ public final class TrainRecipeRegistry {
         }
 
         public boolean canAfford(Inventory inv) {
+            var required = new java.util.HashMap<Item, Integer>();
             for (Cost c : costs) {
-                if (countItem(inv, c.item().get()) < c.count()) {
-                    return false;
-                }
+                if (c.count() <= 0) return false;
+                required.merge(c.item().get(), c.count(), Integer::sum);
             }
+            for (var cost : required.entrySet()) if (countItem(inv, cost.getKey()) < cost.getValue()) return false;
             return true;
-        }
-
-        public void consumeIngredients(Inventory inv) {
-            for (Cost c : costs) {
-                int remaining = c.count();
-                Item target = c.item().get();
-                for (int i = 0; i < inv.getContainerSize() && remaining > 0; i++) {
-                    ItemStack st = inv.getItem(i);
-                    if (st.is(target) && !st.isEmpty()) {
-                        int take = Math.min(remaining, st.getCount());
-                        st.shrink(take);
-                        remaining -= take;
-                    }
-                }
-            }
-            inv.setChanged();
         }
     }
 
@@ -193,6 +178,10 @@ public final class TrainRecipeRegistry {
         list.add(new TrainRecipe("fire_axe", Category.WEAPONS, 1, 0, -1,
                 ModItems.FIRE_AXE, 1, "tooltip.snowyrails.weapon.fire_axe",
                 List.of(cost(ModItems.SCRAP_METAL, 5), cost(() -> Items.IRON_INGOT, 4), cost(ModItems.COPPER_WIRING, 2))));
+        list.add(new TrainRecipe("automatic_rifle",Category.WEAPONS,2,0,-1,
+                ModItems.AUTOMATIC_RIFLE,1,"tooltip.snowyrails.weapon.automatic_rifle",
+                List.of(cost(ModItems.SCRAP_METAL,12),cost(ModItems.COPPER_WIRING,4),
+                        cost(ModItems.REINFORCED_CLOTH,3),cost(()->Items.IRON_INGOT,8))));
         list.add(new TrainRecipe("hunting_rifle", Category.WEAPONS, 2, 0, -1,
                 ModItems.HUNTING_RIFLE, 1, "tooltip.snowyrails.weapon.hunting_rifle",
                 List.of(cost(ModItems.CRYO_ALLOY, 5), cost(ModItems.COPPER_WIRING, 4), cost(ModItems.SCRAP_METAL, 6))));
@@ -201,6 +190,11 @@ public final class TrainRecipeRegistry {
                 List.of(cost(ModItems.CRYO_ALLOY, 4), cost(ModItems.HEATING_COIL, 2), cost(ModItems.SCRAP_METAL, 3))));
 
         // ==================== TAB 2: MEDKITS & TRAIN COAL ====================
+        // 0.13.0: canned warmth. One cryo alloy + one heating coil = two cans, so the recipe
+        // stays usable during the yeti fight without turning into an infinite heat source.
+        list.add(new TrainRecipe("energy_drink", Category.SUPPLIES, 3, 0, -1,
+                ModItems.ENERGY_DRINK, 2, "recipe.snowyrails.desc.energy_drink",
+                List.of(cost(ModItems.CRYO_ALLOY, 1), cost(ModItems.HEATING_COIL, 1))));
         list.add(new TrainRecipe("bandage", Category.SUPPLIES, 0, 0, -1,
                 ModItems.BANDAGE, 2, "recipe.snowyrails.desc.bandage",
                 List.of(cost(ModItems.THICK_FABRIC, 2))));

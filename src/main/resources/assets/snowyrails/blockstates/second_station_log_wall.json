@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "snowyrails:block/second_station_log_wall_horizontal",
+      "x": 90,
+      "y": 90
+    },
+    "axis=y": {
+      "model": "snowyrails:block/second_station_log_wall"
+    },
+    "axis=z": {
+      "model": "snowyrails:block/second_station_log_wall_horizontal",
+      "x": 90
+    }
+  }
+}

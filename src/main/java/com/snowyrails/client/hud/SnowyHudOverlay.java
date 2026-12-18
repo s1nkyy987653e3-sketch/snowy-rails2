@@ -107,26 +107,17 @@ public final class SnowyHudOverlay {
 
         // Crystalline creeping ice vignette while outside on frost
         if (cold > 0.02F) {
-            // Keep the warning at the outer edge rather than tinting the whole view.
-            gg.setColor(1.0F, 1.0F, 1.0F, 1.0F);
-            int washAlpha = Math.round(cold * (4.0F + 8.0F * ClientWinterAtmosphere.getBlizzardGust()));
-            int wash = (washAlpha << 24) | 0x31526B;
-            int washBand = Math.max(8, height / 9);
-            gg.fillGradient(0, 0, width, washBand, wash, 0x0031526B);
-            gg.fillGradient(0, height - washBand, width, height, 0x0031526B, wash);
-
             float dispTicks = ClientColdState.getDisplayColdTicks(partialTick);
             float maxTicks = Math.max(1.0F, self.maxColdTicks());
             float remainingRatio = Mth.clamp(dispTicks / maxTicks, 0.0F, 1.0F);
             float freezeProgress = 1.0F - remainingRatio;
 
-            float shimmer = 0.94F + 0.06F * Mth.sin(time * 0.09F);
-            // The textures themselves also fade out toward the centre of the screen.
-            float baseFrostAlpha = cold * Mth.lerp(freezeProgress, 0.24F, 0.44F) * shimmer;
+            // Start at 10% and grow slowly to 30%; the clear centre has no wash.
+            float baseFrostAlpha = cold * (0.10F + 0.20F * (float) Math.pow(freezeProgress, 1.8));
             gg.setColor(0.96F, 0.99F, 1.0F, baseFrostAlpha);
-            gg.blit(HudTheme.FROST_VIGNETTE, 0, 0, width, height, 0.0F, 0.0F, 256, 256, 256, 256);
+            gg.blit(HudTheme.FROST_VIGNETTE, 0, 0, width, height, 0.0F, 0.0F, 512, 512, 512, 512);
 
-            // Secondary jagged frost layer creeps inward as remaining time drops below 65%
+            // Secondary needles appear below 65% remaining time, without a solid border.
             float heavyFactor = Mth.clamp((freezeProgress - 0.35F) / 0.65F, 0.0F, 1.0F);
             if (self.knockedDown()) {
                 heavyFactor = 1.0F;
@@ -135,22 +126,10 @@ public final class SnowyHudOverlay {
                 float criticalPulse = (dispTicks <= 100.0F && !self.knockedDown())
                         ? (0.85F + 0.15F * Mth.sin(time * 0.42F))
                         : 1.0F;
-                float heavyAlpha = cold * heavyFactor * 0.22F * criticalPulse;
+                // Limit overlap: even two fully opaque texture pixels stay below 35%.
+                float heavyAlpha = cold * heavyFactor * 0.06F * criticalPulse;
                 gg.setColor(0.92F, 0.98F, 1.0F, heavyAlpha);
-                gg.blit(HudTheme.FROST_VIGNETTE_HEAVY, 0, 0, width, height, 0.0F, 0.0F, 256, 256, 256, 256);
-            }
-
-            // Very subtle icy-blue danger pulse along border edges during final 5 seconds
-            if (dispTicks <= 100.0F && !self.knockedDown()) {
-                float urgency = 1.0F - Mth.clamp(dispTicks / 100.0F, 0.0F, 1.0F);
-                float pulse = 0.5F + 0.5F * Mth.sin(time * 0.48F);
-                int edgeAlpha = Math.round(cold * urgency * pulse * 28.0F);
-                if (edgeAlpha > 2) {
-                    int col = (edgeAlpha << 24) | 0x3BA6E8;
-                    int band = Math.max(6, height / 18);
-                    gg.fillGradient(0, 0, width, band, col, 0x003BA6E8);
-                    gg.fillGradient(0, height - band, width, height, 0x003BA6E8, col);
-                }
+                gg.blit(HudTheme.FROST_VIGNETTE_HEAVY, 0, 0, width, height, 0.0F, 0.0F, 1024, 1024, 1024, 1024);
             }
         }
 
@@ -719,7 +698,8 @@ public final class SnowyHudOverlay {
             HudTheme.drawIcon16(gg, panelX + 6, panelY + 5, iconU, iconV, contentAlpha);
 
             if (alphaByte >= 10) {
-                Component title = Component.translatable(isWarmingUp ? "hud.snowyrails.warming" : "hud.snowyrails.cozy");
+                boolean cooling = self.cozyReason()==CozyReason.MANSION_COOLING||self.cozyReason()==CozyReason.TRAIN_COOLING;
+                Component title = cooling?Component.translatable("hud.snowyrails.heat_leaving"):Component.translatable(isWarmingUp ? "hud.snowyrails.warming" : "hud.snowyrails.cozy");
                 Component reason = Component.translatable(self.cozyReason().getTranslationKey());
                 int titleCol = (alphaByte << 24) | (isWarmingUp ? 0xFFBC5A : 0xFFD26A);
                 int subCol = (alphaByte << 24) | 0xF5E1BE;
@@ -729,7 +709,7 @@ public final class SnowyHudOverlay {
                 int reasonX = textX + font.width(title) + 4;
 
                 // Right timer pill: shows live ascending cur/max while refilling, or max when full
-                String pillStr = isWarmingUp
+                String pillStr = cooling?ColdConstants.formatTicksAsTimer(self.mansionHeatTicks()):isWarmingUp
                         ? ColdConstants.formatTicksAsTimer(Math.round(dispTicks)) + "/" + maxStr
                         : maxStr;
                 int pillTextW = font.width(pillStr);
@@ -738,7 +718,7 @@ public final class SnowyHudOverlay {
                 // Ensure subtle reason text never collides with the right timer pill
                 Component reasonComp = Component.literal("• ").append(reason);
                 int availReasonW = Math.max(0, pillX - reasonX - 4);
-                if (availReasonW >= 18) {
+                if (!cooling && availReasonW >= 18) {
                     int rawW = font.width(reasonComp);
                     float rScale = rawW > 0 ? Math.min(0.82F, availReasonW / (float) rawW) : 0.82F;
                     drawScaledLeftShadowText(gg, font, reasonComp, reasonX, panelY + 7.0F, rScale, subCol);

@@ -14,6 +14,7 @@ import com.snowyrails.block.TrainGaugeBlock;
 import com.snowyrails.block.TrainLadderBlock;
 import com.snowyrails.block.TrainSofaBlock;
 import com.snowyrails.block.TrainStorageBlock;
+import com.snowyrails.block.TrainTvBlock;
 import com.snowyrails.block.TrainWorkbenchBlock;
 import com.snowyrails.entity.TrainCatEntity;
 import com.snowyrails.entity.TrainSeatEntity;
@@ -29,6 +30,7 @@ import com.snowyrails.world.gen.SnowyPlainsChunkGenerator;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
@@ -69,16 +71,54 @@ public final class TrainBuilder {
     public record SpawnResult(boolean assembledWithVS, long shipId, BlockPos cabWorldPos) {
     }
 
+    /** Refuse corrupt static removal metadata rather than guessing geometry or traversing an unbounded volume. */
+    public static void validateRemoval(ServerLevel level,TrainSavedData data){
+        if(!data.hasTrain())return;
+        // A saved VS ship must not be mistaken for static world blocks when the optional bridge is absent.
+        if(data.isVsAssembled()){
+            if(!ValkyrienSkiesBridge.isAvailable())throw new IllegalStateException("Cannot remove a VS train while its bridge is unavailable; restore dependencies and back up the world.");
+            if(ValkyrienSkiesBridge.getShipById(level,data.getShipId())==null)
+                throw new IllegalStateException("Saved VS train is not currently resolvable; removal cancelled. Load the ship and check VS dependencies before retrying.");
+            return;
+        }
+        long width=(long)data.getShipMaxX()-data.getShipMinX()+1;
+        long height=(long)data.getShipMaxY()-data.getShipMinY()+1;
+        long length=(long)data.getShipMaxZ()-data.getShipMinZ()+1;
+        boolean safe=width>0&&width<=32&&height>0&&height<=32&&length>0&&length<=128
+                &&data.getShipMinX()>=-30000000&&data.getShipMaxX()<30000000
+                &&data.getShipMinZ()>=-30000000&&data.getShipMaxZ()<30000000
+                &&data.getShipMinY()>=level.getMinBuildHeight()&&data.getShipMaxY()<level.getMaxBuildHeight()
+                &&Math.abs((long)data.getShipMinX()-data.getShipOriginX())<=32
+                &&Math.abs((long)data.getShipMaxX()-data.getShipOriginX())<=32
+                &&Math.abs((long)data.getShipMinY()-data.getShipOriginY())<=32
+                &&Math.abs((long)data.getShipMaxY()-data.getShipOriginY())<=32
+                &&Math.abs((long)data.getShipMinZ()-data.getShipOriginZ())<=128
+                &&Math.abs((long)data.getShipMaxZ()-data.getShipOriginZ())<=128
+                &&Math.abs((long)data.getTrackOriginX()-data.getShipOriginX())<=32
+                &&data.getTrackBedY()>=level.getMinBuildHeight()&&data.getTrackBedY()+2L<level.getMaxBuildHeight()
+                &&Math.abs((long)data.getTrackBedY()-data.getShipOriginY())<=32;
+        if(!safe)throw new IllegalStateException("Unsafe saved static-train bounds; removal cancelled without changing the world. Back up and inspect the train save.");
+    }
+
     public static void removeExistingTrain(ServerLevel level) {
         TrainSavedData data = TrainSavedData.get(level);
         if (!data.hasTrain()) {
             return;
         }
 
+        validateRemoval(level,data); // Preflight before dismount, media cleanup, block edits or saved-state changes.
+        if(!data.isVsAssembled()){
+            // A skipped unloaded portion would become orphaned after clearTrain. Refuse instead of partial deletion.
+            for(int cx=Math.floorDiv(data.getShipMinX(),16);cx<=Math.floorDiv(data.getShipMaxX(),16);cx++)
+                for(int cz=Math.floorDiv(data.getShipMinZ(),16);cz<=Math.floorDiv(data.getShipMaxZ(),16);cz++)
+                    if(level.getChunkSource().getChunkNow(cx,cz)==null)
+                        throw new IllegalStateException("Static train footprint is not fully loaded; removal cancelled without loading chunks. Approach the train before retrying.");
+        }
+
         // Cleanly dismount any players seated on this train and clear VS2 drag info BEFORE deleting the ship
         for (net.minecraft.server.level.ServerPlayer sp : level.players()) {
             if (sp.getVehicle() instanceof TrainSeatEntity seat) {
-                if (seat.getBoundShipId() == data.getShipId() || !data.isVsAssembled()) {
+                if (seat.belongsToTrain(data)) {
                     double wx = sp.getX();
                     double wy = sp.getY() + 0.2;
                     double wz = sp.getZ();
@@ -96,16 +136,18 @@ public final class TrainBuilder {
             }
         }
 
-        // Remove sleeping cat entity
-        if (data.getCatUuid() != null) {
-            Entity cat = level.getEntity(data.getCatUuid());
-            if (cat != null) {
-                cat.discard();
-            }
-        }
+        // Retire owned runtime playback before a VS deletion can bypass individual block callbacks.
+        ServerRadioManager.stopTrain(level,data);
+        ServerTvManager.stopTrain(level,data);
 
         if (data.isVsAssembled() && ValkyrienSkiesBridge.isAvailable()) {
-            ValkyrienSkiesBridge.deleteShip(level, data.getShipId());
+            ValkyrienSkiesBridge.setShipStatic(level,data.getShipId(),true);
+            if(!ValkyrienSkiesBridge.deleteShip(level,data.getShipId())){
+                // Do not forget a ship that may still exist; park commanded controls, preserve fuel/identity/cat.
+                data.setCurrentSpeed(0);data.setThrottleLevel(0);data.setBrakeEngaged(true);
+                TrainManager.syncCabControlBlocks(level,data);TrainManager.broadcastTrainState(level,data);
+                throw new IllegalStateException("VS train deletion was not acknowledged; saved identity retained and controls parked. Check logs and back up before retrying.");
+            }
         } else {
             // Static train: clear placed blocks in world space
             for (int x = data.getShipMinX(); x <= data.getShipMaxX(); x++) {
@@ -113,22 +155,42 @@ public final class TrainBuilder {
                     for (int z = data.getShipMinZ(); z <= data.getShipMaxZ(); z++) {
                         BlockPos pos = new BlockPos(x, y, z);
                         if (level.isLoaded(pos)) {
+                            // Rails are infrastructure, not train cargo/blueprint; preserve custom shape/type/state.
+                            if(y==data.getTrackBedY()+1&&(x==data.getTrackOriginX()-2||x==data.getTrackOriginX()+2)
+                                    &&level.getBlockState(pos).getBlock() instanceof net.minecraft.world.level.block.BaseRailBlock)continue;
                             level.setBlock(pos, Blocks.AIR.defaultBlockState(), PLACE_FLAGS);
                         }
                     }
                 }
             }
-            layTrackSegment(level, data.getTrackOriginX(), data.getTrackBedY(), data.getShipMinZ(), data.getShipMaxZ(), false);
+            // No world-generation/decorating pass on removal: only heal empty authored rail cells in loaded chunks.
+            repairLoadedRails(level,data.getTrackOriginX(),data.getTrackBedY(),data.getShipMinZ(),data.getShipMaxZ());
         }
 
-        ServerRadioManager.stopAll(level);
+        // Remove sleeping cat entity
+        if (data.getCatUuid() != null) {
+            Entity cat = level.getEntity(data.getCatUuid());
+            // Corrupt/stale UUID metadata must not discard a player, ordinary mob or unbound pet.
+            if (cat instanceof TrainCatEntity owned&&owned.isBoundToTrain()) {
+                owned.discard();
+            }
+        }
+
         data.clearTrain();
         TrainManager.broadcastTrainState(level, data);
     }
 
-    public static SpawnResult spawnTrain(ServerLevel level, int originX, int trackBedY, int originZ) {
-        removeExistingTrain(level);
+    /** Validate initial track + blueprint envelope with long arithmetic before old train/route changes. */
+    public static void validatePlacement(ServerLevel level,int originX,int bedY,int originZ){
+        if(level.dimension()!=Level.OVERWORLD
+                ||(long)originX-8 < -30000000L||(long)originX+8>=30000000L
+                ||(long)originZ-TrainConstants.INITIAL_TRACK_BACK < -30000000L
+                ||(long)originZ+TrainConstants.INITIAL_TRACK_AHEAD>=30000000L
+                ||bedY<level.getMinBuildHeight()+2L||(long)bedY+1+TrainConstants.LOCAL_MAX_Y>=level.getMaxBuildHeight())
+            throw new IllegalStateException("Train placement exceeds world/build limits; existing train and route were not removed.");
+    }
 
+    public static SpawnResult spawnTrain(ServerLevel level, int originX, int trackBedY, int originZ) {
         boolean flatWorld = SnowyPlainsChunkGenerator.isSnowyRailsWorld(level);
         if (flatWorld) {
             // This preset's chunk generator lays the railway, bridges, terraces and line at a
@@ -138,6 +200,9 @@ public final class TrainBuilder {
             trackBedY = SnowyPlainsChunkGenerator.GROUND_Y;
             originZ = 0;
         }
+
+        validatePlacement(level,originX,trackBedY,originZ);
+        removeExistingTrain(level); // Target was validated before any destructive action on the previous train.
 
         int minZ = originZ - TrainConstants.INITIAL_TRACK_BACK;
         int maxZ = originZ + TrainConstants.INITIAL_TRACK_AHEAD;
@@ -179,6 +244,7 @@ public final class TrainBuilder {
         data.setBrakeEngaged(true);
         data.setCurrentSpeed(0.0);
         data.setCoalTicks(TrainConstants.STARTER_COAL_TICKS);
+        data.initializeEngineOff();
 
         int actualMinX = Integer.MAX_VALUE;
         int actualMinY = Integer.MAX_VALUE;
@@ -250,15 +316,23 @@ public final class TrainBuilder {
         RouteManager.initForNewTrain(level, originX, trackBedY, originZ);
 
         TrainManager.broadcastTrainState(level, data);
+        TrainPower.sync(level,data);
         BlockPos cabWorld = computeWorldPos(level, data, TrainConstants.CAB_TP_X, TrainConstants.CAB_TP_Y, TrainConstants.CAB_TP_Z);
         return new SpawnResult(assembledWithVS, data.getShipId(), cabWorld);
     }
 
     public static TrainCatEntity spawnSleepingCat(ServerLevel level, TrainSavedData data) {
-        Vector3d worldPos = TrainManager.localToWorld(
+        if(!data.hasTrain())return null;
+        // Known identity may be unloaded; do not replace it just because getEntity cannot resolve it.
+        if(data.getCatUuid()!=null){
+            Entity existing=level.getEntity(data.getCatUuid());
+            return existing instanceof TrainCatEntity cat&&cat.isAlive()&&cat.isBoundToTrain()?cat:null;
+        }
+        Vector3d worldPos = TrainManager.localToWorldIfResolved(
                 level, data,
                 TrainConstants.CAT_LOCAL_X, TrainConstants.CAT_LOCAL_Y, TrainConstants.CAT_LOCAL_Z
         );
+        if(worldPos==null||!level.isLoaded(BlockPos.containing(worldPos.x,worldPos.y,worldPos.z)))return null;
         TrainCatEntity cat = ModEntities.TRAIN_CAT.get().create(level);
         if (cat == null) {
             return null;
@@ -268,7 +342,7 @@ public final class TrainBuilder {
         cat.setYBodyRot(90.0F);
         cat.setBoundToTrain(true);
         cat.setPersistenceRequired();
-        level.addFreshEntity(cat);
+        if(!level.addFreshEntity(cat)){cat.discard();return null;}
         data.setCatUuid(cat.getUUID());
         return cat;
     }
@@ -288,6 +362,18 @@ public final class TrainBuilder {
     // The explicit preset mode also lets headless GameTests exercise this branch in their flat test level.
     static void layTrackSegment(ServerLevel level, int originX, int bedY, int zStart, int zEnd,
                                 boolean clearCorridor, boolean flatWorld) {
+        // The preset generator already lays the entire railway and its snowy shoulders.
+        // Re-running the classic-world bulldozer here carves the generated snow as the
+        // train streams forward (particularly visible beyond station 3). Load track chunks
+        // normally, then heal only missing rail cells; never rewrite the surrounding terrain.
+        if(flatWorld&&originX==0&&bedY==SnowyPlainsChunkGenerator.GROUND_Y){
+            for(int cz=Math.floorDiv(zStart,16);cz<=Math.floorDiv(zEnd,16);cz++){
+                level.getChunk(Math.floorDiv(originX-2,16),cz);
+                level.getChunk(Math.floorDiv(originX+2,16),cz);
+            }
+            repairLoadedRails(level,originX,bedY,zStart,zEnd);
+            return;
+        }
         BlockState gravel = Blocks.GRAVEL.defaultBlockState();
         BlockState stone = Blocks.COBBLESTONE.defaultBlockState();
         BlockState deepslate = Blocks.DEEPSLATE_BRICKS.defaultBlockState();
@@ -385,8 +471,15 @@ public final class TrainBuilder {
     public static void layRailsOnly(ServerLevel level, int originX, int bedY, int zStart, int zEnd) {
         BlockState railNS = Blocks.RAIL.defaultBlockState().setValue(RailBlock.SHAPE, RailShape.NORTH_SOUTH);
         for (int z = zStart; z <= zEnd; z++) {
-            level.setBlock(new BlockPos(originX - 2, bedY + 1, z), railNS, PLACE_FLAGS);
-            level.setBlock(new BlockPos(originX + 2, bedY + 1, z), railNS, PLACE_FLAGS);
+            for (int dx : new int[]{-2, 2}) {
+                BlockPos railPos = new BlockPos(originX + dx, bedY + 1, z);
+                // Never force-load a chunk and never cut through player blocks: a chunk that is not
+                // loaded is left to the normal streaming pass, which lays its rails on arrival.
+                if (!level.isLoaded(railPos) || !level.getBlockState(railPos).canBeReplaced()) {
+                    continue;
+                }
+                level.setBlock(railPos, railNS, PLACE_FLAGS);
+            }
         }
     }
 
@@ -689,7 +782,7 @@ public final class TrainBuilder {
 
         // Raised twin narrow front lookout windshields above the boiler shoulders (z = 25, y = 4 -> clear view ahead!)
         b.set(-2, 3, 25, facing(ModBlocks.HULL_CRIMSON.get(), Direction.SOUTH));
-        b.set(2, 3, 25, facing(ModBlocks.HULL_CRIMSON.get(), Direction.SOUTH));
+        b.set(2, 3, 25, ModBlocks.HULL_BRASS_TRIM.get().defaultBlockState()); // solid ignition backing under left windshield
         b.set(-2, 4, 25, window(false, Direction.SOUTH));
         b.set(2, 4, 25, window(false, Direction.SOUTH));
 
@@ -724,6 +817,7 @@ public final class TrainBuilder {
                 ModBlocks.COAL_GAUGE.get().defaultBlockState()
                         .setValue(TrainGaugeBlock.FACING, Direction.NORTH));
 
+        b.set(TrainPower.KEY_X,TrainPower.KEY_Y,TrainPower.KEY_Z,ModBlocks.TRAIN_IGNITION.get().defaultBlockState());
         // Vintage round Soviet railway clock right between Speedometer & Coal Gauge!
         b.set(0, 3, 24, facing(ModBlocks.TRAIN_CLOCK.get(), Direction.NORTH));
         // Flickering cab console lamp directly above firebox
@@ -843,6 +937,12 @@ public final class TrainBuilder {
         b.set(-2, 2, 6, storage(ModBlocks.TRAIN_KITCHEN_CABINET.get(), Direction.EAST));
         b.set(-2, 3, 6, facing(ModBlocks.TRAIN_POTTED_PLANT.get(), Direction.EAST));
         b.set(-2, 4, 6, storage(ModBlocks.TRAIN_KITCHEN_CABINET.get(), Direction.EAST));
+
+        // Wall-mounted dining-car television "ЭЛЕКТРОНИКА 402" above the radiator,
+        // between the pantry cupboards — exactly where the reference photo looks.
+        b.set(-2, 3, 5, ModBlocks.TRAIN_TV.get().defaultBlockState()
+                .setValue(TrainTvBlock.FACING, Direction.EAST)
+                .setValue(TrainTvBlock.LIT, false));
 
         // Ribbed cast-iron radiator & cookbook shelf + green banker's desk lamp
         b.set(-2, 2, 5, facing(ModBlocks.TRAIN_RADIATOR.get(), Direction.EAST));

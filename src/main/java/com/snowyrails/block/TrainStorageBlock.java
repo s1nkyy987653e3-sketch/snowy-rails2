@@ -102,7 +102,7 @@ public class TrainStorageBlock extends BaseEntityBlock {
                 );
                 return InteractionResult.CONSUME;
             }
-            player.openMenu(storage);
+            if (player.openMenu(storage).isEmpty()) return InteractionResult.CONSUME;
             level.playSound(null, pos,
                     metallicSound ? SoundEvents.IRON_TRAPDOOR_OPEN : SoundEvents.BARREL_OPEN,
                     SoundSource.BLOCKS, 0.55F, metallicSound ? 0.92F : 1.02F);

@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "snowyrails:block/depot_wall",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "snowyrails:block/depot_wall",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "snowyrails:block/depot_wall",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "snowyrails:block/depot_wall",
+      "y": 270
+    }
+  }
+}

@@ -9,6 +9,8 @@ import com.snowyrails.cold.ColdEventHandler;
 import com.snowyrails.cold.PlayerColdProvider;
 import com.snowyrails.network.ModNetwork;
 import com.snowyrails.network.RadioCommandS2CPacket;
+import com.snowyrails.network.TvCommandS2CPacket;
+import com.snowyrails.train.ServerTvManager;
 import com.snowyrails.progression.ProgressionManager;
 import com.snowyrails.progression.ProgressionSavedData;
 import com.snowyrails.entity.BanditEntity;
@@ -48,6 +50,22 @@ public final class ModCommands {
     public static void onRegisterCommands(RegisterCommandsEvent event) {
         event.getDispatcher().register(
                 Commands.literal("snowyrails")
+                        .then(Commands.literal("mansion")
+                                .requires(src->src.hasPermission(2))
+                                .then(Commands.literal("lights")
+                                        .executes(ctx->com.snowyrails.world.StartingMansion.controlLights(ctx.getSource(),"toggle"))
+                                        .then(Commands.literal("on").executes(ctx->com.snowyrails.world.StartingMansion.controlLights(ctx.getSource(),"on")))
+                                        .then(Commands.literal("off").executes(ctx->com.snowyrails.world.StartingMansion.controlLights(ctx.getSource(),"off")))
+                                        .then(Commands.literal("toggle").executes(ctx->com.snowyrails.world.StartingMansion.controlLights(ctx.getSource(),"toggle"))))
+                                .then(Commands.literal("replace")
+                                        .executes(ctx->{ctx.getSource().sendFailure(Component.literal("ВНИМАНИЕ: перестроит дом на ЛЕВОМ участке 35x37 у старта, удалит его мебель, содержимое контейнеров и изменения игрока. Сделайте копию мира, выйдите с участка. Подтверждение: /snowyrails mansion replace confirm"));return 0;})
+                                        .then(Commands.literal("confirm").executes(ctx->{
+                                            var level=ctx.getSource().getLevel();var route=RouteSavedData.get(level);
+                                            if(!com.snowyrails.world.StartingMansion.replaceConfirmed(level,route)) {
+                                                ctx.getSource().sendFailure(Component.literal("Замена не начата: нужен созданный маршрут, загруженный участок у старта и все игроки вне участка."));return 0;
+                                            }
+                                            ctx.getSource().sendSuccess(()->Component.literal("Замена особняка запущена. Оставайтесь рядом, но вне участка; будет установлена авторская постройка из snowy_house.schem."),true);return 1;
+                                        }))))
                         .then(Commands.literal("cold")
                                 .then(Commands.literal("status")
                                         .executes(ctx -> {
@@ -111,7 +129,11 @@ public final class ModCommands {
                                             int originX = player.getBlockX() + 7;
                                             int bedY = player.getBlockY() - 1;
                                             int originZ = player.getBlockZ();
-                                            TrainBuilder.SpawnResult res = TrainBuilder.spawnTrain(level, originX, bedY, originZ);
+                                            try { TrainBuilder.validateRemoval(level,TrainSavedData.get(level)); }
+                                            catch(IllegalStateException invalid){ctx.getSource().sendFailure(Component.literal(invalid.getMessage()));return 0;}
+                                            TrainBuilder.SpawnResult res;
+                                            try{res=TrainBuilder.spawnTrain(level,originX,bedY,originZ);}
+                                            catch(IllegalStateException refused){ctx.getSource().sendFailure(Component.literal(refused.getMessage()));return 0;}
                                             if (res.assembledWithVS()) {
                                                 ctx.getSource().sendSuccess(
                                                         () -> Component.translatable("message.snowyrails.train.spawned_vs", res.shipId())
@@ -149,7 +171,10 @@ public final class ModCommands {
                                                 ctx.getSource().sendFailure(Component.translatable("message.snowyrails.train.not_spawned"));
                                                 return 0;
                                             }
-                                            TrainBuilder.removeExistingTrain(overworld);
+                                            try { TrainBuilder.validateRemoval(overworld,data); }
+                                            catch(IllegalStateException invalid){ctx.getSource().sendFailure(Component.literal(invalid.getMessage()));return 0;}
+                                            try{TrainBuilder.removeExistingTrain(overworld);}
+                                            catch(IllegalStateException refused){ctx.getSource().sendFailure(Component.literal(refused.getMessage()));return 0;}
                                             ctx.getSource().sendSuccess(
                                                     () -> Component.translatable("message.snowyrails.train.removed")
                                                             .withStyle(ChatFormatting.YELLOW),
@@ -169,12 +194,13 @@ public final class ModCommands {
                                                 ctx.getSource().sendFailure(Component.translatable("message.snowyrails.train.not_spawned"));
                                                 return 0;
                                             }
-                                            Vector3d cab = TrainManager.localToWorld(
+                                            Vector3d cab = TrainManager.localToWorldIfResolved(
                                                     overworld, data,
                                                     TrainConstants.CAB_TP_X,
                                                     TrainConstants.CAB_TP_Y,
                                                     TrainConstants.CAB_TP_Z
                                             );
+                                            if(cab==null){ctx.getSource().sendFailure(Component.translatable("message.snowyrails.train.position_unavailable"));return 0;}
                                             // Face South (yaw=0) directly toward the locomotive console!
                                             ValkyrienSkiesBridge.clearEntityDragState(player);
                                             player.teleportTo(overworld, cab.x, cab.y, cab.z, 0.0F, 6.0F);
@@ -190,28 +216,23 @@ public final class ModCommands {
                                         .executes(ctx -> {
                                             ServerPlayer player = ctx.getSource().getPlayerOrException();
                                             ServerLevel sl = player.serverLevel();
-                                            if (player.getVehicle() instanceof com.snowyrails.entity.TrainSeatEntity seat) {
+                                            double px=player.getX(),py=player.getY(),pz=player.getZ();
+                                            boolean shipSeat=player.getVehicle() instanceof com.snowyrails.entity.TrainSeatEntity bound&&bound.getBoundShipId()>=0;
+                                            boolean useCab=shipSeat||ValkyrienSkiesBridge.isPosInShipyard(sl,px,py,pz);
+                                            if(useCab){
+                                                TrainSavedData data=TrainSavedData.get(sl);
+                                                Vector3d cab=TrainManager.localToWorldIfResolved(sl,data,TrainConstants.CAB_TP_X,TrainConstants.CAB_TP_Y,TrainConstants.CAB_TP_Z);
+                                                if(cab==null){ctx.getSource().sendFailure(Component.translatable("message.snowyrails.train.position_unavailable"));return 0;}
+                                                px=cab.x;py=cab.y;pz=cab.z;
+                                            }
+                                            // Resolve the destination before dismount/discard/drag cleanup: failure is not recovery.
+                                            if(player.getVehicle() instanceof com.snowyrails.entity.TrainSeatEntity seat){
                                                 player.stopRiding();
+                                                if(player.getVehicle()==seat){ctx.getSource().sendFailure(Component.translatable("message.snowyrails.train.dismount_blocked"));return 0;}
                                                 seat.discard();
                                             }
+                                            if(!useCab){px=player.getX();py=player.getY();pz=player.getZ();} // Keep the ordinary aisle dismount result.
                                             ValkyrienSkiesBridge.clearEntityDragState(player);
-                                            double px = player.getX();
-                                            double py = player.getY();
-                                            double pz = player.getZ();
-                                            if (ValkyrienSkiesBridge.isPosInShipyard(sl, px, py, pz)) {
-                                                TrainSavedData data = TrainSavedData.get(sl);
-                                                if (data.hasTrain()) {
-                                                    Vector3d cab = TrainManager.localToWorld(
-                                                            sl, data,
-                                                            TrainConstants.CAB_TP_X,
-                                                            TrainConstants.CAB_TP_Y,
-                                                            TrainConstants.CAB_TP_Z
-                                                    );
-                                                    px = cab.x;
-                                                    py = cab.y;
-                                                    pz = cab.z;
-                                                }
-                                            }
                                             player.teleportTo(sl, px, py, pz, player.getYRot(), player.getXRot());
                                             sl.getChunkSource().move(player);
                                             ctx.getSource().sendSuccess(
@@ -280,9 +301,8 @@ public final class ModCommands {
                                             }
                                             double kmh = TrainConstants.metersPerSecToKmh(data.getCurrentSpeed());
                                             int coalPct = Math.round(data.getCoalFraction() * 100.0F);
-                                            String vsInfo = data.isVsAssembled() && ValkyrienSkiesBridge.isAvailable()
-                                                    ? ValkyrienSkiesBridge.getDetectedMode() + " #" + data.getShipId()
-                                                    : "Static (no VS2)";
+                                            var diagnostics=com.snowyrails.train.TrainStatus.capture(overworld,data);
+                                            Component vsInfo=diagnostics.physics();
                                             Component brakeState = Component.translatable(data.isBrakeEngaged()
                                                     ? "train.snowyrails.brake.on" : "train.snowyrails.brake.off");
                                             ctx.getSource().sendSuccess(
@@ -295,6 +315,7 @@ public final class ModCommands {
                                                             .withStyle(ChatFormatting.GOLD),
                                                     false
                                             );
+                                            ctx.getSource().sendSuccess(diagnostics::details,false);
                                             return Command.SINGLE_SUCCESS;
                                         })))
                         .then(Commands.literal("progression")
@@ -395,6 +416,7 @@ public final class ModCommands {
                                             giveOrDrop(p, new ItemStack(ModItems.ICE_PICK.get(), 1));
                                             giveOrDrop(p, new ItemStack(ModItems.SCRAP_PISTOL.get(), 1));
                                             giveOrDrop(p, new ItemStack(ModItems.HUNTING_RIFLE.get(), 1));
+                                            giveOrDrop(p, new ItemStack(ModItems.AUTOMATIC_RIFLE.get(), 1));
                                             giveOrDrop(p, new ItemStack(ModItems.AMMO_BULLET.get(), 48));
                                             giveOrDrop(p, new ItemStack(Items.GUNPOWDER, 8));
                                             ctx.getSource().sendSuccess(() -> Component.translatable("command.snowyrails.prog.kit", "loot")
@@ -427,6 +449,37 @@ public final class ModCommands {
                                             ModNetwork.sendToPlayer(p, new RadioCommandS2CPacket(RadioCommandS2CPacket.ACTION_STOP_ALL));
                                             ctx.getSource().sendSuccess(
                                                     () -> Component.translatable("command.snowyrails.radio.stopped")
+                                                            .withStyle(ChatFormatting.GRAY),
+                                                    false
+                                            );
+                                            return Command.SINGLE_SUCCESS;
+                                        })))
+                        .then(Commands.literal("tv")
+                                .then(Commands.literal("folder")
+                                        .executes(ctx -> {
+                                            ServerPlayer p = ctx.getSource().getPlayerOrException();
+                                            ModNetwork.sendToPlayer(p, new TvCommandS2CPacket(TvCommandS2CPacket.ACTION_FOLDER));
+                                            return Command.SINGLE_SUCCESS;
+                                        }))
+                                .then(Commands.literal("list")
+                                        .executes(ctx -> {
+                                            ServerPlayer p = ctx.getSource().getPlayerOrException();
+                                            ModNetwork.sendToPlayer(p, new TvCommandS2CPacket(TvCommandS2CPacket.ACTION_LIST));
+                                            return Command.SINGLE_SUCCESS;
+                                        }))
+                                .then(Commands.literal("reload")
+                                        .executes(ctx -> {
+                                            ServerPlayer p = ctx.getSource().getPlayerOrException();
+                                            ModNetwork.sendToPlayer(p, new TvCommandS2CPacket(TvCommandS2CPacket.ACTION_RELOAD));
+                                            return Command.SINGLE_SUCCESS;
+                                        }))
+                                .then(Commands.literal("stop")
+                                        .executes(ctx -> {
+                                            ServerPlayer p = ctx.getSource().getPlayerOrException();
+                                            ServerTvManager.stopAll(p.serverLevel());
+                                            ModNetwork.sendToPlayer(p, new TvCommandS2CPacket(TvCommandS2CPacket.ACTION_STOP_ALL));
+                                            ctx.getSource().sendSuccess(
+                                                    () -> Component.translatable("command.snowyrails.tv.stopped")
                                                             .withStyle(ChatFormatting.GRAY),
                                                     false
                                             );
@@ -468,6 +521,19 @@ public final class ModCommands {
                                             }
                                             return Command.SINGLE_SUCCESS;
                                         }))
+                                .then(Commands.literal("village_rebuild")
+                                        .requires(src -> src.hasPermission(2))
+                                        .executes(ctx -> {
+                                            ctx.getSource().sendFailure(Component.literal("ВНИМАНИЕ: заменяет застройку станции 2, включая блоки игрока. Сделайте копию мира и выйдите из домов. Контейнеры сохраняются на прежних местах. Подтверждение: /snowyrails station village_rebuild confirm"));
+                                            return 0;
+                                        })
+                                        .then(Commands.literal("confirm").executes(ctx -> {
+                                            ServerLevel world=ctx.getSource().getServer().getLevel(Level.OVERWORLD);
+                                            boolean ok=world!=null&&com.snowyrails.world.VillageRebuild.rebuild(world);
+                                            if(ok)ctx.getSource().sendSuccess(()->Component.literal("Деревня перестроена. Контейнеры и их содержимое сохранены на исходных координатах."),true);
+                                            else ctx.getSource().sendFailure(Component.literal("Станция 2 должна быть построена, а вся деревня загружена. Подойдите к станции и увеличьте дальность загрузки."));
+                                            return ok?1:0;
+                                        })))
                                 .then(Commands.literal("build")
                                         .requires(src -> src.hasPermission(2))
                                         .then(Commands.argument("num", IntegerArgumentType.integer(1, 4))
@@ -579,6 +645,61 @@ public final class ModCommands {
                                                     );
                                                     return Command.SINGLE_SUCCESS;
                                                 }))))
+                        .then(Commands.literal("yeti")
+                                .then(Commands.literal("spawn")
+                                        .requires(src -> src.hasPermission(2))
+                                        .executes(ctx -> {
+                                            ServerLevel level = ctx.getSource().getPlayerOrException().serverLevel();
+                                            RouteSavedData route = RouteSavedData.get(level);
+                                            if (!route.isInitialized()) {
+                                                ctx.getSource().sendFailure(Component.translatable(
+                                                        "command.snowyrails.yeti.no_route"));
+                                                return 0;
+                                            }
+                                            com.snowyrails.entity.YetiBossEntity yeti =
+                                                    com.snowyrails.entity.YetiBossEntity.spawn(level,
+                                                            net.minecraft.world.phys.Vec3.atBottomCenterOf(
+                                                                    com.snowyrails.world.YetiEncounter.lairCentre(
+                                                                            route.getOriginX(), route.getBedY(),
+                                                                            route.getOriginZ())),
+                                                            180.0F, true);
+                                            if (yeti == null) {
+                                                return 0;
+                                            }
+                                            yeti.setRouteGuardian(true);
+                                            ctx.getSource().sendSuccess(
+                                                    () -> Component.translatable("command.snowyrails.yeti.spawned",
+                                                            com.snowyrails.world.YetiEncounter.DRIFT_OFFSET)
+                                                            .withStyle(ChatFormatting.RED),
+                                                    true);
+                                            return Command.SINGLE_SUCCESS;
+                                        }))
+                                .then(Commands.literal("status")
+                                        .executes(ctx -> {
+                                            ServerLevel level = ctx.getSource().getPlayerOrException().serverLevel();
+                                            RouteSavedData route = RouteSavedData.get(level);
+                                            boolean defeated = route.isYetiDefeated();
+                                            Component state = Component.translatable(defeated
+                                                    ? "command.snowyrails.yeti.state.defeated"
+                                                    : "command.snowyrails.yeti.state.blocking");
+                                            ctx.getSource().sendSuccess(
+                                                    () -> Component.translatable("command.snowyrails.yeti.status",
+                                                            state).withStyle(ChatFormatting.AQUA), false);
+                                            return Command.SINGLE_SUCCESS;
+                                        }))
+                                .then(Commands.literal("kill")
+                                        .requires(src -> src.hasPermission(2))
+                                        .executes(ctx -> {
+                                            ServerLevel level = ctx.getSource().getPlayerOrException().serverLevel();
+                                            RouteSavedData route = RouteSavedData.get(level);
+                                            com.snowyrails.entity.YetiBossEntity yeti =
+                                                    com.snowyrails.world.YetiEncounter.findGuardian(level, route);
+                                            if (yeti == null) {
+                                                return 0;
+                                            }
+                                            yeti.hurt(level.damageSources().genericKill(), Float.MAX_VALUE);
+                                            return Command.SINGLE_SUCCESS;
+                                        })))
                         .then(Commands.literal("bandit")
                                 .requires(src -> src.hasPermission(2))
                                 .then(Commands.literal("spawn")

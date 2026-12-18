@@ -42,23 +42,35 @@ public class TrainWorkbenchBlock extends HorizontalDirectionalBlock {
     }
 
     @Override
+    public void onRemove(BlockState state,Level level,BlockPos pos,BlockState next,boolean moving){
+        if(!state.is(next.getBlock())&&level instanceof net.minecraft.server.level.ServerLevel server)
+            com.snowyrails.menu.TrainWorkbenchMenu.closeForRemovedBlock(server,pos);
+        super.onRemove(state,level,pos,next,moving);
+    }
+
+    @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (level.isClientSide) {
             return InteractionResult.SUCCESS;
         }
         if (player instanceof ServerPlayer sp) {
-            openWorkbench(sp, 0, TITLE);
+            openWorkbench(sp, pos, 0, TITLE);
         }
         return InteractionResult.CONSUME;
     }
 
-    public static void openWorkbench(ServerPlayer player, int initialTab, Component title) {
+    public static void openWorkbench(ServerPlayer player, BlockPos pos, int initialTab, Component title) {
+        if (!player.isAlive() || player.isRemoved() || player.isSpectator()
+                || com.snowyrails.cold.PlayerActionState.isIncapacitated(player)
+                || !com.snowyrails.train.ShipInteractionReach.canReach(player, player.serverLevel(), pos, .5, 64.0)) return;
+        Block block = player.serverLevel().getBlockState(pos).getBlock();
+        if (!(block instanceof TrainWorkbenchBlock) && !(block instanceof TailorStationBlock)) return;
         ServerLevel overworld = player.server.getLevel(Level.OVERWORLD);
         if (overworld != null) {
             ModNetwork.sendToPlayer(player, SyncProgressionS2CPacket.from(ProgressionSavedData.get(overworld)));
         }
         MenuProvider provider = new SimpleMenuProvider(
-                (containerId, inv, p) -> new TrainWorkbenchMenu(containerId, inv, initialTab),
+                (containerId, inv, p) -> new TrainWorkbenchMenu(containerId, inv, initialTab, player.serverLevel(), pos),
                 title
         );
         NetworkHooks.openScreen(player, provider, buf -> buf.writeByte(initialTab));

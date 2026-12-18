@@ -58,7 +58,10 @@ public class SurvivorEntity extends PathfinderMob implements Merchant {
     public static final int ROLE_TRADER_FUEL = 2;
     public static final int ROLE_TRADER_MEDIC = 3;
     public static final int ROLE_TRADER_GEAR = 4;
+    public static final int ROLE_STATION_TRADER = 5;
 
+    private static final EntityDataAccessor<Boolean> DATA_VASYA =
+            SynchedEntityData.defineId(SurvivorEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> DATA_VARIANT =
             SynchedEntityData.defineId(SurvivorEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_ROLE =
@@ -71,6 +74,8 @@ public class SurvivorEntity extends PathfinderMob implements Merchant {
 
     @Nullable
     private Player tradingPlayer;
+    @Nullable
+    private Player removingMenuCustomer;
     @Nullable
     private MerchantOffers offers;
     private long lastRestockTick = 0L;
@@ -94,6 +99,7 @@ public class SurvivorEntity extends PathfinderMob implements Merchant {
     @Override
     protected void defineSynchedData() {
         super.defineSynchedData();
+        this.entityData.define(DATA_VASYA, false);
         this.entityData.define(DATA_VARIANT, 0);
         this.entityData.define(DATA_ROLE, ROLE_HOUSE_RESIDENT);
     }
@@ -116,15 +122,23 @@ public class SurvivorEntity extends PathfinderMob implements Merchant {
     }
 
     public int getRole() {
-        return Mth.clamp(this.entityData.get(DATA_ROLE), ROLE_HOUSE_RESIDENT, ROLE_TRADER_GEAR);
+        return Mth.clamp(this.entityData.get(DATA_ROLE), ROLE_HOUSE_RESIDENT, ROLE_STATION_TRADER);
     }
 
     public void setRole(int role) {
-        int clamped = Mth.clamp(role, ROLE_HOUSE_RESIDENT, ROLE_TRADER_GEAR);
+        int clamped = Mth.clamp(role, ROLE_HOUSE_RESIDENT, ROLE_STATION_TRADER);
+        // Legacy depot merchants become ordinary residents; the terminal has no trading.
+        if (clamped >= ROLE_TRADER_FUEL && clamped <= ROLE_TRADER_GEAR) clamped = ROLE_DEPOT_RESIDENT;
+        retireTradingCustomer();
         this.entityData.set(DATA_ROLE, clamped);
+        if (clamped == ROLE_DEPOT_RESIDENT) {
+            this.setCustomName(Component.literal("Житель Северной"));
+            this.setCustomNameVisible(false);
+        }
         this.offers = null;
         if (clamped >= ROLE_TRADER_FUEL) {
             String nameKey = switch (clamped) {
+                case ROLE_STATION_TRADER -> "entity.snowyrails.survivor.station_trader";
                 case ROLE_TRADER_FUEL -> "entity.snowyrails.survivor.trader_fuel";
                 case ROLE_TRADER_MEDIC -> "entity.snowyrails.survivor.trader_medic";
                 default -> "entity.snowyrails.survivor.trader_gear";
@@ -134,9 +148,31 @@ public class SurvivorEntity extends PathfinderMob implements Merchant {
         }
     }
 
+    public boolean isVasya(){return this.entityData.get(DATA_VASYA)&&getRole()==ROLE_STATION_TRADER;}
+    public void setVasya(boolean value){
+        this.entityData.set(DATA_VASYA,value);
+        if(value){setCustomName(Component.literal("Вася"));setCustomNameVisible(true);}
+    }
+
     public boolean isTrader() {
         return getRole() >= ROLE_TRADER_FUEL;
     }
+
+    // Keep the selection/raycast hitbox for right-click trading, but no combat/body collision.
+    @Override public boolean isInvulnerableTo(DamageSource source){return isTrader()||super.isInvulnerableTo(source);}
+    @Override public boolean hurt(DamageSource source,float amount){return !isTrader()&&super.hurt(source,amount);}
+    @Override public boolean isAttackable(){return !isTrader()&&super.isAttackable();}
+    @Override public boolean canBeHitByProjectile(){return !isTrader()&&super.canBeHitByProjectile();}
+    @Override public boolean isPushable(){return !isTrader()&&super.isPushable();}
+    @Override public boolean canBeCollidedWith(){return !isTrader()&&super.canBeCollidedWith();}
+    @Override public boolean canCollideWith(net.minecraft.world.entity.Entity other){
+        return !isTrader()&&!(other instanceof SurvivorEntity s&&s.isTrader())&&super.canCollideWith(other);
+    }
+    @Override public void push(net.minecraft.world.entity.Entity other){
+        if(!isTrader()&&!(other instanceof SurvivorEntity s&&s.isTrader()))super.push(other);
+    }
+    @Override public void push(double x,double y,double z){if(!isTrader())super.push(x,y,z);}
+    @Override public void knockback(double strength,double x,double z){if(!isTrader())super.knockback(strength,x,z);}
 
     public void configureForHouse(BlockPos home, int radius, int variant) {
         this.homePos = home.immutable();
@@ -167,16 +203,26 @@ public class SurvivorEntity extends PathfinderMob implements Merchant {
         return data;
     }
 
+    /** Server interaction and stale customer ownership use the same eligibility rule. */
+    public boolean canTradeWith(Player player) {
+        return player != null && this.isAlive() && player.isAlive() && !player.isRemoved() && !player.isSpectator()
+                && player.level() == this.level() && player.distanceToSqr(this) <= 64.0
+                && !com.snowyrails.cold.PlayerActionState.isIncapacitated(player);
+    }
+
     @Override
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
+        if (!player.isAlive() || player.isSpectator()
+                || com.snowyrails.cold.PlayerActionState.isIncapacitated(player)) {
+            return InteractionResult.PASS;
+        }
         if (hand != InteractionHand.MAIN_HAND) {
             return InteractionResult.PASS;
         }
         if (!this.level().isClientSide) {
-            if (isTrader() && this.isAlive()) {
-                if (this.tradingPlayer != null && (!this.tradingPlayer.isAlive()
-                        || this.tradingPlayer.distanceToSqr(this) > 64.0)) {
-                    this.tradingPlayer = null;
+            if (isTrader() && canTradeWith(player)) {
+                if (this.tradingPlayer != null && !canTradeWith(this.tradingPlayer)) {
+                    retireTradingCustomer();
                 }
                 if (this.tradingPlayer == null) {
                     restockIfNeeded();
@@ -245,8 +291,12 @@ public class SurvivorEntity extends PathfinderMob implements Merchant {
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
+        tag.putBoolean("Vasya",isVasya());
         tag.putInt("Variant", getVariant());
         tag.putInt("Role", getRole());
+        if(getRole()==ROLE_STATION_TRADER && offers!=null) {
+            tag.put("MoneyOffers",offers.createTag());tag.putLong("MoneyRestock",lastRestockTick);
+        }
         tag.putInt("HomeRadius", homeRadius);
         if (homePos != null) {
             tag.putInt("HomeX", homePos.getX());
@@ -259,11 +309,17 @@ public class SurvivorEntity extends PathfinderMob implements Merchant {
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         setVariant(tag.getInt("Variant"));
-        if (tag.contains("Role")) {
-            setRole(tag.getInt("Role"));
+        // Reused entities must not inherit a previous trader role, offers or customer.
+        setRole(tag.contains("Role")?tag.getInt("Role"):ROLE_HOUSE_RESIDENT);
+        if(getRole()==ROLE_STATION_TRADER && tag.contains("MoneyOffers")) {
+            offers=new MerchantOffers(tag.getCompound("MoneyOffers"));
+            lastRestockTick=Math.max(0L,Math.min(level().getGameTime(),tag.getLong("MoneyRestock")));
         }
+        setVasya(tag.getBoolean("Vasya"));
         homeRadius = Mth.clamp(tag.contains("HomeRadius") ? tag.getInt("HomeRadius") : 4, 1, 14);
-        if (tag.contains("HomeX")) {
+        homePos=null;
+        lastTalkTick=-200L;
+        if (tag.contains("HomeX")&&tag.contains("HomeY")&&tag.contains("HomeZ")) {
             homePos = new BlockPos(tag.getInt("HomeX"), tag.getInt("HomeY"), tag.getInt("HomeZ"));
         }
     }
@@ -291,7 +347,8 @@ public class SurvivorEntity extends PathfinderMob implements Merchant {
 
     // ==================== MERCHANT IMPLEMENTATION (DEPOT TRADERS) ====================
 
-    private void restockIfNeeded() {
+    public void restockIfNeeded() {
+        if(level().isClientSide)return;
         long now = this.level().getGameTime();
         if (this.offers != null && now - lastRestockTick >= 6000L) {
             for (MerchantOffer offer : this.offers) {
@@ -301,9 +358,37 @@ public class SurvivorEntity extends PathfinderMob implements Merchant {
         }
     }
 
+    @Override public void aiStep() {
+        super.aiStep();
+        if (!level().isClientSide && tradingPlayer != null && !canTradeWith(tradingPlayer)) {
+            retireTradingCustomer();
+        }
+        if(isTrader()) {
+            clearFire();setAirSupply(getMaxAirSupply());
+            if(!level().isClientSide&&isAlive()&&getHealth()<getMaxHealth())setHealth(getMaxHealth());
+        }
+        if(!level().isClientSide&&getRole()==ROLE_STATION_TRADER) {
+            int station=getPersistentData().getInt("DoublesStation");
+            // Old frozen UUID slots were retired in 0.23.0. The restored generation
+            // has independent saved slots; late-loading old copies must not survive.
+            if((station==1||station==2)&&getPersistentData().getInt("DoublesStationRevision")<1){discard();return;}
+        }
+        if(level() instanceof net.minecraft.server.level.ServerLevel server) {
+            var route=com.snowyrails.world.RouteSavedData.get(server);
+            if(route.isInitialized())for(int station=1;station<=3;station++) {
+                double x=homePos==null?getX():homePos.getX(),z=homePos==null?getZ():homePos.getZ();
+                if(((station==3&&!isVasya())||getRole()!=ROLE_STATION_TRADER)&&Math.abs(x-route.getOriginX())<=150&&Math.abs(z-route.getOriginZ()-station*5000)<=140) {
+                    discard();return;
+                }
+            }
+        }
+        if(!level().isClientSide&&getRole()==ROLE_STATION_TRADER&&getPersistentData().getInt("DoublesStation")==3&&!isVasya())discard();
+    }
+
     private MerchantOffers buildOffersForRole(int role) {
         MerchantOffers list = new MerchantOffers();
         switch (role) {
+            case ROLE_STATION_TRADER -> { return com.snowyrails.economy.DublesEconomy.offers(); }
             case ROLE_TRADER_FUEL -> {
                 list.add(new MerchantOffer(new ItemStack(ModItems.SCRAP_METAL.get(), 2),
                         new ItemStack(Items.COAL, 6), 64, 0, 0.0F));
@@ -361,15 +446,46 @@ public class SurvivorEntity extends PathfinderMob implements Merchant {
         return list;
     }
 
+    /** Revoke first, then refund only a menu actually bound to this merchant/customer. */
+    private void retireTradingCustomer(){
+        Player previous=this.tradingPlayer;this.tradingPlayer=null;
+        if(previous instanceof net.minecraft.server.level.ServerPlayer serverPlayer
+                &&serverPlayer.containerMenu instanceof com.snowyrails.menu.SurvivorMerchantMenu menu
+                &&menu.belongsTo(this,previous))serverPlayer.closeContainer();
+    }
+
+    /** Scope vanilla MerchantMenu.removed's unqualified setTradingPlayer(null) to its customer. */
+    public void removeTradingMenu(Player customer,Runnable vanillaRemoval){
+        Player previous=removingMenuCustomer;removingMenuCustomer=customer;
+        try{vanillaRemoval.run();}finally{removingMenuCustomer=previous;}
+    }
+
+    @Override
+    public void openTradingScreen(Player player,Component title,int level){
+        if(player==null||getTradingPlayer()!=player)return;
+        var id=player.openMenu(new net.minecraft.world.SimpleMenuProvider(
+                (containerId,inventory,viewer)->new com.snowyrails.menu.SurvivorMerchantMenu(containerId,inventory,this),title));
+        if(id.isPresent()){
+            var catalogue=getOffers();
+            if(!catalogue.isEmpty())player.sendMerchantOffers(id.getAsInt(),catalogue,level,getVillagerXp(),showProgressBar(),canRestock());
+        }else if(this.tradingPlayer==player){
+            this.tradingPlayer=null; // A refused open must not leave an invisible busy customer.
+        }
+    }
+
     @Override
     public void setTradingPlayer(@Nullable Player player) {
+        if(player==null&&removingMenuCustomer!=null&&this.tradingPlayer!=removingMenuCustomer)return;
         this.tradingPlayer = player;
     }
 
     @Nullable
     @Override
     public Player getTradingPlayer() {
-        return this.tradingPlayer;
+        // Vanilla MerchantMenu.stillValid consults this getter for every server click.
+        // Do not leave a one-AI-tick window after freeze, death, movement or removal.
+        // Keep the raw owner until aiStep/removed can close the menu and refund payment.
+        return isTrader() && tradingPlayer != null && canTradeWith(tradingPlayer) ? tradingPlayer : null;
     }
 
     @Override
@@ -378,6 +494,8 @@ public class SurvivorEntity extends PathfinderMob implements Merchant {
             this.offers = buildOffersForRole(getRole());
             this.lastRestockTick = this.level().getGameTime();
         }
+        if(!level().isClientSide&&getRole()==ROLE_STATION_TRADER&&getPersistentData().getInt("DoublesStation")==2)
+            com.snowyrails.economy.DublesEconomy.addVillageDrinks(this.offers);
         return this.offers;
     }
 

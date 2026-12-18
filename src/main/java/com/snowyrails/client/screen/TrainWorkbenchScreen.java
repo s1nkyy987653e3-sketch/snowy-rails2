@@ -326,7 +326,9 @@ public class TrainWorkbenchScreen extends AbstractContainerScreen<TrainWorkbench
         int btnY = dy + LIST_H - 24;
         int btnW = DETAIL_W - 20;
         int btnH = 19;
-        boolean canCraft = unlocked && affordable;
+        boolean hasSpace = !affordable || com.snowyrails.progression.WorkbenchCrafting.preview(inv, sel, creative)
+                != com.snowyrails.progression.WorkbenchCrafting.Result.NO_SPACE;
+        boolean canCraft = unlocked && affordable && hasSpace;
         boolean btnHover = inside(mouseX, mouseY, btnX, btnY, btnW, btnH);
 
         int btnBorder = canCraft ? (btnHover ? 0xFFFFE48A : 0xFF9EDB86) : 0xFF4D3A2D;
@@ -341,6 +343,8 @@ public class TrainWorkbenchScreen extends AbstractContainerScreen<TrainWorkbench
             btnLabel = Component.translatable("gui.snowyrails.workbench.btn_locked");
         } else if (!affordable) {
             btnLabel = Component.translatable("gui.snowyrails.workbench.btn_missing");
+        } else if (!hasSpace) {
+            btnLabel = Component.translatable("gui.snowyrails.workbench.btn_no_space");
         } else if (Screen.hasShiftDown() && sel.armorTier() == 0) {
             btnLabel = Component.translatable("gui.snowyrails.workbench.btn_craft_batch");
         } else {
@@ -479,7 +483,13 @@ public class TrainWorkbenchScreen extends AbstractContainerScreen<TrainWorkbench
         int btnY = contentY + LIST_H - 24;
         if (!list.isEmpty() && inside(mouseX, mouseY, btnX, btnY, DETAIL_W - 20, 19)) {
             TrainRecipe sel = list.get(Mth.clamp(selectedIndex, 0, list.size() - 1));
-            ModNetwork.sendToServer(new CraftRecipeC2SPacket(sel.id(), Screen.hasShiftDown()));
+            var player=Minecraft.getInstance().player;
+            if(player==null)return true;
+            boolean creative=player.getAbilities().instabuild;
+            if((!creative&&!sel.isUnlocked(ClientProgressionState.getStageLevel()))
+                    ||com.snowyrails.progression.WorkbenchCrafting.preview(player.getInventory(),sel,creative)
+                    !=com.snowyrails.progression.WorkbenchCrafting.Result.CRAFTED)return true;
+            ModNetwork.sendToServer(new CraftRecipeC2SPacket(menu.containerId, sel.id(), Screen.hasShiftDown()));
             playClick();
             return true;
         }

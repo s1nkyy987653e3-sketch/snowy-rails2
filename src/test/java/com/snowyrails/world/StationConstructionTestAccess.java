@@ -18,6 +18,10 @@ public final class StationConstructionTestAccess {
                 new ItemStack[]{new ItemStack(Items.DIAMOND, 3)});
     }
 
+    public static void villageForest(ServerLevel level, int ox, int y, int z) {
+        VillageForest.plantInClassicWorld(new StationBuilder.Canvas(level, ox, y, z, 0x2200A802L));
+    }
+
     public static void brick(ServerLevel level, int ox, int y, int z, int sign) {
         var canvas = new StationBuilder.Canvas(level, ox, y, z, 0x112233L ^ level.getSeed());
         StationSetpieces.buildBrickKhrushchyovka4Story(canvas, sign * 20, sign, 0, 12, 21,

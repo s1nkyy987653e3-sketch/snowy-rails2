@@ -21,7 +21,6 @@ import java.lang.reflect.Proxy;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Runtime integration adapter for Valkyrien Skies 2 on Forge 1.20.1.
@@ -50,17 +49,9 @@ public final class ValkyrienSkiesBridge {
     ) {
     }
 
-    public static final class PhysTarget {
-        public volatile long shipId = -1L;
-        public volatile boolean moving = false;
-        public volatile double railX = 0.0;
-        public volatile double railY = 0.0;
-        public volatile double targetVelZ = 0.0;
-    }
-
-    private static final Map<String, PhysTarget> PHYS_TARGETS = new ConcurrentHashMap<>();
-    private static final Set<String> REGISTERED_DIMENSIONS = ConcurrentHashMap.newKeySet();
-    private static final AtomicLong LAST_PHYS_TICK_MS = new AtomicLong(0L);
+    private static final NativeDriveState DRIVE_STATE = new NativeDriveState();
+    private static final ListenerBindings LISTENER_BINDINGS = new ListenerBindings();
+    private static boolean listenerFailureWarned;
 
     private static boolean initialized = false;
     private static boolean available = false;
@@ -87,18 +78,12 @@ public final class ValkyrienSkiesBridge {
     private static Class<?> denseBlockPosSetClass;
     private static Method denseSetAddMethod;
 
-    // Cached PhysShip reflection handles (bound lazily on first 60Hz tick)
-    private static volatile boolean physHandlesBound = false;
-    private static Method physGetShipById;
-    private static Method physGetMass;
-    private static Method physGetMoi;
-    private static Method physGetVelocity;
-    private static Method physGetOmega;
-    private static Method physGetTransform;
-    private static Method physSetFluidDrag;
-    private static Method physApplyForce;
-    private static int physApplyForceArgs = 1;
-    private static Method physApplyTorque;
+    // Immutable reflection bundles are scoped by runtime class, not by whichever ship ticked first.
+    private record PhysMethods(Method mass,Method moi,Method velocity,Method omega,Method transform,
+                               Method fluidDrag,Method force,int forceArgs,Method torque) {}
+    private static final Map<Class<?>,PhysMethods> PHYS_SHIP_BINDINGS=new ConcurrentHashMap<>();
+    private static final Map<Class<?>,java.util.Optional<Method>> PHYS_LEVEL_BINDINGS=new ConcurrentHashMap<>();
+    private static final NativeStartWindow START_WINDOW=new NativeStartWindow();
     private static boolean physErrorLogged = false;
 
     private ValkyrienSkiesBridge() {
@@ -186,8 +171,9 @@ public final class ValkyrienSkiesBridge {
         return detectedMode;
     }
 
-    public static boolean isNativePhysTickActive() {
-        return (System.currentTimeMillis() - LAST_PHYS_TICK_MS.get()) < 350L;
+    public static boolean isNativePhysTickActive(ServerLevel level,long shipId) {
+        String dimId=getDimensionId(level);
+        return dimId!=null&&DRIVE_STATE.active(dimId,shipId,System.nanoTime());
     }
 
     public static void ensurePhysListenerRegistered(ServerLevel level) {
@@ -196,21 +182,24 @@ public final class ValkyrienSkiesBridge {
         }
         try {
             String dimId = getDimensionId(level);
-            if (dimId == null || !REGISTERED_DIMENSIONS.add(dimId)) {
+            if (dimId == null) {
                 return;
             }
             @SuppressWarnings("unchecked")
             ConcurrentHashMap<String, ConcurrentHashMap<Integer, Object>> allListeners =
                     (ConcurrentHashMap<String, ConcurrentHashMap<Integer, Object>>) getEntityPhysListenersMethod.invoke(vsModInstance);
 
+            var registry=allListeners.computeIfAbsent(dimId, k -> new ConcurrentHashMap<>());
+            boolean installed=LISTENER_BINDINGS.ensure(dimId,registry,RESERVED_PHYS_LISTENER_ID,()-> {
             final String[] holderDim = {dimId};
-            Object proxy = Proxy.newProxyInstance(
+            return Proxy.newProxyInstance(
                     entityPhysListenerInterface.getClassLoader(),
                     new Class<?>[]{entityPhysListenerInterface},
                     (p, method, args) -> {
                         String name = method.getName();
                         if ("physTick".equals(name) && args != null && args.length >= 1) {
-                            onPhysicsTick(holderDim[0], args[0]);
+                            if(dimId.equals(holderDim[0])&&LISTENER_BINDINGS.isCurrent(dimId,registry,RESERVED_PHYS_LISTENER_ID,p))
+                                onPhysicsTick(holderDim[0], args[0]);
                             return null;
                         }
                         if ("getDimension".equals(name)) {
@@ -232,11 +221,16 @@ public final class ValkyrienSkiesBridge {
                         return null;
                     }
             );
-            allListeners.computeIfAbsent(dimId, k -> new ConcurrentHashMap<>())
-                    .put(RESERVED_PHYS_LISTENER_ID, proxy);
-            SnowyRailsMod.LOGGER.info("Registered 60Hz Valkyrien Skies train physics controller for {}", dimId);
+            });
+            listenerFailureWarned=false;
+            if(installed){
+                DRIVE_STATE.clear(dimId); // A new registry/listener must earn health using a new server command.
+                START_WINDOW.clear(dimId);
+                SnowyRailsMod.LOGGER.info("Registered 60Hz Valkyrien Skies train physics controller for {}", dimId);
+            }
         } catch (Throwable t) {
-            SnowyRailsMod.LOGGER.warn("Could not register VS 2.4 EntityPhysicsListener (will use fallback drive): {}", t.toString());
+            if(!listenerFailureWarned)SnowyRailsMod.LOGGER.warn("Could not register VS 2.4 EntityPhysicsListener (will retry, using fallback drive): {}", t.toString());
+            listenerFailureWarned=true;
         }
     }
 
@@ -248,84 +242,85 @@ public final class ValkyrienSkiesBridge {
         if (dimId == null) {
             return;
         }
-        PhysTarget target = PHYS_TARGETS.computeIfAbsent(dimId, k -> new PhysTarget());
-        target.shipId = shipId;
-        target.railX = railX;
-        target.railY = railY;
-        target.targetVelZ = targetVelZ;
-        target.moving = moving;
+        if(!moving)START_WINDOW.clear(dimId); // Only an explicit stop rearms the same ship's bounded start attempt.
+        DRIVE_STATE.publish(dimId,shipId,moving,railX,railY,targetVelZ);
     }
 
+    public static boolean awaitingNativeStart(ServerLevel level,long shipId){
+        String dimension=getDimensionId(level);
+        return available&&dimension!=null&&LISTENER_BINDINGS.hasCurrent(dimension)
+                &&START_WINDOW.waiting(dimension,shipId,System.nanoTime());
+    }
+
+    // Cleanup must remain usable after availability is lost; the cached dimension resolver
+    // can still identify the owned state. getDimensionId fails closed if no resolver exists.
     public static void clearPhysTarget(ServerLevel level) {
-        if (!available) {
-            return;
-        }
-        String dimId = getDimensionId(level);
-        if (dimId != null) {
-            PhysTarget target = PHYS_TARGETS.get(dimId);
-            if (target != null) {
-                target.moving = false;
-                target.shipId = -1L;
-            }
-        }
+        String dimId=getDimensionId(level);
+        if(dimId!=null)DRIVE_STATE.clear(dimId);
+    }
+
+    /** Level/server disposal must release the old registry, not just stop its current target. */
+    public static void releaseLevel(ServerLevel level) {
+        String dimId=getDimensionId(level);
+        if(dimId!=null){DRIVE_STATE.clear(dimId);START_WINDOW.clear(dimId);LISTENER_BINDINGS.release(dimId);}
+    }
+    public static void resetRuntimeState() {
+        LISTENER_BINDINGS.clear();
+        DRIVE_STATE.clear();START_WINDOW.clear();
+        PHYS_SHIP_BINDINGS.clear();PHYS_LEVEL_BINDINGS.clear();
+        physErrorLogged=false;
+        listenerFailureWarned=false;
     }
 
     private static void onPhysicsTick(String dimId, Object physLevel) {
-        LAST_PHYS_TICK_MS.set(System.currentTimeMillis());
-        PhysTarget target = PHYS_TARGETS.get(dimId);
-        if (target == null || !target.moving || target.shipId < 0L) {
+        var target = DRIVE_STATE.target(dimId);
+        if (target == null || !target.moving() || target.shipId() < 0L || !DRIVE_STATE.isCurrent(dimId,target)) {
             return;
         }
 
+        boolean success=false;
         try {
-            if (physGetShipById == null) {
-                physGetShipById = findMethodByNameAndArity(physLevel.getClass(), "getShipById", 1);
-                if (physGetShipById == null) {
-                    return;
-                }
-            }
-            Object physShip = physGetShipById.invoke(physLevel, target.shipId);
-            if (physShip == null) {
-                return;
-            }
-            if (!physHandlesBound) {
-                bindPhysShipHandles(physShip.getClass());
-            }
-            if (physGetMass == null || physGetVelocity == null || physGetTransform == null || physApplyForce == null) {
-                return;
-            }
+            Method lookup=PHYS_LEVEL_BINDINGS.computeIfAbsent(physLevel.getClass(),
+                    cls->java.util.Optional.ofNullable(findMethodByNameAndArity(cls,"getShipById",1))).orElse(null);
+            if(lookup==null)return;
+            Object physShip=lookup.invoke(physLevel,target.shipId());
+            if(physShip==null)return;
+            PhysMethods methods=PHYS_SHIP_BINDINGS.computeIfAbsent(physShip.getClass(),ValkyrienSkiesBridge::bindPhysShipHandles);
+            if(methods.mass()==null||methods.velocity()==null||methods.transform()==null||methods.force()==null)return;
+            if(methods.fluidDrag()!=null)methods.fluidDrag().invoke(physShip,false);
 
-            if (physSetFluidDrag != null) {
-                physSetFluidDrag.invoke(physShip, false);
-            }
-
-            double mass = ((Number) physGetMass.invoke(physShip)).doubleValue();
+            double mass = ((Number) methods.mass().invoke(physShip)).doubleValue();
             if (mass <= 0.0 || !Double.isFinite(mass)) {
                 return;
             }
 
-            Vector3dc vel = (Vector3dc) physGetVelocity.invoke(physShip);
-            Object transform = physGetTransform.invoke(physShip);
+            Vector3dc vel = (Vector3dc) methods.velocity().invoke(physShip);
+            Object transform = methods.transform().invoke(physShip);
             Vector3dc pos = (Vector3dc) transform.getClass().getMethod("getPositionInWorld").invoke(transform);
             Quaterniondc rot = (Quaterniondc) transform.getClass().getMethod("getShipToWorldRotation").invoke(transform);
 
+            if(!finiteVector(pos)||!finiteVector(vel)||!Double.isFinite(rot.x())||!Double.isFinite(rot.y())
+                    ||!Double.isFinite(rot.z())||!Double.isFinite(rot.w()))return;
             double gravity = readGravity(physLevel);
 
-            double ax = clamp(KP_LATERAL * (target.railX - pos.x()) - KD_LATERAL * vel.x(), -MAX_LINEAR_ACCEL, MAX_LINEAR_ACCEL);
-            double ay = gravity + clamp(KP_LATERAL * (target.railY - pos.y()) - KD_LATERAL * vel.y(), -MAX_LINEAR_ACCEL, MAX_LINEAR_ACCEL);
-            double az = clamp(KV_FORWARD * (target.targetVelZ - vel.z()), -140.0, 140.0);
+            double ax = clamp(KP_LATERAL * (target.railX() - pos.x()) - KD_LATERAL * vel.x(), -MAX_LINEAR_ACCEL, MAX_LINEAR_ACCEL);
+            double ay = gravity + clamp(KP_LATERAL * (target.railY() - pos.y()) - KD_LATERAL * vel.y(), -MAX_LINEAR_ACCEL, MAX_LINEAR_ACCEL);
+            double az = clamp(KV_FORWARD * (target.targetVelZ() - vel.z()), -140.0, 140.0);
 
             Vector3d force = new Vector3d(mass * ax, mass * ay, mass * az);
-            if (physApplyForceArgs == 1) {
-                physApplyForce.invoke(physShip, force);
+            if(!Double.isFinite(force.x)||!Double.isFinite(force.y)||!Double.isFinite(force.z))return;
+            if(!DRIVE_STATE.isCurrent(dimId,target))return;
+            if (methods.forceArgs() == 1) {
+                methods.force().invoke(physShip, force);
             } else {
-                physApplyForce.invoke(physShip, force, null);
+                methods.force().invoke(physShip, force, null);
             }
 
             // Lock rotation strictly level & aligned with world rails (+Z)
-            if (physApplyTorque != null && physGetOmega != null && physGetMoi != null) {
-                Vector3dc omega = (Vector3dc) physGetOmega.invoke(physShip);
-                Matrix3dc moi = (Matrix3dc) physGetMoi.invoke(physShip);
+            if (methods.torque() != null && methods.omega() != null && methods.moi() != null) {
+                Vector3dc omega = (Vector3dc) methods.omega().invoke(physShip);
+                Matrix3dc moi = (Matrix3dc) methods.moi().invoke(physShip);
+                if(!finiteVector(omega))return;
 
                 double sign = rot.w() < 0.0 ? -1.0 : 1.0;
                 double ex = 2.0 * rot.x() * sign;
@@ -338,56 +333,63 @@ public final class ValkyrienSkiesBridge {
                         clamp(-KP_ROT * ez - KD_ROT * omega.z(), -MAX_ANGULAR_ACCEL, MAX_ANGULAR_ACCEL)
                 );
                 Vector3d torque = moi.transform(alpha, new Vector3d());
-                physApplyTorque.invoke(physShip, torque);
+                if(!Double.isFinite(torque.x)||!Double.isFinite(torque.y)||!Double.isFinite(torque.z))return;
+                if(!DRIVE_STATE.isCurrent(dimId,target))return;
+                methods.torque().invoke(physShip, torque);
             }
+            success=true;
         } catch (Throwable t) {
             if (!physErrorLogged) {
                 physErrorLogged = true;
                 SnowyRailsMod.LOGGER.error("VS2 60Hz train physTick error (fallback drive will assist):", t);
             }
+        } finally {
+            if(success)DRIVE_STATE.applied(dimId,target,System.nanoTime());
+            else DRIVE_STATE.failed(dimId,target);
         }
     }
 
-    private static synchronized void bindPhysShipHandles(Class<?> cls) {
-        if (physHandlesBound) {
-            return;
-        }
-        physGetMass = findNoArgMethod(cls, "getMass");
-        if (physGetMass == null) {
-            physGetMass = findNoArgMethod(cls, "get_inertia");
-        }
-        physGetMoi = findNoArgMethod(cls, "getMomentOfInertia");
-        physGetVelocity = findNoArgMethod(cls, "getVelocity");
-        physGetOmega = findNoArgMethod(cls, "getAngularVelocity");
-        if (physGetOmega == null) {
-            physGetOmega = findNoArgMethod(cls, "getOmega");
-        }
-        physGetTransform = findNoArgMethod(cls, "getTransform");
-        physSetFluidDrag = findMethodByNameAndArity(cls, "setDoFluidDrag", 1);
+    private static boolean finiteVector(Vector3dc value) {
+        return value!=null&&Double.isFinite(value.x())&&Double.isFinite(value.y())&&Double.isFinite(value.z());
+    }
 
-        physApplyForce = findMethodByNameAndArity(cls, "applyWorldForce", 1);
-        physApplyForceArgs = 1;
-        if (physApplyForce == null) {
-            physApplyForce = findMethodByNameAndArity(cls, "applyWorldForceToBodyPos", 1);
+    private static PhysMethods bindPhysShipHandles(Class<?> cls) {
+        Method mass = findNoArgMethod(cls, "getMass");
+        if (mass == null) {
+            mass = findNoArgMethod(cls, "get_inertia");
         }
-        if (physApplyForce == null) {
-            physApplyForce = findMethodByNameAndArity(cls, "applyInvariantForce", 1);
+        Method moi = findNoArgMethod(cls, "getMomentOfInertia");
+        Method velocity = findNoArgMethod(cls, "getVelocity");
+        Method omega = findNoArgMethod(cls, "getAngularVelocity");
+        if (omega == null) {
+            omega = findNoArgMethod(cls, "getOmega");
         }
-        if (physApplyForce == null) {
-            physApplyForce = findMethodByNameAndArity(cls, "applyWorldForce", 2);
-            physApplyForceArgs = 2;
+        Method transform = findNoArgMethod(cls, "getTransform");
+        Method fluidDrag = findMethodByNameAndArity(cls, "setDoFluidDrag", 1);
+
+        Method force = findMethodByNameAndArity(cls, "applyWorldForce", 1);
+        int forceArgs = 1;
+        if (force == null) {
+            force = findMethodByNameAndArity(cls, "applyWorldForceToBodyPos", 1);
+        }
+        if (force == null) {
+            force = findMethodByNameAndArity(cls, "applyInvariantForce", 1);
+        }
+        if (force == null) {
+            force = findMethodByNameAndArity(cls, "applyWorldForce", 2);
+            forceArgs = 2;
         }
 
-        physApplyTorque = findMethodByNameAndArity(cls, "applyWorldTorque", 1);
-        if (physApplyTorque == null) {
-            physApplyTorque = findMethodByNameAndArity(cls, "applyInvariantTorque", 1);
+        Method torque = findMethodByNameAndArity(cls, "applyWorldTorque", 1);
+        if (torque == null) {
+            torque = findMethodByNameAndArity(cls, "applyInvariantTorque", 1);
         }
 
         SnowyRailsMod.LOGGER.info("Bound VS2 PhysShip handles: mass={}, vel={}, omega={}, moi={}, force={}({}), torque={}",
-                physGetMass != null, physGetVelocity != null, physGetOmega != null, physGetMoi != null,
-                physApplyForce != null ? physApplyForce.getName() : "null", physApplyForceArgs,
-                physApplyTorque != null ? physApplyTorque.getName() : "null");
-        physHandlesBound = true;
+                mass != null, velocity != null, omega != null, moi != null,
+                force != null ? force.getName() : "null", forceArgs,
+                torque != null ? torque.getName() : "null");
+        return new PhysMethods(mass,moi,velocity,omega,transform,fluidDrag,force,forceArgs,torque);
     }
 
     private static double readGravity(Object physLevel) {
@@ -514,21 +516,22 @@ public final class ValkyrienSkiesBridge {
         return null;
     }
 
-    public static void setShipStatic(ServerLevel level, long shipId, boolean isStatic) {
+    /** True only after the current loaded ship accepted setStatic; a missing ship is not a successful park. */
+    public static boolean setShipStatic(ServerLevel level, long shipId, boolean isStatic) {
         Object ship = getShipById(level, shipId);
-        if (ship != null) {
-            setShipStaticObject(ship, isStatic);
-        }
+        return ship!=null&&setShipStaticObject(ship,isStatic);
     }
 
-    private static void setShipStaticObject(Object ship, boolean isStatic) {
+    private static boolean setShipStaticObject(Object ship, boolean isStatic) {
         try {
             Method m = findMethodByNameAndArity(ship.getClass(), "setStatic", 1);
             if (m != null) {
                 m.invoke(ship, isStatic);
+                return true;
             }
         } catch (Throwable ignored) {
         }
+        return false;
     }
 
     @Nullable
@@ -781,86 +784,94 @@ public final class ValkyrienSkiesBridge {
      * Teleports/aligns a ship with velocity (used for emergency drift correction, exact stopping,
      * and VS 2.3 fallback driving when 60Hz EntityPhysicsListener is unavailable).
      */
-    public static void teleportShip(ServerLevel level, long shipId, double x, double y, double z, double vx, double vy, double vz) {
-        if (!available || vsCoreInstance == null) {
-            return;
-        }
+    public static boolean teleportShip(ServerLevel level, long shipId, double x, double y, double z, double vx, double vy, double vz) {
+        if (!available || vsCoreInstance == null || !Double.isFinite(x)||!Double.isFinite(y)||!Double.isFinite(z)
+                ||!Double.isFinite(vx)||!Double.isFinite(vy)||!Double.isFinite(vz))return false;
         Object ship = getShipById(level, shipId);
-        if (ship == null) {
-            return;
-        }
+        if (ship == null)return false;
         try {
             Object shipWorld = getShipObjectWorldMethod.invoke(null, level);
             String dimId = getDimensionId(level);
-            Vector3d newPos = new Vector3d(x, y, z);
-            Quaterniond newRot = new Quaterniond();
-            Vector3d newVel = new Vector3d(vx, vy, vz);
-            Vector3d newOmega = new Vector3d(0.0, 0.0, 0.0);
-
-            Object teleportData = null;
-            // VS 2.4: vsCore.newShipTeleportData(newPos, newRot, newVel, newOmega, newDimension, newScale, newScaleVel?)
-            for (Method m : vsCoreInstance.getClass().getMethods()) {
-                if ("newShipTeleportData".equals(m.getName())) {
-                    int n = m.getParameterCount();
-                    if (n == 6) {
-                        teleportData = m.invoke(vsCoreInstance, newPos, newRot, newVel, newOmega, dimId, null);
-                        break;
-                    } else if (n == 5) {
-                        teleportData = m.invoke(vsCoreInstance, newPos, newRot, newVel, newOmega, dimId);
-                        break;
-                    }
+            if(shipWorld==null||dimId==null||dimId.isBlank())return false;
+            Object[] six={new Vector3d(x,y,z),new Quaterniond(),new Vector3d(vx,vy,vz),new Vector3d(),dimId,null};
+            Object[] five=java.util.Arrays.copyOf(six,5);
+            Object teleportData=null;
+            // Select compatible signatures, not the first same-arity overload returned by reflection.
+            for(Object[] args:new Object[][]{six,five}){
+                for(Method factory:matchingMethods(vsCoreInstance.getClass(),"newShipTeleportData",args)){
+                    try{teleportData=factory.invoke(vsCoreInstance,args);}catch(ReflectiveOperationException ignored){}
+                    if(teleportData!=null)break;
                 }
+                if(teleportData!=null)break;
             }
-            // VS 2.3 fallback: new ShipTeleportDataImpl(...)
-            if (teleportData == null) {
-                try {
-                    Class<?> impl = Class.forName("org.valkyrienskies.core.impl.game.ShipTeleportDataImpl");
-                    for (Constructor<?> c : impl.getConstructors()) {
-                        int n = c.getParameterCount();
-                        if (n == 6) {
-                            teleportData = c.newInstance(newPos, newRot, newVel, newOmega, dimId, null);
-                            break;
-                        } else if (n == 5) {
-                            teleportData = c.newInstance(newPos, newRot, newVel, newOmega, dimId);
-                            break;
+            // Legacy constructor path is optional; an unsupported runtime remains an explicit failure.
+            if(teleportData==null){
+                try{
+                    Class<?> impl=Class.forName("org.valkyrienskies.core.impl.game.ShipTeleportDataImpl");
+                    for(Object[] args:new Object[][]{six,five}){
+                        for(Constructor<?> constructor:impl.getConstructors()){
+                            if(!accepts(constructor.getParameterTypes(),args))continue;
+                            try{teleportData=constructor.newInstance(args);}catch(ReflectiveOperationException ignored){}
+                            if(teleportData!=null)break;
                         }
+                        if(teleportData!=null)break;
                     }
-                } catch (Throwable ignored) {
-                }
+                }catch(ClassNotFoundException ignored){}
             }
-
-            if (teleportData != null) {
-                Method tp = findMethodByNameAndArity(vsCoreInstance.getClass(), "teleportShip", 3);
-                if (tp != null) {
-                    tp.invoke(vsCoreInstance, shipWorld, ship, teleportData);
-                }
-            }
-        } catch (Throwable t) {
-            SnowyRailsMod.LOGGER.debug("VS2 teleportShip skipped: {}", t.toString());
+            if(teleportData==null)return false;
+            Object[] args={shipWorld,ship,teleportData};
+            var teleports=matchingMethods(vsCoreInstance.getClass(),"teleportShip",args);
+            if(teleports.isEmpty())return false;
+            // Never retry another teleport after invocation: an exception can occur after an external side effect.
+            Object result=teleports.get(0).invoke(vsCoreInstance,args);
+            return !Boolean.FALSE.equals(result);
+        }catch(Throwable t){
+            SnowyRailsMod.LOGGER.debug("VS2 teleportShip skipped: {}",t.toString());
+            return false;
         }
     }
 
-    public static void deleteShip(ServerLevel level, long shipId) {
+    private static boolean accepts(Class<?>[] parameters,Object[] args){
+        if(parameters.length!=args.length)return false;
+        for(int i=0;i<args.length;i++){
+            if(args[i]==null){if(parameters[i].isPrimitive())return false;}
+            else if(!parameters[i].isInstance(args[i]))return false;
+        }
+        return true;
+    }
+
+    private static java.util.List<Method> matchingMethods(Class<?> type,String name,Object[] args){
+        return java.util.Arrays.stream(type.getMethods())
+                .filter(method->method.getName().equals(name)&&accepts(method.getParameterTypes(),args))
+                .sorted(java.util.Comparator.<Method>comparingInt(method->{
+                    int score=0;Class<?>[] parameters=method.getParameterTypes();
+                    for(int i=0;i<args.length;i++)if(args[i]!=null&&parameters[i]!=args[i].getClass())
+                        score+=parameters[i]==Object.class?100:1;
+                    return score;
+                }).thenComparing(Method::toGenericString)).toList();
+    }
+
+    /** API acknowledgement, not a cross-thread deletion-completion guarantee. Never retry after invocation. */
+    public static boolean deleteShip(ServerLevel level, long shipId) {
         clearPhysTarget(level);
-        if (!available || shipId < 0L) {
-            return;
-        }
-        Object ship = getShipById(level, shipId);
-        if (ship == null) {
-            return;
-        }
-        try {
-            if (deleteShip24Method != null && shipAssemblerInstance != null) {
-                deleteShip24Method.invoke(shipAssemblerInstance, level, ship, true, false);
-                return;
+        if(!available||shipId<0)return false;
+        Object ship=getShipById(level,shipId);
+        if(ship==null)return false; // Missing/unloaded/failed lookup must not erase the saved identity.
+        try{
+            Object result;
+            if(deleteShip24Method!=null&&shipAssemblerInstance!=null){
+                result=deleteShip24Method.invoke(shipAssemblerInstance,level,ship,true,false);
+            }else{
+                Object world=getShipObjectWorldMethod.invoke(null,level);
+                if(world==null)return false;
+                var methods=matchingMethods(world.getClass(),"deleteShip",new Object[]{ship});
+                if(methods.isEmpty())return false;
+                result=methods.get(0).invoke(world,ship);
             }
-            Object shipWorld = getShipObjectWorldMethod.invoke(null, level);
-            Method del = findMethodByNameAndArity(shipWorld.getClass(), "deleteShip", 1);
-            if (del != null) {
-                del.invoke(shipWorld, ship);
-            }
-        } catch (Throwable t) {
-            SnowyRailsMod.LOGGER.warn("Failed to delete VS2 ship {}: {}", shipId, t.toString());
+            return !Boolean.FALSE.equals(result);
+        }catch(Throwable failure){
+            SnowyRailsMod.LOGGER.warn("Failed to delete VS2 ship {}: {}",shipId,failure.toString());
+            return false;
         }
     }
 

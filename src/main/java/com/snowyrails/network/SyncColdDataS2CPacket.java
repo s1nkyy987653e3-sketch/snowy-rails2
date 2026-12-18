@@ -19,9 +19,19 @@ public record SyncColdDataS2CPacket(
         boolean activeInCold,
         boolean knockedDown,
         int knockdownTicksLeft,
-        int reviveProgressTicks
+        int reviveProgressTicks,
+        int mansionHeatTicks
 ) {
     public static SyncColdDataS2CPacket from(ServerPlayer player, PlayerColdData data) {
+        // This field is shared on the wire, but its owner must match the sampled cozy reason.
+        // Do not substitute the mansion timer when a train lookup fails between sampling and sync.
+        int cooling=0;
+        if(data.getCozyReason()==CozyReason.TRAIN_COOLING
+                &&com.snowyrails.train.TrainManager.isPlayerInsideTrain(player,player.serverLevel())){
+            cooling=com.snowyrails.train.TrainSavedData.get(player.serverLevel()).coolingTicks(player.serverLevel().getGameTime());
+        }else if(data.getCozyReason()==CozyReason.MANSION_COOLING){
+            cooling=com.snowyrails.world.StartingMansion.coolingTicks(player.serverLevel(),player.blockPosition());
+        }
         return new SyncColdDataS2CPacket(
                 player.getId(),
                 data.getColdTimerTicks(),
@@ -30,7 +40,8 @@ public record SyncColdDataS2CPacket(
                 data.isActiveInCold(),
                 data.isKnockedDown(),
                 data.getKnockdownTicksLeft(),
-                data.getReviveProgressTicks()
+                data.getReviveProgressTicks(),
+                cooling
         );
     }
 
@@ -51,6 +62,7 @@ public record SyncColdDataS2CPacket(
         buf.writeBoolean(msg.knockedDown);
         buf.writeVarInt(msg.knockdownTicksLeft);
         buf.writeVarInt(msg.reviveProgressTicks);
+        buf.writeVarInt(msg.mansionHeatTicks);
     }
 
     public static SyncColdDataS2CPacket decode(FriendlyByteBuf buf) {
@@ -61,6 +73,7 @@ public record SyncColdDataS2CPacket(
                 buf.readByte(),
                 buf.readBoolean(),
                 buf.readBoolean(),
+                buf.readVarInt(),
                 buf.readVarInt(),
                 buf.readVarInt()
         );

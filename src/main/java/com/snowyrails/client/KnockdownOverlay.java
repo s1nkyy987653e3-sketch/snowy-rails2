@@ -68,6 +68,9 @@ public final class KnockdownOverlay {
             return;
         }
 
+        // Preserve blackout/frost effects, but hide countdown text with the HUD.
+        if (ClientHudToggle.isHidden()) return;
+
         Font font = mc.font;
         float time = ClientColdState.getAnimTime(partialTick);
         int cx = width / 2;

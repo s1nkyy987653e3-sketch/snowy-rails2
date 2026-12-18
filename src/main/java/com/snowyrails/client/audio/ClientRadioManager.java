@@ -145,7 +145,9 @@ public final class ClientRadioManager {
             List<Path> found = new ArrayList<>();
             List<String> unsupported = new ArrayList<>();
             try (Stream<Path> stream = Files.list(dir)) {
-                stream.filter(Files::isRegularFile).forEach(p -> {
+                stream.filter(Files::isRegularFile)
+                        .filter(p -> RadioActionC2SPacket.sanitizeFileName(p.getFileName().toString()).equals(p.getFileName().toString()))
+                        .forEach(p -> {
                     String name = p.getFileName().toString();
                     String lower = name.toLowerCase(Locale.ROOT);
                     if (lower.endsWith(".ogg") || lower.endsWith(".oga") || lower.endsWith(".wav")) {
@@ -350,6 +352,9 @@ public final class ClientRadioManager {
     }
 
     private static void startLocal(BlockPos pos, int builtinIdx, String customName, @Nullable Path customPath) {
+        ActiveRadio existing = ACTIVE.get(pos);
+        if (existing != null && !existing.instance().isStopped()
+                && existing.builtinIndex() == builtinIdx && existing.customFile().equals(customName)) return;
         stopLocal(pos);
         Minecraft mc = Minecraft.getInstance();
         SoundEvent event = customPath != null ? ModSounds.RADIO_CUSTOM.get() : builtinSound(builtinIdx);
@@ -363,6 +368,12 @@ public final class ClientRadioManager {
         if (prev != null) {
             prev.instance().stopNow();
             Minecraft.getInstance().getSoundManager().stop(prev.instance());
+        }
+    }
+
+    public static void pruneStopped() {
+        for (BlockPos pos : new ArrayList<>(ACTIVE.keySet())) {
+            if (ACTIVE.get(pos).instance().isStopped()) stopLocal(pos);
         }
     }
 

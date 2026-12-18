@@ -1,0 +1,24 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "front": "snowyrails:block/tv_front",
+    "side": "snowyrails:block/tv_side",
+    "top": "snowyrails:block/tv_top",
+    "back": "snowyrails:block/tv_back",
+    "particle": "snowyrails:block/tv_front"
+  },
+  "elements": [
+    {
+      "from": [1.0, 0.0, 4.0],
+      "to": [15.0, 15.0, 13.0],
+      "faces": {
+        "north": { "texture": "#front" },
+        "south": { "texture": "#back" },
+        "east": { "texture": "#side", "cullface": "east" },
+        "west": { "texture": "#side", "cullface": "west" },
+        "up": { "texture": "#top" },
+        "down": { "texture": "#top" }
+      }
+    }
+  ]
+}

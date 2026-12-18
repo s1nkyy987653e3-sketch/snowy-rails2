@@ -13,10 +13,24 @@ import net.minecraft.world.item.ItemStack;
  */
 public class TrainWorkbenchMenu extends AbstractContainerMenu {
     private final int initialTab;
+    private boolean invalidated;
+    private final java.util.UUID owner;
+    private final net.minecraft.world.level.Level sourceLevel;
+    private final net.minecraft.core.BlockPos sourcePos;
+    private final net.minecraft.world.level.block.Block sourceBlock;
 
     public TrainWorkbenchMenu(int containerId, Inventory playerInventory, int initialTab) {
+        this(containerId, playerInventory, initialTab, null, null);
+    }
+
+    public TrainWorkbenchMenu(int containerId, Inventory playerInventory, int initialTab,
+                              net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos) {
         super(ModMenus.TRAIN_WORKBENCH.get(), containerId);
+        this.owner = playerInventory.player.getUUID();
         this.initialTab = Math.max(0, Math.min(3, initialTab));
+        this.sourceLevel = level;
+        this.sourcePos = pos == null ? null : pos.immutable();
+        this.sourceBlock = level != null && pos != null && level.isLoaded(pos) ? level.getBlockState(pos).getBlock() : null;
     }
 
     public static TrainWorkbenchMenu fromNetwork(int containerId, Inventory playerInventory, FriendlyByteBuf buf) {
@@ -29,12 +43,36 @@ public class TrainWorkbenchMenu extends AbstractContainerMenu {
     }
 
     @Override
+    public void removed(Player player){
+        invalidated=true;
+        super.removed(player);
+    }
+
+    /** Block removal may be followed by same-type replacement before the next menu tick. */
+    public static void closeForRemovedBlock(net.minecraft.server.level.ServerLevel level,net.minecraft.core.BlockPos pos){
+        for(var player:level.players()){
+            if(player.containerMenu instanceof TrainWorkbenchMenu menu&&menu.sourceLevel==level&&pos.equals(menu.sourcePos)){
+                menu.invalidated=true; // Revoke before notifying/closing; retained references must stay invalid.
+                player.closeContainer();
+            }
+        }
+    }
+
+    @Override
     public ItemStack quickMoveStack(Player player, int index) {
         return ItemStack.EMPTY;
     }
 
     @Override
     public boolean stillValid(Player player) {
-        return player.isAlive() && !player.isRemoved();
+        if (invalidated || !owner.equals(player.getUUID()) || !player.isAlive() || player.isRemoved() || player.isSpectator()
+                || com.snowyrails.cold.PlayerActionState.isIncapacitated(player)) return false;
+        // Client receives only tab selection. The authoritative anchor never comes from a packet.
+        if (player.level().isClientSide) return true;
+        return sourceLevel != null && sourcePos != null && player.level() == sourceLevel
+                && (sourceBlock instanceof com.snowyrails.block.TrainWorkbenchBlock
+                    || sourceBlock instanceof com.snowyrails.block.TailorStationBlock)
+                && sourceLevel.isLoaded(sourcePos) && sourceLevel.getBlockState(sourcePos).is(sourceBlock)
+                && com.snowyrails.train.ShipInteractionReach.canReach(player, sourceLevel, sourcePos, .5, 64.0);
     }
 }

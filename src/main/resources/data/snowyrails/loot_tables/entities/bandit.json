@@ -2,47 +2,132 @@
   "type": "minecraft:entity",
   "pools": [
     {
-      "rolls": { "min": 1, "max": 2 },
+      "rolls": {
+        "min": 1,
+        "max": 2
+      },
       "entries": [
         {
           "type": "minecraft:item",
           "name": "snowyrails:train_coal",
           "weight": 26,
-          "functions": [{ "function": "minecraft:set_count", "count": { "min": 1, "max": 2 } }]
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "min": 1,
+                "max": 2
+              }
+            }
+          ]
         },
         {
           "type": "minecraft:item",
           "name": "minecraft:coal",
           "weight": 22,
-          "functions": [{ "function": "minecraft:set_count", "count": { "min": 2, "max": 4 } }]
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "min": 2,
+                "max": 4
+              }
+            }
+          ]
         },
         {
           "type": "minecraft:item",
           "name": "snowyrails:bandage",
           "weight": 24,
-          "functions": [{ "function": "minecraft:set_count", "count": { "min": 1, "max": 2 } }]
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "min": 1,
+                "max": 2
+              }
+            }
+          ]
         },
         {
           "type": "minecraft:item",
           "name": "snowyrails:ammo_bullet",
           "weight": 20,
-          "functions": [{ "function": "minecraft:set_count", "count": { "min": 3, "max": 7 } }]
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "min": 3,
+                "max": 7
+              }
+            }
+          ]
         },
         {
           "type": "minecraft:item",
           "name": "minecraft:bread",
           "weight": 14,
-          "functions": [{ "function": "minecraft:set_count", "count": { "min": 1, "max": 2 } }]
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "min": 1,
+                "max": 2
+              }
+            }
+          ]
         }
       ]
     },
     {
       "rolls": 1,
-      "conditions": [{ "condition": "minecraft:random_chance", "chance": 0.35 }],
+      "conditions": [
+        {
+          "condition": "minecraft:random_chance",
+          "chance": 0.35
+        }
+      ],
       "entries": [
-        { "type": "minecraft:item", "name": "snowyrails:medkit", "weight": 3 },
-        { "type": "minecraft:item", "name": "snowyrails:scrap_metal", "weight": 5 },
-        { "type": "minecraft:item", "name": "minecraft:iron_ingot", "weight": 4 }
+        {
+          "type": "minecraft:item",
+          "name": "snowyrails:medkit",
+          "weight": 3
+        },
+        {
+          "type": "minecraft:item",
+          "name": "snowyrails:scrap_metal",
+          "weight": 5
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:iron_ingot",
+          "weight": 4
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "conditions": [
+        {
+          "condition": "minecraft:random_chance",
+          "chance": 0.65
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "snowyrails:dubles_100",
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 1,
+                "max": 3
+              }
+            }
+          ]
+        }
       ]
     }
   ]

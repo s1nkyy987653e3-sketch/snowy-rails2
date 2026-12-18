@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "snowyrails:block/depot_ornament_gold",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "snowyrails:block/depot_ornament_gold",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "snowyrails:block/depot_ornament_gold",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "snowyrails:block/depot_ornament_gold",
+      "y": 270
+    }
+  }
+}

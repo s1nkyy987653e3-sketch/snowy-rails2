@@ -1,0 +1,6 @@
+{
+  "parent": "snowyrails:block/district_plaster",
+  "textures": {
+    "north": "snowyrails:block/district_plaster_graffiti_spring"
+  }
+}

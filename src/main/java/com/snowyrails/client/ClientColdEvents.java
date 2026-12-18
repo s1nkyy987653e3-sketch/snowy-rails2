@@ -37,6 +37,28 @@ public final class ClientColdEvents {
         ClientColdState.clear();
         ClientTrainState.clear();
         ClientProgressionState.clear();
+        ClientJourneyState.clear();
+        lastReviveTargetId = -1;
+        wasHoldingRevive = false;
+        reviveHeartbeatCounter = 0;
+    }
+
+    @SubscribeEvent
+    public static void onLevelUnload(net.minecraftforge.event.level.LevelEvent.Unload event) {
+        if (!(event.getLevel() instanceof net.minecraft.client.multiplayer.ClientLevel)) return;
+        ClientColdState.clear();
+        resetReviveInput();
+    }
+
+    @SubscribeEvent
+    public static void onEntityLeave(net.minecraftforge.event.entity.EntityLeaveLevelEvent event) {
+        if (event.getLevel().isClientSide && event.getEntity() instanceof Player) {
+            ClientColdState.forget(event.getEntity().getId());
+            if (lastReviveTargetId == event.getEntity().getId()) resetReviveInput();
+        }
+    }
+
+    private static void resetReviveInput() {
         lastReviveTargetId = -1;
         wasHoldingRevive = false;
         reviveHeartbeatCounter = 0;
@@ -129,7 +151,8 @@ public final class ClientColdEvents {
         boolean selfDowned = self != null && self.knockedDown();
 
         // Co-op RMB hold rescue detection
-        Player target = (!selfDowned && player.isAlive() && !player.isSpectator())
+        Player target = (!selfDowned && player.isAlive() && !player.isSpectator()
+                && !com.snowyrails.cold.PlayerActionState.isIncapacitated(player))
                 ? findTargetedDownedTeammate(mc, player)
                 : null;
         int targetId = target != null ? target.getId() : -1;

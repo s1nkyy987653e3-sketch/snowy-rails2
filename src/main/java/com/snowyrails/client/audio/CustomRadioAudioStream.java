@@ -29,7 +29,7 @@ import java.util.Locale;
  * so OpenAL 3D spatial positioning and distance falloff work smoothly on moving VS2 trains.
  */
 public final class CustomRadioAudioStream implements AudioStream {
-    private interface RawSource {
+    interface RawSource {
         AudioFormat rawFormat();
 
         /**
@@ -70,6 +70,15 @@ public final class CustomRadioAudioStream implements AudioStream {
     }
 
     public static CustomRadioAudioStream open(Path file, boolean looping) throws IOException {
+        return openInternal(file, looping);
+    }
+
+    /** Opens a mono 16-bit 44.1k stream that repeats forever (used by the TV sidecar). */
+    public static CustomRadioAudioStream openLooping(Path file) throws IOException {
+        return openInternal(file, true);
+    }
+
+    private static CustomRadioAudioStream openInternal(Path file, boolean looping) throws IOException {
         String lower = file.getFileName().toString().toLowerCase(Locale.ROOT);
         boolean isOgg = lower.endsWith(".ogg") || lower.endsWith(".oga");
         boolean isWav = lower.endsWith(".wav");
@@ -93,7 +102,9 @@ public final class CustomRadioAudioStream implements AudioStream {
     }
 
     @Override
-    public ByteBuffer read(int capacity) throws IOException {
+    public synchronized ByteBuffer read(int capacity) throws IOException {
+        // Audio engine requests are small; reject oversized/negative demand before allocating native buffers.
+        if(capacity<0||capacity>1024*1024)throw new IOException("Audio read exceeds1MiB limit");
         int target = Math.max(2, capacity & ~1);
         ByteBuffer out = BufferUtils.createByteBuffer(target);
         if (closed) {
@@ -139,7 +150,7 @@ public final class CustomRadioAudioStream implements AudioStream {
     }
 
     @Override
-    public void close() throws IOException {
+    public synchronized void close() throws IOException {
         closed = true;
         if (currentSource != null) {
             RawSource src = currentSource;
@@ -274,6 +285,10 @@ public final class CustomRadioAudioStream implements AudioStream {
                     fmt = ais.getFormat();
                     enc = fmt.getEncoding();
                 }
+                if(fmt.getChannels()<1||fmt.getChannels()>8||!Float.isFinite(fmt.getSampleRate())
+                        ||fmt.getSampleRate()<8000||fmt.getSampleRate()>192000) {
+                    ais.close();throw new IOException("Unsupported WAV channels/sample rate");
+                }
                 this.stream = ais;
                 this.format = fmt;
                 this.encoding = enc;
@@ -319,7 +334,7 @@ public final class CustomRadioAudioStream implements AudioStream {
             int readTotal = 0;
             while (readTotal < frameBytes) {
                 int r = stream.read(rawBuf, readTotal, wantRaw - readTotal);
-                if (r < 0) {
+                if (r <= 0) {
                     break;
                 }
                 readTotal += r;

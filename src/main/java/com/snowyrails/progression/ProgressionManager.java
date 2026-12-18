@@ -47,14 +47,27 @@ public final class ProgressionManager {
         return overworld != null && ProgressionSavedData.get(overworld).getStage().isFinaleUnlocked();
     }
 
-    @SubscribeEvent
-    public static void onPlayerLogin(PlayerEvent.PlayerLoggedInEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) {
-            ServerLevel overworld = player.server.getLevel(Level.OVERWORLD);
-            if (overworld != null) {
-                ModNetwork.sendToPlayer(player, SyncProgressionS2CPacket.from(ProgressionSavedData.get(overworld)));
-            }
-        }
+    public static void syncPlayer(ServerPlayer player) {
+        ServerLevel overworld=player.server.getLevel(Level.OVERWORLD);
+        if(overworld!=null)ModNetwork.sendToPlayer(player,SyncProgressionS2CPacket.from(ProgressionSavedData.get(overworld)));
+    }
+    @SubscribeEvent public static void onPlayerLogin(PlayerEvent.PlayerLoggedInEvent event) {
+        if(event.getEntity() instanceof ServerPlayer player)syncPlayer(player);
+    }
+    @SubscribeEvent public static void onPlayerRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        if(event.getEntity() instanceof ServerPlayer player)syncPlayer(player);
+    }
+    @SubscribeEvent public static void onPlayerDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+        if(event.getEntity() instanceof ServerPlayer player)syncPlayer(player);
+    }
+
+    /** Creative acquisition remains supported; dead/removed/spectator equipment cannot credit the team. */
+    public static boolean collectEquipped(ProgressionSavedData data, net.minecraft.world.entity.player.Player player) {
+        if(!player.isAlive()||player.isRemoved()||player.isSpectator())return false;
+        boolean changed=false;
+        for(EquipmentSlot slot:new EquipmentSlot[]{EquipmentSlot.HEAD,EquipmentSlot.CHEST,EquipmentSlot.LEGS,EquipmentSlot.FEET})
+            changed|=recordItemIfArmor(data,player.getItemBySlot(slot).getItem());
+        return changed;
     }
 
     @SubscribeEvent
@@ -71,19 +84,14 @@ public final class ProgressionManager {
             return;
         }
         ProgressionSavedData data = ProgressionSavedData.get(overworld);
-        boolean changed = false;
-        for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
-            ItemStack stack = player.getItemBySlot(slot);
-            if (recordItemIfArmor(data, stack.getItem())) {
-                changed = true;
-            }
-        }
+        boolean changed = collectEquipped(data,player);
         if (changed) {
             checkUnlockAndBroadcast(overworld, data);
         }
     }
 
     public static void onItemCrafted(ServerPlayer player, Item item) {
+        if(!player.isAlive()||player.isRemoved()||player.isSpectator())return;
         ServerLevel overworld = player.server.getLevel(Level.OVERWORLD);
         if (overworld == null) {
             return;

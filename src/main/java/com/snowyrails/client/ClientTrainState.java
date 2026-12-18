@@ -9,6 +9,7 @@ import net.minecraft.util.Mth;
  */
 public final class ClientTrainState {
     private static boolean hasTrain = false;
+    private static boolean received;
     private static boolean vsActive = false;
     private static float targetSpeedFraction = 0.0F;
     private static float targetCoalFraction = 0.4F;
@@ -32,23 +33,25 @@ public final class ClientTrainState {
     }
 
     public static void update(SyncTrainDataS2CPacket pkt) {
+        received = true;
         boolean first = !hasTrain && pkt.hasTrain();
         hasTrain = pkt.hasTrain();
         vsActive = pkt.vsActive();
-        currentSpeed = pkt.currentSpeed();
-        coalTicks = pkt.coalTicks();
+        currentSpeed = Float.isFinite(pkt.currentSpeed()) ? pkt.currentSpeed() : 0.0F;
         maxCoalTicks = Math.max(1, pkt.maxCoalTicks());
-        throttleLevel = pkt.throttleLevel();
+        coalTicks = Mth.clamp(pkt.coalTicks(), 0, maxCoalTicks);
+        throttleLevel = Mth.clamp(pkt.throttleLevel(), com.snowyrails.train.TrainConstants.MIN_THROTTLE,
+                com.snowyrails.train.TrainConstants.MAX_THROTTLE);
         brakeEngaged = pkt.brakeEngaged();
-        trainWorldZ = pkt.trainWorldZ();
+        trainWorldZ = Float.isFinite(pkt.trainWorldZ()) ? pkt.trainWorldZ() : 0.0F;
         trackOriginX = pkt.trackOriginX();
         routeInitialized = pkt.routeInitialized();
         routeOriginZ = pkt.routeOriginZ();
         snowfallEnabled = pkt.snowfallEnabled();
 
-        float maxSpd = Math.max(0.1F, pkt.maxSpeed());
-        targetSpeedFraction = Mth.clamp(Math.abs(pkt.currentSpeed()) / maxSpd, 0.0F, 1.0F);
-        targetCoalFraction = Mth.clamp(pkt.coalTicks() / (float) maxCoalTicks, 0.0F, 1.0F);
+        float maxSpd = Float.isFinite(pkt.maxSpeed()) ? Math.max(0.1F, pkt.maxSpeed()) : 14.0F;
+        targetSpeedFraction = Mth.clamp(Math.abs(currentSpeed) / maxSpd, 0.0F, 1.0F);
+        targetCoalFraction = Mth.clamp(coalTicks / (float) maxCoalTicks, 0.0F, 1.0F);
 
         if (first) {
             displaySpeedFraction = targetSpeedFraction;
@@ -67,9 +70,12 @@ public final class ClientTrainState {
     }
 
     public static void clear() {
+        received = false;
         hasTrain = false;
         vsActive = false;
         currentSpeed = 0.0F;
+        coalTicks = 0;
+        maxCoalTicks = com.snowyrails.train.TrainConstants.MAX_COAL_TICKS;
         targetSpeedFraction = 0.0F;
         targetCoalFraction = 0.0F;
         displaySpeedFraction = 0.0F;
@@ -85,6 +91,7 @@ public final class ClientTrainState {
         snowfallEnabled = true;
     }
 
+    public static boolean hasSnapshot() { return received; }
     public static boolean hasTrain() { return hasTrain; }
     public static boolean isVsActive() { return vsActive; }
     public static float getCurrentSpeed() { return currentSpeed; }

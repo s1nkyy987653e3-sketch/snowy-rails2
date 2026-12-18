@@ -4,6 +4,7 @@ import com.snowyrails.SnowyRailsMod;
 import com.snowyrails.blockentity.TimedCampfireBlockEntity;
 import com.snowyrails.blockentity.TrainGaugeBlockEntity;
 import com.snowyrails.blockentity.TrainStorageBlockEntity;
+import com.snowyrails.blockentity.TrainTvBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.registries.DeferredRegister;
@@ -30,6 +31,7 @@ public final class ModBlockEntities {
                     () -> BlockEntityType.Builder.of(
                             TrainStorageBlockEntity::new,
                             ModBlocks.TRAIN_CRATE.get(),
+                            ModBlocks.RURAL_CHEST.get(),
                             ModBlocks.TRAIN_LOCKER.get(),
                             ModBlocks.TRAIN_COAL_BIN.get(),
                             ModBlocks.TRAIN_KITCHEN_CABINET.get(),
@@ -38,7 +40,19 @@ public final class ModBlockEntities {
                             ModBlocks.DISTRICT_KITCHEN_DRAWER.get(),
                             ModBlocks.DISTRICT_KITCHEN_CABINET.get(),
                             ModBlocks.DISTRICT_DRESSER.get(),
-                            ModBlocks.DISTRICT_CABINET.get()
+                            ModBlocks.DISTRICT_CABINET.get(),
+                            ModBlocks.MANSION_FIXTURES.get("cabinet").get(),
+                            ModBlocks.MANSION_FIXTURES.get("wardrobe").get(),
+                            ModBlocks.MANSION_FIXTURES.get("fridge").get()
+                    ).build(null)
+            );
+
+    public static final RegistryObject<BlockEntityType<TrainTvBlockEntity>> TRAIN_TV =
+            BLOCK_ENTITIES.register(
+                    "train_tv",
+                    () -> BlockEntityType.Builder.of(
+                            TrainTvBlockEntity::new,
+                            ModBlocks.TRAIN_TV.get()
                     ).build(null)
             );
 

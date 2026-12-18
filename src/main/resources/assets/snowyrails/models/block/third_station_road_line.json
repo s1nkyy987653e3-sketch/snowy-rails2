@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "side": "snowyrails:block/district_asphalt",
+    "bottom": "snowyrails:block/district_asphalt",
+    "top": "snowyrails:block/third_station_road_line"
+  }
+}

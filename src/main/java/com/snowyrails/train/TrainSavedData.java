@@ -21,6 +21,10 @@ public class TrainSavedData extends SavedData {
     private int trackMaxZ = 0;
     private boolean autoExtendTrack = true;
 
+    // 0.14.0: the dining-car TV is retrofitted into a train built by an older version.
+    private static final int TV_RETROFIT_VERSION = 1;
+    private int tvRetrofitVersion = 0;
+
     // Exact ship center-of-mass rail reference (in world coordinates)
     private double railCenterX = 0.0;
     private double railCenterY = 0.0;
@@ -41,6 +45,24 @@ public class TrainSavedData extends SavedData {
     private double currentSpeed = 0.0;
     private int coalTicks = TrainConstants.STARTER_COAL_TICKS;
     private boolean outOfCoalNotified = false;
+    private boolean engineOn=true; // Preserve running behavior for older saves.
+    private long heatUntil=0;
+    public boolean isEngineOn(){return engineOn;}
+    public boolean isEngineRunning(){return hasTrain&&engineOn&&hasCoal();}
+    public int coolingTicks(long now){
+        if(!hasTrain||isEngineRunning())return 0;
+        long time=Math.max(0L,now);
+        if(heatUntil<=time)return 0;
+        if(heatUntil-time>1200L){
+            // A corrupt/future deadline (or clock rollback) must not grant years of residual heat.
+            // Repair once and persist, rather than returning a fresh capped 1200 every query.
+            heatUntil=Math.min(Long.MAX_VALUE-1200L,time)+1200L;setDirty();
+        }
+        return (int)Math.max(0,heatUntil-time);
+    }
+    public void setEngineOn(boolean on,long now){if(engineOn==on)return;engineOn=on;heatUntil=on?0:Math.min(Long.MAX_VALUE-1200L,Math.max(0L,now))+1200L;setDirty();}
+    public void initializeEngineOff(){engineOn=false;heatUntil=0;setDirty();}
+
 
     @Nullable
     private UUID catUuid = null;
@@ -76,6 +98,27 @@ public class TrainSavedData extends SavedData {
         data.currentSpeed = tag.getDouble("CurrentSpeed");
         data.coalTicks = Math.max(0, Math.min(TrainConstants.MAX_COAL_TICKS, tag.getInt("CoalTicks")));
         data.outOfCoalNotified = tag.getBoolean("OutOfCoalNotified");
+        data.engineOn=!tag.contains("EngineOn")||tag.getBoolean("EngineOn");
+        data.heatUntil=Math.max(0L,tag.getLong("TrainHeatUntil"));
+        data.tvRetrofitVersion = Math.max(0,tag.getInt("TvRetrofitVersion"));
+        // Reject non-finite legacy/corrupt telemetry before it can reach physics or track streaming.
+        if(!TrainMotion.validSpeed(data.currentSpeed)){
+            data.currentSpeed=0.0;data.throttleLevel=0;data.brakeEngaged=true;data.setDirty();
+        }
+        boolean invalidAlignment=!Double.isFinite(data.railCenterX)||!Double.isFinite(data.railCenterY)
+                ||!Double.isFinite(data.lastShipWorldZ);
+        if(!Double.isFinite(data.railCenterX))data.railCenterX=data.trackOriginX+0.5;
+        if(!Double.isFinite(data.railCenterY))data.railCenterY=data.trackBedY+2.5;
+        if(!Double.isFinite(data.lastShipWorldZ))data.lastShipWorldZ=data.trackMinZ;
+        if(invalidAlignment){
+            // Repaired alignment is not permission to resume a saved moving command.
+            // Preserve identity/fuel/engine, but require deliberate driver input after repair.
+            data.currentSpeed=0;data.throttleLevel=0;data.brakeEngaged=true;data.setDirty();
+        }
+        // SavedData writes only dirty records. Persist normalization even in an empty
+        // server, without relying on a later drive tick or a player changing controls.
+        if(data.throttleLevel!=tag.getInt("ThrottleLevel")||data.coalTicks!=tag.getInt("CoalTicks")
+                ||data.heatUntil!=tag.getLong("TrainHeatUntil")||data.tvRetrofitVersion!=tag.getInt("TvRetrofitVersion"))data.setDirty();
         if (tag.hasUUID("CatUuid")) {
             data.catUuid = tag.getUUID("CatUuid");
         }
@@ -84,6 +127,8 @@ public class TrainSavedData extends SavedData {
 
     @Override
     public CompoundTag save(CompoundTag tag) {
+        tag.putBoolean("EngineOn",engineOn);
+        tag.putLong("TrainHeatUntil",heatUntil);
         tag.putBoolean("HasTrain", hasTrain);
         tag.putLong("ShipId", shipId);
         tag.putInt("TrackOriginX", trackOriginX);
@@ -108,6 +153,7 @@ public class TrainSavedData extends SavedData {
         tag.putDouble("CurrentSpeed", currentSpeed);
         tag.putInt("CoalTicks", coalTicks);
         tag.putBoolean("OutOfCoalNotified", outOfCoalNotified);
+        tag.putInt("TvRetrofitVersion", tvRetrofitVersion);
         if (catUuid != null) {
             tag.putUUID("CatUuid", catUuid);
         }
@@ -116,12 +162,17 @@ public class TrainSavedData extends SavedData {
 
     public void clearTrain() {
         hasTrain = false;
+        engineOn = false;
+        heatUntil = 0;
+        coalTicks = 0;
         shipId = -1L;
         throttleLevel = 0;
         brakeEngaged = true;
         currentSpeed = 0.0;
         catUuid = null;
         outOfCoalNotified = false;
+        // A train built from now on already contains the TV.
+        tvRetrofitVersion = TV_RETROFIT_VERSION;
         setDirty();
     }
 
@@ -134,6 +185,13 @@ public class TrainSavedData extends SavedData {
     }
 
     public boolean hasTrain() { return hasTrain; }
+
+    public int getTvRetrofitVersion() { return tvRetrofitVersion; }
+    public boolean needsTvRetrofit() { return hasTrain && tvRetrofitVersion < TV_RETROFIT_VERSION; }
+    public void markTvRetrofitted() {
+        tvRetrofitVersion = TV_RETROFIT_VERSION;
+        setDirty();
+    }
     public void setHasTrain(boolean hasTrain) { this.hasTrain = hasTrain; setDirty(); }
 
     public long getShipId() { return shipId; }
@@ -161,12 +219,14 @@ public class TrainSavedData extends SavedData {
     public double getRailCenterY() { return railCenterY; }
     public double getLastShipWorldZ() { return lastShipWorldZ; }
     public void setRailCenter(double x, double y, double z) {
+        if(!Double.isFinite(x)||!Double.isFinite(y)||!Double.isFinite(z))return;
         this.railCenterX = x;
         this.railCenterY = y;
         this.lastShipWorldZ = z;
         setDirty();
     }
     public void setLastShipWorldZ(double z) {
+        if(!Double.isFinite(z))return;
         this.lastShipWorldZ = z;
         setDirty();
     }
@@ -211,7 +271,7 @@ public class TrainSavedData extends SavedData {
 
     public double getCurrentSpeed() { return currentSpeed; }
     public void setCurrentSpeed(double currentSpeed) {
-        this.currentSpeed = currentSpeed;
+        this.currentSpeed = TrainMotion.validSpeed(currentSpeed)?currentSpeed:0.0;
         setDirty();
     }
 

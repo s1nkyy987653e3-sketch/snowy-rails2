@@ -18,6 +18,7 @@ public final class TrainConstants {
     };
 
     public static final double MAX_FORWARD_SPEED = 14.0;
+    public static final double MAX_REVERSE_SPEED = 4.0;
     public static final double ACCEL_PER_TICK = 0.08;       // 1.6 m/s^2
     public static final double COAST_DECEL_PER_TICK = 0.04; // 0.8 m/s^2
     public static final double BRAKE_DECEL_PER_TICK = 0.22; // 4.4 m/s^2
@@ -148,6 +149,7 @@ public final class TrainConstants {
      * lies inside the enclosed heated interior of any of the 4 wagons (or their enclosed gangways).
      */
     public static boolean isLocalPosInsideWagons(double lx, double ly, double lz) {
+        if(!Double.isFinite(lx)||!Double.isFinite(ly)||!Double.isFinite(lz))return false;
         // Above floor top (dy=1.9) and beneath ceiling (dy=5.15); allow slight lower tolerance while crouching/standing
         if (ly < 1.5 || ly > 5.25) {
             return false;

@@ -47,6 +47,10 @@ import org.joml.Vector3d;
 @Mod.EventBusSubscriber(modid = SnowyRailsMod.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class TrainManager {
     private static int tickCounter = 0;
+    private static Object stoppedShip;
+    private static ServerLevel stoppedLevel;
+    private static long stoppedShipId=-1L;
+    private static long lastDriveFailureWarning;
 
     // Gentle, cozy railway power-line dips (brief soft dim from light 15 -> 11, never dark or spooky)
     private static final boolean[][] FLICKER_PATTERNS = {
@@ -63,17 +67,41 @@ public final class TrainManager {
     private static int railClackCooldown = 0;
     private static int railRollCooldown = 0;
     private static int railChugCooldown = 0;
-    private static boolean lowFuel15Warned = false;
-    private static boolean lowFuel5Warned = false;
+
+
 
     private TrainManager() {
     }
 
+    /** Volatile schedules only; never touch TrainSavedData, route milestones or player builds. */
+    public static void resetRuntimeState() {
+        tickCounter=0;forgetStoppedShip();lastDriveFailureWarning=0;
+        java.util.Arrays.fill(lampCooldown,0);
+        java.util.Arrays.fill(lampPatternIdx,0);
+        java.util.Arrays.fill(lampStepIdx,0);
+        lampsInitialized=false;
+        globalLampSoundCooldown=140;
+        railClackCooldown=railRollCooldown=railChugCooldown=0;
+
+        RouteManager.resetRuntimeState();
+    }
+    @SubscribeEvent
+    public static void onServerStopped(net.minecraftforge.event.server.ServerStoppedEvent event) {
+        resetRuntimeState();
+        ValkyrienSkiesBridge.resetRuntimeState();
+    }
+
     @SubscribeEvent
     public static void onServerStarted(ServerStartedEvent event) {
+        resetRuntimeState();
+        ValkyrienSkiesBridge.resetRuntimeState();
         ServerLevel overworld = event.getServer().getLevel(Level.OVERWORLD);
         if (overworld != null) {
             RouteManager.bootstrapFlatWorldIfNeeded(overworld);
+            if(SnowyPlainsChunkGenerator.isSnowyRailsWorld(overworld)){
+                var route=RouteManager.ensureInitialized(overworld,TrainSavedData.get(overworld));
+                com.snowyrails.world.StartingMansion.prepareArrival(overworld,route);
+            }
         }
     }
 
@@ -81,14 +109,8 @@ public final class TrainManager {
     public static void onLevelUnload(LevelEvent.Unload event) {
         if (event.getLevel() instanceof ServerLevel level && level.dimension() == Level.OVERWORLD) {
             ValkyrienSkiesBridge.clearPhysTarget(level);
-            lampsInitialized = false;
-            globalLampSoundCooldown = 140;
-            railClackCooldown = 0;
-            railRollCooldown = 0;
-            railChugCooldown = 0;
-            lowFuel15Warned = false;
-            lowFuel5Warned = false;
-            RouteManager.resetRuntimeState();
+            ValkyrienSkiesBridge.releaseLevel(level);
+            resetRuntimeState();
         }
     }
 
@@ -97,18 +119,22 @@ public final class TrainManager {
         if (event.getEntity() instanceof ServerPlayer player) {
             ServerLevel overworld = player.server.getLevel(Level.OVERWORLD);
             if (overworld != null) {
-                boolean freshFlat = RouteManager.bootstrapFlatWorldIfNeeded(overworld);
+                RouteManager.bootstrapFlatWorldIfNeeded(overworld);
                 TrainSavedData data = TrainSavedData.get(overworld);
-                RouteManager.ensureInitialized(overworld, data);
-                if (freshFlat || (SnowyPlainsChunkGenerator.isSnowyRailsWorld(overworld)
-                        && player.level().dimension() == Level.OVERWORLD
-                        && Math.abs(player.getX()) < 4.2
-                        && Math.abs(player.getZ()) < 31.0
-                        && player.getY() >= SnowyPlainsChunkGenerator.GROUND_Y
-                        && player.getY() <= SnowyPlainsChunkGenerator.GROUND_Y + 2.0
-                        && !isPlayerInsideTrain(player, overworld))) {
-                    double sy = SnowyPlainsChunkGenerator.GROUND_Y + 1.1;
-                    player.teleportTo(overworld, 6.5, sy, 19.5, 90.0F, 0.0F);
+                var houseRoute=RouteManager.ensureInitialized(overworld, data);
+                // House creation is world state, not gated by player age/arrival marker.
+                boolean houseReady=houseRoute.isInitialized()
+                        &&com.snowyrails.world.StartingMansion.prepareArrival(overworld,houseRoute);
+                // Persist under Forge's player-persistent compound: reconnects/deaths never reset travel.
+                var persistent=player.getPersistentData().getCompound(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG);
+                if(houseReady&&SnowyPlainsChunkGenerator.isSnowyRailsWorld(overworld)&&!persistent.getBoolean("SnowyHouseArrivalV2")
+                        &&!player.getPersistentData().getBoolean("SnowyHouseArrivalV2")) {
+                    var route=RouteSavedData.get(overworld);
+                    // Existing travellers remain where they saved; only first-time players arrive here.
+                    if(!player.getTags().contains("snowyrails_seen")&&player.getStats().getValue(net.minecraft.stats.Stats.CUSTOM.get(net.minecraft.stats.Stats.PLAY_TIME))<100)
+                        player.teleportTo(overworld,route.getOriginX()+com.snowyrails.world.StartingMansion.SPAWN_X+0.5,route.getBedY()+1.1,route.getOriginZ()-0.5,90F,0F);
+                    persistent.putBoolean("SnowyHouseArrivalV2",true);
+                    player.getPersistentData().put(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG,persistent);
                 }
                 ModNetwork.sendToPlayer(player, SyncTrainDataS2CPacket.from(overworld, data));
             }
@@ -144,27 +170,53 @@ public final class TrainManager {
 
         TrainSavedData data = TrainSavedData.get(level);
         if (!data.hasTrain()) {
+            ValkyrienSkiesBridge.clearPhysTarget(level);
+            forgetStoppedShip();
             return;
         }
 
+        if(data.isEngineOn()&&!data.hasCoal())TrainPower.setEngine(level,data,false);
+        // Fuel already pauses without overworld players. Pause travel/streaming too, not free empty-server trips.
+        if(level.players().isEmpty()) {
+            parkUnattended(level,data);
+            return;
+        }
+        if(tickCounter%20==0)TrainPower.sync(level,data);
         boolean dirtyForSync = false;
 
         boolean vsReady = data.isVsAssembled() && ValkyrienSkiesBridge.isAvailable();
+        if(data.isVsAssembled()&&!vsReady){
+            // A saved ship without its runtime is not a static train. As with a missing
+            // lookup, do not burn fuel or stream the route while travel is impossible.
+            syncParkedSpeed(level,data);
+            ValkyrienSkiesBridge.clearPhysTarget(level);
+            forgetStoppedShip();
+            return;
+        }
         if (vsReady) {
             ValkyrienSkiesBridge.ensurePhysListenerRegistered(level);
+            if(!finitePosition(ValkyrienSkiesBridge.getShipWorldPosition(level,data.getShipId()))) {
+                // Loading/deleted ship: no synthetic journey progress or coal consumed while drive is impossible.
+                syncParkedSpeed(level,data);
+                ValkyrienSkiesBridge.clearPhysTarget(level);
+                holdStoppedShip(level,data);
+                return;
+            }
         }
+
+        if(!vsReady){ValkyrienSkiesBridge.clearPhysTarget(level);forgetStoppedShip();}
 
         // 1. Compute target speed and consume coal CONTINUOUSLY (even while stopped / parked!)
         int throttle = data.getThrottleLevel();
         boolean brake = data.isBrakeEngaged();
         boolean hasCoal = data.hasCoal();
-        boolean underSteam = !brake && throttle != 0;
+        boolean underSteam = data.isEngineRunning() && !brake && throttle != 0;
 
         double targetSpeed = (underSteam && hasCoal)
                 ? TrainConstants.targetSpeedForThrottle(throttle)
                 : 0.0;
 
-        if (hasCoal && !level.players().isEmpty()) {
+        if (data.isEngineRunning() && hasCoal && !level.players().isEmpty()) {
             int prevCoal = data.getCoalTicks();
             int burn = underSteam
                     ? TrainConstants.coalBurnForTick(throttle, tickCounter)
@@ -173,18 +225,15 @@ public final class TrainManager {
                 int nextCoal = Math.max(0, prevCoal - burn);
                 data.setCoalTicks(nextCoal);
 
+                // Crossing itself is the debounce: no global flags shared by replacement trains.
                 if (prevCoal > TrainConstants.LOW_FUEL_WARN_15_TICKS
-                        && nextCoal <= TrainConstants.LOW_FUEL_WARN_15_TICKS
-                        && !lowFuel15Warned) {
-                    lowFuel15Warned = true;
+                        && nextCoal <= TrainConstants.LOW_FUEL_WARN_15_TICKS) {
                     notifyNearbyPlayers(level, data,
                             Component.translatable("message.snowyrails.train.low_fuel_15").withStyle(ChatFormatting.GOLD));
                     dirtyForSync = true;
                 }
                 if (prevCoal > TrainConstants.LOW_FUEL_WARN_5_TICKS
-                        && nextCoal <= TrainConstants.LOW_FUEL_WARN_5_TICKS
-                        && !lowFuel5Warned) {
-                    lowFuel5Warned = true;
+                        && nextCoal <= TrainConstants.LOW_FUEL_WARN_5_TICKS) {
                     notifyNearbyPlayers(level, data,
                             Component.translatable("message.snowyrails.train.low_fuel_5").withStyle(ChatFormatting.RED));
                     playCabSound(level, data, SoundEvents.FIRE_EXTINGUISH, 0.45F, 1.15F);
@@ -192,6 +241,7 @@ public final class TrainManager {
                 }
 
                 if (nextCoal == 0 && !data.isOutOfCoalNotified()) {
+                    TrainPower.setEngine(level,data,false);
                     data.setOutOfCoalNotified(true);
                     notifyNearbyPlayers(level, data,
                             Component.translatable("message.snowyrails.train.out_of_coal").withStyle(ChatFormatting.RED));
@@ -202,28 +252,17 @@ public final class TrainManager {
             }
         }
 
+        if(!data.isEngineRunning()){targetSpeed=0;throttle=0;brake=data.isBrakeEngaged();}
+
         // 2. Smooth speed integration (acceleration / coasting / braking)
         double prevSpeed = data.getCurrentSpeed();
-        double speed = prevSpeed;
-        if (!vsReady) {
-            // Static preview without Valkyrien Skies: stay parked cleanly
-            speed = 0.0;
-        } else if (brake) {
-            speed = moveToward(speed, 0.0, TrainConstants.BRAKE_DECEL_PER_TICK);
-        } else if (Math.abs(targetSpeed) > 0.01 && Math.signum(targetSpeed) == Math.signum(speed == 0 ? targetSpeed : speed)) {
-            speed = moveToward(speed, targetSpeed, TrainConstants.ACCEL_PER_TICK);
-        } else if (Math.abs(targetSpeed) > 0.01) {
-            // Reversing direction while rolling
-            speed = moveToward(speed, targetSpeed, TrainConstants.BRAKE_DECEL_PER_TICK * 0.75);
-        } else {
-            speed = moveToward(speed, 0.0, TrainConstants.COAST_DECEL_PER_TICK);
-        }
+        double speed = TrainMotion.step(prevSpeed,targetSpeed,brake,vsReady);
 
         // Clamp against track ends, locked progression semaphore gates & buffer-stop (plus lazy winter route streaming)
         double currentTrainZ = data.getLastShipWorldZ();
         if (vsReady) {
             Vector3d shipPos = ValkyrienSkiesBridge.getShipWorldPosition(level, data.getShipId());
-            if (shipPos != null) {
+            if (shipPos != null && Double.isFinite(shipPos.x) && Double.isFinite(shipPos.y) && Double.isFinite(shipPos.z)) {
                 currentTrainZ = shipPos.z;
                 data.setLastShipWorldZ(shipPos.z);
 
@@ -257,7 +296,7 @@ public final class TrainManager {
 
                 // Enforce progression-gated semaphore barriers (gently brakes train right in front of closed red gate!)
                 if (speed > 0.0) {
-                    RouteConstants.GateSpec blocking = RouteManager.findBlockingGate(level, frontZ);
+                    RouteConstants.GateSpec blocking = RouteManager.findBlockingGate(level, frontZ,TrainTravelLimits.next(frontZ,speed));
                     if (blocking != null) {
                         speed = 0.0;
                         data.setThrottleLevel(0);
@@ -268,18 +307,32 @@ public final class TrainManager {
                     }
                 }
 
+                // The yeti's avalanche covers the line between stations 3 and 4 until it dies.
+                if (speed > 0.0) {
+                    RouteSavedData routeData = RouteSavedData.get(level);
+                    if (com.snowyrails.world.YetiEncounter.isTrackBlocked(level, routeData, frontZ,TrainTravelLimits.next(frontZ,speed))) {
+                        speed = 0.0;
+                        data.setThrottleLevel(0);
+                        data.setBrakeEngaged(true);
+                        syncCabControlBlocks(level, data);
+                        com.snowyrails.world.YetiEncounter.warnTrainBlocked(level);
+                        dirtyForSync = true;
+                    }
+                }
+
                 double bufferStopZ = RouteManager.getBufferStopWorldZ(level);
-                if (speed > 0.0 && (frontZ >= data.getTrackMaxZ() - 4.0 || frontZ >= bufferStopZ - 4.0)) {
+                double speedBeforeEndCheck=speed;
+                if (speed > 0.0 && (TrainTravelLimits.reachesForwardEnd(frontZ,speed,data.getTrackMaxZ()) || TrainTravelLimits.reachesForwardEnd(frontZ,speed,bufferStopZ))) {
                     speed = 0.0;
                     data.setThrottleLevel(0);
                     data.setBrakeEngaged(true);
                     syncCabControlBlocks(level, data);
                     notifyNearbyPlayers(level, data,
-                            Component.translatable(frontZ >= bufferStopZ - 4.0
+                            Component.translatable(TrainTravelLimits.reachesForwardEnd(frontZ,speedBeforeEndCheck,bufferStopZ)
                                     ? "message.snowyrails.train.buffer_stop"
                                     : "message.snowyrails.train.track_end").withStyle(ChatFormatting.GOLD));
                     dirtyForSync = true;
-                } else if (speed < 0.0 && rearZ <= data.getTrackMinZ() + 4.0) {
+                } else if (TrainTravelLimits.reachesRearEnd(rearZ,speed,data.getTrackMinZ())) {
                     speed = 0.0;
                     data.setThrottleLevel(0);
                     data.setBrakeEngaged(true);
@@ -327,35 +380,19 @@ public final class TrainManager {
         if (vsReady) {
             boolean moving = Math.abs(speed) > 0.01;
             if (moving) {
-                ValkyrienSkiesBridge.setShipStatic(level, data.getShipId(), false);
-                ValkyrienSkiesBridge.updatePhysTarget(
-                        level, data.getShipId(), true,
-                        data.getRailCenterX(), data.getRailCenterY(), speed
-                );
-
-                Vector3d curPos = ValkyrienSkiesBridge.getShipWorldPosition(level, data.getShipId());
-                if (curPos != null) {
-                    if (!ValkyrienSkiesBridge.isNativePhysTickActive()) {
-                        // VS 2.3 fallback / safety velocity-assisted drive
-                        double nextZ = curPos.z + speed * 0.05;
-                        ValkyrienSkiesBridge.teleportShip(
-                                level, data.getShipId(),
-                                data.getRailCenterX(), data.getRailCenterY(), nextZ,
-                                0.0, 0.0, speed
-                        );
-                        data.setLastShipWorldZ(nextZ);
-                    } else {
-                        // Guard against extreme external displacement (e.g. explosion)
-                        double offX = Math.abs(curPos.x - data.getRailCenterX());
-                        double offY = Math.abs(curPos.y - data.getRailCenterY());
-                        if (offX > 1.5 || offY > 1.5) {
-                            ValkyrienSkiesBridge.teleportShip(
-                                    level, data.getShipId(),
-                                    data.getRailCenterX(), data.getRailCenterY(), curPos.z,
-                                    0.0, 0.0, speed
-                            );
-                        }
+                if(!driveMovingShip(level,data,speed)){
+                    long now=System.nanoTime();
+                    if(lastDriveFailureWarning==0||now-lastDriveFailureWarning>=5_000_000_000L){
+                        lastDriveFailureWarning=now;
+                        SnowyRailsMod.LOGGER.warn("Train drive rejected; parking without changing controls: ship={}, requestedSpeed={}, throttle={}, brake={}, engine={}, nativeActive={}",
+                                data.getShipId(),speed,data.getThrottleLevel(),data.isBrakeEngaged(),data.isEngineRunning(),
+                                ValkyrienSkiesBridge.isNativePhysTickActive(level,data.getShipId()));
                     }
+                    speed=0;
+                    syncParkedSpeed(level,data);
+                    ValkyrienSkiesBridge.clearPhysTarget(level);
+                    holdStoppedShip(level,data);
+                    dirtyForSync=true;
                 }
             } else {
                 ValkyrienSkiesBridge.updatePhysTarget(
@@ -365,16 +402,14 @@ public final class TrainManager {
                 if (Math.abs(prevSpeed) > 0.01) {
                     // Cleanly snap alignment & freeze static upon full stop
                     Vector3d curPos = ValkyrienSkiesBridge.getShipWorldPosition(level, data.getShipId());
-                    double stopZ = curPos != null ? curPos.z : data.getLastShipWorldZ();
+                    double stopZ = finitePosition(curPos) ? curPos.z : data.getLastShipWorldZ();
                     ValkyrienSkiesBridge.teleportShip(
                             level, data.getShipId(),
                             data.getRailCenterX(), data.getRailCenterY(), stopZ,
                             0.0, 0.0, 0.0
                     );
-                    ValkyrienSkiesBridge.setShipStatic(level, data.getShipId(), true);
-                } else if (tickCounter % 40 == 0) {
-                    ValkyrienSkiesBridge.setShipStatic(level, data.getShipId(), true);
                 }
+                holdStoppedShip(level,data);
             }
         }
 
@@ -382,7 +417,7 @@ public final class TrainManager {
         tetherSleepingCat(level, data);
 
         // 5. Smokestack steam puffs & gentle rhythmic chug audio
-        if (data.hasCoal() && tickCounter % (Math.abs(speed) > 1.0 ? 2 : 6) == 0) {
+        if (data.isEngineRunning() && tickCounter % (Math.abs(speed) > 1.0 ? 2 : 6) == 0) {
             Vector3d stack = localToWorld(level, data,
                     TrainConstants.SMOKESTACK_X + 0.5,
                     TrainConstants.SMOKESTACK_Y + 0.85,
@@ -401,11 +436,11 @@ public final class TrainManager {
 
         // 6. Keep firebox LIT state matched with coal level
         if (tickCounter % 20 == 0) {
-            syncFireboxLitState(level, data, data.hasCoal());
+            syncFireboxLitState(level, data, data.isEngineRunning());
         }
 
         // 6b. Authentic synchronized Soviet ceiling bulb flickering with electrical buzz/spark audio
-        tickFlickeringLamps(level, data, speed);
+        if(data.isEngineRunning())tickFlickeringLamps(level, data, speed);
 
         // 7. Broadcast live telemetry to clients (smooth rotating 3D gauge needles)
         if (dirtyForSync || (Math.abs(speed) > 0.01 && tickCounter % 2 == 0) || tickCounter % 20 == 0) {
@@ -446,7 +481,7 @@ public final class TrainManager {
 
         boolean fireChug = false;
         if (railChugCooldown <= 0) {
-            fireChug = true;
+            fireChug = data.isEngineRunning();
             // Warm soft rhythmic steam locomotive "чух-чух" breathing along with throttle & wheel rhythm
             railChugCooldown = Math.max(13, (int) Math.round(31.0 - speedFrac * 18.0));
         } else {
@@ -681,15 +716,16 @@ public final class TrainManager {
     }
 
     private static void tetherSleepingCat(ServerLevel level, TrainSavedData data) {
-        Vector3d sofa = localToWorld(
+        Vector3d sofa = localToWorldIfResolved(
                 level, data,
                 TrainConstants.CAT_LOCAL_X,
                 TrainConstants.CAT_LOCAL_Y,
                 TrainConstants.CAT_LOCAL_Z
         );
 
+        if(sofa==null)return; // Never tether a world entity to a raw shipyard fallback.
         Entity existing = data.getCatUuid() != null ? level.getEntity(data.getCatUuid()) : null;
-        if (existing instanceof TrainCatEntity cat && cat.isAlive()) {
+        if (existing instanceof TrainCatEntity cat && cat.isAlive()&&cat.isBoundToTrain()) {
             double dx = cat.getX() - sofa.x;
             double dy = cat.getY() - sofa.y;
             double dz = cat.getZ() - sofa.z;
@@ -702,7 +738,8 @@ public final class TrainManager {
             cat.setYBodyRot(90.0F);
             cat.setYHeadRot(90.0F);
             cat.setXRot(0.0F);
-        } else if (tickCounter % 100 == 0 && level.isLoaded(BlockPos.containing(sofa.x, sofa.y, sofa.z))) {
+        } else if (data.getCatUuid()==null&&tickCounter % 100 == 0 && level.isLoaded(BlockPos.containing(sofa.x, sofa.y, sofa.z))) {
+            // A known UUID may be in an unloaded entity chunk: missing lookup is not proof of death.
             // Re-spawn sofa cat only if a player is close enough for entities to be loaded
             boolean anyNearby = level.players().stream()
                     .anyMatch(p -> p.distanceToSqr(sofa.x, sofa.y, sofa.z) <= 48.0 * 48.0);
@@ -717,7 +754,7 @@ public final class TrainManager {
      * Grants infinite warmth (CozyReason.TRAIN_AURA) inside all 4 train wagons & enclosed gangways.
      */
     public static boolean isPlayerInsideTrain(ServerPlayer player, ServerLevel level) {
-        if (level.dimension() != Level.OVERWORLD) {
+        if (player==null||player.serverLevel()!=level||player.isRemoved()||level.dimension() != Level.OVERWORLD) {
             return false;
         }
         TrainSavedData data = TrainSavedData.get(level);
@@ -729,29 +766,34 @@ public final class TrainManager {
         return local != null && TrainConstants.isLocalPosInsideWagons(local.x, local.y, local.z);
     }
 
-    public static Vector3d worldToLocal(ServerLevel level, TrainSavedData data, double wx, double wy, double wz) {
-        double sx;
-        double sy;
-        double sz;
-        if (data.isVsAssembled() && ValkyrienSkiesBridge.isAvailable()
-                && !ValkyrienSkiesBridge.isPosInShipyard(level, wx, wy, wz)) {
-            Vector3d shipSpace = ValkyrienSkiesBridge.worldToShip(level, data.getShipId(), wx, wy, wz);
-            if (shipSpace == null) {
-                return null;
+    @org.jetbrains.annotations.Nullable
+    public static Vector3d worldToLocal(ServerLevel level,TrainSavedData data,double wx,double wy,double wz){
+        if(!data.hasTrain()||!Double.isFinite(wx)||!Double.isFinite(wy)||!Double.isFinite(wz))return null;
+        Vector3d point=new Vector3d(wx,wy,wz);
+        if(data.isVsAssembled()){
+            if(!ValkyrienSkiesBridge.isAvailable())return null;
+            if(ValkyrienSkiesBridge.isPosInShipyard(level,wx,wy,wz)){
+                // Mounted players may already be in ship coordinates, but a missing saved ship
+                // is not a static wagon or proof of a valid warm interior.
+                if(ValkyrienSkiesBridge.getShipById(level,data.getShipId())==null)return null;
+            }else{
+                point=ValkyrienSkiesBridge.worldToShip(level,data.getShipId(),wx,wy,wz);
+                if(!finitePosition(point))return null;
             }
-            sx = shipSpace.x;
-            sy = shipSpace.y;
-            sz = shipSpace.z;
-        } else {
-            sx = wx;
-            sy = wy;
-            sz = wz;
         }
-        return new Vector3d(
-                sx - data.getShipOriginX(),
-                sy - data.getShipOriginY(),
-                sz - data.getShipOriginZ()
-        );
+        return point.sub(data.getShipOriginX(),data.getShipOriginY(),data.getShipOriginZ());
+    }
+
+    /** Strict world-entity placement: an unresolved saved ship is never a static-coordinate fallback. */
+    @org.jetbrains.annotations.Nullable
+    public static Vector3d localToWorldIfResolved(ServerLevel level,TrainSavedData data,double lx,double ly,double lz){
+        if(!data.hasTrain())return null;
+        double x=data.getShipOriginX()+lx,y=data.getShipOriginY()+ly,z=data.getShipOriginZ()+lz;
+        if(!Double.isFinite(x)||!Double.isFinite(y)||!Double.isFinite(z))return null;
+        if(!data.isVsAssembled())return new Vector3d(x,y,z);
+        if(!ValkyrienSkiesBridge.isAvailable())return null;
+        var world=ValkyrienSkiesBridge.shipToWorld(level,data.getShipId(),x,y,z);
+        return finitePosition(world)?world:null;
     }
 
     public static Vector3d localToWorld(ServerLevel level, TrainSavedData data, double lx, double ly, double lz) {
@@ -791,22 +833,22 @@ public final class TrainManager {
      */
     public static int addCoalFuel(ServerLevel level, int amountTicks) {
         TrainSavedData data = TrainSavedData.get(level);
+        if(!data.hasTrain()||amountTicks<=0)return 0;
         int before = data.getCoalTicks();
         int space = TrainConstants.MAX_COAL_TICKS - before;
         int added = Math.min(space, Math.max(0, amountTicks));
         if (added > 0) {
             int after = before + added;
             data.setCoalTicks(after);
-            if (after > TrainConstants.LOW_FUEL_WARN_15_TICKS) {
-                lowFuel15Warned = false;
-            }
-            if (after > TrainConstants.LOW_FUEL_WARN_5_TICKS) {
-                lowFuel5Warned = false;
-            }
-            syncFireboxLitState(level, data, true);
-            broadcastTrainState(level, data);
+            syncFuelState(level,data);
         }
         return added;
+    }
+
+    /** Publish once after an entire fuel interaction, not once for every item in its batch. */
+    public static void syncFuelState(ServerLevel level, TrainSavedData data) {
+        syncFireboxLitState(level,data,data.isEngineRunning());
+        broadcastTrainState(level,data);
     }
 
     public static void syncCabControlBlocks(ServerLevel level, TrainSavedData data) {
@@ -836,6 +878,7 @@ public final class TrainManager {
     }
 
     public static void syncFireboxLitState(ServerLevel level, TrainSavedData data, boolean lit) {
+        lit=lit&&data.isEngineRunning();
         if (!data.hasTrain()) {
             return;
         }
@@ -873,10 +916,57 @@ public final class TrainManager {
         level.playSound(null, cab.x, cab.y, cab.z, sound, SoundSource.BLOCKS, volume, pitch);
     }
 
-    private static double moveToward(double current, double target, double maxDelta) {
-        if (Math.abs(target - current) <= maxDelta) {
-            return target;
+    /** Shared by the live tick and test-only access: acknowledge fallback progress only after a successful API call. */
+    private static boolean driveMovingShip(ServerLevel level,TrainSavedData data,double speed){
+        forgetStoppedShip();
+        if(!Double.isFinite(speed)||Math.abs(speed)<=.01)return false;
+        if(!ValkyrienSkiesBridge.setShipStatic(level,data.getShipId(),false))return false;
+        ValkyrienSkiesBridge.updatePhysTarget(level,data.getShipId(),true,data.getRailCenterX(),data.getRailCenterY(),speed);
+        Vector3d curPos=ValkyrienSkiesBridge.getShipWorldPosition(level,data.getShipId());
+        if(!finitePosition(curPos))return false;
+        if(!ValkyrienSkiesBridge.isNativePhysTickActive(level,data.getShipId())){
+            // The physics callback is asynchronous. Do not erase its first command in this
+            // same server tick just because native health has not arrived and teleport fails.
+            if(ValkyrienSkiesBridge.awaitingNativeStart(level,data.getShipId()))return true;
+            double nextZ=TrainTravelLimits.next(curPos.z,speed);
+            if(!ValkyrienSkiesBridge.teleportShip(level,data.getShipId(),data.getRailCenterX(),data.getRailCenterY(),nextZ,0,0,speed))return false;
+            data.setLastShipWorldZ(nextZ);
+        }else if(Math.abs(curPos.x-data.getRailCenterX())>1.5||Math.abs(curPos.y-data.getRailCenterY())>1.5){
+            if(!ValkyrienSkiesBridge.teleportShip(level,data.getShipId(),data.getRailCenterX(),data.getRailCenterY(),curPos.z,0,0,speed))return false;
         }
-        return current + Math.signum(target - current) * maxDelta;
+        return true;
+    }
+
+    private static boolean finitePosition(Vector3d pos) {
+        return pos!=null&&Double.isFinite(pos.x)&&Double.isFinite(pos.y)&&Double.isFinite(pos.z);
+    }
+
+    private static void syncParkedSpeed(ServerLevel level,TrainSavedData data) {
+        boolean changed=data.getCurrentSpeed()!=0;
+        if(changed)data.setCurrentSpeed(0);
+        // Early-return paths must not leave clients (including another dimension) showing the old moving gauge.
+        if(changed||tickCounter%20==0)broadcastTrainState(level,data);
+    }
+
+    private static void forgetStoppedShip() {
+        stoppedShip=null;stoppedLevel=null;stoppedShipId=-1L;
+    }
+
+    private static void holdStoppedShip(ServerLevel level,TrainSavedData data) {
+        Object ship=ValkyrienSkiesBridge.getShipById(level,data.getShipId());
+        if(ship==null){forgetStoppedShip();return;}
+        // Object identity matters: the same saved id can be unloaded and re-created between ticks.
+        if(ship!=stoppedShip||level!=stoppedLevel||data.getShipId()!=stoppedShipId||tickCounter%40==0){
+            if(ValkyrienSkiesBridge.setShipStatic(level,data.getShipId(),true)){
+                stoppedShip=ship;stoppedLevel=level;stoppedShipId=data.getShipId();
+            }else forgetStoppedShip(); // Retry immediately after a late load/transient reflection failure.
+        }
+    }
+
+    private static void parkUnattended(ServerLevel level,TrainSavedData data) {
+        syncParkedSpeed(level,data);
+        ValkyrienSkiesBridge.clearPhysTarget(level);
+        if(data.isVsAssembled()&&ValkyrienSkiesBridge.isAvailable())holdStoppedShip(level,data);
+        else forgetStoppedShip();
     }
 }
