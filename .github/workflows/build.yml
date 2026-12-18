@@ -688,6 +688,7 @@ jobs:
               exit 1
             fi
           done
+          python3 tools/verify-gametest-log.py "$LOG"
           grep -F 'SNOWYRAILS_TEST_FIXTURE ' "$LOG" | while IFS= read -r line; do
             echo "::notice title=GameTest fixture::${line}"
           done || true
