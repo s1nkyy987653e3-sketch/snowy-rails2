@@ -232,4 +232,22 @@ public class RescueLifecycleGameTests {
         }pass(h,"invalidRescueTargetDoesNotCancelValidCurrentHold");
     }
 
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void fullRescueOnFinalDeadlineTickWinsWithoutLethalAttempt(GameTestHelper h){
+        try(var f=new Fixture(h)){
+            var helper=f.player();var target=f.player();down(target);target.setHealth(2);own(target,helper,29);data(target).setKnockdownTicksLeft(1);tick(target);
+            check(!data(target).isKnockedDown()&&target.getHealth()==6&&target.hits==0&&target.deaths==0,"existing full-hold-before-expiry priority changed");empty(target);
+            ColdEventHandler.handleReviveInput(helper,target.getId(),true);ColdEventHandler.handleReviveInput(helper,target.getId(),false);
+            check(!data(target).isKnockedDown()&&target.getHealth()==6&&target.hits==0,"late input retriggered completed rescue/death");
+        }pass(h,"fullRescueOnFinalDeadlineTickWinsWithoutLethalAttempt");
+    }
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void incompleteRescueCannotExtendLastKnockdownTick(GameTestHelper h){
+        try(var f=new Fixture(h)){
+            var helper=f.player();var target=f.player();down(target);target.setHealth(2);own(target,helper,28);data(target).setKnockdownTicksLeft(1);tick(target);
+            check(!data(target).isKnockedDown()&&target.hits==1&&target.damage==Float.MAX_VALUE&&target.deaths==0&&target.getHealth()==2,"incomplete rescue postponed deadline or granted partial health");empty(target);
+            ColdEventHandler.handleReviveInput(helper,target.getId(),true);check(target.hits==1&&target.getHealth()==2,"late packet repeated expired damage or partial recovery");
+        }pass(h,"incompleteRescueCannotExtendLastKnockdownTick");
+    }
+
 }
