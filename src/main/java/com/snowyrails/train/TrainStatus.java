@@ -13,7 +13,7 @@ public record TrainStatus(boolean keyOn,boolean running,boolean assembled,boolea
         if(assembled&&available){
             var velocity=ValkyrienSkiesBridge.getShipVelocity(level,data.getShipId());
             if(velocity!=null&&Double.isFinite(velocity.x)&&Double.isFinite(velocity.y)&&Double.isFinite(velocity.z)){
-                double kmh=TrainConstants.metersPerSecToKmh(velocity.z);
+                double kmh=velocity.z*3.6; // Signed world-Z component: reverse travel remains visible.
                 if(Double.isFinite(kmh))observed=kmh;
             }
             acknowledged=ValkyrienSkiesBridge.isNativePhysTickActive(level,data.getShipId());
