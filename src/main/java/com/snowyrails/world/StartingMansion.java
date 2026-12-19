@@ -144,12 +144,16 @@ public final class StartingMansion {
         var saved=progress(level);var state=saved.sites.getCompound(key(route));
         MansionLighting.migrate(level,route);
         boolean on=mode.equals("on")||(mode.equals("toggle")&&state.getBoolean("LightsOff"));
+        boolean startingCooldown=!on&&!state.getBoolean("LightsOff");
         int changed=MansionLighting.apply(level,route,on);
         if(!on&&!state.getBoolean("LightsOff"))state.putLong("HeatUntil",level.getGameTime()+600);
         if(on)state.remove("HeatUntil");
         if(on)for(var player:level.players())if(contains(route,player.blockPosition())&&player.containerMenu!=player.inventoryMenu)player.closeContainer();
         MansionSupplies.populate(level,route);
         state.putBoolean("LightsOff",!on);state.putInt("LightingVersion",1);saved.sites.put(key(route),state);saved.setDirty();
+        if(startingCooldown)for(var player:level.players())if(contains(route,player.blockPosition()))
+            player.sendSystemMessage(net.minecraft.network.chat.Component.translatable("message.snowyrails.mansion_urgent")
+                    .withStyle(net.minecraft.ChatFormatting.GOLD,net.minecraft.ChatFormatting.BOLD));
         return changed;
     }
     public static boolean buildStep(ServerLevel level,RouteSavedData route,int budget) {

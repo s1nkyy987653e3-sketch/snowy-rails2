@@ -52,7 +52,7 @@ final class StationOneDistrict {
         buildApartmentBlock(c);
         coldRuins.add(c.box(X_FRONT, BASE + 1, Z_FRONT, X_BACK, ROOF + 3, Z_BACK));
         // A moderate encounter count across the 14 floors, not one enemy per apartment.
-        for (int fl : new int[]{0, 1, 3, 5, 7, 9, 11, 13}) {
+        for (int fl : CampaignCampfires.towerPatrolFloors(level.getDifficulty())) {
             int fy = BASE + fl * FLOOR_HEIGHT;
             c.spawnBandit(43, fy + 1, fl % 2 == 0 ? 10 : -17,
                     43, fy + 1, fl % 2 == 0 ? 8 : -15, 10, fl == 13 ? 2 : 1);

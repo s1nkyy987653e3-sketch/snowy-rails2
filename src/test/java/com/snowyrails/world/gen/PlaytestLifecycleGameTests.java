@@ -78,7 +78,7 @@ public class PlaytestLifecycleGameTests {
             check(e&&(!d||n),"hard warming stop absent from easier mode");
             if(e)easy++;if(n)normal++;if(d)hard++;
         }
-        check(easy==64&&normal==32&&hard==16,"optional campfire density not 4:2:1");
+        check(easy==64&&normal==48&&hard==16,"optional campfire density not 4:3:1");
         for(var difficulty:new net.minecraft.world.Difficulty[]{net.minecraft.world.Difficulty.EASY,net.minecraft.world.Difficulty.NORMAL,net.minecraft.world.Difficulty.HARD}){
             var settings=SurvivalWorldSetup.settings("difficulty test",difficulty);
             check(settings.difficulty()==difficulty&&settings.gameType()==GameType.SURVIVAL&&!settings.allowCommands(),"selected difficulty lost or creative/commands enabled");
@@ -97,6 +97,20 @@ public class PlaytestLifecycleGameTests {
             check(WorkbenchOnboarding.visited(second),"engineer completion missing persistent NBT");
         }finally{first.discard();second.discard();}
         pass(h,"engineerHintCompletionIsPerPlayerPersistentAndNotGrantedByLogin");
+    }
+
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void particleAdvectionKeepsSteamRelativeDuringAccelerationReverseAndStop(GameTestHelper h){
+        var anchor=new org.joml.Vector3d(10,64,20);var particle=new org.joml.Vector3d(10,65,20);
+        for(double dz:new double[]{.1,.3,.7,.7,0,0,-.2,-.7,0}){
+            var next=new org.joml.Vector3d(anchor).add(0,0,dz);
+            particle=com.snowyrails.train.ParticleAdvection.carry(particle,anchor,next);
+            check(Math.abs(particle.x-next.x)<1e-9&&Math.abs(particle.z-next.z)<1e-9&&Math.abs(particle.y-next.y-1)<1e-9,"steam left its source or accumulated velocity");
+            anchor=next;
+        }
+        check(CampaignCampfires.towerPatrolFloors(net.minecraft.world.Difficulty.NORMAL).length==6
+                &&CampaignCampfires.villagePatrolCount(net.minecraft.world.Difficulty.NORMAL)==8,"normal patrol pressure not reduced");
+        pass(h,"particleAdvectionKeepsSteamRelativeDuringAccelerationReverseAndStop");
     }
 
 }

@@ -3233,7 +3233,7 @@ public class SnowyTerrainGameTests {
         if (level.getDifficulty() != Difficulty.PEACEFUL) {
             int bandits = level.getEntitiesOfClass(BanditEntity.class,
                     new AABB(ox - 55, bed, sz - 70, ox + 55, bed + 20, sz + 70)).size();
-            require(bandits == 11, "expected 11 existing bandits, got " + bandits);
+            require(bandits == com.snowyrails.world.CampaignCampfires.villagePatrolCount(level.getDifficulty()), "incorrect difficulty-specific village patrol count: " + bandits);
         }
         for (int z : new int[]{-66, -30, 0, 30, 66}) {
             for (int x = -4; x <= 4; x++) {

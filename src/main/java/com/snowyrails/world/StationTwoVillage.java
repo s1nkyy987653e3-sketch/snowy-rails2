@@ -73,8 +73,9 @@ final class StationTwoVillage {
         for(int z:new int[]{-48,0,48})c.coldCampfire(-14,1,z,Direction.EAST);
         // Existing Tier-2 bandits patrol the lanes; no new entity or zombie replacement.
         var patrols=new java.util.ArrayList<>(VillageLayout.paths());
-        for(int n=0;n<11;n++) {
-            long key=patrols.get(n*patrols.size()/11);
+        int patrolCount=CampaignCampfires.villagePatrolCount(level.getDifficulty());
+        for(int n=0;n<patrolCount;n++) {
+            long key=patrols.get(n*patrols.size()/patrolCount);
             int x=(int)(key>>32),z=(int)key;
             c.set(x,1,z,Blocks.AIR);c.set(x,2,z,Blocks.AIR);
             c.spawnBandit(x,1,z,x,1,z,5,2);

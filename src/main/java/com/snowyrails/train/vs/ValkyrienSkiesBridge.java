@@ -623,6 +623,9 @@ public final class ValkyrienSkiesBridge {
         }
     }
 
+    /** Presence of the transform is authoritative; attaching particles must not depend on reflective ship-id access. */
+    @Nullable public static Matrix4dc particleTransform(Level level,BlockPos source){return shipToWorldMatrix(level,source);}
+
     /** Convert a point in a shipyard (including a mounted camera) to live world space. */
     public static Vector3d positionToWorld(Level level, double x, double y, double z) {
         Vector3d point = new Vector3d(x, y, z);

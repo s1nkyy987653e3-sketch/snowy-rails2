@@ -49,6 +49,7 @@ public final class FieldGuideScreen extends Screen {
             body=goalText()
                     .withStyle(ChatFormatting.GOLD).append(Component.literal("\n\n").withStyle(ChatFormatting.RESET))
                     .append(warmthText().copy().withStyle(ChatFormatting.RESET)).append("\n\n")
+                    .append(Component.translatable("brief.snowyrails.prepare."+ClientProgressionState.getStageLevel()).withStyle(ChatFormatting.GOLD)).append("\n\n")
                     .append(departureText().copy().withStyle(ChatFormatting.RESET)).append("\n\n")
                     .append(preparationText().copy().withStyle(ChatFormatting.RESET)).append("\n\n")
                     .append(landmarkText().copy().withStyle(ChatFormatting.RESET)).append("\n\n")

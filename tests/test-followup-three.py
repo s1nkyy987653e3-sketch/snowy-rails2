@@ -8,13 +8,13 @@ assert 'createFreshLevel' not in choice
 bench=(r/'block/TrainWorkbenchBlock.java').read_text()
 assert bench.index('NetworkHooks.openScreen')<bench.index('WorkbenchOnboarding.opened(player)')
 assert 'block instanceof TrainWorkbenchBlock&&player.containerMenu instanceof TrainWorkbenchMenu' in bench
-assert 'if(workbenchVisited||' in (r/'client/StartupObjective.java').read_text()
+assert 'if(workbenchVisited&&!(house&&' in (r/'client/StartupObjective.java').read_text()
 assert 'StartupObjective.setWorkbenchVisited(false)' in (r/'client/ClientColdEvents.java').read_text()
 for name in ['TrainDecoBlock','TrainFireboxBlock','TrainRadioBlock']:
  s=(r/f'block/{name}.java').read_text()
  assert 'level.addParticle(' not in s and 'ShipAttachedParticles.add(level,pos,' in s
 p=(r/'client/ShipAttachedParticles.java').read_text()
-for token in ['Modifier.isPrivate','factory.invoke','mc.particleEngine.add(new Attached','delegate.setPos','delegate.tick()','new OffsetCamera','getShipIdManagingPos','distanceSquared(anchor)>64*64']:
+for token in ['ObfuscationReflectionHelper.findField','f_107293_','mc.particleEngine.add(new Attached','delegate.setPos','delegate.tick()','new OffsetCamera','particleTransform','distanceSquared(anchor)>64*64']:
  assert token in p,token
 assert p.index('delegate.setPos')<p.index('delegate.tick()')
 print('Follow-up: explicit difficulty choice before creation, server-confirmed persistent engineer visit, generic anchored emitter particles without double engine insertion/VS transform')
