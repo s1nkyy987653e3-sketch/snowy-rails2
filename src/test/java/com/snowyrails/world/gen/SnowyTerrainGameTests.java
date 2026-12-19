@@ -5571,7 +5571,15 @@ public class SnowyTerrainGameTests {
                 "generated kitchen storage missing thematic remnants table at "+pos);
         storage.unpackLootTable(null);
         int count=0;for(int slot=0;slot<storage.getContainerSize();slot++)count+=storage.getItem(slot).getCount();
-        require(count==1,"small apartment remnant became an empty container or excessive reward: "+count);
+        require(count>=2&&count<=4,"apartment remnants lost useful loot or became excessive: "+count);
+        boolean useful=false;
+        for(int slot=0;slot<storage.getContainerSize();slot++){
+            var item=storage.getItem(slot).getItem();
+            if(fridge?(item==net.minecraft.world.item.Items.BREAD||item==net.minecraft.world.item.Items.CARROT||item==net.minecraft.world.item.Items.COAL)
+                    :(item==net.minecraft.world.item.Items.IRON_NUGGET||item==net.minecraft.world.item.Items.COAL
+                    ||item==net.minecraft.world.item.Items.LEATHER||item==net.minecraft.world.item.Items.TORCH||item==ModItems.AMMO_BULLET.get()))useful=true;
+        }
+        require(useful,"kitchen rolled only junk despite guaranteed useful pool");
     }
 
     @GameTest(template = "empty", timeoutTicks = 400)
