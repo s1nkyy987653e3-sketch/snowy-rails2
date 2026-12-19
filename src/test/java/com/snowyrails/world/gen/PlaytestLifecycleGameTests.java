@@ -22,6 +22,22 @@ public class PlaytestLifecycleGameTests {
         p.setGameMode(GameType.SURVIVAL);return p;
     }
     @GameTest(template="empty",timeoutTicks=100)
+    public static void exercisePausesColdAndCancelCannotBypassCooldown(GameTestHelper h){
+        var p=player(h);
+        try{
+            var cold=p.getCapability(PlayerColdProvider.PLAYER_COLD).orElseThrow(()->new IllegalStateException("cold absent"));
+            cold.setInitialized(true);cold.setMaxColdTicks(600);cold.setColdTimerTicks(200);
+            cold.setCozyReason(CozyReason.NONE);
+            WarmingExercise.action(p,0);check(WarmingExercise.pending(p),"cold survivor could not start exercise");
+            for(int i=0;i<30;i++)ColdEventHandler.onPlayerTick(new TickEvent.PlayerTickEvent(TickEvent.Phase.END,p));
+            check(cold.getColdTimerTicks()==200,"exercise did not pause authoritative cold");
+            WarmingExercise.action(p,3);check(!WarmingExercise.pending(p),"cancel retained protection");
+            check(cold.getColdTimerTicks()==200,"cancel awarded warmth");
+            WarmingExercise.action(p,0);check(!WarmingExercise.pending(p),"cancel bypassed cooldown");
+        }finally{WarmingExercise.logout(new PlayerEvent.PlayerLoggedOutEvent(p));p.discard();}
+        pass(h,"exercisePausesColdAndCancelCannotBypassCooldown");
+    }
+    @GameTest(template="empty",timeoutTicks=100)
     public static void exerciseRhythmIsBoundedAndGlassWhitelistIsNarrow(GameTestHelper h){
         var session=new WarmingExercise.Session(100);
         check(session.tap(1,100),"first left rejected");

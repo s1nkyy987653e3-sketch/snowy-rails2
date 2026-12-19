@@ -153,12 +153,6 @@ public class TimedCampfireBlock extends BaseEntityBlock {
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
-    @Override public void animateTick(BlockState state,Level level,BlockPos pos,RandomSource random){
-        if(!state.getValue(LIT)&&!state.getValue(EXHAUSTED)&&random.nextInt(10)==0)
-            com.snowyrails.client.ShipAttachedParticles.add(level,pos,com.snowyrails.registry.ModWeaponParticles.CAMP_MARKER.get(),
-                    pos.getX()+.5,pos.getY()+.45,pos.getZ()+.5,0,0,0);
-    }
-
     @Override
     public void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
         if (state.getValue(BURN_STAGE) >= 2 && entity instanceof LivingEntity living && !EnchantmentHelper.hasFrostWalker(living)) {
@@ -171,6 +165,9 @@ public class TimedCampfireBlock extends BaseEntityBlock {
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource rng) {
         int stage = state.getValue(BURN_STAGE);
         if (stage <= 0) {
+            if(!state.getValue(LIT)&&!state.getValue(EXHAUSTED)&&rng.nextInt(10)==0)
+                com.snowyrails.client.ShipAttachedParticles.add(level,pos,com.snowyrails.registry.ModWeaponParticles.CAMP_MARKER.get(),
+                        pos.getX()+.5,pos.getY()+.45,pos.getZ()+.5,0,0,0);
             return;
         }
         if (stage >= 2 && rng.nextInt(stage == 3 ? 8 : 16) == 0) {

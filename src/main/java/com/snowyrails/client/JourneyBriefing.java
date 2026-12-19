@@ -13,6 +13,7 @@ import net.minecraftforge.fml.common.Mod;
 public final class JourneyBriefing {
     private static int remaining;private static String key;
     private JourneyBriefing(){}
+    @SubscribeEvent public static void unload(net.minecraftforge.event.level.LevelEvent.Unload e){if(e.getLevel().isClientSide()){remaining=0;key=null;}}
     public static void show(String next){if(ClientTutorial.enabled()){key=next;remaining=240;}}
     public static float opacity(float remaining){return Mth.clamp(Math.min((240-remaining)/20F,remaining/30F),0,1);}
     @SubscribeEvent public static void tick(TickEvent.ClientTickEvent e){
