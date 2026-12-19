@@ -26,6 +26,9 @@ public final class SnowyMainMenuScreen extends Screen {
     private int cardY,cardWidth,left;
     public SnowyMainMenuScreen(){super(Component.translatable("menu.snowyrails.title"));}
     @SubscribeEvent public static void open(ScreenEvent.Opening e){
+        if(e.getNewScreen() instanceof net.minecraft.client.gui.screens.worldselection.CreateWorldScreen){
+            e.setNewScreen(new SurvivalDifficultyScreen(new net.minecraft.client.gui.screens.worldselection.SelectWorldScreen(new SnowyMainMenuScreen())));return;
+        }
         if(e.getNewScreen() instanceof net.minecraft.client.gui.screens.TitleScreen)e.setNewScreen(new SnowyMainMenuScreen());
     }
     @Override protected void init(){

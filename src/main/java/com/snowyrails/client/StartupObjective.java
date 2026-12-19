@@ -25,7 +25,7 @@ public final class StartupObjective {
                     ||ClientProgressionState.getStageLevel()!=0)return;
             var snap=ClientColdState.get(p.getId());if(snap==null||snap.knockedDown())return;
             boolean house=ClientJourneyState.mansionAt(p.getBlockX(),p.getBlockY(),p.getBlockZ());
-            if(workbenchVisited&&!(house&&snap.cozyReason()==CozyReason.MANSION_COOLING))return;
+            if((workbenchVisited||!ClientTutorial.enabled())&&!(house&&snap.cozyReason()==CozyReason.MANSION_COOLING))return;
             boolean train=snap.cozyReason()==CozyReason.TRAIN_AURA||snap.cozyReason()==CozyReason.TRAIN_COOLING;
             if(!house&&!train&&(Math.abs(p.getZ()-(double)journey.originZ())>180||Math.abs(p.getX()-(double)journey.originX())>180))return;
             String step=house?(snap.cozyReason()==CozyReason.MANSION_COOLING?"supplies":snap.cozyReason()==CozyReason.NONE?"leave":"lights"):train?"workbench":"train";

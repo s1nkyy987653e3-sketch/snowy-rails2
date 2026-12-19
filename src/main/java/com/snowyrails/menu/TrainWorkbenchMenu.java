@@ -26,6 +26,15 @@ public class TrainWorkbenchMenu extends AbstractContainerMenu {
     public TrainWorkbenchMenu(int containerId, Inventory playerInventory, int initialTab,
                               net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos) {
         super(ModMenus.TRAIN_WORKBENCH.get(), containerId);
+        // The active menu must own inventory mirrors: container-0 updates are ignored by
+        // vanilla while a different menu is open. Hidden, read-only slots sync costs/output.
+        for(int slot=0;slot<playerInventory.getContainerSize();slot++){
+            addSlot(new net.minecraft.world.inventory.Slot(playerInventory,slot,-10000,-10000){
+                @Override public boolean mayPlace(ItemStack stack){return false;}
+                @Override public boolean mayPickup(Player player){return false;}
+                @Override public boolean isActive(){return false;}
+            });
+        }
         this.owner = playerInventory.player.getUUID();
         this.initialTab = Math.max(0, Math.min(3, initialTab));
         this.sourceLevel = level;

@@ -159,6 +159,9 @@ public class GunItem extends Item {
 
             }
         } else if (blockHit.getType() == HitResult.Type.BLOCK) {
+            var glassPos=blockHit.getBlockPos();
+            if(com.snowyrails.world.CampaignBlockRules.bulletGlass(serverLevel.getBlockState(glassPos))
+                    &&serverLevel.mayInteract(player,glassPos))serverLevel.destroyBlock(glassPos,false,player);
             serverLevel.sendParticles(com.snowyrails.registry.ModWeaponParticles.DUST.get(),hitPos.x,hitPos.y,hitPos.z,3,.025,.025,.025,.025);
         }
 

@@ -3,12 +3,12 @@ r=Path('src/main/java/com/snowyrails')
 menu=(r/'client/screen/SnowyMainMenuScreen.java').read_text()
 assert 'new SurvivalDifficultyScreen(this)' in menu
 choice=(r/'client/screen/SurvivalDifficultyScreen.java').read_text()
-for token in ['Difficulty.EASY,Difficulty.NORMAL,Difficulty.HARD','new SurvivalWorldScreen(this,chosen)','minecraft.setScreen(parent)']:assert token in choice
+for token in ['Difficulty.EASY,Difficulty.NORMAL,Difficulty.HARD','new CampaignCreationScreen(this,chosen)','minecraft.setScreen(parent)']:assert token in choice
 assert 'createFreshLevel' not in choice
 bench=(r/'block/TrainWorkbenchBlock.java').read_text()
 assert bench.index('NetworkHooks.openScreen')<bench.index('WorkbenchOnboarding.opened(player)')
 assert 'block instanceof TrainWorkbenchBlock&&player.containerMenu instanceof TrainWorkbenchMenu' in bench
-assert 'if(workbenchVisited&&!(house&&' in (r/'client/StartupObjective.java').read_text()
+assert 'if((workbenchVisited||!ClientTutorial.enabled())&&!(house&&' in (r/'client/StartupObjective.java').read_text()
 assert 'StartupObjective.setWorkbenchVisited(false)' in (r/'client/ClientColdEvents.java').read_text()
 for name in ['TrainDecoBlock','TrainFireboxBlock','TrainRadioBlock']:
  s=(r/f'block/{name}.java').read_text()

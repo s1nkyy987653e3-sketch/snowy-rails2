@@ -81,6 +81,8 @@ public final class ColdEventHandler {
         player.getCapability(PlayerColdProvider.PLAYER_COLD).ifPresent(data -> {
             if (!data.hasReceivedStarterGear()) {
                 giveStarterClothing(player);
+                var torch=new ItemStack(net.minecraft.world.item.Items.TORCH);
+                if(!player.getInventory().add(torch))player.drop(torch,false);
                 data.setReceivedStarterGear(true);
             }
 
@@ -197,7 +199,7 @@ public final class ColdEventHandler {
             return;
         }
 
-        if(com.snowyrails.world.StartupPreparation.pending(player))return;
+        if(com.snowyrails.world.StartupPreparation.pending(player)||WarmingExercise.pending(player))return;
         player.getCapability(PlayerColdProvider.PLAYER_COLD).ifPresent(data -> tickServerPlayer(player, data));
     }
 

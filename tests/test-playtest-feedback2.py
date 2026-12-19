@@ -11,9 +11,9 @@ assert 'positionToWorld(level,camera.x,camera.y,camera.z)' in p
 assert 'level.addParticle' not in p[p.index('}catch('):]
 hud=(r/'client/StartupObjective.java').read_text()
 assert 'snap.mansionHeatTicks()' in hud and 'hud.snowyrails.start.countdown' in hud
-assert 'workbenchVisited&&!(house&&snap.cozyReason()==CozyReason.MANSION_COOLING)' in hud
+assert '(workbenchVisited||!ClientTutorial.enabled())&&!(house&&snap.cozyReason()==CozyReason.MANSION_COOLING)' in hud
 brief=(r/'client/JourneyBriefing.java').read_text()
-assert 'remaining=300' in brief and 'prepared|=1<<stage' in brief and 'arrived|=1<<station' in brief
+assert 'remaining=240' in brief and 'opacity(' in brief and 'ClientTutorial.enabled()' in brief
 assert 'brief.snowyrails.prepare.' in (r/'client/screen/FieldGuideScreen.java').read_text()
 for lang in ['ru_ru','en_us']:
  d=json.loads(Path(f'src/main/resources/assets/snowyrails/lang/{lang}.json').read_text())

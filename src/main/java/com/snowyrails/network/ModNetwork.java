@@ -9,7 +9,7 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class ModNetwork {
-    private static final String PROTOCOL_VERSION = "29";
+    private static final String PROTOCOL_VERSION = "30";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(SnowyRailsMod.MOD_ID, "main"),
             () -> PROTOCOL_VERSION,
@@ -23,6 +23,21 @@ public final class ModNetwork {
     }
 
     public static void register() {
+        CHANNEL.messageBuilder(TrainingPackets.TutorialC2S.class,nextId(),NetworkDirection.PLAY_TO_SERVER)
+                .encoder(TrainingPackets.TutorialC2S::encode).decoder(TrainingPackets.TutorialC2S::decode)
+                .consumerMainThread(TrainingPackets.TutorialC2S::handle).add();
+        CHANNEL.messageBuilder(TrainingPackets.TutorialS2C.class,nextId(),NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(TrainingPackets.TutorialS2C::encode).decoder(TrainingPackets.TutorialS2C::decode)
+                .consumerMainThread(TrainingPackets.TutorialS2C::handle).add();
+        CHANNEL.messageBuilder(TrainingPackets.HintS2C.class,nextId(),NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(TrainingPackets.HintS2C::encode).decoder(TrainingPackets.HintS2C::decode)
+                .consumerMainThread(TrainingPackets.HintS2C::handle).add();
+        CHANNEL.messageBuilder(TrainingPackets.ExerciseC2S.class,nextId(),NetworkDirection.PLAY_TO_SERVER)
+                .encoder(TrainingPackets.ExerciseC2S::encode).decoder(TrainingPackets.ExerciseC2S::decode)
+                .consumerMainThread(TrainingPackets.ExerciseC2S::handle).add();
+        CHANNEL.messageBuilder(TrainingPackets.ExerciseS2C.class,nextId(),NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(TrainingPackets.ExerciseS2C::encode).decoder(TrainingPackets.ExerciseS2C::decode)
+                .consumerMainThread(TrainingPackets.ExerciseS2C::handle).add();
         CHANNEL.messageBuilder(WorkbenchVisitedS2CPacket.class,nextId(),NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(WorkbenchVisitedS2CPacket::encode).decoder(WorkbenchVisitedS2CPacket::decode)
                 .consumerMainThread(WorkbenchVisitedS2CPacket::handle).add();

@@ -15,7 +15,7 @@ public final class SurvivalDifficultyScreen extends Screen {
         for(var difficulty:new Difficulty[]{Difficulty.EASY,Difficulty.NORMAL,Difficulty.HARD}){
             var chosen=difficulty;
             addRenderableWidget(Button.builder(Component.translatable("menu.snowyrails.difficulty."+difficulty.getKey()),
-                    b->minecraft.setScreen(new SurvivalWorldScreen(this,chosen))).bounds(x,y,w,24).build());
+                    b->minecraft.setScreen(new CampaignCreationScreen(this,chosen))).bounds(x,y,w,24).build());
             y+=30;
         }
         addRenderableWidget(Button.builder(Component.translatable("gui.back"),b->onClose()).bounds(x,y+8,w,20).build());

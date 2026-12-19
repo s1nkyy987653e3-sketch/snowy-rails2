@@ -22,6 +22,38 @@ public class PlaytestLifecycleGameTests {
         p.setGameMode(GameType.SURVIVAL);return p;
     }
     @GameTest(template="empty",timeoutTicks=100)
+    public static void exerciseRhythmIsBoundedAndGlassWhitelistIsNarrow(GameTestHelper h){
+        var session=new WarmingExercise.Session(100);
+        check(session.tap(1,100),"first left rejected");
+        check(!session.tap(2,101),"packet flood accepted");
+        check(!session.tap(1,104),"same direction accepted");
+        check(session.tap(2,104),"alternate right rejected");
+        check(!session.tap(1,220),"expired exercise accepted");
+        check(session.score==2,"invalid input awarded warmth");
+        check(CampaignBlockRules.bulletGlass(Blocks.GLASS.defaultBlockState()),"glass ignored");
+        check(CampaignBlockRules.bulletGlass(Blocks.RED_STAINED_GLASS_PANE.defaultBlockState()),"stained pane ignored");
+        check(!CampaignBlockRules.bulletGlass(Blocks.IRON_BARS.defaultBlockState()),"iron bars treated as glass");
+        check(!CampaignBlockRules.bulletGlass(com.snowyrails.registry.ModBlocks.TRAIN_RADIATOR.get().defaultBlockState()),"radiator treated as glass");
+        pass(h,"exerciseRhythmIsBoundedAndGlassWhitelistIsNarrow");
+    }
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void workbenchMirrorsInventoryWithoutAllowingSlotTransfers(GameTestHelper h){
+        var p=player(h);
+        try{
+            var menu=new com.snowyrails.menu.TrainWorkbenchMenu(37,p.getInventory(),0);
+            check(menu.slots.size()==p.getInventory().getContainerSize(),"inventory mirror missing");
+            var stack=new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_INGOT,4);
+            p.getInventory().setItem(0,stack);
+            check(menu.getSlot(0).getItem()==stack,"mirror not attached to real inventory");
+            check(!menu.getSlot(0).mayPickup(p)&&!menu.getSlot(0).mayPlace(stack)&&!menu.getSlot(0).isActive(),"hidden slot interactive");
+            check(menu.quickMoveStack(p,0).isEmpty(),"shift-click transfer allowed");
+            menu.broadcastChanges();
+            p.getInventory().setItem(0,net.minecraft.world.item.ItemStack.EMPTY);
+            check(menu.getSlot(0).getItem().isEmpty(),"spent resource stayed in mirror");
+        }finally{p.discard();}
+        pass(h,"workbenchMirrorsInventoryWithoutAllowingSlotTransfers");
+    }
+    @GameTest(template="empty",timeoutTicks=100)
     public static void startupTokenCannotStartExtendOrReleaseAnotherLoadingSession(GameTestHelper h)throws Exception{
         var p=player(h);var other=player(h);
         try{

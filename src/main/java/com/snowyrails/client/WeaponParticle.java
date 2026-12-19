@@ -21,6 +21,8 @@ public final class WeaponParticle extends TextureSheetParticle {
     @Mod.EventBusSubscriber(modid=SnowyRailsMod.MOD_ID,bus=Mod.EventBusSubscriber.Bus.MOD,value=Dist.CLIENT)
     public static final class Registration {
         @SubscribeEvent public static void register(RegisterParticleProvidersEvent e){
+            e.registerSpriteSet(ModWeaponParticles.WARM_GLOW.get(),s->(t,l,x,y,z,dx,dy,dz)->new HeatMarkerParticle(l,x,y,z,s,true));
+            e.registerSpriteSet(ModWeaponParticles.CAMP_MARKER.get(),s->(t,l,x,y,z,dx,dy,dz)->new HeatMarkerParticle(l,x,y,z,s,false));
             e.registerSpriteSet(ModWeaponParticles.FLASH.get(),s->(t,l,x,y,z,dx,dy,dz)->new WeaponParticle(l,x,y,z,dx,dy,dz,s,0));
             e.registerSpriteSet(ModWeaponParticles.POWDER.get(),s->(t,l,x,y,z,dx,dy,dz)->new WeaponParticle(l,x,y,z,dx,dy,dz,s,1));
             e.registerSpriteSet(ModWeaponParticles.DUST.get(),s->(t,l,x,y,z,dx,dy,dz)->new WeaponParticle(l,x,y,z,dx,dy,dz,s,2));

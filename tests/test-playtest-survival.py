@@ -16,7 +16,7 @@ heat=json.loads(Path('src/main/resources/data/snowyrails/tags/blocks/heat_source
 assert 'snowyrails:broken_radiator' not in heat and 'snowyrails:train_radiator' in heat
 for name in ['apartment_fridge','apartment_remnants']:
  d=json.loads(Path(f'src/main/resources/data/snowyrails/loot_tables/chests/{name}.json').read_text())
- assert len(d['pools'])==1 and d['pools'][0]['rolls']==1
+ assert len(d['pools'])==2 and d['pools'][0]['rolls']['max']==3 and d['pools'][1]['rolls']==1
  assert all(e['type']=='minecraft:item' and e.get('functions') is None for e in d['pools'][0]['entries'])
 cp=(r/'world/StationCheckpoint.java').read_text()
 for t in ['station>previous','isStationBuilt(station)','isPassenger()','CozyReason.HEAT_SOURCE','safe(level,player.blockPosition())','Player.PERSISTED_NBT_TAG','setRespawnPosition']:assert t in cp,t
